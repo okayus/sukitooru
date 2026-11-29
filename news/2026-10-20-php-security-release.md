@@ -1,6 +1,7 @@
 # PHP の重大なセキュリティリリース（2026-10-20）
 <!-- layer: runtime -->
 <!-- tags: PHP、メモリ安全、解放後の使用、セキュリティ、リモートコード実行 -->
+<!-- prereqs: process、スタックとヒープ -->
 <!-- missing: PHP 本体（サーバーの言語処理系） -->
 
 - 出典: php.net の[告知](https://www.php.net/archive/2026.php#2026-10-21-5)（2026-10-21）と前日の[予告](https://www.php.net/archive/2026.php#2026-10-20-1)。技術的な詳細は GitHub の勧告 [GHSA-w8hw-w9fx-j79w][ghsa-18]・[GHSA-6wmf-4rv5-p3rp][ghsa-19]

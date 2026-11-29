@@ -2,7 +2,7 @@
 <!-- kind: daily -->
 <!-- layer: algo -->
 <!-- tags: データ構造、アルゴリズム、リバースエンジニアリング -->
-<!-- prereqs: メモリ安全 -->
+<!-- prereqs: メモリ安全、文字コード -->
 <!-- tag-candidates: データ圧縮、ファイル形式 -->
 <!-- missing: LZ77（辞書式の圧縮） -->
 

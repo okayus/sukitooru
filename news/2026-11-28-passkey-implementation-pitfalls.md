@@ -2,6 +2,7 @@
 <!-- kind: daily -->
 <!-- layer: tls -->
 <!-- tags: 認証、暗号、セキュリティ -->
+<!-- prereqs: 電子署名、URL -->
 <!-- tag-candidates: パスキー、フィッシング -->
 <!-- missing: オリジン（スキーム・ホスト・ポートの組） -->
 

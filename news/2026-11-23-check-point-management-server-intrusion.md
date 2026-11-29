@@ -2,7 +2,7 @@
 <!-- kind: daily -->
 <!-- layer: ip -->
 <!-- tags: 認証、認証局、セキュリティ、リモートコード実行、JavaScript -->
-<!-- prereqs: 証明書、暗号 -->
+<!-- prereqs: 証明書、暗号、電子署名 -->
 <!-- tag-candidates: ファイアウォール、Cookie、疑似乱数 -->
 <!-- missing: 鍵の生成 -->
 

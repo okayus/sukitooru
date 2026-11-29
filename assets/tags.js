@@ -26,6 +26,7 @@
     tags: [
       // 計算機の中（ハードウェアと OS）。mazuoboeru の数は 2026-11-25 の手元の quizzes/*.json（85 件）で数えた
       { id: 'semiconductor', name: '半導体', layer: 'handoutai' },
+      { id: 'pn-junction', name: 'pn接合', layer: 'handoutai', alias: ['pn 接合'] },
       { id: 'transistor', name: 'トランジスタ', layer: 'transistor' },
       { id: 'ic', name: '集積回路', layer: 'transistor', alias: ['IC'] },
       { id: 'logic-circuit', name: '論理回路', layer: 'ronri', alias: ['論理ゲート'] },
@@ -36,6 +37,10 @@
       { id: 'rcu', name: 'RCU', layer: 'os', alias: ['Read-Copy-Update'] },
       { id: 'kernel-module', name: 'カーネルモジュール', layer: 'os', alias: ['kernel module'] },
       { id: 'linux', name: 'Linux', layer: 'os' },   // mazuoboeru: Linux・linux 21
+      { id: 'process', name: 'process', layer: 'os', alias: ['プロセス'] },   // mazuoboeru: process 3（2026-11-28 の公開の一覧）
+      { id: 'thread', name: 'スレッド', layer: 'os', alias: ['thread'] },
+      { id: 'virtual-memory', name: '仮想メモリ', layer: 'os', alias: ['仮想記憶', 'virtual memory'] },
+      { id: 'aslr', name: 'ASLR', layer: 'os', alias: ['アドレス空間配置のランダム化', 'Address Space Layout Randomization'] },
       { id: 'macos', name: 'macOS', layer: 'os', alias: ['OS X'] },
       { id: 'virtualization', name: '仮想化', layer: 'os', alias: ['仮想マシン', 'ハイパーバイザ'] },
       { id: 'container', name: 'container', layer: 'os', alias: ['コンテナ'] },   // mazuoboeru: container 7・コンテナ 5
@@ -45,8 +50,12 @@
 
       // 言語と処理系
       { id: 'compiler', name: 'コンパイラ', layer: 'compiler', alias: ['compiler'] },
+      { id: 'parsing', name: '構文解析', layer: 'compiler', alias: ['パース', 'パーサ', 'parser', 'parsing'] },
       { id: 'type', name: '型', layer: 'type', alias: ['型システム'] },
       { id: 'type-inference', name: '型推論', layer: 'type' },
+      { id: 'adt', name: '代数的データ型', layer: 'type', alias: ['algebraic data type'] },
+      { id: 'floating-point', name: '浮動小数点数', layer: 'type', alias: ['浮動小数点', 'floating point', 'IEEE 754'] },
+      { id: 'stack-heap', name: 'スタックとヒープ', layer: 'type', alias: ['stack and heap'] },   // 記憶の領域。データ構造のスタックとヒープではない
       { id: 'fp', name: '関数型', layer: 'fp', alias: ['関数型プログラミング'] },
       { id: 'memory-safety', name: 'メモリ安全', layer: 'type', alias: ['メモリ安全性', 'memory safety'] },
       { id: 'integer-overflow', name: '整数オーバーフロー', layer: 'type', alias: ['整数のあふれ', 'integer overflow'] },
@@ -62,6 +71,7 @@
       { id: 'language-server', name: '言語サーバー', layer: 'compiler', alias: ['LSP', 'Language Server Protocol'] },
       { id: 'package-manager', name: 'パッケージ管理', alias: ['パッケージマネージャ', 'パッケージレジストリ'] },
       { id: 'standards', name: '標準化', alias: ['標準規格'] },
+      { id: 'encoding', name: '文字コード', alias: ['文字エンコーディング', 'character encoding'] },   // UTF-8 などは章をまたいで出る
       { id: 'cpp', name: 'C++', alias: ['cpp'] },
       { id: 'rust', name: 'Rust' },
       { id: 'go', name: 'Go', alias: ['golang'] },   // mazuoboeru: Go 4・golang 3
@@ -89,6 +99,7 @@
       { id: 'firewall', name: 'ファイアウォール', layer: 'ip', alias: ['firewall', 'パケットフィルタ'] },   // mazuoboeru: ファイアウォール 1
       { id: 'tcp', name: 'TCP', layer: 'transport' },   // mazuoboeru: tcp 2
       { id: 'udp', name: 'UDP', layer: 'transport' },
+      { id: 'port', name: 'ポート番号', layer: 'transport', alias: ['ポート', 'port'] },
       { id: 'quic', name: 'QUIC', layer: 'transport' },
       { id: 'tls', name: 'TLS', layer: 'tls', alias: ['SSL', 'SSL/TLS'] },   // mazuoboeru: tls 4
       { id: 'certificate', name: '証明書', layer: 'tls', alias: ['サーバー証明書', 'X.509'] },   // mazuoboeru: 証明書 1
@@ -96,6 +107,7 @@
       { id: 'revocation', name: '証明書の失効', layer: 'tls', alias: ['失効', 'CRL'] },
       { id: 'certificate-transparency', name: 'Certificate Transparency', layer: 'tls', alias: ['CT'] },
       { id: 'crypto', name: '暗号', layer: 'tls', alias: ['公開鍵暗号', 'cryptography'] },
+      { id: 'digital-signature', name: '電子署名', layer: 'tls', alias: ['デジタル署名', 'digital signature'] },
       { id: 'prng', name: '疑似乱数', layer: 'tls', alias: ['擬似乱数', '乱数', 'PRNG'] },
       { id: 'http', name: 'HTTP', layer: 'http' },   // mazuoboeru: http・HTTP 8
       { id: 'http2', name: 'HTTP/2', layer: 'http', alias: ['h2'] },

@@ -31,6 +31,9 @@
 
    苔むすへの記録の導線（assets/kokemusu.js）: ノートのページに、苔むすに渡す中身（題とリンク、「透き通る」と内容のタグ、向き）を埋める。
    「苔むすに積む」は持ち主の端末だけに出る。中身が苔むすの契約に合うかは tools/kokemusucheck.mjs（このページを作った後に走らせる）。
+
+   前提のクイズ（mazuoboeru）: 作るたびに mazuoboeru の公開のタグの一覧を引き、前提のタグの札に「クイズ」を添え、タグのページにクイズへの
+   リンクを置き、タグの一覧にクイズ待ち（クイズが無い前提のタグ）の場面を置く。引けないときと --no-quiz では、どれも出さずに作る。
    ============================================================ */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -44,6 +47,7 @@ const T = createRequire(import.meta.url)('../assets/tags.js');
 const K = createRequire(import.meta.url)('../assets/kokemusu.js');
 const NEWS = path.join(ROOT, 'news');
 const SITE = 'https://sukitooru.shiraoka.workers.dev/';
+const MZO = 'https://mazuoboeru.shiraoka.workers.dev';   // 持ち主の mazuoboeru（クイズの URL は MZO/#/quiz/<id>）
 const REPO = 'https://github.com/okayus/sukitooru/blob/main/news/';
 const PER_SCENE = 6;   // 一覧の 1 場面に並べるノートの数（1画面版で収まる数）
 const PER_MONTHS = 24;   // 「月ごと」の 1 場面に並べる月の数（4 列 × 6 行）
@@ -407,8 +411,12 @@ function layerChips(n, max) {
   return `<p class="nw-layers" aria-label="層（先頭が中心の層）">${shown.map((id) => `<a class="chip nw-lc${id === n.center ? ' c' : ''}" href="index.html?layer=${id}#s1" title="${esc(layerName(id))}${id === n.center ? '（中心の層）' : ''}">${esc(L.label(id))}</a>`).join('')}${more > 0 ? `<span class="chip nw-more" title="${esc(n.layers.slice(shown.length).map(layerName).join('、'))}">ほか ${more}</span>` : ''}</p>`;
 }
 
-/* タグの札（角の丸い札。押すとタグのページ）。pre があれば、前提のタグを「前提」の後に破線の札で並べる */
-const tagChip = (t, pre) => `<a class="chip nw-tag${pre ? ' p' : ''}" href="tag-${esc(t.id)}.html" title="${pre ? '前提のタグ' : '内容のタグ'}「${esc(t.name)}」のページ">${esc(t.name)}</a>`;
+/* タグの札（角の丸い札。押すとタグのページ）。pre があれば、前提のタグを「前提」の後に破線の札で並べる。
+   mazuoboeru にクイズがある前提のタグには「クイズ」を添える（クイズへのリンクはタグのページに置く） */
+const tagChip = (t, pre) => {
+  const q = pre ? quizzesOf(t).length : 0;
+  return `<a class="chip nw-tag${pre ? ' p' : ''}" href="tag-${esc(t.id)}.html" title="${pre ? '前提のタグ' : '内容のタグ'}「${esc(t.name)}」のページ${q ? `（mazuoboeru のクイズ ${q} 個へのリンクがある）` : ''}">${esc(t.name)}${q ? '<span class="nw-q">クイズ</span>' : ''}</a>`;
+};
 function tagChips(tags, pre = [], max = 0) {
   if (!tags.length && !pre.length) return '';
   const shown = max ? tags.slice(0, max) : tags, more = tags.slice(shown.length);
@@ -486,6 +494,7 @@ const STYLE = `<style>
   a.nw-tag { border-radius: 999px; padding: 0 0.6rem; color: var(--fg); border-color: var(--fg-dim); text-decoration: none; }
   a.nw-tag:hover { border-color: var(--fg); }
   a.nw-tag.p { border-style: dashed; color: var(--fg-mid); }
+  .nw-q { margin-left: 0.4rem; padding-left: 0.4rem; border-left: 1px dashed var(--fg-dim); font-size: 0.68rem; font-weight: 600; color: var(--fg); }
   .nw-tl { font-size: 0.72rem; color: var(--fg-dim); margin-left: 0.5rem; }
   .nw-unused { font-size: 0.86rem; line-height: 1.9; color: var(--fg-mid); }
 
@@ -660,13 +669,14 @@ ${groups}
     ${lead}
     <ul class="nw-meta">${head}</ul>
     ${strip(n.chapters, 'このノートがリンクしている章')}
-    <p class="keys fit-only">${KEYS}上の四角い札はこのノートの層（太字が中心の層。押すと層の地図で絞る）、題の下の丸い札はタグ（破線は前提のタグ。押すとタグのページ）、帯の塗りつぶした番号はリンクしている章。</p>
   </div>
   <nav class="toc a-toc" aria-labelledby="h-toc">
     <h2 id="h-toc">構成</h2>
     <ol>
       ${toc}
     </ol>
+    <!-- 操作の説明は構成の列に置く。左の列は題・札・要点・帯で 1280x688 の高さを使い切る -->
+    <p class="keys fit-only">${KEYS}上の四角い札はこのノートの層（太字が中心の層。押すと層の地図で絞る）、題の下の丸い札はタグ（破線は前提のタグ、「クイズ」はクイズのある前提。押すとタグのページ）、帯の塗りつぶした番号はリンクしている章。</p>
   </nav>
   <footer class="cover-foot a-foot">
     <nav class="chnav" aria-label="移動"><a class="next" href="#s1" data-go="1">読む ›</a><a href="index.html">ニュースの一覧</a><a href="${esc(n.month)}.html">${esc(monthLabel(n.month))}</a><a href="../index.html">目次</a><a href="../glossary.html">用語索引</a></nav>
@@ -938,6 +948,50 @@ ${scenes.map((s) => s.html).join('\n\n')}`;
   });
 }
 
+/* ---------- 前提のクイズ（mazuoboeru） ---------- */
+/* mazuoboeru の公開のタグの一覧（GET /api/public/tag-graph。認証なし。{ tags: [{ id, name }], quizzes: [{ id, title, tagIds }] }）を引き、
+   語彙のタグごとに、正規の名前か別名と key が同じタグを持つクイズを、題の順に集める。引けなければ null（リンクもクイズ待ちも出さない）。
+   この一覧は mazuoboeru が公開の契約として出しているものではないので、形が違えば引けなかったものとして扱う */
+let QUIZ = null;
+async function loadQuizzes() {
+  if (process.argv.includes('--no-quiz')) return null;
+  let err;
+  for (let i = 0; i < 2; i++) {   // 一時の失敗で配り直しのたびにリンクが消えないよう、1 回だけ引き直す
+    try {
+      const r = await fetch(MZO + '/api/public/tag-graph', { signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return quizIndex(await r.json());
+    } catch (e) { err = e; }
+  }
+  console.warn(`mazuoboeru のクイズの一覧を引けなかった（${err.message}）。前提のクイズのリンクとクイズ待ちの一覧なしで作る`);
+  return null;
+}
+function quizIndex(g) {
+  if (!g || !Array.isArray(g.tags) || !Array.isArray(g.quizzes)) throw new Error('tags と quizzes の並びが無い');
+  const keyOf = new Map(g.tags.filter((t) => t && typeof t.id === 'string' && typeof t.name === 'string').map((t) => [t.id, T.key(t.name)]));
+  const byKey = new Map();
+  for (const q of g.quizzes) {
+    // id は URL の # の後ろに入れるので、UUID の字だけを通す
+    if (!q || typeof q.id !== 'string' || !/^[0-9a-f-]{8,64}$/i.test(q.id) || typeof q.title !== 'string' || !Array.isArray(q.tagIds)) continue;
+    for (const id of q.tagIds) {
+      const k = keyOf.get(id);
+      if (!k) continue;
+      if (!byKey.has(k)) byKey.set(k, new Map());
+      byKey.get(k).set(q.id, { id: q.id, title: q.title, url: `${MZO}/#/quiz/${q.id}` });
+    }
+  }
+  return new Map(T.tags.map((t) => {
+    const qs = new Map();
+    for (const a of [t.name].concat(t.alias || [])) for (const [id, q] of byKey.get(T.key(a)) || []) qs.set(id, q);
+    return [t.id, [...qs.values()].sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0))];
+  }));
+}
+const quizzesOf = (t) => (QUIZ && QUIZ.get(t.id)) || [];
+/* その層を持つ章（assets/layers.js の chapters） */
+const layerChapters = (id) => chapters.filter((c) => (L.chapters[c.n] || []).includes(id));
+/* タグの一覧の、付いたタグの場面の数。クイズ待ちの場面はその次（タグのページがリンクする） */
+const tagScenes = (used) => Math.max(1, Math.ceil(used / PER_TAGS));
+
 /* ---------- タグ（assets/tags.js） ---------- */
 /* 語彙の順に、内容のタグに持つノート（notes）と、前提のタグに持つノート（pre）を集める。どちらも新しい順 */
 function tagIndex(notes) {
@@ -952,13 +1006,18 @@ const tagUsed = (x) => x.notes.length + x.pre.length > 0;
 const tagCount = (x) => [x.notes.length ? `内容 ${x.notes.length} 件` : '', x.pre.length ? `前提 ${x.pre.length} 件` : ''].filter(Boolean).join('・');
 const tagAbout = '内容のタグはノートが何の話か、前提のタグはノートを読むのに要る知識のうち層より細かいもの。';
 
-/* タグのページ。そのタグを内容のタグに持つノートと、前提のタグに持つノートを、新しい順のカードで並べる */
-function tagPage(x) {
+/* タグのページ。そのタグを内容のタグに持つノートと、前提のタグに持つノートを、新しい順のカードで並べる。
+   表紙に mazuoboeru のクイズへのリンクを置く。無ければ、前提のタグのときだけクイズ待ちの一覧（wait）を指す */
+function tagPage(x, wait) {
   const { t } = x;
   const a = x.notes.length ? cardScenes(x.notes, 1, 'ノート') : [];
   const scenes = [...a, ...(x.pre.length ? cardScenes(x.pre, 1 + a.length, '前提にするノート') : [])];
   const what = [x.notes.length ? `内容のタグに持つノート ${x.notes.length} 件` : '', x.pre.length ? `前提のタグに持つノート ${x.pre.length} 件` : ''].filter(Boolean).join('と、');
-  const meta = (t.layer ? `<li>層: <a href="index.html?layer=${esc(t.layer)}#s1">${esc(layerName(t.layer))}</a>（層の地図で絞る）</li>` : '<li>層: 層をまたぐ語</li>')
+  const qs = quizzesOf(t);
+  const quiz = !QUIZ ? ''
+    : qs.length ? `<li>mazuoboeru のクイズ: ${qs.map((q) => `<a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a>`).join('、')}</li>`
+    : x.pre.length ? `<li>mazuoboeru のクイズ: まだ無い（<a href="${esc(wait)}">クイズ待ちの一覧</a>）</li>` : '';
+  const meta = quiz + (t.layer ? `<li>層: <a href="index.html?layer=${esc(t.layer)}#s1">${esc(layerName(t.layer))}</a>（層の地図で絞る）</li>` : '<li>層: 層をまたぐ語</li>')
     + (t.alias && t.alias.length ? `<li>別名: ${esc(t.alias.join('、'))}（mazuoboeru のタグや表記の揺れ。ノートには正規の名前を書く）</li>` : '');
   const body = `<!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
@@ -1012,6 +1071,7 @@ function tagsPage(xs, notes) {
   const chunks = [];
   for (let i = 0; i < used.length; i += PER_TAGS) chunks.push(used.slice(i, i + PER_TAGS));
   if (!chunks.length) chunks.push([]);
+  if (chunks.length !== tagScenes(used.length)) throw new Error('tagScenes がタグの場面の数と合わない');
   const item = (x) => `<li><span><a href="tag-${esc(x.t.id)}.html"><b>${esc(x.t.name)}</b></a><span class="nw-n">${esc(tagCount(x))}</span></span><small>${x.t.layer ? `層: ${esc(L.label(x.t.layer))}` : '層をまたぐ'}${x.t.alias && x.t.alias.length ? `。別名: ${esc(x.t.alias.join('、'))}` : ''}</small></li>`;
   const scenes = chunks.map((ys, i) => {
     const k = 1 + i, label = 'タグ' + (chunks.length > 1 ? ` ${i + 1}` : '');
@@ -1021,6 +1081,20 @@ function tagsPage(xs, notes) {
         ys.length ? `<ul class="nw-tlist a-tbl">\n${ys.map(item).join('\n')}\n  </ul>` : '<p class="nw-unused a-tbl">まだ無い。</p>')
     };
   });
+  // クイズ待ち: 前提のタグに持つノートがあり、mazuoboeru にクイズが無いタグ。前提にするノートの多い順。mazuoboeru を引けなければ場面を置かない
+  const kq = QUIZ ? 1 + scenes.length : 0;
+  if (QUIZ) {
+    const pre = xs.filter((x) => x.pre.length);
+    const wait = pre.filter((x) => !quizzesOf(x.t).length).sort((a, b) => b.pre.length - a.pre.length || T.tags.indexOf(a.t) - T.tags.indexOf(b.t));
+    const chs = (t) => (t.layer ? `層: ${esc(L.label(t.layer))}（${layerChapters(t.layer).map((c) => `<a href="../chapters/${esc(c.file)}" title="${esc(c.title)}">第${c.n}章</a>`).join('・')}）` : '層をまたぐ');
+    const waitItem = (x) => `<li class="cand"><span><a href="tag-${esc(x.t.id)}.html"><b>${esc(x.t.name)}</b></a><span class="nw-n">前提 ${x.pre.length} 件</span></span><small>${chs(x.t)}。ノート: ${x.pre.map((n) => `<a href="${esc(n.slug)}.html" title="${esc(plain(n.title))}">${esc(n.date)}</a>`).join('・')}</small></li>`;
+    if (wait.length > PER_TAGS) throw new Error(`クイズ待ちが ${wait.length} 個あり、1 つの場面（${PER_TAGS} 個）に収まらない。場面を分ける`);
+    scenes.push({
+      k: kq, label: 'クイズ待ち', note: wait.length ? `${wait.length} 個` : '無い',
+      html: section(kq, 'クイズ待ち', 'クイズ待ち — mazuoboeru にクイズが無い前提のタグ', [`前提のタグ ${pre.length} 個のうち ${wait.length} 個`, '前提にするノートの多い順'],
+        wait.length ? `<ul class="nw-tlist a-tbl">\n${wait.map(waitItem).join('\n')}\n  </ul>` : '<p class="nw-unused a-tbl">無い。前提のタグには、どれも mazuoboeru のクイズがある。</p>')
+    });
+  }
   const kc = 1 + scenes.length;
   const cand = (c) => `<li class="cand"><span><b>${esc(c.name)}</b><span class="nw-n">${c.notes.length} 件</span></span><small>ノート: ${c.notes.map((n) => `<a href="${esc(n.slug)}.html" title="${esc(plain(n.title))}">${esc(n.date)}</a>`).join('・')}</small></li>`;
   scenes.push({
@@ -1048,7 +1122,7 @@ function tagsPage(xs, notes) {
     </ol>
   </nav>
   <footer class="cover-foot a-foot">
-    <nav class="chnav" aria-label="移動"><a class="next" href="#s1" data-go="1">タグ ›</a><a href="#s${kc}" data-go="${kc}">候補</a><a href="index.html">ニュースの一覧</a><a href="../index.html">目次</a></nav>
+    <nav class="chnav" aria-label="移動"><a class="next" href="#s1" data-go="1">タグ ›</a>${kq ? `<a href="#s${kq}" data-go="${kq}">クイズ待ち</a>` : ''}<a href="#s${kc}" data-go="${kc}">候補</a><a href="index.html">ニュースの一覧</a><a href="../index.html">目次</a></nav>
     <p>タグの語彙は <a href="${REPO_TAGS}" target="_blank" rel="noopener">assets/tags.js</a>（書き方は <a href="${REPO}README.md" target="_blank" rel="noopener">news/README.md</a>「タグ」）。このページは <code>node tools/build-news.mjs</code> で作る。</p>
   </footer>
 </section>
@@ -1100,6 +1174,7 @@ function updateReadme(notes, ms) {
 }
 
 /* ---------- 実行 ---------- */
+QUIZ = await loadQuizzes();
 const notes = fs.readdirSync(NEWS).filter((f) => /^\d{4}-\d\d-\d\d-[a-z0-9-]+\.md$/.test(f)).sort().reverse().map(readNote);
 const ms = byMonth(notes);
 const tx = tagIndex(notes), txUsed = tx.filter(tagUsed);
@@ -1122,8 +1197,13 @@ ms.forEach((x, i) => {   // ms は新しい月から並ぶ。前の月は i + 1�
   console.log(`news/${x.m}.html: ${x.notes.length} 件（${monthCount(x)}）`);
 });
 fs.writeFileSync(path.join(NEWS, 'index.html'), indexPage(notes, ms));
-for (const x of txUsed) fs.writeFileSync(path.join(NEWS, `tag-${x.t.id}.html`), tagPage(x));
+const waitHref = `tags.html#s${1 + tagScenes(txUsed.length)}`;
+for (const x of txUsed) fs.writeFileSync(path.join(NEWS, `tag-${x.t.id}.html`), tagPage(x, waitHref));
 fs.writeFileSync(path.join(NEWS, 'tags.html'), tagsPage(tx, notes));
 updateReadme(notes, ms);
 const cands = new Set(notes.flatMap((n) => n.candidates.map(T.key)));
+if (QUIZ) {
+  const pre = tx.filter((x) => x.pre.length), wait = pre.filter((x) => !quizzesOf(x.t).length);
+  console.log(`mazuoboeru のクイズ: 前提のタグ ${pre.length} 個のうち ${pre.length - wait.length} 個にある。クイズ待ち ${wait.length} 個（${wait.map((x) => x.t.name).join('・') || 'なし'}）`);
+}
 console.log(`→ news/index.html（${notes.length} 件、${ms.length} か月分）、news/tags.html（語彙 ${T.tags.length} 個のうち付いている ${txUsed.length} 個、候補 ${cands.size} 個）と news/tag-*.html、news/news-data.js、news/README.md の一覧`);
