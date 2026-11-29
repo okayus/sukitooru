@@ -56,6 +56,8 @@ const CANDIDATE = 3;   // この数のノートに出た「教材に無い」概
 const CARD_LAYERS = 5;   // 一覧のカードに出す層の札の数（ほかは「ほか N」）
 const CARD_TAGS = 3;   // 一覧のカードに出す内容のタグの数（ほかは「ほか N」）
 const PER_TAGS = 24;   // タグの一覧の 1 場面に並べるタグの数（3 列 × 8 行）
+const QUIZ_COVER = 3;   // タグのページの表紙に題を並べるクイズの数。超えたら表紙には数だけ出し、題は「クイズ」の場面に並べる（mazuoboeru のクイズはこのリポジトリと関わりなく増える）
+const PER_QUIZ = 21;   // 「クイズ」の 1 場面に並べるクイズの数（3 列 × 7 行。1280x688 で題がどれも 3 行に折れても収まる）
 const RE_DAILY = /^<!--\s*kind:\s*daily\s*-->\s*$/m;   // 日刊のノートの印（行だけの注釈。本文には出ない）
 const RE_LAYER = /^<!--\s*layer:\s*([^>]*?)\s*-->\s*$/m;   // 層の指定。先頭が中心の層
 const RE_MISSING = /^<!--\s*missing:\s*([^>]*?)\s*-->\s*$/m;   // 教材に無い概念（「、」で区切る）
@@ -991,6 +993,29 @@ const quizzesOf = (t) => (QUIZ && QUIZ.get(t.id)) || [];
 const layerChapters = (id) => chapters.filter((c) => (L.chapters[c.n] || []).includes(id));
 /* タグの一覧の、付いたタグの場面の数。クイズ待ちの場面はその次（タグのページがリンクする） */
 const tagScenes = (used) => Math.max(1, Math.ceil(used / PER_TAGS));
+/* タグのページの「クイズ」の場面。クイズが QUIZ_COVER 個以下なら置かない（表紙に題を並べる）。k0 は最初の場面の番号 */
+function quizScenes(qs, k0) {
+  if (qs.length <= QUIZ_COVER) return [];
+  const chunks = [];
+  for (let i = 0; i < qs.length; i += PER_QUIZ) chunks.push(qs.slice(i, i + PER_QUIZ));
+  return chunks.map((ys, i) => {
+    const k = k0 + i;
+    const label = 'クイズ' + (chunks.length > 1 ? ` ${i + 1}` : '');
+    return {
+      k, label, note: chunks.length > 1 ? `${qs.length} 個のうち ${i * PER_QUIZ + 1}〜${i * PER_QUIZ + ys.length} 個目` : `${qs.length} 個`,
+      html: `<!-- ================= ${k} ${esc(label)} ================= -->
+<section class="scene sc-nwlist" id="s${k}" data-tab="${esc(label)}" aria-labelledby="h-s${k}">
+  <header class="sh a-sh">
+    <h2 id="h-s${k}"><span class="n">${k}</span>mazuoboeru のクイズ — 題の順</h2>
+    <p class="sh-meta"><span class="chip">${qs.length} 個</span><span class="chip">押すと mazuoboeru で開く</span></p>
+  </header>
+  <ul class="nw-tlist a-tbl">
+${ys.map((q) => `<li><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></li>`).join('\n')}
+  </ul>
+</section>`
+    };
+  });
+}
 
 /* ---------- タグ（assets/tags.js） ---------- */
 /* 語彙の順に、内容のタグに持つノート（notes）と、前提のタグに持つノート（pre）を集める。どちらも新しい順 */
@@ -1011,11 +1036,14 @@ const tagAbout = '内容のタグはノートが何の話か、前提のタグ�
 function tagPage(x, wait) {
   const { t } = x;
   const a = x.notes.length ? cardScenes(x.notes, 1, 'ノート') : [];
-  const scenes = [...a, ...(x.pre.length ? cardScenes(x.pre, 1 + a.length, '前提にするノート') : [])];
-  const what = [x.notes.length ? `内容のタグに持つノート ${x.notes.length} 件` : '', x.pre.length ? `前提のタグに持つノート ${x.pre.length} 件` : ''].filter(Boolean).join('と、');
+  const b = x.pre.length ? cardScenes(x.pre, 1 + a.length, '前提にするノート') : [];
   const qs = quizzesOf(t);
+  const q = quizScenes(qs, 1 + a.length + b.length);
+  const scenes = [...a, ...b, ...q];
+  const what = [x.notes.length ? `内容のタグに持つノート ${x.notes.length} 件` : '', x.pre.length ? `前提のタグに持つノート ${x.pre.length} 件` : ''].filter(Boolean).join('と、');
   const quiz = !QUIZ ? ''
-    : qs.length ? `<li>mazuoboeru のクイズ: ${qs.map((q) => `<a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a>`).join('、')}</li>`
+    : q.length ? `<li>mazuoboeru のクイズ: ${qs.length} 個（<a href="#s${q[0].k}" data-go="${q[0].k}">場面 ${q[0].k}${q.length > 1 ? `〜${q[q.length - 1].k}` : ''}</a>）</li>`
+    : qs.length ? `<li>mazuoboeru のクイズ: ${qs.map((z) => `<a href="${esc(z.url)}" target="_blank" rel="noopener">${esc(z.title)}</a>`).join('、')}</li>`
     : x.pre.length ? `<li>mazuoboeru のクイズ: まだ無い（<a href="${esc(wait)}">クイズ待ちの一覧</a>）</li>` : '';
   const meta = quiz + (t.layer ? `<li>層: <a href="index.html?layer=${esc(t.layer)}#s1">${esc(layerName(t.layer))}</a>（層の地図で絞る）</li>` : '<li>層: 層をまたぐ語</li>')
     + (t.alias && t.alias.length ? `<li>別名: ${esc(t.alias.join('、'))}（mazuoboeru のタグや表記の揺れ。ノートには正規の名前を書く）</li>` : '');
