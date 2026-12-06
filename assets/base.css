@@ -543,6 +543,8 @@ table.gloss th .sw { margin-right: 0.4rem; }
 /* 2 段でも収まらないときは、engine.js の fitKey が .folded を付けて隠す（場所は空けたまま） */
 .topbar-key.folded { visibility: hidden; height: 0; overflow: hidden; }
 /* 上部バーのボタン（meta.actions。目次の「最初から通して見る」など） */
+/* 動きの無いページ（engine.js の STILL）は、動きの操作（止める・速さ・自動で進む）を出さない */
+.topbar.still .motion { display: none; }
 .topbar-acts { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
 .topbar-acts .act {
   display: inline-flex;

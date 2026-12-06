@@ -6,15 +6,15 @@
 
 ## フェーズ
 
-サイトの改善（[plans/site-improvements.md](plans/site-improvements.md)）を優先する。章立て・デザイン・導線の改善点を 2026-12-06 に調べ、持ち主が判断 4 つを決めた（同 §3）。1 段め（縦読み版の移動と「続きから」、用語索引の上部バー、小さい導線、公開先の体裁）は 2026-12-06 に直して公開した（[log/2026-12-06-site-stage1.md](log/2026-12-06-site-stage1.md)）。透き通る（[plans/learning-loop.md](plans/learning-loop.md)）は P4（つなぐ）まで作って公開済み。公開は Worker `sukitooru`（https://sukitooru.shiraoka.workers.dev/）、リポジトリは okayus/sukitooru（全43章・10部・層 25）。
+サイトの改善（[plans/site-improvements.md](plans/site-improvements.md)）を優先する。章立て・デザイン・導線の改善点を 2026-12-06 に調べ、持ち主が判断 4 つを決めた（同 §3）。1 段め（縦読み版の移動、小さい導線、公開先の体裁）と 2 段め（本編の区切り、目次の表紙、上部バー、章の一覧）は 2026-12-06 に直して公開した（[log/2026-12-06-site-stage1.md](log/2026-12-06-site-stage1.md)、[log/2026-12-06-site-stage2.md](log/2026-12-06-site-stage2.md)）。透き通る（[plans/learning-loop.md](plans/learning-loop.md)）は P4（つなぐ）まで作って公開済み。公開は Worker `sukitooru`（https://sukitooru.shiraoka.workers.dev/）、リポジトリは okayus/sukitooru（全43章・10部・層 25）。
 
 ## 次の 3 手
 
 site-improvements.md §4 の段を、1 セッションに 1 段ずつ進める。
 
-1. 2 段め: 本編「電子から画素まで」（第I〜VI部）の区切り（B1・B3）、目次の表紙（C1。共有用の画像 `assets/og.png` の文も合わせる）、上部バー（C4）、章の一覧（C3）。
-2. 3 段め: 全体の地図の描き直し（C2）。
-3. 4 段め: 章の登録簿（B2）、章の一覧の板と読んだ印（D3）、縦読み版の帯（D1）。その先は、章を足す（「攻撃と守り」から）。
+1. 3 段め: 全体の地図の描き直し（C2）。下の帯は「その先」の 3 本の入口だけにする。
+2. 4 段め: 章の登録簿（B2）、章の一覧の板と読んだ印（D3・C3）、縦読み版の帯（D1）。
+3. 5 段め: 章を足す（B4。「攻撃と守り」から）。置く部と 6 場面の題材を、初めに plan.md に書いて持ち主に確かめる。
 
 ## 詰まり・人手待ち
 

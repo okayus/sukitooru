@@ -63,7 +63,8 @@ const RE_LAYER = /^<!--\s*layer:\s*([^>]*?)\s*-->\s*$/m;   // 層の指定。先
 const RE_MISSING = /^<!--\s*missing:\s*([^>]*?)\s*-->\s*$/m;   // 教材に無い概念（「、」で区切る）
 
 /* ---------- 章の一覧（帯に使う） ---------- */
-const PARTS = [['I', '電気'], ['II', '計算機'], ['III', 'ソフト'], ['IV', 'つながる'], ['V', '約束ごと'], ['VI', 'YouTube'], ['VII', '横断'], ['VIII', ''], ['IX', 'ブラウザ'], ['X', '関数型']];
+// 第VIII部（1 章）と第IX部は、表示の上で「実物を読む」の 1 つにまとめる（docs/plans/site-improvements.md §3 の 1）
+const PARTS = [['I', '電気'], ['II', '計算機'], ['III', 'ソフト'], ['IV', 'つながる'], ['V', '約束ごと'], ['VI', 'YouTube'], ['VII', '横断'], ['VIII・IX', '実物を読む'], ['X', '関数型']];
 const chapters = fs.readdirSync(path.join(ROOT, 'chapters')).filter((f) => /^\d\d-[a-z0-9-]+\.html$/.test(f)).sort().map((file) => {
   const html = fs.readFileSync(path.join(ROOT, 'chapters', file), 'utf8');
   const title = (html.match(/<title>([^<]*)/) || [, ''])[1].replace(/\s*—.*$/, '').trim();
@@ -396,7 +397,7 @@ function walkOf(n, sc, refs) {
 function strip(on, label) {
   const set = new Set(on);
   const groups = PARTS.map(([p, name]) => {
-    const cs = chapters.filter((c) => c.part === p);
+    const ps = p.split('・'), cs = chapters.filter((c) => ps.includes(c.part));
     const cellsHtml = cs.map((c) => set.has(c.n)
       ? `<a class="nw-cell on" href="../chapters/${esc(c.file)}" title="第${c.n}章 ${esc(c.title)}">${c.n}</a>`
       : `<span class="nw-cell" title="第${c.n}章 ${esc(c.title)}">${c.n}</span>`).join('');

@@ -323,7 +323,10 @@
     }
   } catch (e) { /* 使えなければ既定のまま */ }
   if (EMBED) motion.auto = false;   // 埋め込みは自分では進まない（止める・速さは親から知らせる）
-  function saveMotion() { if (EMBED) return; try { localStorage.setItem('ytm-motion', JSON.stringify(motion)); } catch (e) { /* 無視 */ } }
+  // 場面の定義（DEF.scenes）が 1 つも無いページ（用語索引・ニュースの一覧・タグ・月のページ）は動かない。上部バーに動きの操作を出さず、
+  // 自分では進まず、動きの設定も残さない（ほかのページの「自動で進む」を引き継いで、止める手段の無いまま進まないように）
+  var STILL = false;
+  function saveMotion() { if (EMBED || STILL) return; try { localStorage.setItem('ytm-motion', JSON.stringify(motion)); } catch (e) { /* 無視 */ } }
 
   /* ---------------------------------------------------------------
      章の登録と初期化
@@ -362,6 +365,8 @@
     scenes = $$('section.scene');
     if (!scenes.length) return;
     var meta = DEF.meta || {};
+    STILL = !scenes.some(function (s) { return (DEF.scenes || {})[s.id]; });
+    if (STILL) motion.auto = false;
     LINKS = chapterLinks(meta);
     if (EMBED) {
       // 埋め込み: リンクは板の外（ページ全体）で開く。場面の中の data-go だけは iframe の中で場面を移る
@@ -414,6 +419,7 @@
     // meta.actions（[{ href, label, sub, go, primary, title, tail }]）があれば、色の凡例の代わりにボタンを並べる（目次とニュースのページで使う）。
     // tail は label の後ろに続く文字で、幅が足りないときも消さない（fitActs）
     var acts = meta.actions && meta.actions.length ? meta.actions : null;
+    bar.classList.toggle('still', STILL);
     bar.innerHTML =
       '<a class="brand" href="' + esc(home) + '" title="目次へ"><span class="brand-eyebrow"></span><span class="brand-title"></span></a>' +
       '<nav class="tabs" aria-label="場面"></nav>' +
