@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -33,7 +34,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第X部 関数型 ／ 第38章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">高階関数とクロージャ</h1>
     <p class="standfirst">第37章のλ計算では、関数を引数に渡すのも、関数を返すのも、ふつうの式だった。この章では、関数を数と同じ値として扱う言語で、関数を受け取る関数（高階関数）が手順の骨組みを部品にする書き方と、それが機械の上で何になるかを見る。関数の値は機械語の番地と環境の組（クロージャ）になり、再帰の繰り返しは、最後にすることが呼び出しだけならループになる。</p>
     <p class="legend" data-auto></p>
@@ -1375,11 +1376,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第X部 関数型 ／ 第38章',
       title: '高階関数とクロージャ',
       home: '../index.html',
-      prev: { href: '37-lambda.html', title: 'ラムダ計算' },
-      next: { href: '39-immutable.html', title: '不変データ', lead: '値を作った後で書き換えないと決めると、2 つの名前が同じ物を指していても、片方から見た値が知らないうちに変わることは無くなる。' },
       legend: [{ c: 'd', label: 'データ（値・式・ヒープの上の物）' }, { c: 'x', label: '注目・変化' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

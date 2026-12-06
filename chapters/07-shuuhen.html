@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -33,7 +34,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第II部 計算機 ／ 第7章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">入出力と周辺機器</h1>
     <p class="standfirst">CPU とメモリだけでは、キーを押すことも、画面に出すことも、ネットワークにつなぐこともできない。この章では、CPU の外側にある装置とのやりとりを追う。速さの違う道（メモリバス・PCIe・USB）、装置のレジスタをアドレスで読み書きする仕組み（MMIO）、装置から CPU を呼ぶ合図（割り込み）、CPU を介さずにメモリへ書く仕掛け（DMA）、そしてキーボードのクリックがどう数字になり、ネットワークカードがどうビット列を電線に出すかまで。最後の NIC と Wi-Fi カードが、第11章以降のネットワークの出発点になる。</p>
     <p class="legend" data-auto></p>
@@ -1123,11 +1124,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第II部 計算機 ／ 第7章',
       title: '入出力と周辺機器',
       home: '../index.html',
-      prev: { href: '06-cpu.html', title: 'CPU' },
-      next: { href: '08-display.html', title: '画面と音', lead: 'YouTube の旅の終点は、画面の画素が光り、スピーカーの振動板が空気を押す瞬間である。' },
       legend: [{ c: 'd', label: 'データ・アドレス・フレーム' }, { c: 'e', label: '電気信号・割り込み' }, { c: 'r', label: '電波' }, { c: 'x', label: '注目' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

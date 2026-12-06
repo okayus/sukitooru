@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -33,7 +34,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第IV部 つながる ／ 第16章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">インターネットの骨格</h1>
     <p class="standfirst">家を出たパケットは、約 8 万の独立した網（AS）がつながったインターネットの中を、ルーターからルーターへ渡されていく。この章では、AS どうしが BGP で経路を教え合い、IX で直接つながり、海底ケーブルの光で大陸どうしを結ぶ仕組みと、各ルーターがロンゲストマッチで出口を決める手順を見る。最後に、YouTube へのパケットが ISP の中や国内の拠点でどう Google に届くかを追う。</p>
     <p class="legend" data-auto></p>
@@ -1328,11 +1329,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第IV部 つながる ／ 第16章',
       title: 'インターネットの骨格',
       home: '../index.html',
-      prev: { href: '15-hikari.html', title: '光回線' },
-      next: { href: '17-dns.html', title: 'DNS', lead: 'ブラウザが YouTube に接続するには、まず www.youtube.com という名前を、IP パケットの宛先に書ける番号（IP アドレス）に変えなければならない。' },
       legend: [{ c: 'd', label: 'パケット・経路の広告' }, { c: 'p', label: '光' }, { c: 'e', label: '電流（給電）' }, { c: 'x', label: '注目・選んだ道' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

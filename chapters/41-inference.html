@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -33,7 +34,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第X部 関数型 ／ 第41章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">型推論と多相</h1>
     <p class="standfirst">Haskell では、関数の引数にも戻り値にも型を書かずに済む。コンパイラが式の使われ方から型の等式を集めて解き、最も一般的な型を決めるからである（Hindley–Milner の型推論）。この章では、その推論の手順と、型を変数のまま残す多相、型ごとに実装を選ぶ型クラスを、GHC 9.6.7 の実際の出力で見る。多相な型は、関数が値に対してできることを縛り、その縛りから関数の性質が導ける。</p>
     <p class="legend" data-auto></p>
@@ -1176,11 +1177,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第X部 関数型 ／ 第41章',
       title: '型推論と多相',
       home: '../index.html',
-      prev: { href: '40-lazy.html', title: '遅延評価' },
-      next: { href: '42-monad.html', title: 'モナド', lead: '純粋な関数は、引数から戻り値を決めるほかに何もしない。' },
       legend: [{ c: 'd', label: '値・式' }, { c: 'x', label: '注目・いま決まる所' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

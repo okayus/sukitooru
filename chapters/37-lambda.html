@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -35,7 +36,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第X部 関数型 ／ 第37章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">ラムダ計算</h1>
     <p class="standfirst">関数型は、計算機の何に立ち向かうのか。第6章の CPU はレジスタとメモリを命令ごとに書き換える状態機械で、命令型の言語はそれを変数と代入で写している。関数型の言語が土台にするのは、式を等しい式で置き換えていく計算のモデル、ラムダ計算である。この章では、変数・抽象・適用の 3 つの形と β簡約の規則だけで、数・真偽・再帰まで書けることを、小さな項を 1 歩ずつ簡約して確かめる。</p>
     <p class="legend" data-auto></p>
@@ -1382,11 +1383,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第X部 関数型 ／ 第37章',
       title: 'ラムダ計算',
       home: '../index.html',
-      prev: { href: '36-saba-js.html', title: 'JavaScript エンジン' },
-      next: { href: '38-closure.html', title: '高階関数とクロージャ', lead: '第37章のλ計算では、関数を引数に渡すのも、関数を返すのも、ふつうの式だった。' },
       legend: [{ c: 'd', label: 'データ（値・項）' }, { c: 'x', label: '注目・変化（いま簡約する所・書き換わる所）' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

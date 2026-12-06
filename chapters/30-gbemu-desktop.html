@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -35,7 +36,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第VIII部 実物を読む ／ 第30章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">エミュレータの外側</h1>
     <p class="standfirst">Rust で書かれたゲームボーイのエミュレータ gb-emu のうち、PC で動かす側の 218 行（gb-emu-desktop）を読む。CPU や画面の回路を真似る本体は別のクレート gbemu に任せ、この側は本体の時計を実時間に合わせ、キーボードをボタンに、画素の列を窓に、音のサンプルをスピーカーに、セーブをファイルにつなぐ。つまり第4〜8章の機械をソフトウェアで作り直したものと、第9章の OS との境目である。コードは具体的な値を入れて 1 行ずつ追う。</p>
     <p class="legend" data-auto></p>
@@ -1494,11 +1495,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第VIII部 実物を読む ／ 第30章',
       title: 'エミュレータの外側',
       home: '../index.html',
-      prev: { href: '29-imi.html', title: '型で意味を表す' },
-      next: { href: '31-saba-http.html', title: 'URL と HTTP', lead: '第30章のエミュレータに続いて、今度は Rust で書かれた小さなブラウザ saba を 1 行ずつ読む。' },
       legend: [{ c: 'd', label: 'データ（ROM・画素・サンプル）' }, { c: 'h', label: 'ビットの 1' }, { c: 'e', label: '割り込み' }, { c: 'x', label: '注目・変化' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

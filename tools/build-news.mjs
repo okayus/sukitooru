@@ -62,15 +62,10 @@ const RE_DAILY = /^<!--\s*kind:\s*daily\s*-->\s*$/m;   // 日刊のノートの�
 const RE_LAYER = /^<!--\s*layer:\s*([^>]*?)\s*-->\s*$/m;   // 層の指定。先頭が中心の層
 const RE_MISSING = /^<!--\s*missing:\s*([^>]*?)\s*-->\s*$/m;   // 教材に無い概念（「、」で区切る）
 
-/* ---------- 章の一覧（帯に使う） ---------- */
-// 第VIII部（1 章）と第IX部は、表示の上で「実物を読む」の 1 つにまとめる（docs/plans/site-improvements.md §3 の 1）
-const PARTS = [['I', '電気'], ['II', '計算機'], ['III', 'ソフト'], ['IV', 'つながる'], ['V', '約束ごと'], ['VI', 'YouTube'], ['VII', '横断'], ['VIII・IX', '実物を読む'], ['X', '関数型']];
-const chapters = fs.readdirSync(path.join(ROOT, 'chapters')).filter((f) => /^\d\d-[a-z0-9-]+\.html$/.test(f)).sort().map((file) => {
-  const html = fs.readFileSync(path.join(ROOT, 'chapters', file), 'utf8');
-  const title = (html.match(/<title>([^<]*)/) || [, ''])[1].replace(/\s*—.*$/, '').trim();
-  const part = (/第([IVX]+)部/.exec((html.match(/eyebrow:\s*'([^']*)'/) || [, ''])[1]) || [, ''])[1];
-  return { n: Number(file.slice(0, 2)), file, title, part };
-});
+/* ---------- 章の一覧（帯に使う）。部・章・題・読む順は章の登録簿（assets/toc.js）から ---------- */
+// 帯の組は登録簿の札（部か、まとめた部。第VIII・IX部は「実物を読む」の 1 つ。docs/plans/site-improvements.md §3 の 1）
+const TOC = createRequire(import.meta.url)('../assets/toc.js');
+const chapters = TOC.chapters.map((c) => ({ n: c.n, file: c.file, title: c.title, part: c.part }));
 
 /* ---------- Markdown ---------- */
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -396,8 +391,8 @@ function walkOf(n, sc, refs) {
 /* 全章の帯。リンクしている章に印を付け、その章へのリンクにする */
 function strip(on, label) {
   const set = new Set(on);
-  const groups = PARTS.map(([p, name]) => {
-    const ps = p.split('・'), cs = chapters.filter((c) => ps.includes(c.part));
+  const groups = TOC.cardList().map((cd) => {
+    const p = cd.id, name = cd.short, cs = cd.chapters;
     const cellsHtml = cs.map((c) => set.has(c.n)
       ? `<a class="nw-cell on" href="../chapters/${esc(c.file)}" title="第${c.n}章 ${esc(c.title)}">${c.n}</a>`
       : `<span class="nw-cell" title="第${c.n}章 ${esc(c.title)}">${c.n}</span>`).join('');

@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -33,7 +34,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第II部 計算機 ／ 第8章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">画面と音</h1>
     <p class="standfirst">YouTube の旅の終点は、画面の画素が光り、スピーカーの振動板が空気を押す瞬間である。この章では、メモリの中の数値の列（フレームバッファ）が GPU で1枚の絵に合成され、ケーブルを毎秒 60 回流れ、液晶や OLED の 600 万個のサブ画素を光らせるまでと、音の数値の列が DAC・アンプを経てコイルと磁石で振動板を動かすまでを追う。第24章「ストリーミングと再生」で復号した映像と音は、最後にこの章の仕組みを通って目と耳に届く。</p>
     <p class="legend" data-auto></p>
@@ -980,11 +981,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第II部 計算機 ／ 第8章',
       title: '画面と音',
       home: '../index.html',
-      prev: { href: '07-shuuhen.html', title: '入出力と周辺機器' },
-      next: { href: '09-os.html', title: 'OS', lead: 'CPU・メモリ・NIC・GPU は、そのままでは1つのプログラムしか相手にできない。' },
       legend: [{ c: 'd', label: '画素・音の数値（データ）' }, { c: 'p', label: '光' }, { c: 'e', label: '電気信号・電子' }, { c: 'h', label: '正孔・＋' }, { c: 'x', label: '注目' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

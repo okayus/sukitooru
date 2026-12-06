@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -33,7 +34,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第VI部 YouTube ／ 第22章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">YouTube のサーバー側</h1>
     <p class="standfirst">ここから第VI部「YouTube」に入り、要求の行き着く先から映像が画面に映るまでを、サーバー側 → 動画の圧縮 → ストリーミングと再生 → 通しで見る、の順に追う。この章はその最初で、アップロードされた動画が何通りもの形式に作り直され、分散ストレージに冗長に置かれ、世界の拠点と ISP の中のキャッシュから配られるまでと、再生の要求を受けたサーバーの中で起きることを見る。</p>
     <p class="legend" data-auto></p>
@@ -1317,11 +1318,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第VI部 YouTube ／ 第22章',
       title: 'YouTube のサーバー側',
       home: '../index.html',
-      prev: { href: '21-http.html', title: 'HTTP' },
-      next: { href: '23-codec.html', title: '動画の圧縮', lead: 'フル HD・30 fps の映像を圧縮せずに送ると毎秒 750 Mbit〜1.5 Gbit になるが、YouTube が届けるのは 1080p でも数 Mbps 以下で、数百分の 1 にしてある。' },
       legend: [{ c: 'd', label: 'データ・要求・映像の断片' }, { c: 'e', label: '電力（電流）' }, { c: 'p', label: '光・熱' }, { c: 'x', label: '注目・変化' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

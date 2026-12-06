@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -35,7 +36,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第IX部 ブラウザを読む ／ 第34章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">CSS とスタイル</h1>
     <p class="standfirst">第33章で DOM ができ、style 要素の中の CSS の文字列が取り出せるようになった。この章はその文字列が、各ノードの ComputedStyle（色・背景・表示の種類・文字の大きさ・下線）になるまでを追う。saba の CSS の処理はテストを除いて約 920 行（layout_object.rs は該当部分だけ数えた）で、プロパティは 3 つ、色は 18、セレクタは 3 種に絞られている。カスケードは書かれた順の上書き、継承は「初期値と違えば写す」の近似で、場面ごとに実際の CSS と対比する。</p>
     <p class="legend" data-auto></p>
@@ -1754,11 +1755,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第IX部 ブラウザを読む ／ 第34章',
       title: 'CSS とスタイル',
       home: '../index.html',
-      prev: { href: '33-saba-dom.html', title: 'HTML パーサと DOM' },
-      next: { href: '35-saba-layout.html', title: 'レイアウトと描画', lead: '前の章で、計算済みスタイルを持つ LayoutObject を作る関数を読んだ。' },
       legend: [{ c: 'd', label: 'データ（文字・トークン・値）' }, { c: 'x', label: '注目・変化' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

@@ -2,16 +2,18 @@
 /* ============================================================
    用語索引のデータを作る (tools/build-glossary.mjs)
 
-   全章のまとめの用語表（table.gloss の行）を集めて assets/glossary-data.js に書く。
-   glossary.html がこれを読んで、部ごとの一覧・検索・同じ語の別の意味を出す。
+   全章のまとめの用語表（table.gloss の行）を集めて assets/glossary-data.js に書く。章の題と部は章の登録簿（assets/toc.js）から。
+   glossary.html がこれを読んで、部ごとの一覧・検索・同じ語の別の意味を出す（部ごとの場面の組み方は登録簿の札）。
    章の用語表を直したら走らせ直す:  node tools/build-glossary.mjs
    ============================================================ */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const files = fs.readdirSync(path.join(ROOT, 'chapters')).filter((f) => /^\d\d-[a-z0-9-]+\.html$/.test(f)).sort();
+const TOC = createRequire(import.meta.url)('../assets/toc.js');
+const files = TOC.chapters.map((c) => c.file);   // 読む順
 
 const unescapeHtml = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const text = (h) => unescapeHtml(h.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
@@ -26,10 +28,8 @@ function keepHtml(h, file) {
 const chapters = [];
 for (const file of files) {
   const html = fs.readFileSync(path.join(ROOT, 'chapters', file), 'utf8');
-  const title = text((html.match(/<title>([^<]*)/) || [, ''])[1]).replace(/\s*—.*$/, '');
-  const eyebrow = (html.match(/eyebrow:\s*'([^']*)'/) || [, ''])[1];
-  const pm = /第([IVX]+)部\s*([^／]+?)\s*／\s*第(\d+)章/.exec(eyebrow) || [];
-  const n = Number(pm[3] || file.slice(0, 2));
+  const c = TOC.byFile[file], part = TOC.part(c);
+  const title = c.title, n = c.n;
   const terms = [];
   for (const tbl of html.matchAll(/<table class="gloss[^"]*"[^>]*>([\s\S]*?)<\/table>/g)) {
     for (const tr of tbl[1].matchAll(/<tr[^>]*>\s*<th[^>]*>([\s\S]*?)<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>/g)) {
@@ -38,7 +38,7 @@ for (const file of files) {
       terms.push({ t, k: text(tr[1]), d: keepHtml(tr[2], file), c: sw ? sw[1] : '' });
     }
   }
-  chapters.push({ n, file, title, part: pm[1] || '', partTitle: (pm[2] || '').trim(), terms });
+  chapters.push({ n, file, title, part: part.id, partTitle: part.name, terms });
   console.log(`${file}: ${title} — 用語 ${terms.length}`);
 }
 const total = chapters.reduce((a, c) => a + c.terms.length, 0);

@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -33,7 +34,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第X部 関数型 ／ 第39章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">不変データ</h1>
     <p class="standfirst">値を作った後で書き換えないと決めると、2 つの名前が同じ物を指していても、片方から見た値が知らないうちに変わることは無くなる。更新は新しい版を作ることで表し、古い版はそのまま残る。この章では、リストと木で変わった所だけを作り直して残りを共有するやり方と、その代償の割り当てとごみ集め、得るもの（スレッドの間の共有、古い版、速い比較）を、GHC・Node.js・Rust・Git で動かして確かめる。</p>
     <p class="legend" data-auto></p>
@@ -1297,11 +1298,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第X部 関数型 ／ 第39章',
       title: '不変データ',
       home: '../index.html',
-      prev: { href: '38-closure.html', title: '高階関数とクロージャ' },
-      next: { href: '40-lazy.html', title: '遅延評価', lead: '純粋な式の値は、いつ計算しても変わらない。' },
       legend: [{ c: 'd', label: 'データ（値・ヒープの上の物）' }, { c: 'x', label: '注目・変化（新しく作る所、書き換わる所）' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -47,7 +48,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第VI部 YouTube ／ 第23章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">動画の圧縮</h1>
     <p class="standfirst">フル HD・30 fps の映像を圧縮せずに送ると毎秒 750 Mbit〜1.5 Gbit になるが、YouTube が届けるのは 1080p でも数 Mbps 以下で、数百分の 1 にしてある。この章では、色を明るさと色差に分けて色を間引き、8×8 のブロックを周波数の係数に変えて細かい成分を粗くし、よく出る値を短い符号にし、前のフレームとの差だけを送る、という手順を、図の中で実際に計算しながら追う。最後に方式の世代とビットレート、音声の圧縮、映像と音声を入れる箱（コンテナ）を見る。</p>
     <p class="legend" data-auto></p>
@@ -1640,11 +1641,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第VI部 YouTube ／ 第23章',
       title: '動画の圧縮',
       home: '../index.html',
-      prev: { href: '22-server.html', title: 'YouTube のサーバー側' },
-      next: { href: '24-streaming.html', title: 'ストリーミングと再生', lead: '動画は 1 本のファイルとして丸ごと届くのではない。' },
       legend: [{ c: 'd', label: 'ビット列・係数・符号' }, { c: 'x', label: '注目・変化' }, { c: 'dim', label: '0・捨てる成分' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

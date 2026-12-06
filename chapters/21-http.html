@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -34,7 +35,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第V部 約束ごと ／ 第21章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">HTTP</h1>
     <p class="standfirst">DNS で番号を引き、QUIC か TCP で接続し、TLS で暗号化した通り道ができると、ブラウザはその中で HTTP の要求を送り、サーバーは応答を返す。この章では、要求と応答の形、メソッドと状態コード、1 本の接続に多くの要求を通す HTTP/2 と HTTP/3、キャッシュと Cookie を順に見る。最後に、YouTube の視聴ページを開いたときに実際に流れる約 200 個の要求を、順番と大きさで追う。</p>
     <p class="legend" data-auto></p>
@@ -1503,11 +1504,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第V部 約束ごと ／ 第21章',
       title: 'HTTP',
       home: '../index.html',
-      prev: { href: '20-tls.html', title: 'TLS' },
-      next: { href: '22-server.html', title: 'YouTube のサーバー側', lead: 'ここから第VI部「YouTube」に入り、要求の行き着く先から映像が画面に映るまでを、サーバー側 → 動画の圧縮 → ストリーミングと再生 → 通しで見る、の順に追う。' },
       legend: [{ c: 'd', label: '要求・応答・データ' }, { c: 'x', label: '注目・変化' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

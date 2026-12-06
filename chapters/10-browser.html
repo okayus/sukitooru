@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -35,7 +36,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第III部 ソフトウェア ／ 第10章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">ブラウザ</h1>
     <p class="standfirst">アドレスバーに URL を打ってから動画が映るまでに、ブラウザは文字列を分解し、別プロセスに通信を頼み、届いた HTML を木（DOM）にし、CSS で大きさと位置を決め、画素に塗って GPU で重ねる。再生ボタンを押すと JavaScript がイベントループの上で動き、<code>&lt;video&gt;</code> と Media Source Extensions を通して動画の断片をデコーダに流し込む。この章は、第9章の OS の上で動くこの一連の処理を、Chromium の構成で追う。</p>
     <p class="legend" data-auto></p>
@@ -1090,11 +1091,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第III部 ソフトウェア ／ 第10章',
       title: 'ブラウザ',
       home: '../index.html',
-      prev: { href: '09-os.html', title: 'OS' },
-      next: { href: '11-sou.html', title: 'ネットワークの層', lead: 'パソコンを出た要求は、電波・銅線・光と信号の形を変えながら家を出て、ISP を抜け、YouTube のサーバーへ届く。' },
       legend: [{ c: 'd', label: 'データ・DOM・断片・フレーム' }, { c: 'x', label: '注目・停止' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }
