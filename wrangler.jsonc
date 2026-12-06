@@ -11,6 +11,8 @@
     "directory": ".",
     // 既定の auto-trailing-slash は /x.html を /x へ 307 で転送する。assets/engine.js は location.pathname の末尾の .html で章を決めるので、転送させない。
     // none ではディレクトリの URL（/ と /news/）が index.html を返さないので、_redirects で返す。
-    "html_handling": "none"
+    "html_handling": "none",
+    // 無いページの URL には、404 の状態と一緒に 404.html（目次・章の一覧・用語索引・ニュースへのリンク）を返す。既定は中身の無い 404
+    "not_found_handling": "404-page"
   }
 }

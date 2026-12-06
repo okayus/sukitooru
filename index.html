@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <title>透き通る</title>
 <meta name="description" content="動画をクリックしてから最初の画が出るまでの約 2.4 秒に、電線の中の電子、トランジスタ、CPU、OS、ブラウザ、Wi-Fi の電波、ルーター、光ファイバーの光、ISP の中や国内にある Google のサーバー、動画の圧縮と復号が、すべて順番に働く。この教材はその全部を、途中を飛ばさずに1本の道としてつなぐ。">
 <meta property="og:title" content="透き通る">
@@ -11,6 +11,11 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
@@ -81,7 +86,7 @@
     <p class="standfirst">動画をクリックしてから最初の画が出るまでの約 2.4 秒に、電線の中の電子、トランジスタ、CPU、OS、ブラウザ、Wi-Fi の電波、ルーター、光ファイバーの光、ISP の中や国内にある Google のサーバー、動画の圧縮と復号が、すべて順番に働く。この教材はその全部を、途中を飛ばさずに1本の道としてつなぐ。第1章の「電子が押される」から第25章の「画素が光る」まで、各章は前の章の部品を使って次の部品を組み立てる。第VII部では、型とデータ構造のように、どの層にも出てくるものを層を横切って見直し、各層のプログラムを作るコンパイラと、型で意味を表す設計まで進む。第VIII部と第IX部では、公開されている実際のプログラム（Rust のゲームボーイのエミュレータと小さなブラウザ）を、この層に当てはめて 1 行ずつ読む。第X部では、関数型の概念を、状態を書き換える機械と比べて見る。</p>
     <p class="legend" data-auto></p>
     <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）だけを押していけば、第1章の場面1から、段階・場面・章の順に全ページを通して見られる。章のまとめの次は、次の章の場面1。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>スペース</kbd>で動きを止める。「自動で進む」で全章を自動で通す。</p>
-    <p class="keys fit-only">用語は <a href="glossary.html">用語索引</a> から探せる。全 43 章の用語表を 1 か所に集めてあり、各章のまとめにも入口がある。</p>
+    <p class="keys fit-only">用語は <a href="glossary.html#s1">用語索引</a> から探せる。全 43 章の用語表を 1 か所に集めてあり、各章のまとめにも入口がある。</p>
     <div class="latest" id="latest" hidden>
       <p class="latest-h"><b>最新のニュース</b><a href="news/index.html#s1">層の地図で見る ›</a></p>
       <ol></ol>
@@ -103,7 +108,7 @@
     </ol>
   </nav>
   <footer class="cover-foot a-foot">
-    <nav class="chnav" id="start-nav" aria-label="始める"><a class="next" href="chapters/01-denshi.html"><small>第1章から</small> 最初から通して見る ›</a><a href="#s1" data-go="1">全体の地図を見る</a><a href="#s2" data-go="2">43章の一覧</a><a href="glossary.html">用語索引</a><a href="news/index.html">ニュースから層へ</a></nav>
+    <nav class="chnav" id="start-nav" aria-label="始める"><a class="next" href="chapters/01-denshi.html"><small>第1章から</small> 最初から通して見る ›</a><a href="#s1" data-go="1">全体の地図を見る</a><a href="#s2" data-go="2">43章の一覧</a><a href="glossary.html#s1">用語索引</a><a href="news/index.html">ニュースから層へ</a></nav>
     <p>図はすべて模式図。大きさ・個数・速さは見やすく誇張してあり、本文に書いた数値だけが実際の値。</p>
   </footer>
 </section>
@@ -125,7 +130,7 @@
 <section class="scene sc-list" id="s2" data-tab="章の一覧" aria-labelledby="h-s2">
   <header class="sh a-sh">
     <h2 id="h-s2"><span class="n">2</span>43章の一覧</h2>
-    <p class="sh-meta"><a class="chip" href="glossary.html">用語索引を開く</a><a class="chip" href="news/index.html">ニュースから層へ</a></p>
+    <p class="sh-meta"><a class="chip" href="glossary.html#s1">用語索引を開く</a><a class="chip" href="news/index.html">ニュースから層へ</a></p>
   </header>
   <div class="parts a-tbl" id="parts">
     <section class="part-card"><h3><span class="n">第I部</span>電気</h3><p class="part-lead">電子を押す、通す、止める。電気で動くスイッチができるまで。</p><ol>
@@ -217,7 +222,7 @@
         <tr><td>下の層へ掘り下げる</td><td><kbd>Enter</kbd>（札で）／<kbd>Esc</kbd></td><td>図の角の <span class="tag x">↓</span> の札か、説明欄の下の「下の層へ」。場面の上に板が重なり、その仕組みを下の章の場面で見せる。板の中の札でさらに下へ。Esc か「閉じる」で 1 段ずつ戻る。板に出る部品は <a href="parts.html">部品の見本</a> で 1 つずつ見られる</td></tr>
         <tr><td>章の移動</td><td>—</td><td>まとめで › を押すと次の章へ。表紙とまとめの「前の章」、上部バーの題で目次へ。目次の上部バーの「続きから」で前回の場面へ</td></tr>
         <tr><td>特定の場面を開く</td><td>—</td><td>URL の末尾に <code>#s3</code>（場面3）や <code>#s3.2</code>（場面3 の段階2）を付ける。‹ › で移ると URL も今の場所に書き換わる</td></tr>
-        <tr><td>用語を探す</td><td>—</td><td><a href="glossary.html">用語索引</a>。全 43 章の用語表を 1 か所に集め、同じ語の別の意味も並べる。各章のまとめからも開ける</td></tr>
+        <tr><td>用語を探す</td><td>—</td><td><a href="glossary.html#s1">用語索引</a>。全 43 章の用語表を 1 か所に集め、同じ語の別の意味も並べる。各章のまとめからも開ける</td></tr>
         <tr><td>ニュースから学ぶ</td><td>—</td><td><a href="news/index.html">ニュースから層へ</a>。tech ニュースを調べ、どの章・場面の話かを表とリンクで示したノート。層の地図で、どの層のニュースかを見る。章の場面の見出しには、その場面のニュースの札が出る</td></tr>
       </tbody>
     </table>

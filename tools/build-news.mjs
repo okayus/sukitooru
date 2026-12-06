@@ -569,6 +569,11 @@ const STYLE = `<style>
   .nw-tlist .nw-n { font-family: var(--mono); font-size: 0.78rem; color: var(--fg-mid); margin-left: 0.4rem; }
   .nw-tlist small { font-size: 0.8rem; line-height: 1.6; color: var(--fg-mid); }
 
+  /* 前後のノート（ノートの最後の場面）。1画面版は見出しの札と上部バーの ‹ › で移り、縦読み版はページの終わりにも題つきで置く */
+  .nw-end { margin-top: 0.5rem; }
+  .fit .nw-end { display: none; }
+  a.nw-near { color: var(--fg); border-color: var(--fg-dim); text-decoration: none; }
+
   /* 苔むすに積む（assets/kokemusu.js が持ち主の端末だけに置く）。1画面版は上部バーのボタン（収まらなければ表紙の下）、
      縦読み版は表紙のタグの下（top）とページの終わり（end） */
   .nw-koke { display: grid; justify-items: start; gap: 0.5rem; font-size: 0.84rem; line-height: 1.7; color: var(--fg-mid); }
@@ -597,7 +602,7 @@ function page({ title, description, body, meta, graph, walk, anims = [], koke = 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <!-- このページは tools/build-news.mjs が news/ の Markdown から作る（手で直さない） -->
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
@@ -606,6 +611,11 @@ function page({ title, description, body, meta, graph, walk, anims = [], koke = 
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
@@ -634,7 +644,13 @@ const KEYS = '上のタブで場面を選ぶ。<kbd>↓</kbd><kbd>↑</kbd>（�
 const CARDS_KEYS = `一覧の四角い札はそのノートの層（太字が中心の層）、丸い札は内容のタグ（押すとタグのページ）、帯は全 ${chapters.length} 章を部ごとに並べたもので、塗りつぶした番号がリンクしている章。`;
 const REPO_TAGS = REPO.replace(/news\/$/, 'assets/tags.js');
 
-function notePage(n) {
+/* ノートのページ。newer・older は、新しい順の並び（一覧の新着と同じ）で隣り合うノート（無ければ undefined）。
+   表紙の移動と最後の場面の見出しに、両方へのリンクを置く（縦読み版は最後の場面の終わりにも、題つきで置く）。
+   上部バーの › は最後の場面から古いノートの表紙へ、‹ は場面1 から新しいノートの最後の場面へ進む（章の前後と同じ通し方。新着の順に読み進める） */
+function notePage(n, newer, older) {
+  const nearA = (x, word, cls) => (x ? `<a${cls ? ` class="${cls}"` : ''} href="${esc(x.slug)}.html" title="${word}：${esc(plain(x.title))}">${word === '新しいノート' ? `‹ ${word}` : `${word} ›`}</a>` : '');
+  const nearChips = nearA(newer, '新しいノート', 'chip nw-near') + nearA(older, '古いノート', 'chip nw-near');
+  const nearEnd = newer || older ? `\n  <nav class="chnav nw-end" aria-label="前後のノート">${older ? `<a class="next" href="${esc(older.slug)}.html"><small>古いノート</small> ${esc(plain(older.title))} ›</a>` : ''}${newer ? `<a href="${esc(newer.slug)}.html">‹ <small>新しいノート</small> ${esc(plain(newer.title))}</a>` : ''}<a href="index.html">ニュースの一覧</a></nav>` : '';
   const head = n.head.map((b) => (b.t === 'ul' || b.t === 'ol' ? b.items.map((it) => `<li>${inline(it.text, n.refs)}</li>`).join('') : `<li>${inline(b.text || '', n.refs)}</li>`)).join('');
   const lead = n.lead.map((b) => (b.t === 'p' ? `<p class="standfirst">${inline(b.text, n.refs)}</p>` : render([b], n.refs))).join('\n');
   const toc = n.scenes.map((s, i) => `<li><a href="#s${i + 1}" data-go="${i + 1}"><span class="n">${i + 1}</span>${inline(s.title, n.refs)}</a></li>`).join('\n      ');
@@ -651,14 +667,15 @@ function notePage(n) {
     const cols = s.groups.length > 1 ? hasTable.map((t) => (t ? '3fr' : '2fr')).join(' ') : '';
     const narrow = s.groups.length === 1 && !hasTable[0] ? ' nw-narrow' : '';
     const groups = s.groups.map((g) => `<div class="col">${g.title ? `<h3>${inline(g.title, n.refs)}</h3>\n` : ''}${render(g.blocks, n.refs)}</div>`).join('\n');
+    const last = k === n.scenes.length;
     return `<!-- ================= ${k} ${esc(s.title)} ================= -->
 <section class="scene sc-nw" id="s${k}" data-tab="${esc(s.tab)}" aria-labelledby="h-s${k}">
   <header class="sh a-sh">
-    <h2 id="h-s${k}"><span class="n">${k}</span>${inline(s.title, n.refs)}</h2>
+    <h2 id="h-s${k}"><span class="n">${k}</span>${inline(s.title, n.refs)}</h2>${last && nearChips ? `\n    <p class="sh-meta">${nearChips}</p>` : ''}
   </header>
   <div class="nw-body a-text${narrow}"${cols ? ` style="--cols: ${cols}"` : ''}>
 ${groups}
-  </div>
+  </div>${last ? nearEnd : ''}
 </section>`;
   }).join('\n\n');
   const eyebrow = `ニュースから層へ ／ ${n.daily ? '日刊 ／ ' : ''}${n.date}`;
@@ -681,7 +698,7 @@ ${groups}
     <p class="keys fit-only">${KEYS}上の四角い札はこのノートの層（太字が中心の層。押すと層の地図で絞る）、題の下の丸い札はタグ（破線は前提のタグ、「クイズ」はクイズのある前提。押すとタグのページ）、帯の塗りつぶした番号はリンクしている章。</p>
   </nav>
   <footer class="cover-foot a-foot">
-    <nav class="chnav" aria-label="移動"><a class="next" href="#s1" data-go="1">読む ›</a><a href="index.html">ニュースの一覧</a><a href="${esc(n.month)}.html">${esc(monthLabel(n.month))}</a><a href="../index.html">目次</a><a href="../glossary.html">用語索引</a></nav>
+    <nav class="chnav" aria-label="移動"><a class="next" href="#s1" data-go="1">読む ›</a>${nearA(newer, '新しいノート')}${nearA(older, '古いノート')}<a href="index.html">ニュースの一覧</a><a href="${esc(n.month)}.html">${esc(monthLabel(n.month))}</a><a href="../index.html">目次</a><a href="../glossary.html#s1">用語索引</a></nav>
     <p>元のノート: <a href="${REPO}${esc(n.file)}" target="_blank" rel="noopener">news/${esc(n.file)}</a>（このページは <code>node tools/build-news.mjs</code> で作る）</p>
   </footer>
 </section>
@@ -691,7 +708,11 @@ ${scenes}`;
     title: `${n.title} — ニュースから層へ`,
     description: plain(n.leadFirst),
     body,
-    meta: { eyebrow, title: n.title, home: 'index.html', actions: [{ href: 'index.html', label: 'ニュースの一覧' }] },
+    meta: {
+      eyebrow, title: n.title, home: 'index.html', actions: [{ href: 'index.html', label: 'ニュースの一覧' }],
+      ...(older ? { next: { href: `${older.slug}.html#s0`, title: plain(older.title), kind: '古いノート' } } : {}),
+      ...(newer ? { prev: { href: `${newer.slug}.html`, title: plain(newer.title), kind: '新しいノート' } } : {})
+    },
     walk: n.walk ? { k: n.walk.k, data: { layers: n.layers, missing: n.missing.map((m) => m.name), rows: n.walk.rows } } : null,
     anims: n.anims.map((a) => ({ k: a.k, part: a.part, custom: a.custom, data: animData(n, a) })),
     koke: K.post({ title: n.title, url: `${SITE}news/${n.slug}.html`, tags: n.tags.map((t) => t.name) })
@@ -900,7 +921,7 @@ function indexPage(notes, ms) {
     </ol>
   </nav>
   <footer class="cover-foot a-foot">
-    <nav class="chnav" aria-label="移動"><a class="next" href="#s1" data-go="1">層の地図 ›</a><a href="#s2" data-go="2">新着</a><a href="tags.html">タグ</a><a href="../index.html">目次</a><a href="../glossary.html">用語索引</a></nav>
+    <nav class="chnav" aria-label="移動"><a class="next" href="#s1" data-go="1">層の地図 ›</a><a href="#s2" data-go="2">新着</a><a href="tags.html">タグ</a><a href="../index.html">目次</a><a href="../glossary.html#s1">用語索引</a></nav>
     <p>ノートの元は news/ の Markdown（書き方は <a href="${REPO}README.md" target="_blank" rel="noopener">news/README.md</a>）。このページは <code>node tools/build-news.mjs</code> で作る。</p>
   </footer>
 </section>
@@ -1211,14 +1232,14 @@ for (const f of fs.readdirSync(NEWS)) {
   // ノートを消したり名前を変えたりしたときに残る古いページを消す
   if (f.endsWith('.html') && !wanted.has(f)) { fs.unlinkSync(path.join(NEWS, f)); console.log(`消した: news/${f}`); }
 }
-for (const n of notes) {
-  fs.writeFileSync(path.join(NEWS, n.slug + '.html'), notePage(n));
+notes.forEach((n, i) => {   // notes は新しい順。新しいノートは i - 1、古いノートは i + 1
+  fs.writeFileSync(path.join(NEWS, n.slug + '.html'), notePage(n, notes[i - 1], notes[i + 1]));
   console.log(`news/${n.slug}.html: ${n.title} — ${n.daily ? '日刊、' : ''}場面 ${n.scenes.length}、章 ${n.chapters.join('・') || 'なし'}、`
     + `中心の層 ${n.center || 'なし'}${n.pinned.length ? '（layer）' : ''}、層 ${n.layers.join('・') || 'なし'}、教材に無い ${n.missing.length}、`
     + `タグ ${n.tags.map((t) => t.name).join('・') || 'なし'}${n.prereqs.length ? `（前提 ${n.prereqs.map((t) => t.name).join('・')}）` : ''}${n.candidates.length ? `［候補 ${n.candidates.join('・')}］` : ''}、`
     + (n.walk ? `層の歩き ${n.walk.rows.length} 段（場面 ${n.walk.k}: ${n.walk.rows.map((r) => [...new Set(r.l.flatMap((x) => x.ids))].join('+') + (r.l.some((x) => x.n) ? '（近い）' : '') + (r.m.length ? '［無い ' + r.m.length + '］' : '') || '—').join(' → ')}）` : '層の歩き なし（表のまま）')
     + (n.anims.length ? `、動き ${n.anims.map((a) => `場面 ${a.k} ${a.part} ${a.script.steps.length} 段`).join('・')}` : ''));
-}
+});
 fs.writeFileSync(path.join(NEWS, 'news-data.js'), dataFile(notes));
 ms.forEach((x, i) => {   // ms は新しい月から並ぶ。前の月は i + 1、次の月は i - 1
   fs.writeFileSync(path.join(NEWS, x.m + '.html'), monthPage(x, ms[i + 1], ms[i - 1]));

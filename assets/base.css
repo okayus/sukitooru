@@ -285,7 +285,8 @@ kbd {
 }
 .chnav a:hover { border-color: var(--fg-dim); }
 .chnav a.next { background: var(--fg); border-color: var(--fg); color: var(--surface); }
-.chnav a small { font-weight: 400; color: var(--fg-dim); }
+/* 題が長くて折り返すときも、小さい字（前の章・次の章など）は縮めない */
+.chnav a small { flex: none; font-weight: 400; color: var(--fg-dim); }
 .chnav a.next small { color: var(--inset); }
 
 /* ---------- 図の箱 ---------- */
@@ -539,6 +540,8 @@ table.gloss th .sw { margin-right: 0.4rem; }
 /* 色の凡例は、幅が足りないときはタブより先に縮んで 2 段に折り返す（狭い画面でタブが凡例の下に潜らないように） */
 .topbar-key { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 1px 12px; font-size: 12px; line-height: 1.4; color: var(--fg-mid); flex: 0 10 auto; min-width: 0; }
 .topbar-key span { display: inline-flex; align-items: center; gap: 6px; }
+/* 2 段でも収まらないときは、engine.js の fitKey が .folded を付けて隠す（場所は空けたまま） */
+.topbar-key.folded { visibility: hidden; height: 0; overflow: hidden; }
 /* 上部バーのボタン（meta.actions。目次の「最初から通して見る」など） */
 .topbar-acts { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
 .topbar-acts .act {
@@ -678,7 +681,7 @@ table.gloss th .sw { margin-right: 0.4rem; }
 /* 1画面版の移動は上部バー右上の ‹ › に集める。説明欄の「前へ」「次へ」と、章の表紙・まとめの「次の章」は出さない
    （「次へ」は検証ツールが押して全段階を測るので、要素は残す） */
 .fit .ctrls .st-prev, .fit .ctrls .st-next { display: none; }
-.fit .chnav[data-auto] .next { display: none; }
+.fit .chnav[data-auto] .next, .fit .chnav[data-auto] .next-ch { display: none; }
 .fit .ctrls .hint { flex: 1 1 auto; min-width: 0; margin-left: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 説明の長さが段階ごとに違っても下の要素が動かないよう、最長の説明が入る高さを確保する */
 .fit .narr { min-height: 210px; }
