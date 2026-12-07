@@ -531,7 +531,7 @@
   var KEYS_HTML = '右上の <kbd>›</kbd>（または<kbd>→</kbd>）だけを押していけば、段階・場面・章の順に全ページを通して見られる。章のまとめの次は、次の章の場面1。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。図の大きさや速さは見やすいように誇張してある。';
   /* data-auto の付いた凡例・操作の説明・章の前後リンクを meta から埋める */
   function fillAuto(meta) {
-    // 章の表紙の小さい字（「第V部 約束ごと ／ 第19章 ／ 全43章」）は登録簿から
+    // 章の表紙の小さい字（「第V部 約束ごと ／ 第19章 ／ 全44章」）は登録簿から
     if (CH) $$('.eyebrow[data-auto]').forEach(function (p) { p.textContent = TOC.eyebrow(CH) + ' ／ 全' + TOC.count + '章'; });
     $$('.legend[data-auto]').forEach(function (p) { p.innerHTML = legendHtml(meta.legend); });
     $$('.keys[data-auto]').forEach(function (p) { p.innerHTML = KEYS_HTML; });

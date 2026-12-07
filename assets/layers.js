@@ -55,7 +55,8 @@
       17: ['http'], 18: ['ip'], 19: ['transport'], 20: ['tls'], 21: ['http'], 22: ['delivery'], 23: ['codec'], 24: ['streaming'],
       25: ['streaming'], 26: ['type'], 27: ['algo'], 28: ['compiler'], 29: ['type'], 30: ['os'],
       31: ['browser', 'http'], 32: ['browser'], 33: ['browser'], 34: ['browser'], 35: ['browser'], 36: ['runtime'],
-      37: ['fp', 'runtime'], 38: ['fp', 'runtime'], 39: ['fp', 'algo'], 40: ['fp', 'runtime'], 41: ['fp', 'type', 'compiler'], 42: ['fp', 'type', 'runtime'], 43: ['fp', 'type']
+      37: ['fp', 'runtime'], 38: ['fp', 'runtime'], 39: ['fp', 'algo'], 40: ['fp', 'runtime'], 41: ['fp', 'type', 'compiler'], 42: ['fp', 'type', 'runtime'], 43: ['fp', 'type'],
+      44: ['type', 'os', 'browser', 'tls']
     },
     // 第11章（層モデル）・第25章（通しで見る）・第30章（エミュレータの外側）は、場面ごとに扱う層へ振り分ける
     scenes: {
@@ -80,7 +81,10 @@
       // 第X部は層「関数型」を先頭に置き、扱う下の層（言語処理系・データ構造・型・コンパイラ）を後ろに残す
       '38-2': ['fp', 'runtime', 'type'], '38-6': ['fp', 'runtime', 'compiler', 'cpu'],
       '39-5': ['fp', 'runtime'], '39-6': ['fp', 'algo', 'os'],
-      '41-4': ['fp', 'type'], '41-6': ['fp', 'type']
+      '41-4': ['fp', 'type'], '41-6': ['fp', 'type'],
+      // 第44章（攻撃と守り）は新しい層を足さず、場面ごとに守りを置く層へ振り分ける（2026-12-06 の持ち主の判断）
+      '44-1': ['runtime', 'type'], '44-2': ['type', 'cpu'], '44-3': ['compiler', 'os', 'cpu'],
+      '44-4': ['os', 'browser'], '44-5': ['browser', 'http'], '44-6': ['tls', 'os', 'browser']
     }
   };
 
