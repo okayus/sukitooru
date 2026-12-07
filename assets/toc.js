@@ -32,7 +32,7 @@
       { id: 'IV', name: 'つながる', tier: 'main', lead: '家の中の電波と銅線、光ファイバー、ISP、そして世界の骨格。' },
       { id: 'V', name: '約束ごと', tier: 'main', lead: 'どの区間でも同じ手順で包み、宛先を見つけ、確実に届け、暗号化する。' },
       { id: 'VI', name: 'YouTube', tier: 'main', lead: 'サーバー側の仕組み、動画の圧縮、届け方と映し方、そして通し。' },
-      { id: 'VII', name: '横断', tier: 'beyond', lead: 'どの層にも出てくる、ビットの読み方、値の並べ方、機械語にする仕組み。' },
+      { id: 'VII', name: '横断', tier: 'beyond', lead: 'どの層にも出てくる、ビットの読み方、値の並べ方、機械語にする仕組み、攻撃と守り。' },
       { id: 'VIII', name: '実物を読む', short: '実物', tier: 'beyond', card: 'VIII・IX' },
       { id: 'IX', name: 'ブラウザを読む', short: 'ブラウザ', tier: 'beyond', card: 'VIII・IX' },
       { id: 'X', name: '関数型', tier: 'beyond', lead: '書き換えと順序に、式の簡約で向き合う。機械の上の姿と一緒に。' }
@@ -130,6 +130,9 @@
       { n: 29, file: '29-imi.html', part: 'VII', title: '型で意味を表す',
         sub: 'newtype、直積と直和、作るときの検査、状態と遷移',
         lead: '型検査が捕まえるのは、型として書いた区別だけである。' },
+      { n: 44, file: '44-security.html', part: 'VII', title: '攻撃と守り',
+        sub: '注入、メモリの破壊と緩和、隔離、CSP、署名の鎖',
+        lead: '型の区別が働くのはプログラムの中だけで、外から届くバイトの中身は、送った者が選べる。' },
       { n: 30, file: '30-gbemu-desktop.html', part: 'VIII', title: 'エミュレータの外側',
         sub: 'gb-emu-desktop の 218 行。時計、入力、画面',
         lead: 'Rust で書かれたゲームボーイのエミュレータ gb-emu のうち、PC で動かす側の 218 行（gb-emu-desktop）を読む。' },

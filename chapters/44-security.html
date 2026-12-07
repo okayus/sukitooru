@@ -1,0 +1,1489 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>攻撃と守り — 透き通る</title>
+<meta name="description" content="型の区別が働くのはプログラムの中だけで、外から届くバイトの中身は、送った者が選べる。攻撃がどの層で起き、守りをどの層に置くのかを、注入、メモリの破壊と緩和、隔離、Web、署名の鎖の順に見る。">
+<meta property="og:title" content="攻撃と守り — 透き通る">
+<meta property="og:description" content="攻撃はどの層で起き、守りはどの層に置くのか。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
+<script src="../assets/engine.js"></script>
+<style>
+  /* この章だけのスタイル */
+  svg text.pre { white-space: pre; }
+  svg a { cursor: pointer; }
+  svg a .lnk { transition: stroke 0.15s; }
+  svg a:hover .lnk, svg a:focus-visible .lnk { stroke: var(--fg); stroke-width: 2; }
+  svg a:hover text, svg a:focus-visible text { text-decoration: underline; text-underline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-auto></p>
+    <h1 id="h-s0">攻撃と守り</h1>
+    <p class="standfirst">型の区別が働くのはプログラムの中だけで、外から届くバイトの中身は、送った者が選べる。攻撃者はその中身を選んで、データのはずのバイトを命令として走らせるか、本物のふりをする。この章では、攻撃がどの層で起き、守りをどの層に置くのかを、注入、メモリの破壊と緩和、隔離、Web、署名の鎖の順に見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only" data-auto></p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>注入</a><p>文字列をつないだ SQL の文で、入力の引用符が構文になる。置き場を分ける守りと、型の名前まで運ぶ形式。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>メモリ</a><p>16 バイトの buf に 32 バイトを写すと戻り番地が書き換わり、ret が PC を奪う。解放後の使用。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>緩和</a><p>カナリア・NX・ASLR・シャドウスタックが、攻撃の段を 1 つずつ断つ。ROP と番地の漏洩。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>隔離</a><p>乗っ取られても、そのプロセスの権限の外へ出さない。サンドボックス、seccomp、サイト分離、連鎖。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>Web</a><p>オリジンの内側にスクリプトを入れる XSS と、他社のスクリプト。エスケープ、CSP、SRI。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>信頼</a><p>本物のふりを止める署名の鎖と起点。弱い鍵、失効、CT、パスキーと、この章の答え。</p></li>
+      <li><a href="#s7" data-go="7"><span class="n">7</span>まとめ</a><p>要点と用語。次の章（エミュレータの外側）へ。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-auto aria-label="章の移動"></nav>
+    <p>図の番地・スタックの中身・入力の値は模式で、動く攻撃のコードではない。機械語・止まり方・番地は、この PC（AMD Ryzen 7 5700X、Ubuntu 26.04.1 LTS、Linux 7.0.0-44-generic）で、自分で書いた小さな C のプログラムを gcc 15.2.0・glibc 2.43 で作って 2026 年 12 月 6 日に確かめた。YouTube の応答のヘッダは同じ日に、ログインしない状態で curl 8.18.0 で 1 回読み、CSP に関係する行だけを写した。出典は仕様・公式の文書・論文・当事者の公表で、各場面の補足と図に書いた。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 注入 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="注入" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>データが命令になる — 注入</h2>
+    <p class="sh-meta"><span class="chip">SQL</span><span class="chip">プレースホルダ</span><span class="chip">execve</span><span class="chip">pickle</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="29-imi.html#s5">第29章 場面5</a> では、外から来たバイトを入口でドメインの型にパースした。パースせずに文字列のまま命令の文へつなぐと、データのはずの文字が、命令の一部として読まれる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">攻撃にはもう 1 つ、本物のふりをする型がある（<a class="xref" href="20-tls.html#s1.3">第20章 場面1</a> のなりすまし）。それは <a class="xref" href="#s6" data-go="6">場面6</a> で扱う。サービスを止める攻撃（<a class="xref" href="27-algorithm.html#s3.5">第27章 場面3</a> の HashDoS など）は、この章では扱わない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="データが命令や構文として読まれる 4 つの所と、攻撃面、SQL の注入、プレースホルダ、デシリアライズ、機械語"></svg></div>
+    <figcaption>図1　4 つの札は、データのはずのバイトが命令や構文として読まれる所と、その守り。下は段階ごとの中身で、入力の値は例。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 メモリ ================= -->
+<section class="scene sc-anim" id="s2" data-tab="メモリ" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>メモリを壊して PC を奪う</h2>
+    <p class="sh-meta"><span class="chip">スタック</span><span class="chip">戻り番地</span><span class="chip">ret</span><span class="chip">解放後の使用</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="26-kata.html#s6">第26章 場面6</a> は、範囲外の書き込みと解放後の使用でメモリが壊れるまでを見た。この場面は、壊れたメモリがどう PC を奪うかを、スタックの戻り番地とヒープの関数の番地で見る。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">f は 2026 年 12 月 6 日に、この PC で走らせた。n ＝ 16 は正常に終わり、32 と 40 は終了コード 139（SIGSEGV）で止まった。Ubuntu の gcc は既定でカナリアを入れるので、図の機械語はそれを外して作った（<a class="xref" href="#s3" data-go="3">場面3</a>）。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="関数 f のスタックの枠、あふれた書き込み、ret が PC を奪う所、ヒープの解放後の使用、乗っ取った後に届く範囲"></svg></div>
+    <figcaption>図2　上は f の枠（1 マス 1 バイト。番地は rbp からの距離）。下は段階ごとの中身で、絶対の番地と物の名前は模式。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 緩和 ================= -->
+<section class="scene sc-anim" id="s3" data-tab="緩和" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>緩和を重ねる — 段を 1 つずつ断つ</h2>
+    <p class="sh-meta"><span class="chip">カナリア</span><span class="chip">NX</span><span class="chip">ROP</span><span class="chip">ASLR</span><span class="chip">シャドウスタック</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="#s2" data-go="2">場面2</a> の攻撃は、buf があふれる、戻り番地が変わる、ret が PC に入れる、狙った番地に当たる、飛び先の命令が走る、の段を踏む。緩和はバグを消さずに段を 1 つ断つ。どれにも回り道があるので、層を変えて重ねる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">ROP の実際のガジェットの列や、番地を漏らす手順は載せない。カナリアの値と番地は、2026 年 12 月 6 日にこの PC で自分のプログラムを走らせた例で、走らせるたびに変わる。シャドウスタックの状態は /proc/self/status で見た。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="攻撃の 5 つの段と、それを断つカナリア・NX・ASLR・シャドウスタック、ROP の回り道、どの段を断つかの表"></svg></div>
+    <figcaption>図3　5 つの箱は場面2 の攻撃の段で、下に段を断つ守りと回り道。その下は段階ごとの中身で、ROP の図と番地の並びは模式。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 隔離 ================= -->
+<section class="scene sc-anim" id="s4" data-tab="隔離" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>壊されても広げない — 隔離</h2>
+    <p class="sh-meta"><span class="chip">最小権限</span><span class="chip">サンドボックス</span><span class="chip">seccomp-bpf</span><span class="chip">サイト分離</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="#s3" data-go="3">場面3</a> の緩和をくぐって命令が走っても、届くのはそのプロセスに許されたことの内側だけだ。外のバイトを読むプロセスから権限を取り上げておけば、1 つのバグでは外へ広がらない。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">レンダラの規則は、2026 年 12 月 6 日に Chromium の main の源（baseline_policy.cc ほか）で読んだ。サイト分離の版は Chromium の文書、攻撃の連鎖は Project Zero の 2021 年 1 月 12 日の公表による。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="外のバイトを読むレンダラから機械全体までの壁、最小権限、名前空間、seccomp-bpf、サイト分離、攻撃の連鎖、nginx のワーカー"></svg></div>
+    <figcaption>図4　上は Linux の Chrome で、外のバイトを読むレンダラから機械全体までの間にある壁。下は段階ごとの中身で、プロセスの数と並びは模式。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 Web ================= -->
+<section class="scene sc-anim" id="s5" data-tab="Web" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>オリジンの内側を守る — Web</h2>
+    <p class="sh-meta"><span class="chip">オリジン</span><span class="chip">XSS</span><span class="chip">CSP</span><span class="chip">SRI</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">ブラウザの中では、ページごとに別の持ち主のコードが動き、その区切りがオリジンだ。経路の途中で足すスクリプトは TLS が止める（<a class="xref" href="20-tls.html#s1.2">第20章 場面1</a>）。残るのは、ページを作る側と読み込む他社の側から、内側へ入れる道。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">YouTube の CSP は 2026 年 12 月 6 日に、ログインしない状態で curl 8.18.0 で 1 回読んだ（nonce の値は省いた）。CSP の読み方は W3C の仕様の草案、Optimizely の件は当事者と Report URI の公表による。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="オリジンの区切り、XSS、文脈ごとのエスケープ、YouTube の CSP、他社のスクリプトと SRI"></svg></div>
+    <figcaption>図5　上は www.youtube.com のページのオリジンと、その中でスクリプトが入り込む所。下は段階ごとの中身で、テンプレートと他社の置き場は模式。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 信頼 ================= -->
+<section class="scene sc-anim" id="s6" data-tab="信頼" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>本物のふりを止める — 信頼の鎖と答え</h2>
+    <p class="sh-meta"><span class="chip">署名</span><span class="chip">失効</span><span class="chip">CT</span><span class="chip">パスキー</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="#s1" data-go="1">場面1</a>〜<a class="xref" href="#s5" data-go="5">場面5</a> は、データのはずのバイトを命令として走らせる攻撃だった。もう 1 つの型は、本物のふりをすること。止めるのは署名で、署名は鍵を、鍵は最初から持っている起点を信じる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">apt の鎖は 2026 年 12 月 6 日にこの PC で読んだ。起動の鎖は Ubuntu の文書、eMudhra の件は Mozilla の Bugzilla の報告、Debian の件は DSA-1571-1、パスキーは W3C の WebAuthn による。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="TLS・apt・起動の署名の鎖と起点、弱い鍵、失効、CT のログ、パスキー、この章の答えの表"></svg></div>
+    <figcaption>図6　上は、次の段を使う前に 1 つ上の鍵で確かめる 3 つの鎖。下は段階ごとの中身で、パスキーの流れと Merkle 木は模式。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 7 まとめ ================= -->
+<section class="scene sc-wrap" id="s7" data-tab="まとめ" aria-labelledby="h-s7">
+  <header class="sh a-sh">
+    <h2 id="h-s7"><span class="n">7</span>まとめ — 攻撃と守り</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>外から届くバイトを読む所の全体が攻撃面。値を文字列のまま文やコマンドにつなぐと構文として読まれ、型の名前を運ぶ形式は戻すときにコードを呼ぶ。守りは値の置き場を分け、データだけの形式で受けること（<a class="xref" href="#s1" data-go="1">1</a>）。</li>
+      <li>C では、長さを確かめない書き込みが、スタックの戻り番地やヒープの関数の番地を入力のバイトで書き換え、ret や間接の呼び出しが PC をそこへ向ける。奪った PC は、そのプロセスの権限を全部使う（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>カナリア・NX・ASLR・シャドウスタックは、攻撃の段を 1 つずつ断つ。どれもバグは残し、回り道（読み出し、ROP、番地の漏洩）もある。重ねるほど攻撃者がそろえるバグが増える。根本は範囲外に書けない言語（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>外のバイトを読むプロセスから権限を取り上げ、名前空間・seccomp-bpf・サイト分離で、見える物、呼べるシステムコール、1 つのプロセスに置くサイトを絞る。乗っ取りを広げるには、壁ごとに別のバグが要る（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>ブラウザの区切りはオリジンで、攻撃者は狙うオリジンの内側で JS を走らせようとする。守りは文脈ごとのエスケープ、漏れたときに止める CSP、他社のファイルの中身を固定する SRI（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>本物のふりは署名の鎖で止め、鎖は最初から持つ起点の鍵を信じる。この章の答え：攻撃は層の境目で起き、守りは言語・コンパイラと回路・OS・ブラウザ・鍵と署名の層に重ね、1 つが破られても次が止める（<a class="xref" href="#s6" data-go="6">6</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw x"></i>注入</th><td>値として渡した文字列が、受け取る側の言語（SQL・シェル・HTML）の構文として読まれる弱点。CWE の Top 25（2025 年）では、XSS（CWE-79）が 1 位、SQL（CWE-89）が 2 位、OS のコマンド（CWE-78）が 9 位。</td></tr>
+        <tr><th>遠隔コード実行（RCE）</th><td>網の向こうから、相手の機械で任意の命令を走らせること。網から、認証も利用者の操作も難しい条件も無しに突けて、機密・完全性・可用性を全部失う脆弱性は、CVSS 3.1 の基本値が 9.8 以上になる。</td></tr>
+        <tr><th>カナリア</th><td>戻り番地の手前に置き、関数を出る前に比べる値（stack protector）。GCC の -fstack-protector は alloca を呼ぶか 8 バイト以上のバッファを持つ関数に、-strong は配列か番地を取る局所変数を持つ関数にも、-all は全部の関数に入れる。</td></tr>
+        <tr><th>ROP</th><td>Return-Oriented Programming。実行してよいページにもとからある、ret で終わる命令の列（ガジェット）をつなぐ攻撃。x86 の ret は 1 バイト（0xc3）なので、命令の途中のバイトから読んだ列もガジェットになる。</td></tr>
+        <tr><th>ASLR</th><td>Address Space Layout Randomization。Linux の kernel.randomize_va_space は、0 で止め、1 でスタック・ライブラリ・vDSO・PIE の実行ファイルをずらし、2 でヒープも加える。PIE でない実行ファイルの本体は動かない。</td></tr>
+        <tr><th>サンドボックス</th><td>信頼しない入力を扱うコードを、使える資源を絞ったプロセスで走らせる仕組み。囲いは OS の機能（Linux なら名前空間と seccomp-bpf）で作る。Docker の既定の seccomp の規則は、300 を超えるシステムコールのうち 44 個ほどを断る。</td></tr>
+        <tr><th>オリジン</th><td>スキーム・ホスト・ポートの組で、同一オリジンポリシーが区切る単位。allow-same-origin の無い sandbox の iframe などは、どれとも一致しない不透明なオリジン（文字にすると null）になる。</td></tr>
+        <tr><th>CSP</th><td>Content Security Policy。ページが読み込み・実行してよい物を、指示（script-src・object-src など）の並びでブラウザに伝える応答のヘッダ。Content-Security-Policy-Report-Only で送ると、止めずに違反を報告させる。</td></tr>
+        <tr><th>失効</th><td>期限の前に、CA が証明書を無効にすること。CRL には、失効させた証明書の通し番号と日時が並び、理由の符号も添えられる（RFC 5280。鍵の漏洩は keyCompromise、CA の鍵の漏洩は cACompromise）。</td></tr>
+        <tr><th>パスキー</th><td>WebAuthn の、サイトが利用者を先に特定しなくても使える公開鍵の認証情報。端末の間で同期するものと 1 台に留まるものがある。仕様は、受ける鍵に EdDSA・ES256・RS256 を含めるよう勧める。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <p class="note">第VII部はここまで。次の第VIII部「実物を読む」では、公開されている実際のプログラム（Rust で書かれたゲームボーイのエミュレータ）を、この教材の層に当てはめて読む。Rust は、unsafe と書かない限り範囲外に書けない（<a class="xref" href="#s3" data-go="3">場面3</a>）。</p>
+    <nav class="chnav" data-auto aria-label="章の移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+(() => {
+  const U = YT.util, S = YT.svg;
+
+  /* ---------- この章で使う部品 ---------- */
+
+  /* 濃さ（fade の付いた要素は 0.35 秒かけて変わる） */
+  const op = (el, v) => { el.style.opacity = v; };
+  /* 動きを止めているときは、段階の動きの終わりの姿を見せる */
+  const playing = () => YT.motion.playing;
+  /* 等幅の行の並び（空白を詰めない） */
+  function code(parent, x, y, lines, lh, cls) {
+    return lines.map((s, k) => S.text(x, y + k * lh, s, { cls: (cls || 't-mono t-sm') + ' pre' }, parent));
+  }
+  /* 色を分けた 1 行。parts は [文字, クラス] の列で、tspan でつなぐ */
+  function seg(parent, x, y, parts, cls) {
+    const t = S.text(x, y, '', { cls: (cls || 't-sm t-mono') + ' pre' }, parent);
+    parts.forEach(([s, c]) => S.el('tspan', { text: s, cls: c || '' }, t));
+    return t;
+  }
+  /* 他の章の場面へのリンク（SVG の a） */
+  function xlink(parent, x, y, href, label, end) {
+    const a = S.el('a', { href, 'aria-label': label }, parent);
+    S.text(x, y, label + ' ↗', { cls: 't-xs t-mid' + (end ? ' t-end' : '') }, a);
+    return a;
+  }
+  /* 枠の箱と 1 行の文字（左寄せ） */
+  function box(parent, x, y, w, h, s, bcls, tcls) {
+    const g = S.g({}, parent);
+    const r = S.rect(x, y, w, h, { rx: 5, cls: bcls || 'f-sf s-rule w1' }, g);
+    const t = S.text(x + 12, y + h / 2 + 4, s, { cls: tcls || 't-xs' }, g);
+    return { g, r, t };
+  }
+  /* 1 文字ずつ升目に置いた等幅の文字列。in は入力から来た文字の範囲 [始め, 終わり]、syn は入力のうち構文になった文字の番号、
+     toks は字句 [始め, 終わり, 種類]（t は文の型の字句、v は値、x は入力から生まれた構文、q は値の欄）。字句の枠を返す */
+  function cells(parent, x, y, cw, str, inR, syn, toks) {
+    if (inR) S.rect(x + inR[0] * cw, y - 17, (inR[1] - inR[0] + 1) * cw, 24, { rx: 2, cls: 'f-d-soft' }, parent);
+    const TK = { t: 'f-none s-rule w1', v: 'f-none s-d w15', x: 'f-none s-x w2', q: 'f-none s-d w15 dash' };
+    const boxes = toks.map(([s, e, k]) => S.rect(x + s * cw + 1.5, y - 15.5, (e - s + 1) * cw - 3, 21, { rx: 3, cls: TK[k] }, parent));
+    Array.from(str).forEach((c, k) => {
+      if (c === ' ') return;
+      const isIn = inR && k >= inR[0] && k <= inR[1];
+      S.text(x + k * cw + cw / 2, y, c, { cls: 't-c t-md t-mono' + (syn && syn.includes(k) ? ' t-x t-b' : isIn ? ' t-d t-b' : '') }, parent);
+    });
+    return boxes;
+  }
+
+  /* ================================================================
+     場面1 注入
+     SQL の例は動画を探す小さなサーバーの模式（YouTube の実装ではない）。WHERE id = 'x' OR '1'='1' は AND/OR の優先順位で
+     (id = 'x') OR ('1' = '1') と読まれ、どの行でも真。プレースホルダでは値が 1 つの文字列のまま比べられる。
+     pickle: Python の文書の警告「The pickle module is not secure. Only unpickle data you trust.」（docs.python.org/3/library/pickle.html）。
+     hex.pm: hex.pm の公表（2026-11-24「Security incident on hex.pm」）。application/vnd.hex+erlang の本文を経路と認証の前に
+     non_executable_binary_to_term/2（[:safe]）で戻していた。関数と新しい atom は拒むが map は調べず、__struct__ の欄を持つ
+     map（構造体）が通った。Sentry・Bandit のエラーのログ・JSON のログが inspect を呼び、構造体では __struct__ が名指す
+     モジュールの実装が走る。連なりの先で OS のコマンドが BEAM の利用者の権限で走った。
+     nginx 1.31.9（2026-11-18）の CHANGES: HTTP/2 の flow control window overflow（CVE-2026-123007）と
+     use-after-free（CVE-2026-123633）を直した
+     ================================================================ */
+  const C1 = [
+    { t: 'SQL の文', r: '読む所：データベース', ex: [["id = '", ''], ['x', 't-d t-b'], ["' OR '", 't-x t-b'], ['1', 't-d t-b'], ["'='", 't-x t-b'], ['1', 't-d t-b'], ["'", '']], w: '引用符・OR・= が構文になる', d: '守り：プレースホルダ' },
+    { t: 'コマンド', r: '読む所：シェル（sh）', ex: [['ffprobe ', ''], ['a.mp4', 't-d t-b'], ['; …', 't-x t-b']], w: '; の後ろが次のコマンドになる', d: '守り：引数の配列で execve' },
+    { t: '値の形式', r: '読む所：デシリアライザ', ex: [['__struct__: ', ''], ['型の名前', 't-x t-b']], w: '名前が、作る型と呼ぶコードを選ぶ', d: '守り：データだけの形式とパース' },
+    { t: '機械語', r: '読む所：CPU', ex: [['PC → ', ''], ['入力を置いた番地', 't-x t-b']], w: 'PC が指したバイトが命令になる', d: '守り：NX など（場面3）' }
+  ];
+  const DEF1 = [2, 2, 3, 4];                   // 守りの行を出す段階（0 始まり）
+  const PCR1 = [
+    ['カーネルの TCP/IP', 'パケットのヘッダ', '09-os.html#s6.3', '第9章 場面6'],
+    ['HTML のパーサ', 'HTML の文字', '10-browser.html#s2.2', '第10章 場面2'],
+    ['JS エンジン（V8）', 'スクリプト', '10-browser.html#s5.1', '第10章 場面5'],
+    ['画像・動画の復号器', '圧縮データ（AV1 など）', '24-streaming.html#s4.5', '第24章 場面4']
+  ];
+  const SVR1 = [
+    ['HTTP/2 の処理', 'フレーム', '21-http.html#s3.3', '第21章 場面3'],
+    ['例のサーバーの検索', '検索の値 → SQL の文', null, '段階2'],
+    ['パッケージの置き場', '送られた値 → 型', null, '段階4']
+  ];
+  const SQL_A = "WHERE id = 'dQw4w9WgXcQ'";
+  const SQL_B = "WHERE id = 'x' OR '1'='1'";
+  const TOK_B = [[0, 4, 't'], [6, 7, 't'], [9, 9, 't'], [11, 13, 'v'], [15, 16, 'x'], [18, 20, 'v'], [21, 21, 'x'], [22, 24, 'v']];
+  const HEX1 = ['要求の本文を、経路と認証の前に戻す', '関数と新しい atom は拒み、map は調べない', '__struct__ の欄を持つ map（構造体）が通る', 'ログの出力の inspect が、その型の実装を呼ぶ', 'OS のコマンドが BEAM の利用者の権限で走った'];
+  const CW1 = 15;                              // 升目の幅
+  const s1 = {
+    steps: [
+      { title: '外のバイトを読む所が攻撃面', text: 'YouTube を見ている間も、外から届くバイトを読む部品が動く。カーネルの TCP/IP（[[09-os.html#s6.3|第9章 場面6]]）、HTML のパーサ（[[10-browser.html#s2.2|第10章 場面2]]）、JS エンジン、画像と動画の復号器。サーバーでは HTTP/2 の処理と、要求の値を使う処理。その全体が**攻撃面**で、読む部品のバグと、値を命令として扱う所が穴になる。' },
+      { title: '文字列をつなぐと構文になる', text: '例のサーバー（YouTube の実装ではない）は、検索の値 id を引用符の間につないで SQL の文を作る。`dQw4w9WgXcQ` なら値は 1 つの文字列で、1 行が返る。`x\' OR \'1\'=\'1` なら値の 2 文字目の引用符で文字列が閉じ、残りが条件の構文として読まれる（**SQL の注入**）。' },
+      { title: '置き場を分ける', text: 'プレースホルダ（`?`）で書くと、文と値は別々に渡り、値は値の欄にしか入らない。SQLite や PostgreSQL は文を先に解析し、値を後から結び付けるので、引用符も OR もただの文字のまま比べられる。コマンドも、文字列で `sh -c` に渡さず、引数の配列で `execve` に渡す（[[09-os.html#s2.1|第9章 場面2]]）。' },
+      { title: '型の名前まで運ぶ形式', text: 'Python の pickle や Java の直列化は、値と型や関数の名前を一緒に運ぶ。戻す（**デシリアライズ**）ときは、名前の型の値を作り、そのコードを呼ぶ。2026 年 11 月の hex.pm では、認証の前に戻した値の `__struct__` が型を選び、ログの出力がその実装を呼ぶ所から、OS のコマンドが走った。' },
+      { title: '機械語の段でも同じ', text: '命令もメモリの中のバイトで、PC が指せば命令、読み書きで指せばデータになる（[[06-cpu.html#s2.4|第6章 場面2]]）。外から届いたバイトを置いた所へ PC が向けば、CPU はそれを命令として取り出す。C では、長さを確かめない書き込みが、PC の行き先そのものを書き換えうる（[[2|メモリ]]）。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      const mk = S.markers(svg);
+      // 上: データが命令や構文として読まれる 4 つの所
+      S.text(40, 26, 'データのはずのバイトが、命令や構文として読まれる所', { cls: 't-md t-b' }, svg);
+      S.text(920, 26, '入力の値は例', { cls: 't-xs t-dim t-end' }, svg);
+      st.cards = C1.map((c, k) => {
+        const x0 = 40 + k * 222, y0 = 40, w = 208;
+        const g = S.g({ cls: 'fade' }, svg);
+        const r = S.rect(x0, y0, w, 124, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+        S.text(x0 + 12, y0 + 22, c.t, { cls: 't-sm t-b' }, g);
+        S.text(x0 + 12, y0 + 40, c.r, { cls: 't-xs t-dim' }, g);
+        seg(g, x0 + 12, y0 + 66, c.ex, 't-sm t-mono');
+        S.text(x0 + 12, y0 + 88, c.w, { cls: 't-xs' }, g);
+        const d = S.text(x0 + 12, y0 + 111, c.d, { cls: 't-xs t-b fade hide' }, g);
+        return { g, r, d };
+      });
+      S.line(30, 180, 930, 180, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: 攻撃面（外から届いたバイトを読む部品）
+      const chip = (parent, x, y, [name, reads, href, ch]) => {
+        const host = href ? S.el('a', { href, 'aria-label': name + '（' + ch + '）' }, parent) : S.g({}, parent);
+        S.rect(x, y, 208, 64, { rx: 6, cls: (href ? 'lnk ' : '') + 'f-sf s-rule w1' }, host);
+        S.text(x + 12, y + 22, name, { cls: 't-sm t-b' }, host);
+        S.text(x + 12, y + 40, reads, { cls: 't-xs t-d' }, host);
+        S.text(x + 198, y + 56, ch + (href ? ' ↗' : ''), { cls: 't-xs t-dim t-end' }, host);
+      };
+      S.text(40, 204, 'PC（192.168.1.10）の中で、外から届いたバイトを読む部品', { cls: 't-xs t-b t-dim' }, P[0]);
+      PCR1.forEach((c, k) => {
+        chip(P[0], 40 + k * 222, 214, c);
+        S.arrow(P[0], 144 + k * 222, 302, 144 + k * 222, 284, 'd', { cls: 's-d w15' });
+      });
+      S.rect(40, 304, 874, 36, { rx: 6, cls: 'f-d-soft s-d w1' }, P[0]);
+      S.text(477, 326, '網から届くバイト。YouTube の応答も、攻撃者（192.0.2.66）の送るものも、同じ入口から入る', { cls: 't-c t-xs t-b' }, P[0]);
+      SVR1.forEach((c, k) => {
+        S.arrow(P[0], 144 + k * 222, 342, 144 + k * 222, 360, 'd', { cls: 's-d w15' });
+        chip(P[0], 40 + k * 222, 364, c);
+      });
+      S.text(706, 392, 'サーバーの側（例）で、', { cls: 't-xs t-b t-dim' }, P[0]);
+      S.text(706, 410, '要求のバイトを読む部品', { cls: 't-xs t-b t-dim' }, P[0]);
+      S.text(40, 470, '例：nginx 1.31.9（2026 年 11 月 18 日）は、HTTP/2 の処理の誤り 2 件を直した。1 件は、ワーカーのプロセスを落とすか、ほかの影響もありうる', { cls: 't-xs t-mid' }, P[0]);
+      S.text(40, 488, '（nginx の CHANGES。CVE-2026-123007、CVE-2026-123633）', { cls: 't-xs t-dim' }, P[0]);
+
+      // 段階2: 文字列をつなぐ
+      S.text(40, 204, '例のサーバーが文を作るコード（動画を探す小さなサーバーの模式。YouTube の実装ではない）', { cls: 't-xs t-dim' }, P[1]);
+      code(P[1], 40, 228, ['sql = "SELECT title FROM videos WHERE id = \'" + id + "\'";'], 20, 't-sm t-mono');
+      S.text(40, 268, 'id が dQw4w9WgXcQ のとき', { cls: 't-xs t-b' }, P[1]);
+      cells(P[1], 40, 298, CW1, SQL_A, [12, 22], [], [[0, 4, 't'], [6, 7, 't'], [9, 9, 't'], [11, 23, 'v']]);
+      S.text(450, 292, "条件：id = 'dQw4w9WgXcQ'", { cls: 't-xs t-mono pre' }, P[1]);
+      S.text(450, 312, '→ id が一致する 1 行が返る', { cls: 't-sm t-b t-d' }, P[1]);
+      S.text(40, 350, "id が x' OR '1'='1 のとき", { cls: 't-xs t-b' }, P[1]);
+      st.tokB = cells(P[1], 40, 380, CW1, SQL_B, [12, 23], [13, 15, 16, 18, 20, 21, 22], TOK_B);
+      st.curB = S.rect(40, 388, CW1 - 4, 3, { rx: 1, cls: 'f-x' }, P[1]);
+      S.text(450, 374, "条件：(id = 'x') OR ('1' = '1')", { cls: 't-xs t-mono pre' }, P[1]);
+      S.text(450, 394, '→ どの行でも真。全部の行が返る', { cls: 't-sm t-b t-x' }, P[1]);
+      S.text(40, 430, '薄い地 ＝ 入力から来た文字。枠 ＝ データベースが切り分けた字句（d の枠は値、x の枠は入力から生まれた構文）', { cls: 't-xs t-mid' }, P[1]);
+      S.text(40, 456, '入力の 12 文字が 5 つの字句に分かれ、OR と = が条件の構文になった', { cls: 't-sm t-b t-x' }, P[1]);
+
+      // 段階3: 置き場を分ける
+      S.text(40, 204, 'プレースホルダで書く：文と値を別々に渡す', { cls: 't-xs t-b' }, P[2]);
+      code(P[2], 40, 228, ['db.query("SELECT title FROM videos WHERE id = ?", [id]);'], 20, 't-sm t-mono');
+      st.tokP = cells(P[2], 40, 270, CW1, 'WHERE id = ?', null, [], [[0, 4, 't'], [6, 7, 't'], [9, 9, 't'], [11, 11, 'q']]);
+      st.p1 = S.text(232, 266, '① 文を先に解析する', { cls: 't-xs t-b' }, P[2]);
+      st.p2 = S.g({}, P[2]);
+      S.arrow(st.p2, 212, 298, 212, 284, 'd', { cls: 's-d w15' });
+      S.rect(150, 300, 124, 26, { rx: 4, cls: 'f-d-soft s-d w15' }, st.p2);
+      S.text(212, 318, "x' OR '1'='1", { cls: 't-c t-md t-mono t-d t-b pre' }, st.p2);
+      S.text(290, 318, '② 値は ? の欄に、1 つの文字列として入る', { cls: 't-xs t-b' }, st.p2);
+      st.p3 = S.text(40, 352, "③ id が文字列 x' OR '1'='1 と等しい行を探す → 0 行", { cls: 't-sm t-b t-d pre' }, P[2]);
+      S.text(40, 386, 'コマンドも同じ（例のサーバーが、動画の情報を ffprobe で出す）', { cls: 't-xs t-b' }, P[2]);
+      S.rect(40, 398, 430, 118, { rx: 6, cls: 'f-sf s-rule w1' }, P[2]);
+      S.text(54, 420, '文字列で sh -c に渡す', { cls: 't-sm t-b' }, P[2]);
+      seg(P[2], 54, 446, [['sh -c "ffprobe ', ''], ['a.mp4', 't-d t-b'], ['; …', 't-x t-b'], ['"', '']], 't-sm t-mono');
+      S.text(54, 470, 'sh が ; で切り、2 つのコマンドとして走らせる', { cls: 't-xs' }, P[2]);
+      box(P[2], 54, 482, 128, 24, 'ffprobe a.mp4', 'f-sf s-rule w1', 't-xs t-mono');
+      box(P[2], 190, 482, 128, 24, '…（2 つめ）', 'f-x-soft s-x w15', 't-xs t-b t-x');
+      S.rect(490, 398, 430, 118, { rx: 6, cls: 'f-sf s-rule w1' }, P[2]);
+      S.text(504, 420, '引数の配列で execve に渡す', { cls: 't-sm t-b' }, P[2]);
+      seg(P[2], 504, 446, [['argv = ["ffprobe", "', ''], ['a.mp4; …', 't-d t-b'], ['"]', '']], 't-sm t-mono');
+      S.text(504, 470, '引数は 2 つ。; はファイル名の中の 1 文字のまま', { cls: 't-xs' }, P[2]);
+      box(P[2], 504, 482, 100, 24, 'ffprobe', 'f-sf s-rule w1', 't-xs t-mono');
+      box(P[2], 612, 482, 128, 24, 'a.mp4; …', 'f-d-soft s-d w15', 't-xs t-mono t-d t-b');
+      S.text(40, 540, 'HTML に文字を入れるときの同じ守りは場面5', { cls: 't-xs t-mid' }, P[2]);
+      xlink(P[2], 920, 540, '09-os.html#s2.1', '第9章 場面2 を開く', true);
+
+      // 段階4: 型の名前まで運ぶ形式
+      S.text(40, 204, '型の名前まで運ぶ形式（pickle・Java の直列化など）', { cls: 't-xs t-b' }, P[3]);
+      st.chL = [['届いたバイト：値と一緒に、型や関数の名前', 'f-d-soft s-d w1', 't-xs t-b t-d'], ['戻す（デシリアライズ）', 'f-sf s-rule w1', 't-xs'],
+        ['名前が指す型の値を作る', 'f-sf s-rule w1', 't-xs'], ['その型のコードが呼ばれる', 'f-x-soft s-x w15', 't-xs t-b t-x']].map(([s, b, t], k) => {
+        if (k) S.arrow(P[3], 240, 216 + k * 54 - 13, 240, 216 + k * 54 - 1, 'mid', { cls: 's-mid w15' });
+        return box(P[3], 40, 216 + k * 54, 400, 40, s, b, t);
+      });
+      S.text(40, 452, 'Python の文書（pickle）：「安全ではない。', { cls: 't-xs' }, P[3]);
+      S.text(40, 470, '信頼できるデータだけを unpickle せよ」', { cls: 't-xs' }, P[3]);
+      const hx = S.el('a', { href: 'https://hex.pm/blog/security-incident-on-hexpm', 'aria-label': 'hex.pm の公表' }, P[3]);
+      S.text(480, 204, 'hex.pm（Erlang・Elixir のパッケージの置き場）、2026 年 11 月 ↗', { cls: 't-xs t-b' }, hx);
+      st.chR = HEX1.map((s, k) => {
+        if (k) S.arrow(P[3], 700, 216 + k * 54 - 13, 700, 216 + k * 54 - 1, 'mid', { cls: 's-mid w15' });
+        return box(P[3], 480, 216 + k * 54, 440, 40, s, 'f-sf s-rule w1', 't-xs');
+      });
+      S.text(480, 488, 'hex.pm の公表（2026 年 11 月 24 日）による', { cls: 't-xs t-dim' }, P[3]);
+      xlink(P[3], 40, 530, '29-imi.html#s5.2', '守り：データだけの形式で受け、入口でパースする（第29章 場面5）');
+
+      // 段階5: 機械語の段でも同じ
+      S.text(40, 204, 'buf：外から届いた 16 バイトを置いた所（中身は送り手が決める）', { cls: 't-xs t-b' }, P[4]);
+      S.text(76, 252, 'memcpy が書く：データとして', { cls: 't-xs t-b t-d' }, P[4]);
+      S.arrow(P[4], 60, 246, 60, 284, 'd', { cls: 's-d w15' });
+      for (let k = 0; k < 16; k++) {
+        S.rect(40 + k * 28, 288, 26, 36, { rx: 3, cls: 'f-d-soft s-d w1' }, P[4]);
+        S.text(53 + k * 28, 342, String(k), { cls: 't-c t-xs t-mono t-dim' }, P[4]);
+      }
+      S.path('M53,388 V350', { cls: 'f-none s-x w15 dash', 'marker-end': mk('x') }, P[4]);
+      S.text(68, 390, 'PC（rip）が指せば：命令として取り出す', { cls: 't-xs t-b t-x' }, P[4]);
+      S.text(40, 430, '同じ 16 バイトに、データか命令かの印は無い。決めるのは、読む側（読み書きの命令か、PC か）', { cls: 't-xs t-mid' }, P[4]);
+      S.text(600, 204, 'プロセスのメモリ（模式。番地の大きい方が上）', { cls: 't-xs t-b' }, P[4]);
+      [['スタック', 214, 64], ['ヒープ', 304, 40], ['データ', 352, 40], ['コード（命令）', 400, 56]].forEach(([s, y, h]) => {
+        S.rect(640, y, 170, h, { rx: 4, cls: 'f-sf s-rule w1' }, P[4]);
+        S.text(652, y + 20, s, { cls: 't-xs t-b' }, P[4]);
+      });
+      S.rect(652, 248, 120, 22, { rx: 3, cls: 'f-d-soft s-d w1' }, P[4]);
+      S.text(712, 263, 'buf', { cls: 't-c t-xs t-mono t-b t-d' }, P[4]);
+      S.text(725, 296, '…', { cls: 't-c t-xs t-dim' }, P[4]);
+      S.arrow(P[4], 870, 432, 816, 432, 'fg', { cls: 's-fg w15' });
+      S.text(878, 436, 'PC', { cls: 't-xs t-mono t-b' }, P[4]);
+      S.path('M884,420 C900,330 880,262 780,259', { cls: 'f-none s-x w15 dash', 'marker-end': mk('x') }, P[4]);
+      S.text(872, 340, 'ここへ向けば', { cls: 't-xs t-b t-x t-end' }, P[4]);
+      xlink(P[4], 920, 530, '06-cpu.html#s2.4', '第6章 場面2 を開く', true);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      const hl = [[], [0], [0, 1], [2], [3]][i];
+      st.cards.forEach((c, k) => {
+        c.r.setAttribute('class', hl.includes(k) ? 'f-sf s-x w2' : 'f-sf s-rule w1');
+        op(c.g, i === 0 || hl.includes(k) ? '' : 0.4);
+        S.fade(c.d, i >= DEF1[k]);
+      });
+    },
+    frame(ctx) {
+      const st = ctx.state, i = ctx.step, run = playing();
+      if (i === 1) {
+        // データベースの字句の切り分けが左から進む。止めているときは切り分け終えた姿
+        const c = run ? U.mod(ctx.ts, 8) : 8;
+        const pos = run ? U.clamp((c - 0.6) * 6, 0, 25) : 25;          // 読み終えた文字の数
+        st.curB.setAttribute('x', (40 + Math.min(24, Math.floor(pos)) * CW1 + 2).toFixed(1));
+        op(st.curB, run && pos < 25 ? '' : 0);
+        st.tokB.forEach((b, k) => op(b, pos > TOK_B[k][1] ? '' : 0.15));
+      } else if (i === 2) {
+        // ① 文を解析してから ② 値を欄に入れ、③ 比べる
+        const c = run ? U.mod(ctx.ts, 7) : 7;
+        st.tokP.forEach((b, k) => op(b, c > 0.4 + k * 0.3 ? '' : 0.15));
+        op(st.p1, c > 0.4 ? '' : 0.15);
+        op(st.p2, c > 2.0 ? '' : 0.15);
+        op(st.p3, c > 3.0 ? '' : 0.15);
+      } else if (i === 3) {
+        // hex.pm の連なりを順にたどる。止めているときは全部
+        const c = run ? U.mod(ctx.ts, 8) : 8;
+        st.chR.forEach((b, k) => {
+          const on = c > 0.5 + k * 1.1;
+          b.r.setAttribute('class', on ? (k === 4 ? 'f-x-soft s-x w15' : 'f-sf s-x w15') : 'f-sf s-rule w1');
+          b.t.setAttribute('class', 't-xs' + (on && k === 4 ? ' t-b t-x' : ''));
+        });
+      }
+    }
+  };
+
+  /* ================================================================
+     場面2 メモリ
+     例の関数 f（scratchpad の f.c）を gcc 15.2.0（Ubuntu 15.2.0-16ubuntu1）-O0 -fno-stack-protector で作った機械語:
+       endbr64 / push rbp / mov rbp,rsp / sub rsp,0x20 / mov [rbp-0x18],rdi / mov [rbp-0x20],rsi / … / lea rax,[rbp-0x10] /
+       call memcpy / nop / leave / ret
+     並び: rbp-32 n の控え、rbp-24 src の控え、rbp-16〜-1 buf、rbp 保存した rbp、rbp+8 戻り番地。
+     main は 'A'（0x41）で埋めた 64 バイトの src を渡す。2026-12-06 に走らせた: n=16 → 0、n=32・40 → Segmentation fault（139）。
+     n=32 のときカーネルの記録は「traps: f_nosp[…] general protection fault ip:… error:0 in f_nosp[11b6,…]」で、0x11b6 は f の ret。
+     0x4141414141414141 は上位 16 ビットがビット 47 と同じでない（正準でない）番地なので、ret が #GP になる。
+     Aleph One「Smashing The Stack For Fun And Profit」（Phrack 49、1996-11-08）: 戻り番地を buf の中へ向け直す。
+     Morris worm（1988-11）: fingerd の gets であふれさせ、小さなプログラムを走らせた（RFC 1135、1989-12）。
+     符号なしの引き算: nginx 1.31.9 の CHANGES（CVE-2026-123007、flow control window overflow）と、Wiz の解説（2026-11-18。
+     残りの幅を「上限 − いまの値」で求める検査で、いまの値が既に上限を超えていたため引き算が巨大な数になり、増やす量を許した）
+     ================================================================ */
+  const BX = (b) => 40 + (b + 32) * 16;       // rbp からの距離 b のバイトの左端
+  const F2 = [['n の控え', -32, 8], ['src の控え', -24, 8], ['buf[16]', -16, 16], ['保存した rbp', 0, 8], ['戻り番地', 8, 8]];
+  const ASM2 = [
+    ['f:  endbr64', '; 場面3 の IBT の印'],
+    ['    push rbp', '; ② 呼んだ側の rbp を積む'],
+    ['    mov  rbp, rsp', ''],
+    ['    sub  rsp, 32', '; ③ 控え 16 ＋ buf 16'],
+    ['    mov  [rbp-24], rdi', '; src の控え'],
+    ['    mov  [rbp-32], rsi', '; n の控え'],
+    ['    …', ''],
+    ['    lea  rax, [rbp-16]', '; buf の番地'],
+    ['    call memcpy', ''],
+    ['    leave', '; rsp ← rbp、rbp を戻す'],
+    ['    ret', '; 積んであった番地を PC へ']
+  ];
+  const s2 = {
+    steps: [
+      { title: '関数を呼ぶとスタックに枠ができる', text: 'x86-64 の `call` は、次の命令の番地（**戻り番地**、8 バイト）をスタックに積んで飛ぶ。f は入口で呼んだ側の rbp を積み、`sub rsp, 32` で buf と引数の控えの場所を取る。スタックは番地の小さい方へ伸びるので、buf の後ろ（番地の大きい方）に、保存した rbp と戻り番地が並ぶ。' },
+      { title: 'あふれて戻り番地を書き換える', text: 'n を入力が決めるとき、n ＝ 32 なら memcpy は buf の 16 バイトの後ろの 16 バイト、保存した rbp と戻り番地まで書く。[[26-kata.html#s6.2|第26章 場面6]] のヒープの例と同じ範囲外の書き込みで、スタックでは壊す先に戻り番地がある。長さの検査そのものが、符号なしの引き算のあふれで素通りすることもある。' },
+      { title: 'ret が PC を奪う', text: '`ret` は積んであった 8 バイトを PC（rip）に入れ、CPU は次の命令をそこから取り出す（[[06-cpu.html#s3.1|第6章 場面3]]）。例は 0x41 で埋めたので使えない番地になり、ret で例外が出た。攻撃者は使える番地を書く。Aleph One（1996 年）の型は、buf に機械語を置き、戻り番地を buf へ向けた。' },
+      { title: 'ヒープでは関数の番地を差し替える', text: '関数の番地（C++ なら仮想関数の表の番地）を持つ物を解放した後、同じ大きさで中身を入力が決める物（文字列など）が、同じ場所に割り当てられることがある。古いポインタで関数を呼ぶと、入力のバイトを番地として読み、PC がそこへ向く。壊れ方は [[26-kata.html#s6.3|第26章 場面6]]。' },
+      { title: '乗っ取った後にできること', text: '奪った PC で走る命令は、そのプロセスの権限を全部使える。網の向こうから命令を走らせることを**遠隔コード実行**（RCE）と呼ぶ。レンダラならそのページの中身、サーバーのワーカーならその利用者のファイル、カーネルなら機械全体に届く。届く範囲を絞るのが[[4|隔離]]。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      const mk = S.markers(svg);
+      // 上: f の枠（1 マス 1 バイト、右ほど番地が大きい）
+      S.text(40, 26, 'f を呼んだ後のスタック（gcc 15.2 -O0、カナリアなし）', { cls: 't-md t-b' }, svg);
+      S.text(920, 26, '1 マス 1 バイト。右ほど番地が大きい', { cls: 't-xs t-dim t-end' }, svg);
+      st.top = S.g({ cls: 'fade' }, svg);
+      st.fld = F2.map(([name, b, n], k) => {
+        const g = S.g({}, st.top);
+        const r = S.rect(BX(b) + 1, 60, n * 16 - 2, 32, { rx: 3, cls: k === 2 ? 'f-d-soft s-d w1' : 'f-sf s-fg w1' }, g);
+        for (let j = 1; j < n; j++) {
+          S.line(BX(b + j), 60, BX(b + j), 65, { cls: 's-rule w1' }, g);
+          S.line(BX(b + j), 87, BX(b + j), 92, { cls: 's-rule w1' }, g);
+        }
+        const t = S.text(BX(b) + n * 8, 52, name, { cls: 't-c t-xs t-b' }, g);
+        return { g, r, t };
+      });
+      st.mainF = S.g({}, st.top);
+      S.rect(BX(16) + 1, 60, 110, 32, { rx: 3, cls: 'f-in s-rule w1' }, st.mainF);
+      S.text(BX(16) + 56, 52, 'main の枠 …', { cls: 't-c t-xs t-b t-dim' }, st.mainF);
+      [[-32, 'rbp−32（rsp）'], [-16, 'rbp−16'], [0, 'rbp'], [8, 'rbp+8'], [16, 'rbp+16']].forEach(([b, s]) => {
+        S.line(BX(b), 92, BX(b), 98, { cls: 's-mid w1' }, st.top);
+        S.text(BX(b), 112, s, { cls: 't-c t-xs t-mono t-dim' }, st.top);
+      });
+      S.text(40, 136, '← スタックが伸びる向き（番地の小さい方）', { cls: 't-xs t-dim' }, st.top);
+      st.wdir = S.text(920, 136, 'memcpy が書く向き →', { cls: 't-xs t-dim t-end' }, st.top);
+      // 書き込んだバイト（段階2 から。buf は入力のデータ、その後ろはあふれ）
+      st.gB = S.g({ cls: 'fade hide' }, st.top);
+      st.bytes = [];
+      for (let b = -16; b < 16; b++) {
+        const over = b >= 0;
+        const r = S.rect(BX(b) + 2, 63, 12, 26, { rx: 2, cls: over ? 'f-x-soft' : 'f-d-soft' }, st.gB);
+        const t = S.text(BX(b) + 8, 80, '41', { cls: 't-c t-xs t-mono t-b ' + (over ? 't-x' : 't-d') }, st.gB);
+        st.bytes.push({ r, t });
+      }
+      st.wCur = S.rect(BX(-16), 57, 16, 38, { rx: 3, cls: 'f-none s-x w2' }, st.gB);
+      st.tags = [[8, '①'], [0, '②'], [-32, '③']].map(([b, s]) => S.text(BX(b) + 4, 52, s, { cls: 't-xs t-b t-x fade hide' }, st.top));
+      S.line(30, 150, 930, 150, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: 枠ができる
+      S.text(40, 176, '例の関数（C）', { cls: 't-xs t-dim' }, P[0]);
+      code(P[0], 40, 200, ['void f(const char *src, size_t n) {', '    char buf[16];', '    memcpy(buf, src, n);', '}'], 21, 't-sm t-mono');
+      S.text(40, 312, '呼ぶ側（main）', { cls: 't-xs t-dim' }, P[0]);
+      st.callL = S.text(40, 336, 'f(src, n);   // ① call f：次の命令の番地を積む', { cls: 't-sm t-mono pre' }, P[0]);
+      S.text(500, 176, 'f の機械語（gcc 15.2.0 -O0 -fno-stack-protector）', { cls: 't-xs t-dim' }, P[0]);
+      st.asm = ASM2.map(([a, c], k) => {
+        const y = 200 + k * 21;
+        const hl = S.rect(494, y - 15, 430, 20, { rx: 3, cls: 'f-x-soft hide fade' }, P[0]);
+        S.text(500, y, a, { cls: 't-sm t-mono pre' }, P[0]);
+        if (c) S.text(700, y, c, { cls: 't-xs' + (/[①②③]/.test(c) ? ' t-b t-x' : ' t-mid') }, P[0]);
+        return hl;
+      });
+      S.text(40, 446, '①②③ は枠を積む順で、f の枠に付けた番号と同じ', { cls: 't-xs t-mid' }, P[0]);
+
+      // 段階2: あふれて書き換える
+      code(P[1], 40, 182, ['f(input, 32);   // n ＝ 32 を入力が決める例'], 20, 't-sm t-mono t-b');
+      S.text(40, 214, '16（buf）＋ 8（保存した rbp）＋ 8（戻り番地）＝ 32 バイト', { cls: 't-sm t-b t-x' }, P[1]);
+      S.text(40, 238, "例のプログラムは 'A'（0x41）で埋めた src を渡した", { cls: 't-xs t-mid' }, P[1]);
+      S.rect(40, 268, 880, 172, { rx: 6, cls: 'f-sf s-rule w1' }, P[1]);
+      S.text(56, 292, '長さの検査が素通りする形（符号なしの引き算）', { cls: 't-sm t-b' }, P[1]);
+      code(P[1], 56, 320, ['room = max - cur;              // 残りの幅', 'if (add > room) return ERROR;  // 増やしすぎを止める検査'], 21, 't-sm t-mono');
+      S.text(56, 374, 'cur が既に max を超えていると（例：max ＝ 100、cur ＝ 101）、64 ビットの符号なしの room は', { cls: 't-xs' }, P[1]);
+      S.text(56, 394, '18,446,744,073,709,551,615 になり、検査はどんな add も通す', { cls: 't-xs t-b t-x' }, P[1]);
+      S.text(56, 424, 'nginx の HTTP/2 の誤り（CVE-2026-123007。1.31.9 で修正）も、残りの幅の引き算がこの形で巨大な数になった（Wiz の解説）', { cls: 't-xs t-mid' }, P[1]);
+      xlink(P[1], 920, 470, '26-kata.html#s6.2', 'ヒープでの例は第26章 場面6 を開く', true);
+
+      // 段階3: ret が PC を奪う
+      st.regB = S.g({}, P[2]);
+      S.path(`M${BX(4)},96 V184`, { cls: 'f-none s-x w15', 'marker-end': mk('x') }, st.regB);
+      S.rect(BX(4) - 100, 188, 200, 42, { rx: 5, cls: 'f-sf s-fg w15' }, st.regB);
+      S.text(BX(4) - 88, 214, 'rbp', { cls: 't-sm t-mono t-b' }, st.regB);
+      st.rbpV = S.text(BX(4) + 90, 214, '0x4141414141414141', { cls: 't-xs t-mono t-b t-x t-end' }, st.regB);
+      S.text(BX(4) - 100, 248, 'leave が戻す', { cls: 't-xs t-mid' }, st.regB);
+      st.regP = S.g({}, P[2]);
+      S.path(`M${BX(12)},96 C${BX(12)},150 ${BX(12) + 60},150 ${BX(12) + 60},184`, { cls: 'f-none s-x w2', 'marker-end': mk('x') }, st.regP);
+      S.rect(BX(12) - 20, 188, 230, 42, { rx: 5, cls: 'f-sf s-x w2' }, st.regP);
+      S.text(BX(12) - 8, 214, 'PC（rip）', { cls: 't-sm t-mono t-b' }, st.regP);
+      st.pcV = S.text(BX(12) + 200, 214, '0x4141414141414141', { cls: 't-xs t-mono t-b t-x t-end' }, st.regP);
+      S.text(BX(12) - 20, 248, 'ret が入れる', { cls: 't-xs t-mid' }, st.regP);
+      st.gpf = S.g({}, P[2]);
+      S.rect(40, 276, 880, 98, { rx: 5, cls: 'f-x-soft s-x w15' }, st.gpf);
+      code(st.gpf, 56, 300, ['$ ./f_nosp 32', 'Segmentation fault (core dumped)        ← 終了コード 139'], 20, 't-sm t-mono t-b');
+      S.text(56, 352, 'カーネルの記録：traps: f_nosp general protection fault … in f_nosp（命令の番地は f の ret）', { cls: 't-xs t-mono' }, st.gpf);
+      S.text(40, 398, '0x4141414141414141 は上位 16 ビットがビット 47 と同じでない番地で、CPU は ret の所で例外（#GP）を出した', { cls: 't-xs' }, P[2]);
+      S.path(`M${BX(12)},100 C${BX(12)},134 ${BX(-16) + 30},134 ${BX(-16) + 30},98`, { cls: 'f-none s-x w15 dash', 'marker-end': mk('x') }, P[2]);
+      S.text(40, 432, '1996 年の型（Aleph One）：戻り番地を buf の番地にし、buf に置いた機械語を走らせる', { cls: 't-xs t-b t-x' }, P[2]);
+      S.text(40, 452, '1988 年 11 月の Internet worm も、fingerd の gets（長さを確かめない読み込み）であふれさせ、小さなプログラムを走らせた（RFC 1135）', { cls: 't-xs t-mid' }, P[2]);
+
+      // 段階4: ヒープの解放後の使用
+      const U4 = ['① 物 B を使う', '② free(B) の後も p が残る', '③ 同じ大きさの文字列が入る', '④ p->on_end() を呼ぶ'];
+      U4.forEach((s, k) => {
+        const x = 40 + k * 222;
+        S.rect(x, 168, 208, 270, { rx: 6, cls: 'f-sf s-rule w1' }, P[3]);
+        S.text(x + 12, 190, s, { cls: 't-xs t-b' }, P[3]);
+        // ポインタ p
+        S.rect(x + 12, 206, 44, 24, { rx: 4, cls: 'f-sf s-fg w1' }, P[3]);
+        S.text(x + 34, 222, 'p', { cls: 't-c t-xs t-mono t-b' }, P[3]);
+        S.path(`M${x + 34},230 V262`, { cls: 'f-none w15 ' + (k === 1 ? 's-x dash' : 's-mid'), 'marker-end': mk(k === 1 ? 'x' : 'mid') }, P[3]);
+        // ヒープの 16 バイト（on_end 8 ＋ len など 8）
+        const fcls = k === 0 ? 'f-sf s-fg w1' : k === 1 ? 'f-none s-dim w1 dash' : 'f-x-soft s-x w15';
+        S.rect(x + 12, 266, 112, 30, { rx: 3, cls: fcls }, P[3]);
+        S.rect(x + 126, 266, 70, 30, { rx: 3, cls: k === 0 ? 'f-sf s-fg w1' : k === 1 ? 'f-none s-dim w1 dash' : 'f-d-soft s-d w1' }, P[3]);
+        const on = ['on_end', '（解放済み）', '41 41 … 41', '41 41 … 41'][k];
+        S.text(x + 68, 286, on, { cls: 't-c t-xs t-mono t-b' + (k >= 2 ? ' t-x' : k === 1 ? ' t-dim' : '') }, P[3]);
+        S.text(x + 161, 286, ['len', '', '41 …', '41 …'][k], { cls: 't-c t-xs t-mono' + (k >= 2 ? ' t-d' : '') }, P[3]);
+        S.text(x + 66, 222, 'ヒープの 16 バイト', { cls: 't-xs t-dim' }, P[3]);
+      });
+      S.path('M108,296 V352', { cls: 'f-none s-mid w15', 'marker-end': mk('mid') }, P[3]);
+      S.rect(52, 356, 160, 28, { rx: 4, cls: 'f-in s-rule w1' }, P[3]);
+      S.text(132, 375, 'コード：play_end', { cls: 't-c t-xs t-mono' }, P[3]);
+      S.text(274, 352, 'p は番地を持ったまま', { cls: 't-xs t-x t-b' }, P[3]);
+      S.text(274, 370, '（ぶら下がったポインタ）', { cls: 't-xs t-mid' }, P[3]);
+      S.text(496, 352, '入力の 16 バイトが', { cls: 't-xs t-d t-b' }, P[3]);
+      S.text(496, 370, 'on_end の位置にも入る', { cls: 't-xs t-d t-b' }, P[3]);
+      S.path('M774,296 V344', { cls: 'f-none s-x w2', 'marker-end': mk('x') }, P[3]);
+      S.rect(718, 348, 188, 30, { rx: 4, cls: 'f-sf s-x w2' }, P[3]);
+      S.text(812, 368, 'PC ← 0x4141414141414141', { cls: 't-c t-xs t-mono t-b t-x' }, P[3]);
+      S.text(718, 400, '入力のバイトが飛び先になる', { cls: 't-xs t-b t-x' }, P[3]);
+      S.text(40, 470, 'C++ の仮想関数の呼び出しも、物の先頭にある番地（仮想関数の表）を読んでから飛ぶので、同じ差し替えが起きる', { cls: 't-xs t-mid' }, P[3]);
+      xlink(P[3], 920, 500, '26-kata.html#s6.3', '壊れ方と統計は第26章 場面6 を開く', true);
+
+      // 段階5: 乗っ取った後
+      [['レンダラ', 'Web のページを読むプロセス', ['そのページの DOM と JS の権限', 'ファイルと網には直接触れない（場面4）'], 0],
+       ['サーバーのワーカー', '要求を処理するプロセス', ['その利用者が読めるファイル', '受け持つ接続の中身'], 1],
+       ['カーネル', 'OS の中心（第9章）', ['全部のプロセスのメモリ', 'ファイル・網・装置のすべて'], 2]].forEach(([t, s, lines, k]) => {
+        const x = 40 + k * 296;
+        S.rect(x, 176, 280, 200, { rx: 8, cls: k === 2 ? 'f-x-soft s-x w15' : 'f-sf s-rule w1' }, P[4]);
+        S.text(x + 16, 204, t, { cls: 't-md t-b' + (k === 2 ? ' t-x' : '') }, P[4]);
+        S.text(x + 16, 226, s, { cls: 't-xs t-dim' }, P[4]);
+        S.text(x + 16, 262, '乗っ取られると届く所', { cls: 't-xs t-b' }, P[4]);
+        lines.forEach((l, j) => S.text(x + 16, 290 + j * 22, '・' + l, { cls: 't-xs' }, P[4]));
+      });
+      S.text(40, 414, '命令が走ったプロセスの権限で、届く範囲が決まる', { cls: 't-sm t-b' }, P[4]);
+      S.text(40, 440, '場面1 の hex.pm では、OS のコマンドが BEAM（Erlang・Elixir の実行系）の利用者の権限で走った', { cls: 't-xs t-mid' }, P[4]);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      op(st.top, i >= 3 ? 0.35 : '');
+      S.fade(st.gB, i === 1 || i === 2);
+      st.tags.forEach((t) => S.fade(t, i === 0));
+      st.fld.forEach((f, k) => { op(f.g, ''); f.r.setAttribute('class', k === 2 ? 'f-d-soft s-d w1' : (i >= 1 && i <= 2 && k >= 3) ? 'f-x-soft s-x w15' : 'f-sf s-fg w1'); });
+      op(st.callL, '');
+      st.asm.forEach((h) => S.fade(h, false));
+      st.bytes.forEach((b) => { op(b.r, ''); op(b.t, ''); });
+      op(st.wCur, 0);
+      op(st.regB, ''); op(st.regP, ''); op(st.gpf, '');
+    },
+    frame(ctx) {
+      const st = ctx.state, i = ctx.step, run = playing();
+      if (i === 0) {
+        // ① call が戻り番地を、② push rbp が rbp を、③ sub rsp, 32 が残りを積む。止めているときは積み終えた姿
+        const c = run ? U.mod(ctx.ts, 8) : 8;
+        const ph = run ? (c < 0.6 ? 0 : c < 2.0 ? 1 : c < 3.4 ? 2 : c < 4.8 ? 3 : 4) : 4;
+        const vis = [ph >= 3, ph >= 3, ph >= 3, ph >= 2, ph >= 1];
+        st.fld.forEach((f, k) => op(f.g, vis[k] ? '' : 0.12));
+        const cur = ph === 1 ? -1 : ph === 2 ? 1 : ph === 3 ? 3 : -2;
+        st.asm.forEach((h, k) => h.classList.toggle('hide', k !== cur));
+        op(st.callL, ph === 1 ? '' : run && ph < 4 ? 0.45 : '');
+      } else if (i === 1) {
+        // memcpy が 1 バイトずつ書き進む（32 バイトを 3.2 秒）。止めているときは書き終えた姿
+        const c = run ? U.mod(ctx.ts, 7) : 7;
+        const n = run ? U.clamp(Math.floor((c - 0.5) * 10), 0, 32) : 32;
+        st.bytes.forEach((b, k) => { op(b.r, k < n ? '' : 0); op(b.t, k < n ? '' : 0); });
+        st.wCur.setAttribute('x', BX(-16 + Math.min(n, 31)));
+        op(st.wCur, run && n < 32 ? '' : 0);
+        st.fld.forEach((f, k) => { if (k >= 3) f.r.setAttribute('class', n > (k === 3 ? 16 : 24) ? 'f-x-soft s-x w15' : 'f-sf s-fg w1'); });
+      } else if (i === 2) {
+        // leave が rbp を戻し、ret が PC に入れ、例外が出る。止めているときは全部
+        const c = run ? U.mod(ctx.ts, 7) : 7;
+        op(st.regB, c > 0.6 ? '' : 0.15);
+        op(st.regP, c > 1.8 ? '' : 0.15);
+        op(st.gpf, c > 3.0 ? '' : 0.15);
+      }
+    }
+  };
+
+  /* ================================================================
+     場面3 緩和
+     カナリア: f を gcc 15.2.0 -O0 -fstack-protector-strong で作った機械語（2026-12-06）
+       sub rsp,0x30 / mov [rbp-0x28],rdi / mov [rbp-0x30],rsi / mov rax,QWORD PTR fs:0x28 / mov [rbp-0x8],rax / xor eax,eax /
+       … / lea rax,[rbp-0x20] / call memcpy / mov rax,[rbp-0x8] / sub rax,QWORD PTR fs:0x28 / je … / call __stack_chk_fail / leave / ret
+       並び: buf は rbp-32〜-17、空き rbp-16〜-9、カナリア rbp-8〜-1。n=16・24 は 0、32・40 は「*** stack smashing detected ***:
+       terminated」で 134。カナリアの値（canary.c で fs:0x28 を 3 回読んだ）: 0x1c851b7ccdb0f400、0xa9a884f7eb370000、
+       0x285d1b80d5e59b00。下位の 1 バイトを 0 にするのは glibc の _dl_setup_stack_chk_guard（sysdeps/generic/dl-osinfo.h）。
+     FORTIFY: g.c を -O2（Ubuntu の既定で _FORTIFY_SOURCE=3）で作ると memcpy が __memcpy_chk（ecx ＝ 16）になり、
+       n=17 で「*** buffer overflow detected ***: terminated」、134。
+     NX: readelf -lW f_nosp の GNU_STACK の Flg は RW、LOAD は R / R E / R / RW（binutils 2.46）。
+     ROP: Shacham「The Geometry of Innocent Flesh on the Bone」（CCS 2007）。図は模式で、実際の命令の列は書かない。
+     ASLR: aslr.c（main・malloc の結果・memcpy・局所変数の番地を出す）を 2 回と setarch -R で走らせた。kernel.randomize_va_space ＝ 2。
+     シャドウスタック: /proc/cpuinfo に user_shstk（ibt は無い）、/boot/config に CONFIG_X86_USER_SHADOW_STACK=y、
+       readelf -n の「x86 feature: IBT, SHSTK」。/proc/self/status の x86_Thread_features は空（GLIBC_TUNABLES=glibc.cpu.x86_shstk=on でも空）。
+       Linux 6.6（2023-10-29）が利用者のプロセスのシャドウスタックに対応（kernelnewbies）、glibc 2.39 の NEWS がそれに合わせた。
+       Arm の PAC は Armv8.3-A、BTI は Armv8.5-A（Arm の newsroom）
+     ================================================================ */
+  const ST3 = ['buf があふれる', '戻り番地が変わる', 'ret が PC に入れる', '狙った番地に当たる', '飛び先の命令が走る'];
+  const DF3 = [['長さの検査・FORTIFY', 5], ['カナリア', 0], ['シャドウスタック・PAC', 4], ['ASLR', 3], ['NX', 1]];
+  const RD3 = [['', 9], ['回り道：読み出す・飛び越える', 0], ['', 9], ['回り道：番地の漏洩', 3], ['回り道：ROP', 2]];
+  const CUT3 = [1, 4, 4, 3, 2, -1];             // 段階ごとに断つ段
+  const BY = (b) => 40 + (b + 32) * 14;        // カナリアの枠の図: rbp からの距離 b のバイトの左端
+  const ASLR3 = [
+    ['main（実行ファイル）', '0x5c55d474a', '0x5e6a80d4f', '0x555555555', '189'],
+    ['malloc の結果（ヒープ）', '0x5c560e412', '0x5e6a964b3', '0x555555559', '010'],
+    ['memcpy（libc）', '0x77aaf3b97', '0x771da9597', '0x7ffff7d97', 'a40'],
+    ['局所変数（スタック）', '0x7ffe090be8f0', '0x7ffe1d499370', '0x7fffffffc890', '']
+  ];
+  const s3 = {
+    steps: [
+      { title: 'カナリア：戻り番地の手前に乱数', text: 'コンパイラは、buf と戻り番地の間に 8 バイトの**カナリア**を置く。値はプロセスごとの乱数で、x86-64 の Linux では `fs:0x28` から読む。`ret` の前に比べ、違えば `__stack_chk_fail` で止める。続けて書くあふれは捕まえるが、値を読み出されたり、飛び越えて書かれたりすると効かない。' },
+      { title: 'NX：データのページの命令は走らない', text: 'スタックとヒープのページには実行禁止の印（**NX**）が付き、buf に置いた機械語へ飛ぶと、CPU は命令を取り出す所で例外にする（[[26-kata.html#s5.3|第26章 場面5]]）。印は実行ファイルの区画ごとに決まり（[[28-compiler.html#s6.2|第28章 場面6]]）、f のスタックは RW で E が無い。1996 年の型はここで止まる。' },
+      { title: 'ROP：もとからある命令をつなぐ', text: '攻撃者は命令を置く代わりに、実行してよいページにもとからある短い命令の列（`ret` で終わる**ガジェット**）の番地を、スタックに並べる。`ret` のたびに次の番地へ飛び、組み合わせると任意の計算ができる（Shacham、2007 年）。命令を置かないので、NX では止まらない。' },
+      { title: 'ASLR：番地を走るたびに変える', text: '**ASLR** は、実行ファイル・ヒープ・ライブラリ・スタックを、走らせるたびに違う番地に置く。ガジェットの番地が分からないので、攻撃者は先に番地を漏らすバグ（範囲外の読み出しなど）を探し、書くバグと組み合わせる。カーネルも起動のたびに番地を変える（KASLR）。' },
+      { title: '戻り先を回路で確かめる', text: '**シャドウスタック**は、`call` で戻り番地を、ふつうの書き込みでは書けないページにも積み、`ret` で比べて、違えば例外にする。Arm の PAC は、番地に署名を入れて確かめる。間接の call と jmp は、印の命令から始まる所にしか飛べない（Intel の IBT、Arm の BTI）。' },
+      { title: 'どの段を断つか', text: '守りは攻撃の段ごとに、違う層に置かれている。どれも 1 つの段を断つだけで、バグは残り、回り道もある。重ねるほど、攻撃者は複数のバグを見つけて組み合わせる必要があり、手間が増える。根本の守りは、範囲外に書けない言語と検査（[[26-kata.html#s6.4|第26章 場面6]]）。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      const mk = S.markers(svg);
+      // 上: 攻撃の 5 つの段と、断つ守り
+      S.text(40, 26, '場面2 の攻撃の段と、段を断つ守り', { cls: 't-md t-b' }, svg);
+      st.stg = ST3.map((s, k) => {
+        const x = 40 + k * 178;
+        if (k) S.arrow(svg, x - 16, 62, x - 3, 62, 'mid', { cls: 's-mid w15' });
+        const r = S.rect(x, 40, 160, 44, { rx: 6, cls: 'f-sf s-rule w1' }, svg);
+        const t = S.text(x + 80, 67, s, { cls: 't-c t-sm t-b' }, svg);
+        const d = S.text(x + 80, 108, DF3[k][0], { cls: 't-c t-sm t-b fade hide' }, svg);
+        const w = S.text(x + 80, 128, RD3[k][0], { cls: 't-c t-xs t-mid fade hide' }, svg);
+        return { r, t, d, w };
+      });
+      S.line(30, 146, 930, 146, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4, 5].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: カナリア
+      S.text(40, 172, '-fstack-protector-strong を付けた f の枠（n ＝ 32 を写した後）', { cls: 't-xs t-b' }, P[0]);
+      [['buf[16]', -32, 16, 'f-d-soft s-d w1'], ['空き', -16, 8, 'f-in s-rule w1'], ['カナリア', -8, 8, 'f-sf s-fg w15'], ['保存した rbp', 0, 8, 'f-sf s-fg w1'], ['戻り番地', 8, 8, 'f-sf s-fg w1']].forEach(([n, b, len, c], k) => {
+        const r = S.rect(BY(b) + 1, 200, len * 14 - 2, 28, { rx: 3, cls: c }, P[0]);
+        if (k === 2) st.canR = r;
+        S.text(BY(b) + len * 7, 194, n, { cls: 't-c t-xs t-b' + (k === 2 ? ' t-x' : '') }, P[0]);
+      });
+      S.rect(BY(16) + 1, 200, 80, 28, { rx: 3, cls: 'f-in s-rule w1' }, P[0]);
+      S.text(BY(16) + 40, 194, 'main の枠 …', { cls: 't-c t-xs t-dim' }, P[0]);
+      [[-32, 'rbp−32'], [-16, 'rbp−16'], [-8, 'rbp−8'], [0, 'rbp'], [8, 'rbp+8'], [16, 'rbp+16']].forEach(([b, s]) => S.text(BY(b), 244, s, { cls: 't-c t-xs t-mono t-dim' }, P[0]));
+      st.cb = [];
+      for (let b = -32; b < 0; b++) {
+        const over = b >= -16;
+        const t = S.text(BY(b) + 7, 219, '41', { cls: 't-c t-xs t-mono t-b ' + (over ? 't-x' : 't-d') }, P[0]);
+        st.cb.push(t);
+      }
+      code(P[0], 40, 280, [
+        'mov  rax, QWORD PTR fs:0x28   ; カナリアを読む',
+        'mov  [rbp-8], rax             ; 戻り番地の手前に置く',
+        '…                             ; memcpy で buf に書く',
+        'mov  rax, [rbp-8]             ; 置いた所を読み直し',
+        'sub  rax, QWORD PTR fs:0x28   ; 元の値と比べる',
+        'je   .L2                      ; 同じなら leave と ret へ',
+        'call __stack_chk_fail         ; 違えば止める'
+      ], 19, 't-xs t-mono');
+      st.smash = S.g({}, P[0]);
+      S.rect(520, 266, 400, 128, { rx: 5, cls: 'f-x-soft s-x w15' }, st.smash);
+      code(st.smash, 534, 290, ['$ ./f_sp 24', '（終了コード 0。空きまでで、カナリアに届かない）', '$ ./f_sp 32', '*** stack smashing detected ***: terminated', '（終了コード 134、SIGABRT）'], 20, 't-xs t-mono');
+      S.text(40, 436, 'カナリアの値は走らせるたびに変わる（3 回の例：0x1c851b7ccdb0f400、0xa9a884f7eb370000、0x285d1b80d5e59b00）', { cls: 't-xs t-mid' }, P[0]);
+      S.text(40, 456, '下位の 1 バイトは glibc が 0 にする。Ubuntu 26.04 の gcc 15.2 は、何も付けなくてもこの守りを入れる', { cls: 't-xs t-mid' }, P[0]);
+
+      // 段階2: NX
+      S.text(40, 172, '$ readelf -lW f_nosp（区画と印。一部）', { cls: 't-xs t-dim' }, P[1]);
+      [['Type', 'Offset', 'Flg', ''], ['LOAD', '0x000000', 'R', ''], ['LOAD', '0x001000', 'R E', '命令'], ['LOAD', '0x002000', 'R', ''], ['LOAD', '0x002da8', 'RW', 'データ'], ['GNU_STACK', '0x000000', 'RW', 'スタック：実行の E が無い']].forEach(([a, b, c, d], k) => {
+        const y = 200 + k * 26;
+        if (k === 5) S.rect(34, y - 17, 440, 24, { rx: 3, cls: 'f-x-soft' }, P[1]);
+        S.text(40, y, a, { cls: 't-xs t-mono' + (k ? '' : ' t-dim') }, P[1]);
+        S.text(150, y, b, { cls: 't-xs t-mono' + (k ? '' : ' t-dim') }, P[1]);
+        S.text(250, y, c, { cls: 't-xs t-mono t-b' + (k ? '' : ' t-dim') }, P[1]);
+        if (d) S.text(300, y, d, { cls: 't-xs' + (k === 5 ? ' t-b t-x' : ' t-mid') }, P[1]);
+      });
+      xlink(P[1], 40, 372, '28-compiler.html#s6.2', '区画と印は第28章 場面6 を開く');
+      const nx = [['PC → buf の番地（スタックのページ）', 'f-sf s-x w15', 't-xs t-b t-x'], ['MMU：ページの項の NX ＝ 1', 'f-sf s-fg w15', 't-xs t-b'], ['命令の取り出しを止める（#PF）', 'f-sf s-rule w1', 't-xs'], ['カーネルが SIGSEGV で止める', 'f-x-soft s-x w15', 't-xs t-b t-x']].map(([sx, b, t], k) => {
+        if (k) S.arrow(P[1], 720, 186 + k * 52 - 12, 720, 186 + k * 52 - 1, 'mid', { cls: 's-mid w15' });
+        return box(P[1], 540, 186 + k * 52, 360, 38, sx, b, t);
+      });
+      st.nxBox = nx[1].r;
+      xlink(P[1], 920, 420, '26-kata.html#s5.3', 'NX ビットは第26章 場面5 を開く', true);
+      xlink(P[1], 920, 442, '09-os.html#s4.5', 'ページの印は第9章 場面4 を開く', true);
+      YT.drill.mark(st.nxBox, { part: 'mmu-walk', step: 5, params: { fault: 'nx' }, label: 'ページの NX の印', at: [912, 254], steps: [2], bridge: 'NX はページテーブルの項の 1 ビット。命令を取り出すたびに MMU が照らし合わせる' });
+
+      // 段階3: ROP（模式）
+      S.text(40, 172, 'あふれで書いた所（模式。8 バイトずつ。左端が戻り番地だった所）', { cls: 't-xs t-b' }, P[2]);
+      const SL = ['ガジェット 1 の番地', 'ガジェット 2 の番地', '値', 'ガジェット 3 の番地', 'ガジェット 4 の番地'];
+      st.slots = SL.map((s, k) => box(P[2], 40 + k * 176, 184, 164, 34, s, k === 2 ? 'f-d-soft s-d w1' : 'f-x-soft s-x w1', 't-xs' + (k === 2 ? ' t-d' : ' t-x')));
+      S.rect(30, 300, 890, 124, { rx: 6, cls: 'f-in s-rule w1' }, P[2]);
+      S.text(44, 412, 'コードのページ（R E。libc など、もとからある命令）', { cls: 't-xs t-b' }, P[2]);
+      const GX = [[42, 326], [300, 362], [560, 326], [740, 362]];
+      st.gad = GX.map(([x, y], k) => box(P[2], x, y, 160, 28, '（命令 1〜3 個）; ret', 'f-sf s-rule w1', 't-xs t-mono'));
+      st.links = [0, 1, 3, 4].map((sk, k) => S.path(`M${40 + sk * 176 + 82},218 L${GX[k][0] + 80},${GX[k][1]}`, { cls: 'f-none s-mid w1', 'marker-end': mk('mid') }, P[2]));
+      st.rsp = S.g({}, P[2]);
+      S.rect(-30, -11, 60, 22, { rx: 4, cls: 'f-sf s-x w15' }, st.rsp);
+      S.text(0, 4, 'rsp', { cls: 't-c t-xs t-mono t-b t-x' }, st.rsp);
+      S.arrow(st.rsp, 0, -12, 0, -40, 'x', { cls: 's-x w15' });
+      S.text(40, 452, 'ガジェットはどれも ret で終わる。ret が次の 8 バイトを PC に入れ、並べた順に飛ぶ。値の欄は、ガジェットの pop が読む', { cls: 't-xs' }, P[2]);
+      S.text(40, 474, 'Shacham（CCS 2007）：もとからある命令の短い列だけで、任意の計算を組める。NX は置いた命令を止めるが、この型は止めない', { cls: 't-xs t-mid' }, P[2]);
+
+      // 段階4: ASLR（手元で測った番地）
+      [['何の番地', 40], ['1 回目', 300], ['2 回目', 480], ['setarch -R（ASLR を止める）', 660]].forEach(([sx, x]) => S.text(x, 176, sx, { cls: 't-xs t-dim' }, P[3]));
+      S.line(40, 184, 920, 184, { cls: 's-rule w1' }, P[3]);
+      ASLR3.forEach(([n, a, b, c, low], k) => {
+        const y = 208 + k * 28;
+        S.text(40, y, n, { cls: 't-xs t-b' }, P[3]);
+        [a, b, c].forEach((v, j) => seg(P[3], [300, 480, 660][j], y, low ? [[v, ''], [low, 't-x t-b']] : [[v, '']], 't-xs t-mono'));
+      });
+      S.text(40, 342, '実行ファイル・ヒープ・libc は 4 KiB（12 ビット）単位でずらすので、16 進の下 3 桁は毎回同じ。スタックはページの中でもずらす', { cls: 't-xs' }, P[3]);
+      S.text(40, 368, 'libc の中の番地が 1 つ漏れれば、libc の中の差は変わらないので、ほかの番地も求まる', { cls: 't-sm t-b t-x' }, P[3]);
+      S.text(40, 404, '番地を出すだけのプログラム（aslr.c）を 2026 年 12 月 6 日に走らせた。kernel.randomize_va_space ＝ 2', { cls: 't-xs t-dim' }, P[3]);
+
+      // 段階5: シャドウスタック・IBT・BTI・PAC
+      S.text(40, 172, 'call が両方に積み、ret が比べる（模式）', { cls: 't-xs t-b' }, P[4]);
+      [['ふつうのスタック', 40, '41 41 41 … 41', 'f-x-soft s-x w15', 't-x'], ['シャドウスタック（ふつうの書き込みでは書けない）', 250, 'main の続きの番地', 'f-sf s-fg w15', '']].forEach(([n, x, v, c, tc]) => {
+        S.text(x, 196, n, { cls: 't-xs t-b' }, P[4]);
+        S.rect(x, 204, 190, 30, { rx: 3, cls: 'f-sf s-rule w1' }, P[4]);
+        S.text(x + 10, 224, '…', { cls: 't-xs t-dim' }, P[4]);
+        S.rect(x, 236, 190, 30, { rx: 3, cls: c }, P[4]);
+        S.text(x + 95, 256, v, { cls: 't-c t-xs t-mono t-b ' + tc }, P[4]);
+      });
+      st.cp = S.g({}, P[4]);
+      S.path('M135,268 C135,312 230,312 230,322', { cls: 'f-none s-x w15', 'marker-end': mk('x') }, st.cp);
+      S.path('M345,268 C345,312 250,312 250,322', { cls: 'f-none s-x w15', 'marker-end': mk('x') }, st.cp);
+      S.rect(70, 326, 340, 32, { rx: 5, cls: 'f-x-soft s-x w15' }, st.cp);
+      S.text(240, 347, 'ret で比べて違う → 制御保護例外（#CP）', { cls: 't-c t-xs t-b t-x' }, st.cp);
+      S.text(510, 196, '前向きの守り（間接の call・jmp）', { cls: 't-xs t-b' }, P[4]);
+      S.text(510, 218, 'IBT（Intel）・BTI（Arm）：飛び先は endbr64・bti の印の所だけ', { cls: 't-xs' }, P[4]);
+      S.text(510, 238, '場面2 の f の先頭の endbr64 がこの印', { cls: 't-xs t-mid' }, P[4]);
+      S.text(510, 270, 'PAC（Arm、Armv8.3-A）：番地の上位の使わないビットに', { cls: 't-xs' }, P[4]);
+      S.text(510, 290, '署名を入れ、使う前に確かめる', { cls: 't-xs' }, P[4]);
+      S.rect(40, 378, 880, 124, { rx: 6, cls: 'f-sf s-rule w1' }, P[4]);
+      S.text(56, 400, 'この PC（AMD Ryzen 7 5700X、Ubuntu 26.04.1 LTS、2026 年 12 月 6 日）', { cls: 't-xs t-b' }, P[4]);
+      // 名前と値を別の文字にして、値の列をそろえる（全角の字は等幅の字の 2 つ分にならない）
+      [['CPU の印（/proc/cpuinfo）', 'user_shstk あり、ibt なし'], ['カーネル（/boot/config）', 'CONFIG_X86_USER_SHADOW_STACK=y'], ['実行ファイル（readelf -n）', 'x86 feature: IBT, SHSTK']].forEach(([n, v], k) => {
+        S.text(56, 424 + k * 18, n, { cls: 't-xs t-mono pre' }, P[4]);
+        S.text(240, 424 + k * 18, v, { cls: 't-xs t-mono pre' }, P[4]);
+      });
+      S.text(520, 424, '走らせたプロセスの x86_Thread_features', { cls: 't-xs' }, P[4]);
+      S.text(520, 442, '（/proc/self/status）は空：使われていない', { cls: 't-xs t-b t-x' }, P[4]);
+      S.text(56, 488, 'Linux は 6.6（2023 年 10 月）から利用者のプロセスのシャドウスタックに対応し、glibc は 2.39 でそれに合わせた', { cls: 't-xs t-mid' }, P[4]);
+
+      // 段階6: どの段を断つか
+      const T6 = [
+        ['buf があふれる', '長さの検査（Rust・JS）、FORTIFY、MTE', '言語・コンパイラ・回路', 'FORTIFY は大きさが分かる所だけ'],
+        ['戻り番地が変わる', 'カナリア', 'コンパイラ', '読み出す・飛び越える'],
+        ['ret が PC に入れる', 'シャドウスタック、PAC', '回路と OS', '有効でなければ効かない'],
+        ['狙った番地に当たる', 'ASLR', 'OS', '番地の漏洩'],
+        ['飛び先の命令が走る', 'NX、IBT・BTI', '回路と OS', 'ROP（NX に対して）']
+      ];
+      [['段', 40], ['断つ守り', 200], ['置く層', 520], ['回り道・限り', 720]].forEach(([sx, x]) => S.text(x, 176, sx, { cls: 't-xs t-dim' }, P[5]));
+      S.line(40, 184, 920, 184, { cls: 's-rule w1' }, P[5]);
+      T6.forEach((r, k) => {
+        const y = 210 + k * 30;
+        r.forEach((c, j) => S.text([40, 200, 520, 720][j], y, c, { cls: 't-xs' + (j === 0 ? ' t-b' : j === 3 ? ' t-mid' : '') }, P[5]));
+      });
+      S.text(40, 382, 'FORTIFY：-O2 では memcpy が __memcpy_chk（buf の大きさ 16 を渡す）になり、n ＝ 17 で', { cls: 't-xs' }, P[5]);
+      S.text(40, 400, '「*** buffer overflow detected ***: terminated」と止めた（Ubuntu の既定の _FORTIFY_SOURCE=3）', { cls: 't-xs t-mono' }, P[5]);
+      S.text(40, 436, '緩和は攻撃の手間を増やすが、バグは残る', { cls: 't-sm t-b t-x' }, P[5]);
+      xlink(P[5], 920, 470, '26-kata.html#s6.4', '範囲外に書けない言語は第26章 場面6 を開く', true);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      st.stg.forEach((g, k) => {
+        const cut = CUT3[i] === k || (i === 4 && k === 2) || i === 5;
+        g.r.setAttribute('class', cut ? 'f-sf s-x w2' : 'f-sf s-rule w1');
+        S.fade(g.d, i >= DF3[k][1]);
+        S.fade(g.w, i >= RD3[k][1]);
+        g.d.setAttribute('class', 't-c t-sm t-b fade' + (i >= DF3[k][1] ? '' : ' hide') + (cut && i < 5 ? ' t-x' : ''));
+      });
+      st.stg[4].d.textContent = i >= 4 ? 'NX・IBT／BTI' : 'NX';
+      st.canR.setAttribute('class', 'f-x-soft s-x w15');
+      st.cb.forEach((t) => op(t, ''));
+      op(st.smash, '');
+      st.links.forEach((l) => l.setAttribute('class', 'f-none s-mid w1'));
+      st.gad.forEach((g) => g.r.setAttribute('class', 'f-sf s-rule w1'));
+      st.rsp.setAttribute('transform', 'translate(82,262)');
+      op(st.rsp, 0);
+      op(st.cp, '');
+    },
+    frame(ctx) {
+      const st = ctx.state, i = ctx.step, run = playing();
+      if (i === 0) {
+        // memcpy が 32 バイトを書き、ret の前の比べで止まる。止めているときは止まった姿
+        const c = run ? U.mod(ctx.ts, 7) : 7;
+        const n = run ? U.clamp(Math.floor((c - 0.4) * 12), 0, 32) : 32;
+        st.cb.forEach((t, k) => op(t, k < n ? '' : 0));
+        st.canR.setAttribute('class', n > 24 ? 'f-x-soft s-x w15' : 'f-sf s-fg w15');
+        op(st.smash, !run || c > 3.6 ? '' : 0.15);
+      } else if (i === 2) {
+        // ret のたびに rsp が 8 バイト進み、次のガジェットへ飛ぶ。止めているときは全部の線を出す
+        const SK = [0, 1, 3, 4];
+        const c = run ? U.mod(ctx.ts, 8) : -1;
+        const k = run ? Math.floor((c - 0.5) / 1.4) : -1;
+        st.links.forEach((l, j) => l.setAttribute('class', !run || j === k ? 'f-none s-x w15' : 'f-none s-mid w1'));
+        st.gad.forEach((g, j) => g.r.setAttribute('class', run && j === k ? 'f-sf s-x w15' : 'f-sf s-rule w1'));
+        if (run && k >= 0 && k < 4) {
+          st.rsp.setAttribute('transform', `translate(${40 + SK[k] * 176 + 42},262)`);
+          op(st.rsp, '');
+        } else op(st.rsp, 0);
+      } else if (i === 4) {
+        // 比べて違う所を示す
+        const c = run ? U.mod(ctx.ts, 5) : 5;
+        op(st.cp, c > 1.0 ? '' : 0.15);
+      }
+    }
+  };
+
+  /* ================================================================
+     場面4 隔離
+     最小権限: Saltzer, Schroeder「The Protection of Information in Computer Systems」Proceedings of the IEEE 63(9), 1975-09。
+       原文 "Every program and every user of the system should operate using the least set of privileges necessary to complete the job."
+     名前空間: Chromium の sandbox/linux/README.md（空の読むだけのルート、網に直接触れない、ほかのプロセスが見えない）。
+     seccomp-bpf: docs.kernel.org の seccomp_filter（seccomp_data は番号・引数ほか、番地の先は読めない、子に引き継ぐ、
+       戻り値 ALLOW・ERRNO・TRAP・KILL_PROCESS ほか）。Linux 3.5（2012-07-21、kernelnewbies）から。
+       Chromium の main（2026-12-06 に読んだ）: bpf_renderer_policy_linux.cc は規則に無い番号を BPFBasePolicy へ回し、
+       baseline_policy.cc は IsDeniedGetOrModifySocket（accept・accept4・bind・connect・socket・listen）に Error(EPERM)、
+       ほかの許していない番号は CrashSIGSYS。x86-64 の番号は socket 41、connect 42。
+     サイト分離: chromium.org の Site Isolation（サイトはスキームと登録したドメイン。Chrome 67 でデスクトップの既定、
+       乗っ取られたレンダラへの守りは Chrome 77 から）。
+     連鎖: Project Zero「Introducing the In-the-Wild Series」2021-01-12（Chrome のレンダラのバグ 4 つ、うち 1 つは未修正、
+       Windows の未修正のバグ 3 つを使う脱出 2 つ、古い Android の公表済みのバグの組）。
+     nginx: nginx.org の Beginner's Guide（親は設定を読みワーカーを管理、ワーカーが要求を処理）と ngx_core_module の user（既定 nobody nobody）。
+     ================================================================ */
+  const SC4 = [['read（0）', 0], ['socket（41）', 1], ['規則に無い番号', 2]];
+  const s4 = {
+    steps: [
+      { title: '権限は最小に', text: 'Saltzer と Schroeder（1975 年）の**最小権限**の原則は、どのプログラムも仕事に要る最小の権限で動かすこと。Chrome は、外のバイトを読む仕事と、ファイルや網を使う仕事を別のプロセスに分けた（[[09-os.html#s2.3|第9章 場面2]]）。パーサのバグで乗っ取られるのは、権限の無いプロセスになる。' },
+      { title: 'サンドボックス：見えない・触れない', text: 'Linux の Chrome は、レンダラを新しい名前空間に入れる。ファイルは空の読むだけのルートしか見えず、網には直接出られず、ほかのプロセスも見えない。要る物はブラウザプロセスに IPC で頼み（[[09-os.html#s2.5|第9章 場面2]]）、受ける側が頼みの中身を確かめる。[[1|注入]]の入口でのパースと同じ形。' },
+      { title: 'seccomp-bpf：呼び出しを 1 回ずつ確かめる', text: 'プロセスに付けた BPF の小さなプログラムを、カーネルがシステムコールのたびに走らせ、番号と引数で許すかを決める（番号は[[09-os.html#s3.1|第9章 場面3]]）。番地の先は読めないので、ファイル名では決められない。Chromium のレンダラの規則では、socket は EPERM で断り、規則に無い呼び出しはプロセスを止める。' },
+      { title: 'サイト分離：別のサイトは別のプロセス', text: '**サイト**はスキームと登録したドメインの組。Chrome は 67（2018 年）からデスクトップで、別のサイトの文書を必ず別のレンダラに置く（[[10-browser.html#s1.5|第10章 場面1]]）。Spectre のような読み出しでも、別のサイトの文書はそのメモリに無い。乗っ取られたレンダラに別のサイトのデータを渡さない守りは 77 から。' },
+      { title: '連鎖：壁ごとに別のバグが要る', text: '機械を取るには、レンダラのバグで命令を走らせ、サンドボックスから出るバグ、権限を上げるバグを組む。Google の Project Zero が 2021 年に公表した実際の攻撃も、Chrome のレンダラのバグと、Windows のバグを使う脱出の連鎖だった。壁が増えるほど、攻撃者がそろえるバグも増える。' },
+      { title: 'サーバーも同じ形', text: 'nginx は、設定を読んでワーカーを管理する親のプロセスと、要求を処理するワーカーに分かれ、ワーカーは user の指定（既定は nobody）の権限で動く。外のバイトを読むのはワーカーだけ。コンテナも同じ名前空間と seccomp-bpf で作り、仮想マシンはカーネルごと分ける。網の壁は[[14-router.html#s5.3|第14章 場面5]]。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      const mk = S.markers(svg);
+      // 上: 外のバイトから機械全体までの壁
+      st.top = S.g({ cls: 'fade' }, svg);
+      const T = st.top;
+      S.text(40, 24, '外のバイトから機械全体までの壁（Linux の Chrome。模式）', { cls: 't-md t-b' }, T);
+      S.text(40, 66, '外のバイト', { cls: 't-sm t-b' }, T);
+      S.text(40, 86, 'HTML・JS・画像', { cls: 't-xs t-dim' }, T);
+      S.arrow(T, 120, 66, 152, 66, 'mid', { cls: 's-mid w15' });
+      st.box = S.rect(144, 34, 280, 84, { rx: 8, cls: 'f-in s-rule w15' }, T);
+      st.boxL = S.text(156, 48, 'サンドボックス', { cls: 't-xs t-b' }, T);
+      st.r1 = S.rect(156, 54, 256, 26, { rx: 4, cls: 'f-d-soft s-d w1' }, T);
+      S.text(168, 72, 'レンダラ（www.youtube.com）', { cls: 't-xs t-b' }, T);
+      st.r2 = S.rect(156, 88, 256, 24, { rx: 4, cls: 'f-sf s-rule w1' }, T);
+      S.text(168, 105, 'レンダラ（別のサイト）', { cls: 't-xs' }, T);
+      st.site = S.line(156, 84, 412, 84, { cls: 's-rule w1' }, T);
+      st.siteL = S.text(412, 48, 'サイト分離', { cls: 't-xs t-b t-x t-end fade hide' }, T);
+      S.arrow(T, 426, 76, 466, 76, 'mid', { cls: 's-mid w15' });
+      S.text(446, 70, 'IPC', { cls: 't-c t-xs t-mono' }, T);
+      st.z2 = S.rect(470, 34, 450, 84, { rx: 8, cls: 'f-sf s-rule w1' }, T);
+      S.text(486, 60, 'ブラウザプロセスとほかのアプリ', { cls: 't-sm t-b' }, T);
+      S.text(486, 84, '利用者の権限で動く（その利用者のファイルと網）', { cls: 't-xs' }, T);
+      S.text(486, 104, 'ネットワークサービス・GPU プロセスなども', { cls: 't-xs t-dim' }, T);
+      st.sys = [284, 640].map((x) => S.arrow(T, x, 119, x, 136, 'mid', { cls: 's-mid w15' }));
+      st.sysL = S.text(294, 132, 'システムコール', { cls: 't-xs' }, T);
+      st.kern = S.rect(144, 138, 776, 24, { rx: 5, cls: 'f-sf s-fg w1' }, T);
+      S.text(156, 155, 'カーネル（機械全体の権限）', { cls: 't-xs t-b' }, T);
+      // 連鎖の印（段階5）
+      st.chain = [[146, 66, '①'], [424, 98, '②'], [560, 137, '③']].map(([x, y, n]) => {
+        const g = S.g({}, T);
+        S.circle(x, y, 10, { cls: 'f-sf s-x w15' }, g);
+        S.text(x, y + 4, n, { cls: 't-c t-xs t-b t-x' }, g);
+        return g;
+      });
+      S.line(30, 176, 930, 176, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4, 5].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: 分けない場合と分けた場合
+      S.text(40, 204, '分けない場合（模式）', { cls: 't-xs t-b' }, P[0]);
+      S.rect(40, 216, 400, 120, { rx: 8, cls: 'f-in s-rule w1' }, P[0]);
+      S.text(54, 236, '1 つのプロセス（利用者の権限）', { cls: 't-xs t-dim' }, P[0]);
+      box(P[0], 56, 246, 368, 30, 'HTML・JS・画像を読む（パーサ）', 'f-d-soft s-d w1', 't-xs');
+      box(P[0], 56, 290, 368, 30, 'ファイル・網・画面を使う', 'f-sf s-rule w1', 't-xs');
+      S.text(40, 360, 'パーサのバグで乗っ取ると、そのままファイルと網に届く', { cls: 't-xs t-b t-x' }, P[0]);
+      S.text(500, 204, '分けた場合（Chrome）', { cls: 't-xs t-b' }, P[0]);
+      S.rect(500, 216, 190, 120, { rx: 8, cls: 'f-in s-x w15' }, P[0]);
+      S.text(514, 236, 'レンダラ', { cls: 't-xs t-b' }, P[0]);
+      box(P[0], 514, 246, 162, 30, 'HTML・JS・画像を読む', 'f-d-soft s-d w1', 't-xs');
+      S.text(514, 310, 'ファイル・網に触れない', { cls: 't-xs' }, P[0]);
+      S.rect(730, 216, 190, 120, { rx: 8, cls: 'f-sf s-rule w1' }, P[0]);
+      S.text(744, 236, 'ブラウザプロセス', { cls: 't-xs t-b' }, P[0]);
+      box(P[0], 744, 246, 162, 30, 'ファイル・網・画面', 'f-sf s-rule w1', 't-xs');
+      S.text(744, 310, '頼まれて使う', { cls: 't-xs' }, P[0]);
+      S.arrow(P[0], 692, 268, 728, 268, 'mid', { cls: 's-mid w15' });
+      S.text(710, 258, 'IPC', { cls: 't-c t-xs t-mono' }, P[0]);
+      S.text(500, 360, '乗っ取っても、届くのはそのページの中まで', { cls: 't-xs t-b t-x' }, P[0]);
+      S.text(40, 408, '“Every program and every user of the system should operate using the least set of privileges necessary to complete the job.”', { cls: 't-xs' }, P[0]);
+      S.text(40, 430, 'Saltzer と Schroeder「The Protection of Information in Computer Systems」（Proceedings of the IEEE、1975 年 9 月）の設計の原則', { cls: 't-xs t-dim' }, P[0]);
+      xlink(P[0], 920, 480, '09-os.html#s2.3', 'Chrome のプロセスの分け方は第9章 場面2 を開く', true);
+
+      // 段階2: 名前空間で見えなくする
+      S.text(40, 204, 'レンダラから見える物（Chromium の sandbox/linux の説明による）', { cls: 't-xs t-b' }, P[1]);
+      [['何', 40], ['ふつうのプロセス', 190], ['サンドボックスの中のレンダラ', 540]].forEach(([sx, x]) => S.text(x, 230, sx, { cls: 't-xs t-dim' }, P[1]));
+      S.line(40, 238, 920, 238, { cls: 's-rule w1' }, P[1]);
+      [['ファイル', '利用者が読めるファイル全部', '空の、読むだけのルートだけ'], ['網', 'Wi-Fi・有線の装置で外へ出られる', '外へ出る装置の無い、新しい網の名前空間'], ['ほかのプロセス', '見える（ps で一覧できる）', '見えない（新しい PID の名前空間）']].forEach(([a, b2, c], k) => {
+        const y = 264 + k * 30;
+        S.text(40, y, a, { cls: 't-xs t-b' }, P[1]);
+        S.text(190, y, b2, { cls: 't-xs' }, P[1]);
+        S.text(540, y, c, { cls: 't-xs t-b t-d' }, P[1]);
+      });
+      box(P[1], 40, 372, 190, 34, 'レンダラ', 'f-d-soft s-d w1', 't-xs t-b');
+      S.arrow(P[1], 232, 389, 330, 389, 'mid', { cls: 's-mid w15' });
+      S.text(281, 381, 'IPC で頼む', { cls: 't-c t-xs' }, P[1]);
+      box(P[1], 332, 372, 330, 34, 'ブラウザプロセス：頼みの中身を確かめる', 'f-sf s-fg w15', 't-xs t-b');
+      S.arrow(P[1], 664, 389, 714, 389, 'mid', { cls: 's-mid w15' });
+      box(P[1], 716, 372, 204, 34, 'ファイル・網・画面', 'f-sf s-rule w1', 't-xs');
+      xlink(P[1], 40, 450, '09-os.html#s2.5', 'IPC と Mojo は第9章 場面2 を開く');
+      xlink(P[1], 920, 450, '10-browser.html#s1.4', '網を受け持つプロセスは第10章 場面1 を開く', true);
+
+      // 段階3: seccomp-bpf
+      S.text(40, 204, 'システムコールのたびに、カーネルが規則を走らせる（Chromium のレンダラの規則）', { cls: 't-xs t-b' }, P[2]);
+      S.rect(40, 222, 240, 40, { rx: 5, cls: 'f-d-soft s-d w1' }, P[2]);
+      S.text(54, 247, 'レンダラ：syscall', { cls: 't-xs t-b' }, P[2]);
+      st.call = S.text(266, 247, 'socket（41）', { cls: 't-xs t-mono t-b t-end' }, P[2]);
+      S.arrow(P[2], 282, 242, 336, 242, 'mid', { cls: 's-mid w15' });
+      S.rect(338, 222, 284, 104, { rx: 6, cls: 'f-sf s-fg w15' }, P[2]);
+      S.text(352, 244, 'seccomp の規則（BPF のプログラム）', { cls: 't-xs t-b' }, P[2]);
+      S.text(352, 268, '見る物：番号・アーキテクチャ・', { cls: 't-xs' }, P[2]);
+      S.text(352, 286, '命令の番地・引数 6 個', { cls: 't-xs' }, P[2]);
+      S.text(352, 312, '番地の先（ファイル名など）は読めない', { cls: 't-xs t-mid' }, P[2]);
+      st.out = [['許す：実行する', 'read・write など'], ['EPERM を返す（実行しない）', 'socket（41）・connect（42）など'], ['SIGSYS でプロセスを止める', '規則に無い呼び出し']].map(([a, b2], k) => {
+        const y = 222 + k * 50;
+        S.arrow(P[2], 624, 274, 662, y + 20, 'mid', { cls: 's-mid w1' });
+        const r = S.rect(664, y, 256, 40, { rx: 5, cls: 'f-sf s-rule w1' }, P[2]);
+        S.text(678, y + 17, a, { cls: 't-xs t-b' }, P[2]);
+        S.text(678, y + 33, b2, { cls: 't-xs t-dim' }, P[2]);
+        return r;
+      });
+      S.text(40, 404, '規則は Linux 3.5（2012 年 7 月）から付けられる。付けた規則は、子のプロセスにも引き継がれる', { cls: 't-xs' }, P[2]);
+      S.text(40, 428, 'Chromium の規則（2026 年 12 月 6 日の main）：socket・connect・bind・listen・accept は EPERM。ほかの許していない番号は SIGSYS で止める', { cls: 't-xs t-mid' }, P[2]);
+      xlink(P[2], 920, 480, '09-os.html#s3.1', 'システムコールの番号は第9章 場面3 を開く', true);
+
+      // 段階4: サイト分離
+      S.text(40, 204, '分離しない場合（模式）', { cls: 't-xs t-b' }, P[3]);
+      S.rect(40, 216, 400, 120, { rx: 8, cls: 'f-in s-rule w1' }, P[3]);
+      S.text(54, 236, '1 つのレンダラのメモリ', { cls: 't-xs t-dim' }, P[3]);
+      box(P[3], 56, 246, 368, 30, 'www.youtube.com のページ', 'f-sf s-rule w1', 't-xs');
+      box(P[3], 56, 290, 368, 30, '埋め込んだ https://example.com の iframe', 'f-sf s-rule w1', 't-xs');
+      S.text(40, 360, '乗っ取るか Spectre で読めば、両方のサイトの中身が見える', { cls: 't-xs t-b t-x' }, P[3]);
+      S.text(500, 204, 'サイト分離（Chrome 67 からデスクトップの既定）', { cls: 't-xs t-b' }, P[3]);
+      [['レンダラ 1', 'www.youtube.com の文書だけ', 216], ['レンダラ 2', 'example.com の文書（iframe）だけ', 280]].forEach(([n, d, y]) => {
+        S.rect(500, y, 420, 56, { rx: 8, cls: 'f-in s-x w15' }, P[3]);
+        S.text(514, y + 22, n, { cls: 't-xs t-b' }, P[3]);
+        S.text(514, y + 42, d, { cls: 't-xs' }, P[3]);
+      });
+      S.text(500, 360, 'ブラウザプロセスは、各レンダラにそのサイトのデータだけを渡す', { cls: 't-xs t-b' }, P[3]);
+      S.text(40, 404, 'サイト ＝ スキーム ＋ 登録したドメイン。www.youtube.com と m.youtube.com は同じサイト（https://youtube.com）で、ポートとパスは見ない', { cls: 't-xs' }, P[3]);
+      S.text(40, 428, '乗っ取られたレンダラに対する守り（別のサイトのデータを頼まれても渡さない）は、Chrome 77 から（デスクトップ）', { cls: 't-xs t-mid' }, P[3]);
+      xlink(P[3], 920, 480, '10-browser.html#s1.5', 'サイトごとのレンダラは第10章 場面1 を開く', true);
+
+      // 段階5: 連鎖
+      S.text(40, 204, '機械を取るまでの連鎖（模式）', { cls: 't-xs t-b' }, P[4]);
+      st.stg4 = [['①', 'レンダラのバグ', 'JS エンジン・パーサなど', 'このページの中で命令が走る'], ['②', 'サンドボックスから出るバグ', 'ブラウザプロセス・GPU・カーネル', '利用者の権限'], ['③', '権限を上げるバグ', 'カーネルなど', '機械全体']].map(([n, t, sx, r], k) => {
+        const x = 40 + k * 300;
+        const g = S.g({}, P[4]);
+        if (k) S.arrow(g, x - 24, 258, x - 4, 258, 'x', { cls: 's-x w15' });
+        S.rect(x, 216, 276, 92, { rx: 8, cls: 'f-sf s-x w15' }, g);
+        S.text(x + 14, 240, n + ' ' + t, { cls: 't-sm t-b t-x' }, g);
+        S.text(x + 14, 262, sx, { cls: 't-xs t-dim' }, g);
+        S.text(x + 14, 290, '→ ' + r, { cls: 't-xs t-b' }, g);
+        return g;
+      });
+      S.rect(40, 330, 880, 108, { rx: 6, cls: 'f-sf s-rule w1' }, P[4]);
+      S.text(56, 352, 'Project Zero の公表（2021 年 1 月 12 日）：実際に使われていた攻撃の組', { cls: 't-xs t-b' }, P[4]);
+      ['・Chrome のレンダラのバグ 4 つ（1 つは見つかった時に未修正）', '・Windows のサンドボックスから出る攻撃 2 つ（未修正だった Windows のバグ 3 つを使う）', '・古い Android の権限を上げる、公表済みのバグの組'].forEach((l, j) => S.text(56, 376 + j * 22, l, { cls: 't-xs' }, P[4]));
+      S.text(40, 472, '壁ごとに別のバグが要る。どれか 1 つを直せば、その連鎖は止まる', { cls: 't-sm t-b t-x' }, P[4]);
+
+      // 段階6: nginx
+      S.text(40, 204, 'nginx の親のプロセスとワーカー（nginx の文書による。ワーカーの数は模式）', { cls: 't-xs t-b' }, P[5]);
+      box(P[5], 300, 220, 420, 36, '親のプロセス：設定を読み、ワーカーを管理する', 'f-sf s-fg w15', 't-xs t-b');
+      [0, 1, 2].forEach((k) => {
+        const x = 220 + k * 200;
+        S.path(`M510,256 L${x + 90},292`, { cls: 'f-none s-mid w1', 'marker-end': mk('mid') }, P[5]);
+        S.arrow(P[5], x + 90, 366, x + 90, 332, 'd', { cls: 's-d w15' });
+        box(P[5], x, 294, 180, 36, 'ワーカー（nobody）', 'f-d-soft s-d w1', 't-xs t-b');
+      });
+      box(P[5], 220, 366, 580, 28, '網から届く要求のバイト（HTTP/2 など）', 'f-d-soft s-d w1', 't-xs t-b');
+      S.text(220, 424, 'ワーカーが乗っ取られても、まずは user に指定した利用者の権限の内側', { cls: 't-xs t-b t-x' }, P[5]);
+      S.text(40, 460, 'さらに外の壁：コンテナ（同じ名前空間と seccomp-bpf）、仮想マシン（カーネルごと分ける）、ファイアウォール（網）', { cls: 't-xs' }, P[5]);
+      S.text(40, 484, 'user の指令の既定は nobody nobody（nginx の文書の ngx_core_module による）', { cls: 't-xs t-mid' }, P[5]);
+      xlink(P[5], 920, 520, '14-router.html#s5.3', '網の壁は第14章 場面5 を開く', true);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      op(st.top, i === 5 ? 0.35 : '');
+      st.r1.setAttribute('class', i === 0 ? 'f-d-soft s-x w2' : 'f-d-soft s-d w1');
+      st.box.setAttribute('class', i === 1 || i === 2 ? 'f-in s-x w2' : 'f-in s-rule w15');
+      st.boxL.setAttribute('class', 't-xs t-b' + (i === 1 ? ' t-x' : ''));
+      st.sys.forEach((a) => a.setAttribute('class', i === 2 ? 's-x w2' : 's-mid w15'));
+      st.sysL.textContent = i >= 2 ? 'システムコール（seccomp-bpf で絞る）' : 'システムコール';
+      st.sysL.setAttribute('class', 't-xs' + (i === 2 ? ' t-b t-x' : ''));
+      st.site.setAttribute('class', i === 3 ? 's-x w2' : i > 3 ? 's-fg w15' : 's-rule w1');
+      S.fade(st.siteL, i >= 3);
+      st.chain.forEach((g) => S.fade(g, i === 4));
+      st.stg4.forEach((g) => op(g, ''));
+      st.call.textContent = 'socket（41）';
+      st.out.forEach((r, k) => r.setAttribute('class', k === 1 ? 'f-x-soft s-x w15' : 'f-sf s-rule w1'));
+    },
+    frame(ctx) {
+      const st = ctx.state, i = ctx.step, run = playing();
+      if (i === 2) {
+        // 3 つの呼び出しを順に規則へ通す。止めているときは socket の例
+        const k = run ? Math.floor(U.mod(ctx.ts, 7.5) / 2.5) : 1;
+        st.call.textContent = SC4[k][0];
+        st.out.forEach((r, j) => r.setAttribute('class', j === k ? (j ? 'f-x-soft s-x w15' : 'f-d-soft s-d w15') : 'f-sf s-rule w1'));
+      } else if (i === 4) {
+        // ①②③ を順に出す。止めているときは全部
+        const c = run ? U.mod(ctx.ts, 7) : 7;
+        st.chain.forEach((g, k) => op(g, c > 0.6 + k * 1.4 ? '' : 0.12));
+        st.stg4.forEach((g, k) => op(g, c > 0.6 + k * 1.4 ? '' : 0.25));
+      }
+    }
+  };
+
+  /* ================================================================
+     場面5 Web
+     オリジン: RFC 6454（2011-12）3.2 節 "same scheme, host, and port"、3.4.2 節 "reading information from another origin
+       is forbidden" / "Sending information to another origin is permitted"。
+     CSP: W3C の Editor's Draft（2026-11-11）8.2 節。'strict-dynamic' があると host-source・scheme-source・'unsafe-inline'・
+       'self' は script では無視され、nonce と hash は効き、parser-inserted でない script は許される。nonce か hash があれば
+       'unsafe-inline' は inline を許さない（6.7.3.2 の例）。
+     YouTube の応答: 2026-12-06 21:59 JST、curl 8.18.0、ログインしない状態で 1 回。CSP の行は
+       require-trusted-types-for 'script' と base-uri 'self';object-src 'none';script-src 'nonce-（応答ごと）' 'unsafe-inline'
+       'strict-dynamic' https: http: 'unsafe-eval';report-uri …
+     Trusted Types: MDN（Baseline 2026、2026 年 2 月から主なブラウザで使える。文字列を innerHTML に入れると TypeError）。
+     SRI: W3C の SRI（SHA-256・384・512、合わなければ実行しない、他のオリジンには CORS が要る）。
+     Optimizely: status.optimizely.com の「Web Experimentation Security Incident」（2026-11-16 から）と
+       Report URI の 2026-11-16 の記事（1,611 のうち 188 のスニペット、178 の組織。足したコードは 1688360.cc から track.js を
+       読み、ホストを絞った script-src はそれを止めた。eval で走る予備の写しは残った。connect-src で持ち出しが止まった）。
+       入口は Optimizely の 2026-11-25 の記事（古い無料試用の登録の流れの欠陥で、顧客の利用者になりすました）。
+       WebRTC: Sansec 2026-03-24（connect-src は RTCPeerConnection を絞らない。Optimizely とは別の件）。
+     ================================================================ */
+  const ESC5 = [
+    ['HTML の文字の中', '<p>…</p>', '< を &lt; に、& を &amp; に'],
+    ['属性の値の中', '<a title="…">', '上に加えて " を &quot; に'],
+    ['JS の文字列の中', '<script>let s = "…"', 'JS の規則（HTML の規則では足りない）'],
+    ['URL の中', '<a href="…">', 'javascript: を拒み、パーセント符号化']
+  ];
+  const s5 = {
+    steps: [
+      { title: 'オリジンが区切り', text: '**オリジン**はスキーム・ホスト・ポートの組（RFC 6454）。あるオリジンの JS は、別のオリジンの DOM・保存・応答の中身を読めない（同一オリジンポリシー）。送ることはでき、応答を読めるのは相手が CORS で許したときだけ。だから攻撃者は、狙うオリジンの内側で自分の JS を走らせようとする。' },
+      { title: 'XSS：文字がタグとして読まれる', text: 'ページを作る側が、攻撃者の書いた文字（コメントなど）をエスケープせずに HTML に入れると、パーサ（[[10-browser.html#s2.2|第10章 場面2]]）はそれをタグとして読み、`onerror` のハンドラがそのページのオリジンで走る（**XSS**）。HttpOnly（[[21-http.html#s5.6|第21章 場面5]]）は Cookie を読ませないが、操作は止めない。' },
+      { title: '文脈ごとにエスケープする', text: '守りは[[1|注入]]と同じく、データを構文の外に置くこと。HTML の文字の中では `<` を `&lt;` に、属性の中では引用符も書き換え、JS の文字列や URL の中は別の規則に従う。テンプレートの既定のエスケープや `textContent` を使い、Trusted Types で `innerHTML` に文字列を入れられなくする。' },
+      { title: 'CSP：走らせてよいスクリプトを伝える', text: '応答のヘッダ `Content-Security-Policy` で、走らせてよいスクリプトをブラウザに伝える。YouTube は応答ごとの乱数（nonce）と `strict-dynamic` を指定し、nonce の無い `<script>` も `onerror` の属性も走らない。エスケープが漏れたときの 2 枚目の壁になる。' },
+      { title: '他社のスクリプト', text: '他社から読み込むスクリプトは、ページのオリジンで走る。2026 年 11 月の Optimizely の件では、顧客のスニペットに攻撃者のコードが足され、許された置き場からそのまま走った。**SRI**（`integrity` の属性）はハッシュが違えば走らせないが、中身が変わり続けるファイルには付けられない。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      const mk = S.markers(svg);
+      // 上: オリジンの区切りと、スクリプトが入り込む所
+      S.text(40, 24, 'ブラウザの中の区切り（オリジン）と、スクリプトが入り込む所', { cls: 't-md t-b' }, svg);
+      st.oA = S.rect(40, 36, 556, 114, { rx: 8, cls: 'f-in s-fg w15' }, svg);
+      S.text(54, 56, 'https://www.youtube.com のページ（1 つのオリジン）', { cls: 't-xs t-b' }, svg);
+      st.csp = S.text(582, 56, 'CSP がスクリプトを選ぶ', { cls: 't-xs t-b t-x t-end fade hide' }, svg);
+      st.cA = [[54, 66, 'YouTube のサーバーが作った HTML・JS', 'f-sf s-rule w1'], [54, 106, 'コメントの欄（利用者が書いた文字）', 'f-d-soft s-d w1'], [326, 66, '他社のスクリプト（https://cdn.example）', 'f-sf s-rule w1'], [326, 106, 'DOM・Cookie・保存', 'f-sf s-rule w1']].map(([x, y, t, c]) => box(svg, x, y, 256, 34, t, c, 't-xs'));
+      st.wall = S.rect(608, 36, 12, 114, { rx: 3, cls: 'f-rule' }, svg);
+      S.text(614, 168, '同一オリジンポリシー', { cls: 't-c t-xs t-b' }, svg);
+      st.oB = S.rect(632, 36, 288, 114, { rx: 8, cls: 'f-in s-rule w1' }, svg);
+      S.text(646, 56, 'https://example.com のページ', { cls: 't-xs t-b' }, svg);
+      S.text(646, 78, '別のオリジン', { cls: 't-xs t-dim' }, svg);
+      S.text(646, 112, 'youtube.com の DOM と応答を', { cls: 't-xs' }, svg);
+      S.text(646, 132, '読めない（送ることはできる）', { cls: 't-xs' }, svg);
+      S.line(30, 184, 930, 184, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: オリジンの比べ方
+      S.text(40, 208, 'https://www.youtube.com（https の既定のポートは 443）と比べる', { cls: 't-xs t-b' }, P[0]);
+      [['https://www.youtube.com/watch?v=dQw4w9WgXcQ', '同じオリジン', 'パスとクエリは見ない', 'd'], ['http://www.youtube.com/', '別のオリジン', 'スキームが違う', 'x'], ['https://m.youtube.com/', '別のオリジン', 'ホストが違う（サイトは同じ）', 'x'], ['https://www.youtube.com:8443/', '別のオリジン', 'ポートが違う', 'x']].forEach(([u, r, why, c], k) => {
+        const y = 238 + k * 30;
+        S.text(40, y, u, { cls: 't-xs t-mono' }, P[0]);
+        S.text(440, y, r, { cls: 't-xs t-b t-' + c }, P[0]);
+        S.text(560, y, why, { cls: 't-xs t-dim' }, P[0]);
+      });
+      S.line(40, 370, 920, 370, { cls: 's-rule w1' }, P[0]);
+      S.text(40, 396, '別のオリジンの JS ができること', { cls: 't-xs t-b' }, P[0]);
+      [['要求を送る', 'できる', 'd'], ['応答の中身・DOM・保存を読む', 'できない（応答は、相手が CORS で許せば読める）', 'x']].forEach(([a2, b2, c], k) => {
+        const y = 422 + k * 26;
+        S.text(40, y, a2, { cls: 't-xs' }, P[0]);
+        S.text(300, y, b2, { cls: 't-xs t-b t-' + c }, P[0]);
+      });
+      S.text(40, 494, 'RFC 6454（2011 年 12 月）。場面4 のサイトより細かい区切りで、m.youtube.com は同じサイトの別のオリジン', { cls: 't-xs t-mid' }, P[0]);
+
+      // 段階2: XSS（模式）
+      S.text(40, 208, 'ページを作る側（模式。YouTube の実装ではない）', { cls: 't-xs t-b' }, P[1]);
+      [['テンプレート', [['<p>', ''], ['{コメント}', 't-d t-b'], ['</p>', '']]], ['コメントの値', [['<img src=x onerror=…>', 't-d t-b']]], ['つないだ HTML', [['<p>', ''], ['<img src=x onerror=…>', 't-x t-b'], ['</p>', '']]]].forEach(([n, parts], k) => {
+        const y = 236 + k * 30;
+        S.text(40, y, n, { cls: 't-xs t-b' }, P[1]);
+        seg(P[1], 190, y, parts, 't-sm t-mono');
+      });
+      S.text(40, 330, 'パーサが切ったトークン', { cls: 't-xs t-b' }, P[1]);
+      st.tok5 = [['開始タグ p', 0], ['開始タグ img', 1], ['属性 src=x', 1], ['属性 onerror=…', 1], ['終了タグ p', 0]].map(([t, bad], k) => box(P[1], 40 + k * 178, 342, 164, 32, t, bad ? 'f-x-soft s-x w15' : 'f-sf s-rule w1', 't-xs t-mono' + (bad ? ' t-x' : '')));
+      S.text(40, 410, 'onerror の中身が www.youtube.com のオリジンで走る → DOM を読み書きし、利用者として要求を送れる', { cls: 't-xs t-b t-x' }, P[1]);
+      S.text(40, 434, 'HttpOnly の Cookie は JS から読めないが、ページの中の操作と要求は止めない', { cls: 't-xs t-mid' }, P[1]);
+      xlink(P[1], 40, 480, '10-browser.html#s2.2', 'トークンに切る所は第10章 場面2 を開く');
+      xlink(P[1], 920, 480, '21-http.html#s5.6', 'HttpOnly は第21章 場面5 を開く', true);
+
+      // 段階3: 文脈ごとのエスケープ
+      S.text(40, 208, '文脈ごとに書き換える規則（例）', { cls: 't-xs t-b' }, P[2]);
+      [['文脈', 40], ['置く所の例', 220], ['書き換え', 520]].forEach(([sx, x]) => S.text(x, 232, sx, { cls: 't-xs t-dim' }, P[2]));
+      S.line(40, 240, 920, 240, { cls: 's-rule w1' }, P[2]);
+      ESC5.forEach(([a2, b2, c], k) => {
+        const y = 264 + k * 28;
+        S.text(40, y, a2, { cls: 't-xs t-b' }, P[2]);
+        S.text(220, y, b2, { cls: 't-xs t-mono pre' }, P[2]);
+        S.text(520, y, c, { cls: 't-xs' }, P[2]);
+      });
+      S.text(40, 392, 'エスケープした後', { cls: 't-xs t-b' }, P[2]);
+      seg(P[2], 190, 392, [['<p>', ''], ['&lt;img src=x onerror=…&gt;', 't-d t-b'], ['</p>', '']], 't-sm t-mono');
+      S.text(190, 416, '画面には「<img src=x onerror=…>」という文字が出るだけ', { cls: 't-xs t-d' }, P[2]);
+      [['el.innerHTML = s', 'HTML として解析して木に入れる', 'x'], ['el.textContent = s', '文字のまま入れる', 'd']].forEach(([c2, d2, k2], k) => {
+        const y = 450 + k * 24;
+        S.text(40, y, c2, { cls: 't-xs t-mono pre' }, P[2]);
+        S.text(240, y, d2, { cls: 't-xs t-b t-' + k2 }, P[2]);
+      });
+      S.text(40, 512, "Trusted Types：CSP に require-trusted-types-for 'script' があると、innerHTML に文字列を入れた所で TypeError（2026 年 2 月から主なブラウザ）", { cls: 't-xs t-mid' }, P[2]);
+
+      // 段階4: YouTube の CSP（手元で読んだ応答のヘッダ）
+      S.text(40, 208, '$ curl -sI https://www.youtube.com/ の CSP の行（2026 年 12 月 6 日。改行は図で入れた）', { cls: 't-xs t-dim' }, P[3]);
+      seg(P[3], 40, 234, [["content-security-policy: require-trusted-types-for 'script'", '']], 't-xs t-mono');
+      seg(P[3], 40, 256, [["content-security-policy: base-uri 'self';object-src 'none';", '']], 't-xs t-mono');
+      seg(P[3], 40, 278, [['  script-src ', ''], ["'nonce-…'", 't-x t-b'], [" 'unsafe-inline' ", ''], ["'strict-dynamic'", 't-x t-b'], [" https: http: 'unsafe-eval';report-uri …", '']], 't-xs t-mono');
+      S.text(40, 322, 'CSP3 に対応したブラウザの判断', { cls: 't-xs t-b' }, P[3]);
+      [['<script nonce="（応答と同じ値）" src=…>', '走る', 'd'], ['それが作った <script>（strict-dynamic）', '走る', 'd'], ['注入された <script>（nonce が無い）', '走らない', 'x'], ['<img src=x onerror=…> のハンドラ', '走らない', 'x']].forEach(([a2, r, c], k) => {
+        const y = 348 + k * 26;
+        S.text(40, y, a2, { cls: 't-xs t-mono pre' }, P[3]);
+        S.text(430, y, r, { cls: 't-xs t-b t-' + c }, P[3]);
+      });
+      S.rect(540, 306, 380, 132, { rx: 6, cls: 'f-sf s-rule w1' }, P[3]);
+      ["'unsafe-inline' と https: http: は、nonce と", "'strict-dynamic' を知らない古いブラウザ向けの", '予備。CSP3 のブラウザでは無視される', "'unsafe-eval' は eval を許す", 'nonce は応答ごとに変わるので、図では … にした'].forEach((l, k) => S.text(556, 330 + k * 22, l, { cls: 't-xs' + (k === 4 ? ' t-dim' : '') }, P[3]));
+      S.text(40, 474, "CSP の仕様（W3C の草案、2026 年 11 月 11 日版）の 8.2 節：'strict-dynamic' があると、スクリプトの読み込みでは", { cls: 't-xs t-mid' }, P[3]);
+      S.text(40, 494, "置き場の指定・'unsafe-inline'・'self' を無視し、nonce と hash を使う", { cls: 't-xs t-mid' }, P[3]);
+
+      // 段階5: 他社のスクリプトと SRI
+      S.text(40, 208, '他社のスクリプトを読み込む 2 つの書き方（模式）', { cls: 't-xs t-b' }, P[4]);
+      [[[['<script src=', ''], ['"https://cdn.example/snippet.js"', 't-mid'], [' nonce="…">', '']], '置き場の中身が変われば、変わった物がそのまま走る', 'x'],
+       [[['<script src=', ''], ['"https://cdn.example/lib-1.2.3.js"', 't-mid'], [' integrity=', ''], ['"sha384-…"', 't-d t-b'], [' crossorigin="anonymous">', '']], 'ブラウザがハッシュを比べ、違えば走らせない（SRI）', 'd']].forEach(([parts, r, c], k) => {
+        const y = 240 + k * 66;
+        seg(P[4], 40, y, parts, 't-xs t-mono');
+        S.text(56, y + 26, '→ ' + r, { cls: 't-xs t-b t-' + c }, P[4]);
+      });
+      S.text(56, 358, 'SRI は版を固定したファイルにだけ付けられる。ハッシュは SHA-256・384・512、他のオリジンからは CORS で読む', { cls: 't-xs t-mid' }, P[4]);
+      S.rect(40, 380, 880, 120, { rx: 6, cls: 'f-sf s-rule w1' }, P[4]);
+      S.text(56, 402, 'Optimizely の件（2026 年 11 月 16 日から。Optimizely と Report URI の公表）', { cls: 't-xs t-b' }, P[4]);
+      ['・登録の流れの欠陥から顧客の利用者になりすまし、顧客のプロジェクトの JS に攻撃者のコードを足した', '・Report URI が調べた 1,611 のスニペットのうち 188（178 の組織）が感染。カード番号や、HttpOnly でない Cookie を盗んだ', '・足したコードは攻撃者のサーバーから本体を読む。script-src でホストを絞ったサイトではその読み込みが、connect-src を絞ったサイトでは持ち出しが止まった', '・connect-src は WebRTC のデータチャネルを絞らず、それで持ち出す別の件もあった（Sansec、2026 年 3 月 24 日）'].forEach((l, k) => S.text(56, 426 + k * 21, l, { cls: 't-xs' }, P[4]));
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      st.wall.setAttribute('class', i === 0 ? 'f-x' : 'f-rule');
+      st.oB.setAttribute('class', i === 0 ? 'f-in s-x w15' : 'f-in s-rule w1');
+      st.cA[1].r.setAttribute('class', i === 1 ? 'f-x-soft s-x w2' : i === 2 ? 'f-d-soft s-d w2' : 'f-d-soft s-d w1');
+      st.cA[2].r.setAttribute('class', i === 4 ? 'f-x-soft s-x w2' : 'f-sf s-rule w1');
+      st.oA.setAttribute('class', i === 3 ? 'f-in s-x w2' : 'f-in s-fg w15');
+      S.fade(st.csp, i >= 3);
+      st.tok5.forEach((b2) => op(b2.g, ''));
+    },
+    frame(ctx) {
+      const st = ctx.state, i = ctx.step, run = playing();
+      if (i === 1) {
+        // トークンを順に出す。止めているときは全部
+        const c = run ? U.mod(ctx.ts, 6) : 6;
+        st.tok5.forEach((b2, k) => op(b2.g, c > 0.4 + k * 0.6 ? '' : 0.15));
+      }
+    }
+  };
+
+  /* ================================================================
+     場面6 信頼
+     apt: この PC（Ubuntu 26.04.1、apt 3.2.1、2026-12-06）の /etc/apt/sources.list.d/ubuntu.sources の Signed-By、
+       /var/lib/apt/lists の resolute の InRelease（PGP SIGNED MESSAGE、Hash: SHA512、Packages の SHA256）と Packages の openssl の項。
+       鎖の形は Debian の SecureApt（Release の署名 → Packages のハッシュ → .deb のハッシュ）。
+     起動: Ubuntu の文書 Secure Boot（ファームウェアの Microsoft の証明書 → shim → 内蔵の Canonical の証明書で GRUB とカーネル →
+       モジュールも読み込む前に確かめる）。
+     弱い鍵: Mozilla の Bugzilla 2083449（2026-10-18。中間 CA 8 枚の P-384 の鍵が 256 未満の整数、2025-04-30 に作った 24 枚のうち、
+       10-17 に CCADB の証明書を調べて見つかり 10-18 に失効。理由の符号は RFC 5280 の綴りで cACompromise（報告の 1 つめの
+       コメントは caCompromise と書く）。Firefox は 10-17 22:59 UTC に OneCRL で外し終えた）。
+       Debian の DSA-1571-1（2008-05-13、CVE-2008-0166。Debian だけの変更で OpenSSL の乱数が推測できた。SSH・OpenVPN・DNSSEC・X.509。
+       0.9.8c-1 以降に作った鍵を作り直すよう「strongly recommended」）。
+     失効: Let's Encrypt の 2024-07-23 の記事（OCSP は CA に訪問先を知らせる、CA/B Forum が 2023 年 8 月に OCSP を任意にした）と
+       2025-08-06 の記事（OCSP の終わり）。Chrome の CRLSets の文書（緊急の失効、ふつうは OCSP も CRL も問い合わせない）。
+       Mozilla Hacks 2025-08（CRLite: CT ログに載った失効の全部を小さく符号化して定期的に取る。2025 年に全デスクトップ）。
+     CT: RFC 6962（2013-06、Experimental）。publicly auditable, append-only, untrusted logs、Merkle 木、監査の道と一貫性の証明。
+     パスキー: W3C の WebAuthn Level 3（2026-08-25 の勧告）。RP ID は、オリジンの effective domain と同じか、その登録できる末尾。
+     Thompson「Reflections on Trusting Trust」Communications of the ACM 27(8), 1984-08。
+     ================================================================ */
+  const CH6 = [
+    ['TLS の証明書', [['ルートストアの GTS Root R4', 200], ['中間 CA の WE2', 140], ['www.youtube.com の証明書', 200]]],
+    ['更新（apt）', [['Ubuntu の鍵束', 130], ['InRelease（署名）', 150], ['Packages（ハッシュ）', 170], ['.deb のパッケージ', 140]]],
+    ['起動（UEFI）', [['ファームウェアの Microsoft の証明書', 240], ['shim（Canonical の証明書を内蔵）', 230], ['GRUB', 64], ['カーネル', 80], ['モジュール', 90]]]
+  ];
+  const ANS6 = [
+    ['言語・入力の形式', '場面1・5', 'データが構文になる（注入・XSS）', '置き場を分ける・パース・エスケープ'],
+    ['コンパイラ・回路・OS', '場面2・3', 'メモリを壊して PC を奪う', '長さの検査・カナリア・NX・ASLR・シャドウスタック'],
+    ['OS', '場面4', '乗っ取りをプロセスの外へ広げる', '最小権限・名前空間・seccomp-bpf'],
+    ['ブラウザ', '場面4・5', 'オリジンの内側にスクリプトを足す', 'サイト分離・同一オリジン・CSP・SRI'],
+    ['鍵と署名', '場面6', '本物のふりをする', '署名の鎖・失効・CT・パスキー']
+  ];
+  const s6 = {
+    steps: [
+      { title: '署名の鎖と起点', text: 'TLS の証明書の鎖（[[20-tls.html#s4.3|第20章 場面4]]）と同じ形が、OS の更新と起動の順にもある。どの段も、次の段を使う前に、1 つ上の鍵で署名かハッシュを確かめる。鎖の起点は、送られてきた物ではなく、最初から持っている鍵（ルートストア、OS の鍵束、ファームウェアの証明書）。' },
+      { title: '鍵が弱いと鎖が切れる', text: '秘密鍵を推測できれば、誰でも本物の署名を作れる。[[20-tls.html#s3.2|第20章 場面3]] の「kG から k は難しい」は、k を巨大な範囲から選ぶ前提だ。2026 年 10 月には、eMudhra の中間 CA 8 つの秘密鍵が 256 未満の整数だと分かった。2008 年の Debian では、OpenSSL の乱数が推測できた。' },
+      { title: '失効：期限の前に止める', text: '漏れた鍵の証明書は、期限の前に止める。CA が署名した失効の一覧（CRL）と、問い合わせ（OCSP）がある。OCSP は CA に見ているサイトを知らせるので、Let\'s Encrypt は 2025 年にやめた。Chrome と Firefox は自前の一覧を配る。有効期間を縮めるのも、失効に頼る量を減らすため。' },
+      { title: 'CT：発行を見えるようにする', text: 'CA は発行した証明書を、追記しかできない公開のログに載せる（**CT**、RFC 6962）。ログは Merkle 木で、過去の記録を書き換えると根のハッシュが合わなくなる。CT は偽の発行を止めるのではなく、見えるようにする。ドメインの持ち主は、自分の名前の証明書が出たらログで気づける。' },
+      { title: 'パスキー：サイトごとの鍵', text: 'パスワードは、偽のサイト（`https://youtube-login.example`）に打ち込めば盗まれる。**パスキー**（WebAuthn）は、認証器がサイト（RP ID）ごとに鍵の対を作り、サーバーには公開鍵だけを預ける。ブラウザがページのオリジンと RP ID を比べるので、偽のサイトでは本物向けの署名を作れない。' },
+      { title: '答え：境目で起き、層ごとに重ねる', text: '攻撃は層の境目で起きる。約束の外の入力で、データのはずのバイトを命令として走らせるか、本物のふりをする。守りは言語・コンパイラと回路・OS・ブラウザ・鍵と署名の各層に重ね、1 つが破られても次が止める。どの守りも最後は、起点（ルートの鍵・ハードウェア・コンパイラ）を信じることに行き着く。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      const mk = S.markers(svg);
+      // 上: 3 つの鎖
+      st.top = S.g({ cls: 'fade' }, svg);
+      const T = st.top;
+      S.text(40, 24, '次の段を使う前に、1 つ上の鍵で確かめる鎖', { cls: 't-md t-b' }, T);
+      S.text(152, 42, '起点（最初から持つ）', { cls: 't-xs t-b' }, T);
+      st.chainB = CH6.map(([n, items], r) => {
+        const y = 50 + r * 36;
+        S.text(40, y + 18, n, { cls: 't-xs t-b' }, T);
+        let x = 152;
+        return items.map(([t, w], k) => {
+          if (k) S.arrow(T, x - 14, y + 13, x - 2, y + 13, 'mid', { cls: 's-mid w15' });
+          const b2 = box(T, x, y, w, 26, t, k ? 'f-sf s-rule w1' : 'f-sf s-fg w2', 't-xs' + (k ? '' : ' t-b'));
+          x += w + 16;
+          return b2;
+        });
+      });
+      S.line(30, 164, 930, 164, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4, 5].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: この PC の apt の鎖
+      S.text(40, 190, 'この PC の apt の鎖（Ubuntu 26.04、apt 3.2.1、2026 年 12 月 6 日。ハッシュは途中を … にした）', { cls: 't-xs t-dim' }, P[0]);
+      [['ubuntu.sources', 'Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg', '起点の鍵束'],
+       ['InRelease', '-----BEGIN PGP SIGNED MESSAGE-----（Hash: SHA512）', '鍵束の鍵で署名'],
+       ['', 'SHA256: 92eb335c…ca72d9bf9  7581722  main/binary-amd64/Packages', 'Packages のハッシュ'],
+       ['Packages', 'Package: openssl  Version: 3.5.5-1ubuntu3', ''],
+       ['', 'SHA256: 5fe36591…fcc8fc32', '.deb のハッシュ']].forEach(([f, l, r], k) => {
+        const y = 216 + k * 24;
+        if (f) S.text(40, y, f, { cls: 't-xs t-b' }, P[0]);
+        S.text(160, y, l, { cls: 't-xs t-mono pre' }, P[0]);
+        if (r) S.text(920, y, '← ' + r, { cls: 't-xs t-end t-d t-b' }, P[0]);
+      });
+      S.text(40, 364, '起動の鎖（Ubuntu の文書）：ファームウェアの Microsoft の証明書が shim の署名を確かめ、shim は内蔵の', { cls: 't-xs' }, P[0]);
+      S.text(40, 386, 'Canonical の証明書で GRUB とカーネルを確かめる。カーネルに組み込まれていないモジュールも、読み込む前に確かめる', { cls: 't-xs' }, P[0]);
+      S.text(40, 424, '署名を確かめる側は、送られてきた鍵を信じない。信じるのは、最初から持っている起点の鍵だけ', { cls: 't-sm t-b' }, P[0]);
+      xlink(P[0], 920, 480, '20-tls.html#s4.4', 'ルートストアは第20章 場面4 を開く', true);
+
+      // 段階2: 弱い鍵
+      S.text(40, 190, '公開鍵 Q ＝ kG（k は秘密鍵）。k が小さいと、G から順に足して Q と比べれば見つかる', { cls: 't-xs t-b' }, P[1]);
+      st.mul = ['G', '2G', '3G', '4G', '5G', '…', 'kG', '…', '255G'].map((t, k) => {
+        const x = 40 + k * 76;
+        const r = S.rect(x, 202, 66, 30, { rx: 4, cls: 'f-sf s-rule w1' }, P[1]);
+        S.text(x + 33, 222, t, { cls: 't-c t-xs t-mono' }, P[1]);
+        return r;
+      });
+      st.mulQ = S.text(40 + 6 * 76 + 33, 250, '＝ Q', { cls: 't-c t-xs t-b t-x' }, P[1]);
+      S.text(740, 222, 'k が 256 未満なら、', { cls: 't-xs' }, P[1]);
+      S.text(740, 242, '比べるのは高々 255 回', { cls: 't-xs t-b t-x' }, P[1]);
+      S.rect(40, 270, 880, 168, { rx: 6, cls: 'f-sf s-rule w1' }, P[1]);
+      S.text(56, 292, '2026 年 10 月　eMudhra の中間 CA（Mozilla の Bugzilla 2083449）', { cls: 't-xs t-b' }, P[1]);
+      ['・中間 CA の証明書 8 枚の P-384 の秘密鍵が、256 未満の整数だった（2025 年 4 月 30 日にまとめて作った 24 枚のうち）', '・公開された中間 CA の証明書（CCADB）を調べた人が 10 月 17 日に見つけ、18 日に CA が失効させた'].forEach((l, k) => S.text(56, 316 + k * 22, l, { cls: 't-xs' }, P[1]));
+      S.text(56, 374, '2008 年 5 月　Debian の OpenSSL（DSA-1571-1、CVE-2008-0166）', { cls: 't-xs t-b' }, P[1]);
+      ['・Debian だけの変更で、OpenSSL の乱数が推測できた', '・その間に作った SSH・OpenVPN・DNSSEC・X.509 の鍵を、すべて作り直すよう強く勧めた'].forEach((l, k) => S.text(56, 398 + k * 22, l, { cls: 't-xs' }, P[1]));
+      S.text(40, 470, '署名を確かめる計算が正しくても、鍵を作る段の誤りで鎖が切れる', { cls: 't-sm t-b t-x' }, P[1]);
+      xlink(P[1], 920, 506, '20-tls.html#s3.2', 'kG から k を求める手間は第20章 場面3 を開く', true);
+
+      // 段階3: 失効
+      S.text(40, 190, '漏れた鍵の証明書を、期限の前に止める仕組み', { cls: 't-xs t-b' }, P[2]);
+      [['CRL', 'CA が署名した失効の一覧。取りに行って照らし合わせる', ''],
+       ['OCSP', '1 枚ずつ CA に問い合わせる。CA に見ているサイトが分かる', 'x'],
+       ['Chrome の CRLSet', '緊急の失効を中心にした一覧を配る。Chrome はふつう OCSP も CRL も問い合わせない', ''],
+       ['Firefox の CRLite', 'CT ログに載った証明書の失効の全部を小さく符号化し、定期的に取る（2025 年から）', ''],
+       ['Firefox の OneCRL', '中間 CA の信頼を外す一覧。eMudhra の 8 枚もこれで外した', '']].forEach(([n, d2, c], k) => {
+        const y = 218 + k * 30;
+        S.text(40, y, n, { cls: 't-xs t-b' }, P[2]);
+        S.text(200, y, d2, { cls: 't-xs' + (c ? ' t-x' : '') }, P[2]);
+      });
+      S.line(40, 370, 920, 370, { cls: 's-rule w1' }, P[2]);
+      S.text(40, 396, 'CA/Browser Forum は 2023 年 8 月に OCSP を任意にし、Let\'s Encrypt は 2025 年 8 月 6 日に OCSP をやめた（CRL だけにした）', { cls: 't-xs' }, P[2]);
+      S.text(40, 420, '有効期間が短ければ、失効が届かなくても、漏れた鍵の証明書は早く切れる', { cls: 't-xs' }, P[2]);
+      xlink(P[2], 920, 470, '20-tls.html#s4.6', '有効期間の短縮は第20章 場面4 を開く', true);
+
+      // 段階4: CT（Merkle 木は模式）
+      S.text(40, 190, 'ログの Merkle 木（模式。葉は証明書）', { cls: 't-xs t-b' }, P[3]);
+      const NX = [[250, 206, '根'], [150, 262, 'h(1,2)'], [350, 262, 'h(3,4)'], [100, 318, '証明書 1'], [200, 318, '証明書 2'], [300, 318, '証明書 3'], [400, 318, '証明書 4']];
+      [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]].forEach(([p2, c]) => S.line(NX[p2][0], NX[p2][1] + 26, NX[c][0], NX[c][1], { cls: 's-mid w1' }, P[3]));
+      st.mk6 = NX.map(([x, y, t], k) => {
+        const r = S.rect(x - 44, y, 88, 26, { rx: 4, cls: k >= 3 ? 'f-d-soft s-d w1' : 'f-sf s-rule w1' }, P[3]);
+        S.text(x, y + 17, t, { cls: 't-c t-xs t-mono' }, P[3]);
+        return r;
+      });
+      S.text(40, 370, '親は子 2 つのハッシュのハッシュ。根に、それまでの全部が効く', { cls: 't-xs' }, P[3]);
+      S.text(40, 392, '証明書 3 が載っていることは、証明書 4 と h(1,2) の 2 つの値で示せる', { cls: 't-xs t-b t-d' }, P[3]);
+      [['CA：発行した証明書をログに送る', 196], ['ログ：追記し、受領印（SCT）を返す', 248], ['証明書に SCT を入れて配る', 300]].forEach(([t, y], k) => {
+        if (k) S.arrow(P[3], 700, y - 16, 700, y - 2, 'mid', { cls: 's-mid w15' });
+        box(P[3], 520, y, 380, 34, t, 'f-sf s-rule w1', 't-xs');
+      });
+      S.text(520, 366, '見張る人（ドメインの持ち主など）はログを読み、', { cls: 't-xs' }, P[3]);
+      S.text(520, 388, '自分の名前の証明書が出たら気づく', { cls: 't-xs t-b' }, P[3]);
+      S.text(40, 432, '“publicly auditable, append-only, untrusted logs of all issued certificates”（RFC 6962、2013 年 6 月）', { cls: 't-xs t-dim' }, P[3]);
+      S.text(40, 466, 'CT は偽の発行を止めない。見えるようにして、後から気づけるようにする', { cls: 't-sm t-b t-x' }, P[3]);
+      xlink(P[3], 920, 506, '20-tls.html#s4.6', 'SCT は第20章 場面4 を開く', true);
+
+      // 段階5: パスキー（模式）
+      [['本物：https://www.youtube.com', 40, 'f-sf s-fg w15'], ['偽：https://youtube-login.example', 500, 'f-x-soft s-x w15']].forEach(([t, x, c]) => {
+        S.rect(x, 180, 420, 240, { rx: 8, cls: c }, P[4]);
+        S.text(x + 14, 202, t, { cls: 't-xs t-b t-mono' }, P[4]);
+      });
+      ['① 登録：認証器が RP ID（例 youtube.com）用の', '　 鍵の対を作り、サーバーには公開鍵だけを送る', '② サーバーが乱数（challenge）を送る', '③ ブラウザが、ページのオリジンと RP ID を比べる', '④ 認証器が秘密鍵で署名する', '⑤ サーバーが公開鍵で、署名・オリジン・', '　 RP ID のハッシュを確かめる'].forEach((l, k) => S.text(54, 232 + k * 24, l, { cls: 't-xs' + (k === 3 ? ' t-b t-d' : '') }, P[4]));
+      ['偽のサイトが RP ID「youtube.com」を頼む', '→ ブラウザが断る（youtube.com は', '　 youtube-login.example の末尾ではない）', '→ 本物向けの署名は作れない', '', 'パスワードなら、打ち込んだ文字が', 'そのまま偽のサイトに届く'].forEach((l, k) => S.text(514, 232 + k * 24, l, { cls: 't-xs' + (k === 1 || k === 3 ? ' t-b t-x' : k >= 5 ? ' t-x' : '') }, P[4]));
+      S.text(40, 450, 'RP ID ＝ ページのオリジンのドメインか、その登録できる末尾（W3C の WebAuthn Level 3、2026 年 8 月 25 日の勧告）', { cls: 't-xs' }, P[4]);
+      S.text(40, 474, 'YouTube が実際に使う RP ID は確かめていない。図の youtube.com は例', { cls: 't-xs t-dim' }, P[4]);
+
+      // 段階6: 答え
+      S.text(40, 190, 'この章の答え：攻撃は層の境目で起き、守りは層ごとに重ねる', { cls: 't-sm t-b' }, P[5]);
+      [['層', 40], ['場面', 200], ['攻撃', 290], ['守り', 560]].forEach(([sx, x]) => S.text(x, 218, sx, { cls: 't-xs t-dim' }, P[5]));
+      S.line(40, 226, 920, 226, { cls: 's-rule w1' }, P[5]);
+      ANS6.forEach(([l, sc, a2, d2], k) => {
+        const y = 230 + k * 38;
+        S.rect(40, y + 3, 880, 32, { rx: 5, cls: 'f-sf s-rule w1' }, P[5]);
+        S.text(54, y + 24, l, { cls: 't-xs t-b' }, P[5]);
+        S.text(200, y + 24, sc, { cls: 't-xs t-dim' }, P[5]);
+        S.text(290, y + 24, a2, { cls: 't-xs t-x' }, P[5]);
+        S.text(560, y + 24, d2, { cls: 't-xs t-b' }, P[5]);
+      });
+      S.arrow(P[5], 28, 232, 28, 412, 'x', { cls: 's-x w2' });
+      S.rect(40, 428, 880, 38, { rx: 6, cls: 'f-in s-fg w15' }, P[5]);
+      S.text(54, 452, '起点：ルートの鍵・ハードウェア（CPU とファームウェア）・コンパイラ。どの守りも最後はここを信じる', { cls: 't-xs t-b' }, P[5]);
+      S.text(40, 494, 'Thompson「Reflections on Trusting Trust」（1984 年）：コンパイラ自身が、ソースに跡を残さずに裏口を入れ続けられる', { cls: 't-xs t-mid' }, P[5]);
+      S.text(40, 518, '赤い矢印の攻撃が 1 つの層を破っても、次の層が止める', { cls: 't-xs t-b t-x' }, P[5]);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      op(st.top, i === 0 || i === 3 ? '' : 0.35);
+      st.chainB.forEach((row) => row.forEach((b2, k) => b2.r.setAttribute('class', k ? 'f-sf s-rule w1' : 'f-sf s-fg w2')));
+      if (i === 3) st.chainB[0][2].r.setAttribute('class', 'f-d-soft s-d w2');
+      st.mul.forEach((r, k) => r.setAttribute('class', k === 6 ? 'f-x-soft s-x w2' : 'f-sf s-rule w1'));
+      op(st.mulQ, '');
+      st.mk6.forEach((r, k) => r.setAttribute('class', k === 5 ? 'f-d-soft s-d w2' : k === 6 || k === 1 ? 'f-sf s-d w2' : k >= 3 ? 'f-d-soft s-d w1' : 'f-sf s-rule w1'));
+    },
+    frame(ctx) {
+      const st = ctx.state, i = ctx.step, run = playing();
+      if (i === 0) {
+        // 起点から順に確かめる。止めているときは全部を確かめた姿
+        const c = run ? U.mod(ctx.ts, 6) : -1;
+        st.chainB.forEach((row) => row.forEach((b2, k) => {
+          const on = run && Math.floor(c / 0.9) === k;
+          b2.r.setAttribute('class', on ? 'f-d-soft s-d w2' : k ? 'f-sf s-rule w1' : 'f-sf s-fg w2');
+        }));
+      } else if (i === 1) {
+        // G から順に足して Q と比べる。止めているときは見つかった姿
+        const c = run ? U.mod(ctx.ts, 6) : 6;
+        const k = Math.min(6, Math.floor(c / 0.6));
+        st.mul.forEach((r, j) => r.setAttribute('class', j === k ? (k === 6 ? 'f-x-soft s-x w2' : 'f-d-soft s-d w15') : 'f-sf s-rule w1'));
+        op(st.mulQ, k === 6 ? '' : 0);
+      }
+    }
+  };
+
+  YT.chapter({
+    meta: {
+      title: '攻撃と守り',
+      home: '../index.html',
+      legend: [{ c: 'd', label: '入力・データのバイト' }, { c: 'x', label: '攻撃・変化・注意' }]
+    },
+    scenes: { s1, s2, s3, s4, s5, s6 }
+  });
+})();
+</script>
+</body>
+</html>
