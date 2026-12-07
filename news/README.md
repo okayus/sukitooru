@@ -23,7 +23,7 @@ tech ニュースを 1 件ずつ調べ、この教材のどの層（章・場面
 <!-- news-months:start -->
 | 月 | ノート | うち日刊 |
 |---|---|---|
-| [2026-12](https://sukitooru.shiraoka.workers.dev/news/2026-12.html) | 5 件 | 5 件 |
+| [2026-12](https://sukitooru.shiraoka.workers.dev/news/2026-12.html) | 6 件 | 6 件 |
 | [2026-11](https://sukitooru.shiraoka.workers.dev/news/2026-11.html) | 18 件 | 18 件 |
 | [2026-10](https://sukitooru.shiraoka.workers.dev/news/2026-10.html) | 4 件 | 0 件 |
 | [2026-09](https://sukitooru.shiraoka.workers.dev/news/2026-09.html) | 1 件 | 0 件 |
