@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <title>エミュレータの外側 — 透き通る</title>
 <meta name="description" content="Rust で書かれたゲームボーイのエミュレータ gb-emu のうち、PC で動かす側の 218 行（gb-emu-desktop）を読む。本体の時計を実時間に合わせ、キーボードをボタンに、画素の列を窓に、音のサンプルをスピーカーに、セーブをファイルにつなぐコードを、具体的な値を入れて 1 行ずつ追う。">
 <meta property="og:title" content="エミュレータの外側 — 透き通る">
@@ -11,10 +11,16 @@
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -30,7 +36,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第VIII部 実物を読む ／ 第30章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">エミュレータの外側</h1>
     <p class="standfirst">Rust で書かれたゲームボーイのエミュレータ gb-emu のうち、PC で動かす側の 218 行（gb-emu-desktop）を読む。CPU や画面の回路を真似る本体は別のクレート gbemu に任せ、この側は本体の時計を実時間に合わせ、キーボードをボタンに、画素の列を窓に、音のサンプルをスピーカーに、セーブをファイルにつなぐ。つまり第4〜8章の機械をソフトウェアで作り直したものと、第9章の OS との境目である。コードは具体的な値を入れて 1 行ずつ追う。</p>
     <p class="legend" data-auto></p>
@@ -61,7 +67,7 @@
     <p class="sh-meta"><span class="chip">main.rs</span><span class="chip">218 行</span><span class="chip">SDL2</span><span class="chip">struct</span></p>
   </header>
   <div class="col a-left">
-    <p class="prose a-lead">第29章までに見た層を、1 つのプログラムの上で見直す。gb-emu-desktop は 3 ファイル・218 行で、ROM を読み、本体（GameBoy）を作り、SDL で窓・音・キーボードを開き、本体の時計を回す。</p>
+    <p class="prose a-lead">第VII部までに見た層を、1 つのプログラムの上で見直す。gb-emu-desktop は 3 ファイル・218 行で、ROM を読み、本体（GameBoy）を作り、SDL で窓・音・キーボードを開き、本体の時計を回す。</p>
     <div class="narr-slot a-panel"></div>
     <div class="prose a-after">
       <p class="note">本体の gbemu クレートは約 4,000 行で、CPU（SM83）・PPU・APU・カートリッジ・タイマ・ジョイパッド・シリアルを持つ。この章は外側だけを読み、本体の中は入口の emulate_cycle と、外側が触る欄にとどめる。</p>
@@ -1489,11 +1495,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第VIII部 実物を読む ／ 第30章',
       title: 'エミュレータの外側',
       home: '../index.html',
-      prev: { href: '29-imi.html', title: '型で意味を表す' },
-      next: { href: '31-saba-http.html', title: 'URL と HTTP', lead: '第30章のエミュレータに続いて、今度は Rust で書かれた小さなブラウザ saba を 1 行ずつ読む。' },
       legend: [{ c: 'd', label: 'データ（ROM・画素・サンプル）' }, { c: 'h', label: 'ビットの 1' }, { c: 'e', label: '割り込み' }, { c: 'x', label: '注目・変化' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

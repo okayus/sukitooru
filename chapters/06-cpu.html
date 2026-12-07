@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <title>CPU — 透き通る</title>
 <meta name="description" content="第4章の論理ゲートと第5章の記憶を組み合わせると、メモリに置いた「数の列」を命令として読み、順に実行する機械ができる。">
 <meta property="og:title" content="CPU — 透き通る">
@@ -11,10 +11,16 @@
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -28,7 +34,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第II部 計算機 ／ 第6章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">CPU</h1>
     <p class="standfirst">第4章の論理ゲートと第5章の記憶を組み合わせると、メモリに置いた「数の列」を命令として読み、順に実行する機械ができる。この章では 8 ビットの小さな架空 CPU（YT-8）を 1 つ決め、1 + 2 + 3 を足すループを実際に走らせながら、レジスタ・ALU・バス・制御装置の役割、命令が数である理由、フェッチ・デコード・実行の手順、クロックとパイプライン、キャッシュ階層を見る。ブラウザの JavaScript も動画のデコードも、最後はこの手順の繰り返しに還元される。</p>
     <p class="legend" data-auto></p>
@@ -1433,11 +1439,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第II部 計算機 ／ 第6章',
       title: 'CPU',
       home: '../index.html',
-      prev: { href: '05-kioku.html', title: '記憶' },
-      next: { href: '07-shuuhen.html', title: '入出力と周辺機器', lead: 'CPU とメモリだけでは、キーを押すことも、画面に出すことも、ネットワークにつなぐこともできない。' },
       legend: [{ c: 'd', label: 'データ・命令' }, { c: 'h', label: '1（高い電圧）' }, { c: 'e', label: '制御信号・クロック' }, { c: 'x', label: '書き込み・注目' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

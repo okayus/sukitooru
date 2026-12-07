@@ -3,18 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <title>透き通る</title>
-<meta name="description" content="動画をクリックしてから最初の画が出るまでの約 2.4 秒に、電線の中の電子、トランジスタ、CPU、OS、ブラウザ、Wi-Fi の電波、ルーター、光ファイバーの光、ISP の中や国内にある Google のサーバー、動画の圧縮と復号が、すべて順番に働く。この教材はその全部を、途中を飛ばさずに1本の道としてつなぐ。">
+<meta name="description" content="YouTube の動画をクリックしてから最初の画が出るまでの約 2.4 秒に、電線の中の電子から、CPU、OS、ブラウザ、Wi-Fi の電波、光ファイバー、Google のサーバー、動画の圧縮までが順番に働く。本編の 25 章は、その全部を途中を飛ばさずに、動く図で 1 本の道としてつなぐ。その先の 19 章では、層を横切る道具、実物のプログラム、関数型の考え方を、同じ層の上で見る。">
 <meta property="og:title" content="透き通る">
-<meta property="og:description" content="動画をクリックしてから最初の画が出るまでの約 2.4 秒に、電線の中の電子、トランジスタ、CPU、OS、ブラウザ、Wi-Fi の電波、ルーター、光ファイバーの光、ISP の中や国内にある Google のサーバー、動画の圧縮と復号が、すべて順番に働く。">
+<meta property="og:description" content="YouTube の動画をクリックしてから最初の画が出るまでの約 2.4 秒に、電線の中の電子から、CPU、OS、ブラウザ、Wi-Fi の電波、光ファイバー、Google のサーバー、動画の圧縮までが順番に働く。本編の 25 章は、その全部を途中を飛ばさずに、動く図で 1 本の道としてつなぐ。">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="assets/base.css">
+<script src="assets/toc.js"></script>
 <script src="assets/engine.js"></script>
 <script src="assets/layers.js"></script>
 <script src="news/news-data.js"></script>
@@ -25,7 +31,9 @@
   .map-fig { display: grid; gap: 0.5rem; min-width: 0; }
   .map-fig .fig-scroll { background: var(--surface); }
   .map-fig svg { display: block; width: 100%; height: auto; max-height: 640px; }
-  .fit .map-fig svg { max-height: 600px; }
+  /* 地図の viewBox（1536×620）は、舞台の幅 1600 のときの図の欄（幅 1536）に合わせた。1 単位がほぼ論理の 1px になる。
+     舞台が広いときは高さで止まり、左右が空く */
+  .fit .map-fig svg { max-height: 620px; }
   @media (max-width: 699px) { .map-fig svg { min-width: 900px; } }
   .map-foot { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; font-size: 0.82rem; color: var(--fg-dim); }
   svg a { cursor: pointer; }
@@ -34,24 +42,16 @@
 
   .sc-list { grid-template-areas: "sh" "tbl"; }
   .fit .sc-list { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "sh" "tbl"; }
-  .parts { display: grid; grid-template-columns: 1fr; gap: 0.9rem; }
-  .fit .parts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 18px; }
-  .part-card { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 0.75rem 0.95rem 0.6rem; display: grid; gap: 0.35rem; align-content: start; }
-  .part-card h3 { font-family: var(--display); font-weight: 700; font-size: 1.02rem; line-height: 1.4; display: flex; align-items: baseline; gap: 0.6rem; }
-  .part-card h3 .n { font-size: 0.7rem; letter-spacing: 0.08em; }
-  .part-card p.part-lead { font-size: 0.8rem; color: var(--fg-dim); line-height: 1.6; }
-  .part-card ol { list-style: none; margin: 0; padding: 0; display: grid; }
-  .part-card li { border-top: 1px solid var(--rule-soft); }
-  .part-card li a { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0 0.3rem; align-items: baseline; padding: 0.38rem 0; color: var(--fg); text-decoration: none; }
-  .part-card li a:hover b { text-decoration: underline; text-underline-offset: 0.2em; }
-  .part-card li b { font-weight: 600; font-size: 0.92rem; }
-  .part-card li small { grid-column: 2; font-size: 0.76rem; color: var(--fg-dim); line-height: 1.5; }
-  .fit .part-card li a { padding: 0.12rem 0; line-height: 1.5; grid-template-columns: 1.6rem auto minmax(0, 1fr); gap: 0 0.6rem; }
-  .fit .part-card li small { grid-column: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fit .part-card { padding: 0.5rem 0.9rem 0.4rem; gap: 0.2rem; }
-  .fit .part-card.wide { grid-column: span 2; }   /* 第IX部（6 章）と第X部（7 章）は 2 列ぶんずつ横に並べ、章を 2 列に並べて 1 画面に収める */
-  .fit .part-card.wide ol { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+  /* 章の一覧（engine.js の YT.toc.list が assets/toc.js から作る。見た目は base.css の .chl）。見出しの右に読んだ数と印の見本 */
+  .sc-list .sh-meta .chl-key { margin-right: 0.6rem; }
 
+  /* 表紙: 題の下の副題と、構成の 2 段 */
+  .subtitle { font-family: var(--display); font-weight: 700; font-size: 1.3rem; line-height: 1.4; color: var(--fg-mid); margin-top: 0.2rem; }
+  .fit .subtitle { font-size: 25px; }
+  #start-nav { margin-top: 1.1rem; }
+  .toc h3 { font-family: var(--display); font-weight: 700; font-size: 1rem; margin-top: 0.9rem; }
+  .toc h3 + p { font-size: 0.8rem; color: var(--fg-dim); line-height: 1.6; margin-bottom: 0.3rem; }
+  .toc li > a small { margin-left: auto; font-weight: 400; font-size: 0.78rem; color: var(--fg-dim); }
   .fit #start-nav { display: none; }   /* 1画面版では同じボタンを上部バーに置く（縦読み版には上部バーが無いので表紙に残す） */
 
   /* 表紙の「最新のニュース」（news/news-data.js から埋める。読めなければ出さない） */
@@ -76,12 +76,14 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">動く図で追う ／ 全43章・10部</p>
+    <p class="eyebrow">動く図で追う ／ 全44章・10部</p>
     <h1 id="h-s0">透き通る</h1>
-    <p class="standfirst">動画をクリックしてから最初の画が出るまでの約 2.4 秒に、電線の中の電子、トランジスタ、CPU、OS、ブラウザ、Wi-Fi の電波、ルーター、光ファイバーの光、ISP の中や国内にある Google のサーバー、動画の圧縮と復号が、すべて順番に働く。この教材はその全部を、途中を飛ばさずに1本の道としてつなぐ。第1章の「電子が押される」から第25章の「画素が光る」まで、各章は前の章の部品を使って次の部品を組み立てる。第VII部では、型とデータ構造のように、どの層にも出てくるものを層を横切って見直し、各層のプログラムを作るコンパイラと、型で意味を表す設計まで進む。第VIII部と第IX部では、公開されている実際のプログラム（Rust のゲームボーイのエミュレータと小さなブラウザ）を、この層に当てはめて 1 行ずつ読む。第X部では、関数型の概念を、状態を書き換える機械と比べて見る。</p>
+    <p class="subtitle">電子から画素まで</p>
+    <p class="standfirst">YouTube の動画をクリックしてから最初の画が出るまでの約 2.4 秒に、電線の中の電子から、CPU、OS、ブラウザ、Wi-Fi の電波、光ファイバー、Google のサーバー、動画の圧縮までが順番に働く。本編の 25 章は、その全部を途中を飛ばさずに、動く図で 1 本の道としてつなぐ。その先の 19 章では、層を横切る道具、実物のプログラム、関数型の考え方を、同じ層の上で見る。</p>
+    <nav class="chnav" id="start-nav" aria-label="始める"><a class="next" href="chapters/01-denshi.html"><small>第1章から</small> 最初から通して見る ›</a><a href="#s2" data-go="2">章の一覧</a><a href="glossary.html#s1">用語索引</a><a href="news/index.html">ニュースから層へ</a></nav>
     <p class="legend" data-auto></p>
     <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）だけを押していけば、第1章の場面1から、段階・場面・章の順に全ページを通して見られる。章のまとめの次は、次の章の場面1。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>スペース</kbd>で動きを止める。「自動で進む」で全章を自動で通す。</p>
-    <p class="keys fit-only">用語は <a href="glossary.html">用語索引</a> から探せる。全 43 章の用語表を 1 か所に集めてあり、各章のまとめにも入口がある。</p>
+    <p class="keys fit-only">用語は <a href="glossary.html#s1">用語索引</a> から探せる。全 44 章の用語表を 1 か所に集めてあり、各章のまとめにも入口がある。</p>
     <div class="latest" id="latest" hidden>
       <p class="latest-h"><b>最新のニュース</b><a href="news/index.html#s1">層の地図で見る ›</a></p>
       <ol></ol>
@@ -89,21 +91,9 @@
   </div>
   <nav class="toc a-toc" aria-labelledby="h-toc">
     <h2 id="h-toc">10 部の構成</h2>
-    <ol>
-      <li><a href="chapters/01-denshi.html"><span class="n">I</span>電気（第1〜3章）</a><p>電子と電流、半導体とダイオード、トランジスタ。電気で動くスイッチができるまで。</p></li>
-      <li><a href="chapters/04-ronri.html"><span class="n">II</span>計算機（第4〜8章）</a><p>論理ゲート、記憶、CPU、入出力、画面と音。スイッチの組み合わせが計算し、覚え、表示する。</p></li>
-      <li><a href="chapters/09-os.html"><span class="n">III</span>ソフトウェア（第9〜10章）</a><p>OS とブラウザ。URL を打ってから画面に描くまでを、プロセスと描画の流れで追う。</p></li>
-      <li><a href="chapters/11-sou.html"><span class="n">IV</span>つながる（第11〜16章）</a><p>層モデル、Wi-Fi、Ethernet、ホームルーター、光回線、インターネットの骨格。家から世界へ。</p></li>
-      <li><a href="chapters/17-dns.html"><span class="n">V</span>約束ごと（第17〜21章）</a><p>DNS、IP、TCP・UDP・QUIC、TLS、HTTP。パケットの包み方と往復の手順。</p></li>
-      <li><a href="chapters/22-server.html"><span class="n">VI</span>YouTube（第22〜25章）</a><p>サーバー側、動画の圧縮、ストリーミングと再生、通しで見る。</p></li>
-      <li><a href="chapters/26-kata.html"><span class="n">VII</span>横断（第26〜29章）</a><p>型とメモリ、データ構造とアルゴリズム、コンパイラ、型で意味を表す。どの層にも出てくる約束と道具を、層を横切って見る。</p></li>
-      <li><a href="chapters/30-gbemu-desktop.html"><span class="n">VIII</span>実物を読む（第30章）</a><p>Rust で書かれたゲームボーイのエミュレータの外側を、具体的な値を入れて 1 行ずつ読む。</p></li>
-      <li><a href="chapters/31-saba-http.html"><span class="n">IX</span>ブラウザを読む（第31〜36章）</a><p>Rust の小さなブラウザ saba を、URL と HTTP、トークン、DOM、CSS、レイアウトと描画、JavaScript の順に 1 行ずつ読む。</p></li>
-      <li><a href="chapters/37-lambda.html"><span class="n">X</span>関数型（第37〜43章）</a><p>ラムダ計算、クロージャ、不変データ、遅延評価、型推論、モナド、カリー＝ハワード対応。書き換えと順序に、式の簡約で向き合う。</p></li>
-    </ol>
+    <div id="cover-toc"></div>
   </nav>
   <footer class="cover-foot a-foot">
-    <nav class="chnav" id="start-nav" aria-label="始める"><a class="next" href="chapters/01-denshi.html"><small>第1章から</small> 最初から通して見る ›</a><a href="#s1" data-go="1">全体の地図を見る</a><a href="#s2" data-go="2">43章の一覧</a><a href="glossary.html">用語索引</a><a href="news/index.html">ニュースから層へ</a></nav>
     <p>図はすべて模式図。大きさ・個数・速さは見やすく誇張してあり、本文に書いた数値だけが実際の値。</p>
   </footer>
 </section>
@@ -115,83 +105,19 @@
     <p class="sh-meta"><span class="chip">箱を押すと章が開く</span><a class="chip" href="news/index.html#s1">ニュースを層で見る ›</a></p>
   </header>
   <figure class="map-fig a-fig">
-    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 1400 736" role="img" aria-label="パソコンの中の層、家の中の機器、光回線とインターネット、YouTubeのサーバーを並べた地図。要求が右へ、映像が左へ流れる。下の帯は、どの層にも出てくる型・データ構造・コンパイラの章と、実物のプログラムを読む章、関数型の概念の章"></svg></div>
-    <figcaption>図1　左がパソコンの中（下が物理、上がソフトウェア）、中央が家の中の機器と回線、右が YouTube 側。濃い緑の四角は再生の要求、薄い緑の四角は帰ってくる映像の断片（どちらもデータ）。上の帯は、どの区間でも同じ「約束ごと」で包まれていることを表す。下の帯は、どの層にも出てくる型・データ構造・コンパイラの章（第VII部）と、実物のプログラムを読む章（第VIII部のエミュレータと第IX部のブラウザ。破線）、関数型の概念の章（第X部）。</figcaption>
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 1536 620" role="img" aria-label="パソコンの中の層、家の中の機器、アクセス回線とインターネット、YouTube のサーバーを並べた地図。要求が右へ、映像が左へ流れる。上の帯は、どの区間にもかかる約束ごとの章。下の帯は、本編の先の 3 本（横断・実物を読む・関数型）の入口"></svg></div>
+    <figcaption>図1　左のパソコンから右の YouTube まで、要求と映像が通る区間と、その区間を扱う章。上の帯は、どの区間にもかかる約束ごと。下の帯は、本編の先の 3 本の入口。</figcaption>
   </figure>
   <p class="map-foot a-text"><span><i class="sw d"></i>要求（クリック → HTTP）が右へ</span><span><i class="sw d" style="opacity: 0.4"></i>映像の断片（セグメント）が左へ</span><span><i class="sw e"></i>電気信号の区間</span><span><i class="sw r"></i>電波の区間</span><span><i class="sw p"></i>光の区間</span></p>
 </section>
 
-<!-- ================= 2 43章の一覧 ================= -->
+<!-- ================= 2 44章の一覧 ================= -->
 <section class="scene sc-list" id="s2" data-tab="章の一覧" aria-labelledby="h-s2">
   <header class="sh a-sh">
-    <h2 id="h-s2"><span class="n">2</span>43章の一覧</h2>
-    <p class="sh-meta"><a class="chip" href="glossary.html">用語索引を開く</a><a class="chip" href="news/index.html">ニュースから層へ</a></p>
+    <h2 id="h-s2"><span class="n">2</span>44章の一覧</h2>
+    <p class="sh-meta"><a class="chip" href="glossary.html#s1">用語索引を開く</a><a class="chip" href="news/index.html">ニュースから層へ</a></p>
   </header>
-  <div class="parts a-tbl" id="parts">
-    <section class="part-card"><h3><span class="n">第I部</span>電気</h3><p class="part-lead">電子を押す、通す、止める。電気で動くスイッチができるまで。</p><ol>
-      <li><a href="chapters/01-denshi.html"><span class="n">1</span><b>電子と電流</b><small>自由電子、電圧と電場、抵抗と熱、回路、交流とコンデンサ</small></a></li>
-      <li><a href="chapters/02-handoutai.html"><span class="n">2</span><b>半導体とダイオード</b><small>シリコン、n型・p型、pn接合、整流、LEDとフォトダイオード</small></a></li>
-      <li><a href="chapters/03-transistor.html"><span class="n">3</span><b>トランジスタ</b><small>MOSFET、ゲート電圧とチャネル、CMOS、発熱、微細化</small></a></li>
-    </ol></section>
-    <section class="part-card"><h3><span class="n">第II部</span>計算機</h3><p class="part-lead">スイッチの組み合わせが、計算し、覚え、命令を実行し、表示する。</p><ol>
-      <li><a href="chapters/04-ronri.html"><span class="n">4</span><b>論理ゲートと2進数</b><small>ビット＝電圧、NAND から全部、加算器</small></a></li>
-      <li><a href="chapters/05-kioku.html"><span class="n">5</span><b>記憶</b><small>ラッチ、フリップフロップ、SRAM、DRAM、フラッシュ</small></a></li>
-      <li><a href="chapters/06-cpu.html"><span class="n">6</span><b>CPU</b><small>機械語、フェッチ・デコード・実行、パイプライン、キャッシュ</small></a></li>
-      <li><a href="chapters/07-shuuhen.html"><span class="n">7</span><b>入出力と周辺機器</b><small>バス、MMIO、割り込み、DMA、キーボード、NIC</small></a></li>
-      <li><a href="chapters/08-display.html"><span class="n">8</span><b>画面と音</b><small>フレームバッファ、GPU、液晶とOLED、vsync、DAC</small></a></li>
-    </ol></section>
-    <section class="part-card"><h3><span class="n">第III部</span>ソフトウェア</h3><p class="part-lead">OS が機械を束ね、ブラウザが URL から画面を描く。</p><ol>
-      <li><a href="chapters/09-os.html"><span class="n">9</span><b>OS</b><small>カーネル、プロセス、システムコール、仮想メモリ、スケジューラ、ソケット</small></a></li>
-      <li><a href="chapters/10-browser.html"><span class="n">10</span><b>ブラウザ</b><small>URL、DOM、スタイルとレイアウト、合成、JS、video と MSE</small></a></li>
-    </ol></section>
-    <section class="part-card"><h3><span class="n">第IV部</span>つながる</h3><p class="part-lead">家の中の電波と銅線、光ファイバー、ISP、そして世界の骨格。</p><ol>
-      <li><a href="chapters/11-sou.html"><span class="n">11</span><b>ネットワークの層</b><small>家の中の配置、層モデル、カプセル化、アドレス、パケット交換</small></a></li>
-      <li><a href="chapters/12-wifi.html"><span class="n">12</span><b>Wi-Fi</b><small>電波、変調、OFDM、CSMA/CA、WPA、速さが変わる理由</small></a></li>
-      <li><a href="chapters/13-ethernet.html"><span class="n">13</span><b>Ethernet とスイッチ</b><small>より対線、フレーム、MAC テーブル、ARP</small></a></li>
-      <li><a href="chapters/14-router.html"><span class="n">14</span><b>ホームルーター</b><small>DHCP、サブネット、NAT、ファイアウォール、TTL</small></a></li>
-      <li><a href="chapters/15-hikari.html"><span class="n">15</span><b>光回線</b><small>全反射、レーザーと受光、ONU、PON、局舎から ISP へ</small></a></li>
-      <li><a href="chapters/16-internet.html"><span class="n">16</span><b>インターネットの骨格</b><small>AS、BGP、IX、海底ケーブル、ルーターの転送、Google のエッジ</small></a></li>
-    </ol></section>
-    <section class="part-card"><h3><span class="n">第V部</span>約束ごと</h3><p class="part-lead">どの区間でも同じ手順で包み、宛先を見つけ、確実に届け、暗号化する。</p><ol>
-      <li><a href="chapters/17-dns.html"><span class="n">17</span><b>DNS</b><small>名前と番号、階層、再帰問い合わせ、キャッシュ、Anycast、DoH</small></a></li>
-      <li><a href="chapters/18-ip.html"><span class="n">18</span><b>IP</b><small>ヘッダ、CIDR、IPv6、ホップ、MTU、ICMP</small></a></li>
-      <li><a href="chapters/19-tcp.html"><span class="n">19</span><b>TCP・UDP・QUIC</b><small>ポート、ハンドシェイク、再送、輻輳制御、QUIC</small></a></li>
-      <li><a href="chapters/20-tls.html"><span class="n">20</span><b>TLS</b><small>共通鍵、鍵交換、証明書、TLS 1.3、AEAD</small></a></li>
-      <li><a href="chapters/21-http.html"><span class="n">21</span><b>HTTP</b><small>要求と応答、HTTP/2・HTTP/3、キャッシュ、Cookie、実際の要求群</small></a></li>
-    </ol></section>
-    <section class="part-card"><h3><span class="n">第VI部</span>YouTube</h3><p class="part-lead">サーバー側の仕組み、動画の圧縮、届け方と映し方、そして通し。</p><ol>
-      <li><a href="chapters/22-server.html"><span class="n">22</span><b>YouTube のサーバー側</b><small>トランスコード、分散ストレージ、負荷分散、エッジと GGC</small></a></li>
-      <li><a href="chapters/23-codec.html"><span class="n">23</span><b>動画の圧縮</b><small>YUV、DCT と量子化、動き補償、ビットレート、コンテナ</small></a></li>
-      <li><a href="chapters/24-streaming.html"><span class="n">24</span><b>ストリーミングと再生</b><small>DASH、バッファ、ABR、デコード、表示と同期</small></a></li>
-      <li><a href="chapters/25-tooshi.html"><span class="n">25</span><b>通しで見る</b><small>再生ボタンから最初の画まで、1本の時間軸で</small></a></li>
-    </ol></section>
-    <section class="part-card"><h3><span class="n">第VII部</span>横断</h3><p class="part-lead">どの層にも出てくる、ビットの読み方の約束、値の並べ方、それを機械語にする仕組み。</p><ol>
-      <li><a href="chapters/26-kata.html"><span class="n">26</span><b>型とメモリ</b><small>読み方、並べ方、命令、静的と動的、型の層、メモリ安全</small></a></li>
-      <li><a href="chapters/27-algorithm.html"><span class="n">27</span><b>データ構造とアルゴリズム</b><small>配列、計算量、ハッシュ表、木、キュー、層をまたぐ道具</small></a></li>
-      <li><a href="chapters/28-compiler.html"><span class="n">28</span><b>コンパイラ</b><small>字句と構文、型検査、中間表現、最適化、命令選択、リンク</small></a></li>
-      <li><a href="chapters/29-imi.html"><span class="n">29</span><b>型で意味を表す</b><small>newtype、直積と直和、作るときの検査、状態と遷移、境界、型の限界</small></a></li>
-    </ol></section>
-    <section class="part-card"><h3><span class="n">第VIII部</span>実物を読む</h3><p class="part-lead">公開されている実際のプログラムを、この教材の層に当てはめて読む。</p><ol>
-      <li><a href="chapters/30-gbemu-desktop.html"><span class="n">30</span><b>エミュレータの外側</b><small>gb-emu-desktop の 218 行。時計、入力、画面、音、セーブ</small></a></li>
-    </ol></section>
-    <section class="part-card wide"><h3><span class="n">第IX部</span>ブラウザを読む</h3><p class="part-lead">Rust の小さなブラウザ saba の約 5,000 行を、第10章の順に、同じ 1 枚の HTML を追いながら 1 行ずつ読む。</p><ol>
-      <li><a href="chapters/31-saba-http.html"><span class="n">31</span><b>URL と HTTP</b><small>クレートの形、main、Url の分解、要求と応答、Result</small></a></li>
-      <li><a href="chapters/32-saba-tokenizer.html"><span class="n">32</span><b>HTML トークナイザ</b><small>状態機械、タグ名、属性、script の中身、EOF</small></a></li>
-      <li><a href="chapters/33-saba-dom.html"><span class="n">33</span><b>HTML パーサと DOM</b><small>Node と Rc・RefCell・Weak、挿入モード、スタック、できた木</small></a></li>
-      <li><a href="chapters/34-saba-css.html"><span class="n">34</span><b>CSS とスタイル</b><small>CSS のトークン、CSSOM、セレクタ、上書き、継承と初期値</small></a></li>
-      <li><a href="chapters/35-saba-layout.html"><span class="n">35</span><b>レイアウトと描画</b><small>レイアウトの木、大きさと位置、表示項目、窓、クリック</small></a></li>
-      <li><a href="chapters/36-saba-js.html"><span class="n">36</span><b>JavaScript エンジン</b><small>字句、構文木、環境、関数、DOM を触る、全体を通す</small></a></li>
-    </ol></section>
-    <section class="part-card wide"><h3><span class="n">第X部</span>関数型</h3><p class="part-lead">書き換えできる状態と、書き換えの順序に、式の簡約で向き合う。関数型の概念を、機械の上の姿と一緒に 1 つずつ見る。</p><ol>
-      <li><a href="chapters/37-lambda.html"><span class="n">37</span><b>ラムダ計算</b><small>状態か式か、β簡約、順序と合流性、Church の符号化、不動点</small></a></li>
-      <li><a href="chapters/38-closure.html"><span class="n">38</span><b>高階関数とクロージャ</b><small>関数は値、環境、カリー化、合成、畳み込み、末尾呼び出し</small></a></li>
-      <li><a href="chapters/39-immutable.html"><span class="n">39</span><b>不変データ</b><small>別名、構造共有、経路コピー、HAMT、ごみ集め</small></a></li>
-      <li><a href="chapters/40-lazy.html"><span class="n">40</span><b>遅延評価</b><small>評価戦略、サンク、無限リスト、スペースリーク</small></a></li>
-      <li><a href="chapters/41-inference.html"><span class="n">41</span><b>型推論と多相</b><small>単一化、主要型、パラメトリシティ、型クラス、Functor</small></a></li>
-      <li><a href="chapters/42-monad.html"><span class="n">42</span><b>モナド</b><small>作用、Maybe、モナド則、State、IO、ほかの言語の姿</small></a></li>
-      <li><a href="chapters/43-curry-howard.html"><span class="n">43</span><b>カリー＝ハワード対応</b><small>型は命題、証明はプログラム、直観主義論理、依存型</small></a></li>
-    </ol></section>
-  </div>
+  <div class="chl a-tbl" id="chl"></div>
 </section>
 
 <!-- ================= 3 使い方 ================= -->
@@ -217,7 +143,7 @@
         <tr><td>下の層へ掘り下げる</td><td><kbd>Enter</kbd>（札で）／<kbd>Esc</kbd></td><td>図の角の <span class="tag x">↓</span> の札か、説明欄の下の「下の層へ」。場面の上に板が重なり、その仕組みを下の章の場面で見せる。板の中の札でさらに下へ。Esc か「閉じる」で 1 段ずつ戻る。板に出る部品は <a href="parts.html">部品の見本</a> で 1 つずつ見られる</td></tr>
         <tr><td>章の移動</td><td>—</td><td>まとめで › を押すと次の章へ。表紙とまとめの「前の章」、上部バーの題で目次へ。目次の上部バーの「続きから」で前回の場面へ</td></tr>
         <tr><td>特定の場面を開く</td><td>—</td><td>URL の末尾に <code>#s3</code>（場面3）や <code>#s3.2</code>（場面3 の段階2）を付ける。‹ › で移ると URL も今の場所に書き換わる</td></tr>
-        <tr><td>用語を探す</td><td>—</td><td><a href="glossary.html">用語索引</a>。全 43 章の用語表を 1 か所に集め、同じ語の別の意味も並べる。各章のまとめからも開ける</td></tr>
+        <tr><td>用語を探す</td><td>—</td><td><a href="glossary.html#s1">用語索引</a>。全 44 章の用語表を 1 か所に集め、同じ語の別の意味も並べる。各章のまとめからも開ける</td></tr>
         <tr><td>ニュースから学ぶ</td><td>—</td><td><a href="news/index.html">ニュースから層へ</a>。tech ニュースを調べ、どの章・場面の話かを表とリンクで示したノート。層の地図で、どの層のニュースかを見る。章の場面の見出しには、その場面のニュースの札が出る</td></tr>
       </tbody>
     </table>
@@ -229,7 +155,8 @@
 
 <script>
 (() => {
-  const U = YT.util, S = YT.svg, A = YT.anim;
+  const U = YT.util, S = YT.svg, A = YT.anim, T = window.YT_TOC, esc = YT.esc;
+  const first = T.chapters[0];   // 読む順の最初の章
 
   /* 続きから: 前回いた章と場面（エンジンが localStorage の ytm-last に残す）。上部バーと、縦読み版の表紙の両方に出す */
   let resume = null;
@@ -241,9 +168,18 @@
       const sc = Number(last.scene) || 0, st = Number(last.step) || 0;
       // 上部バーの幅が足りないときは title（「・」まで）を消す。章の番号（sub）と場面・段階（tail）は残す
       const no = n ? n[0] : '', title = (last.title || '') + (sc ? '・' : ''), tail = (sc ? '場面' + sc + (st > 0 ? ' 段階' + (st + 1) : '') : '') + ' ›';
-      resume = { href: 'chapters/' + file[1] + '#s' + sc + (st > 0 ? '.' + (st + 1) : ''), no, title, tail, label: (no ? no + ' ' : '') + title + tail };
+      resume = { href: 'chapters/' + file[1] + '#s' + sc + (st > 0 ? '.' + (st + 1) : ''), no, title, tail, label: (no ? no + ' ' : '') + title + tail, n: (T.byFile[file[1]] || {}).n };
     }
   } catch (e) { /* 使えなければ出さない */ }
+
+  /* 表紙の構成: 段（本編・その先）ごとに、部の札（第VIII・IX部は 1 枚）と章の範囲。押すと札の最初の章 */
+  document.getElementById('cover-toc').innerHTML = T.tiers.map((t) => '<h3>' + esc(t.name) + '</h3><p>' + esc(t.about) + '</p><ol>'
+    + T.cardList(t.id).map((c) => '<li><a href="chapters/' + esc(c.chapters[0].file) + '"><span class="n">' + esc(c.id) + '</span>' + esc(c.name) + '<small>' + esc(T.range(c.chapters)) + '</small></a></li>').join('')
+    + '</ol>').join('');
+  /* 章の一覧: 読んだ章・途中の章・「続きから」の章に印。見出しの右に読んだ数と印の見本（記録が無ければ出さない） */
+  document.getElementById('chl').innerHTML = YT.toc.list({ base: 'chapters/', resume: resume && resume.n });
+  const key = YT.toc.key();
+  if (key) document.querySelector('#s2 .sh-meta').insertAdjacentHTML('afterbegin', key);
   /* 最新のニュース 3 件（news/news-data.js は新しい順）。中心の層は assets/layers.js の名前で出す */
   const latest = document.getElementById('latest');
   if (latest && window.YT_NEWS && window.YT_NEWS.length) {
@@ -262,117 +198,119 @@
     nav.insertBefore(a, nav.children[1] || null);
   }
 
-  /* ================= 地図 ================= */
+  /* ================= 地図 =================
+     章の箱の題は t-lg の 1 行。副題は、道の上での役目を示すもの（ONU の「光 ↔ 電気」）にだけ付ける */
   const s1 = {
     setup(ctx) {
       const svg = ctx.svg, st = ctx.state;
       const mk = S.markers(svg);
-      const link = (parent, href, title) => { const a = S.el('a', { href, 'aria-label': title }, parent); return a; };
-      const node = (parent, x, y, w, h, title, sub, href, cls) => {
+      const link = (parent, href, title) => S.el('a', { href, 'aria-label': title }, parent);
+      const node = (parent, x, y, w, h, title, href, cls, sub) => {
         const a = href ? link(parent, href, title) : S.g({}, parent);
         S.rect(x, y, w, h, { rx: 6, cls: 'node ' + (cls || 'f-sf s-rule w1') }, a);
-        S.text(x + w / 2, y + (sub ? h / 2 - 2 : h / 2 + 5), title, { cls: 't-c t-b ' + (w < 110 ? 't-sm' : 't-md') }, a);
-        if (sub) S.text(x + w / 2, y + h / 2 + 14, sub, { cls: 't-c t-xs t-dim t-mono' }, a);
+        S.text(x + w / 2, y + h / 2 + (sub ? -2 : 5), title, { cls: 't-c t-b t-lg' }, a);
+        if (sub) S.text(x + w / 2, y + h / 2 + 16, sub, { cls: 't-c t-sm t-dim' }, a);
         return a;
       };
       const ch = (n, name) => `chapters/${n}-${name}.html`;
 
       // 上の帯: 約束ごと
-      S.rect(20, 14, 1360, 54, { rx: 8, cls: 'f-d-soft s-d w1' }, svg);
-      S.text(34, 36, '約束ごと', { cls: 't-b t-d' }, svg);
-      S.text(34, 54, 'どの区間でも同じ手順で包む', { cls: 't-xs t-dim' }, svg);
-      [['17', 'dns', 'DNS 名前→番号', 230], ['18', 'ip', 'IP 宛先と経路', 410], ['19', 'tcp', 'TCP / QUIC 確実に', 590], ['20', 'tls', 'TLS 暗号化', 790], ['21', 'http', 'HTTP 要求と応答', 960], ['11', 'sou', '層モデル', 1140]].forEach(([n, f, t, x]) => {
-        node(svg, x, 24, n === '11' ? 110 : 160, 34, t, null, ch(n, f), 'f-sf s-d w1');
+      S.rect(16, 6, 1504, 52, { rx: 8, cls: 'f-d-soft s-d w1' }, svg);
+      S.text(34, 37, '約束ごと', { cls: 't-b t-lg t-d' }, svg);
+      let bx = 120;
+      [['17', 'dns', 'DNS', '名前→番号', 196], ['18', 'ip', 'IP', '宛先と経路', 196], ['19', 'tcp', 'TCP / QUIC', '確実に', 216], ['20', 'tls', 'TLS', '暗号化', 176], ['21', 'http', 'HTTP', '要求と応答', 206], ['11', 'sou', '層モデル', '', 150]].forEach(([n, f, name, role, w]) => {
+        const a = link(svg, ch(n, f), (n + ' ' + name + ' ' + role).trim());
+        S.rect(bx, 15, w, 34, { rx: 6, cls: 'node f-sf s-d w1' }, a);
+        const t = S.text(bx + w / 2, 37, '', { cls: 't-c t-lg' }, a);
+        S.el('tspan', { cls: 't-b', text: n + ' ' + name }, t);
+        if (role) S.el('tspan', { cls: 't-dim', text: ' ' + role }, t);
+        bx += w + 14;
       });
-      node(svg, 1270, 24, 100, 34, '25 通しで見る', null, ch('25', 'tooshi'), 'f-fg s-fg w1');
-      svg.lastChild.querySelector('text').setAttribute('class', 't-c t-b t-sm t-sf');
+      node(svg, bx, 15, 160, 34, '25 通しで見る', ch('25', 'tooshi'), 'f-fg s-fg w1').querySelector('text').setAttribute('class', 't-c t-b t-lg t-sf');
 
       // 3つの領域
-      const region = (x, w, title) => { S.rect(x, 86, w, 500, { rx: 10, cls: 'f-in s-soft', style: { opacity: 0.55 } }, svg); S.text(x + 14, 110, title, { cls: 't-b t-lg' }, svg); };
-      region(20, 560, '家の中');
-      region(596, 440, 'アクセス回線とインターネット');
-      region(1052, 328, 'YouTube（Google）');
+      const region = (x, w, title) => { S.rect(x, 72, w, 412, { rx: 10, cls: 'f-in s-soft', style: { opacity: 0.55 } }, svg); S.text(x + 16, 98, title, { cls: 't-b t-lg' }, svg); };
+      region(16, 620, '家の中');
+      region(650, 486, 'アクセス回線とインターネット');
+      region(1150, 370, 'YouTube（Google）');
 
-      // パソコンの中: 下が物理、上がソフト
-      S.rect(40, 126, 330, 450, { rx: 8, cls: 'f-sf s-fg w15' }, svg);
-      S.text(205, 148, 'パソコン（スマートフォンも同じ構造）', { cls: 't-c t-sm t-dim' }, svg);
+      // パソコンの中: 下が物理、上がソフトウェア。同じ高さの章は横に並べる（5・6・7 と 2・3）
+      S.rect(32, 110, 388, 346, { rx: 8, cls: 'f-sf s-fg w15' }, svg);
+      S.text(226, 132, 'パソコン（スマートフォンも同じ構造）', { cls: 't-c t-md t-dim' }, svg);
       const rows = [
-        ['08', 'display', '8 画面と音', '画素が光る・スピーカーが鳴る'],
-        ['10', 'browser', '10 ブラウザ', 'URL → DOM → 描画、video と MSE'],
-        ['09', 'os', '9 OS', 'プロセス・システムコール・ソケット'],
-        ['06', 'cpu', '6 CPU ／ 5 記憶 ／ 7 入出力', '命令を実行し、覚え、装置と話す'],
-        ['04', 'ronri', '4 論理ゲートと2進数', 'NAND から加算器まで'],
-        ['03', 'transistor', '3 トランジスタ ／ 2 半導体', '電圧で動くスイッチ'],
-        ['01', 'denshi', '1 電子と電流', '電子が押されて流れる']
+        [['08', 'display', '8 画面と音']],
+        [['10', 'browser', '10 ブラウザ']],
+        [['09', 'os', '9 OS']],
+        [['05', 'kioku', '5 記憶'], ['06', 'cpu', '6 CPU'], ['07', 'shuuhen', '7 入出力']],
+        [['04', 'ronri', '4 論理ゲートと2進数']],
+        [['02', 'handoutai', '2 半導体'], ['03', 'transistor', '3 トランジスタ']],
+        [['01', 'denshi', '1 電子と電流']]
       ];
-      rows.forEach(([n, f, t, sub], k) => {
-        const y = 160 + k * 58;
-        node(svg, 54, y, 302, 48, t, sub, ch(n, f), k < 3 ? 'f-sf s-rule w1' : 'f-e-soft s-e w1');
+      // 行 k の上端は 142 + 44k、高さ 38（中心は 161 + 44k）。右端は 406
+      rows.forEach((cells, k) => {
+        const w = (360 - 8 * (cells.length - 1)) / cells.length;
+        cells.forEach(([n, f, t], j) => node(svg, 46 + j * (w + 8), 142 + k * 44, w, 38, t, ch(n, f), k < 3 ? 'f-sf s-rule w1' : 'f-e-soft s-e w1'));
       });
-      S.text(44, 596, '↑ ソフトウェア　↓ 物理（電子・半導体）', { cls: 't-xs t-dim' }, svg);
+      S.text(32, 476, '↑ ソフトウェア　↓ 物理（電子・半導体）', { cls: 't-md t-dim' }, svg);
 
-      // 下の帯: 横断（第VII部）。特定の区間ではなく、どの層にも出てくるもの
-      S.rect(20, 608, 1360, 122, { rx: 8, cls: 'f-in s-mid w1 dash' }, svg);
-      S.text(34, 625, 'VII 横断 ／ VIII 実物を読む', { cls: 't-b t-sm' }, svg);
-      S.text(34, 640, 'どの層にも出てくるもの。実物のプログラム', { cls: 't-xs t-dim' }, svg);
-      S.text(34, 665, 'IX ブラウザを読む', { cls: 't-b t-sm' }, svg);
-      S.text(34, 680, 'Rust の小さなブラウザを 1 行ずつ', { cls: 't-xs t-dim' }, svg);
-      node(svg, 300, 614, 203, 26, '26 型とメモリ', null, ch('26', 'kata'), 'f-sf s-fg w1');
-      node(svg, 513, 614, 203, 26, '27 データ構造とアルゴリズム', null, ch('27', 'algorithm'), 'f-sf s-fg w1');
-      node(svg, 726, 614, 203, 26, '28 コンパイラ', null, ch('28', 'compiler'), 'f-sf s-fg w1');
-      node(svg, 939, 614, 203, 26, '29 型で意味を表す', null, ch('29', 'imi'), 'f-sf s-fg w1');
-      node(svg, 1152, 614, 203, 26, '30 エミュレータの外側', null, ch('30', 'gbemu-desktop'), 'f-sf s-fg w1 dash');
-      [['31', 'saba-http', '31 URL と HTTP'], ['32', 'saba-tokenizer', '32 HTML トークナイザ'], ['33', 'saba-dom', '33 HTML パーサと DOM'], ['34', 'saba-css', '34 CSS とスタイル'], ['35', 'saba-layout', '35 レイアウトと描画'], ['36', 'saba-js', '36 JavaScript エンジン']].forEach(([n, f, t], k) => {
-        node(svg, 300 + k * 177.5, 654, 168, 26, t, null, ch(n, f), 'f-sf s-fg w1 dash');
-      });
-      S.text(34, 705, 'X 関数型', { cls: 't-b t-sm' }, svg);
-      S.text(34, 720, '書き換えと順序に、式の簡約で向き合う', { cls: 't-xs t-dim' }, svg);
-      [['37', 'lambda', '37 ラムダ計算'], ['38', 'closure', '38 クロージャ'], ['39', 'immutable', '39 不変データ'], ['40', 'lazy', '40 遅延評価'], ['41', 'inference', '41 型推論と多相'], ['42', 'monad', '42 モナド'], ['43', 'curry-howard', '43 カリー＝ハワード']].forEach(([n, f, t], k) => {
-        node(svg, 300 + k * 152, 694, 143, 26, t, null, ch(n, f), 'f-sf s-fg w1');
-      });
-      // 家の機器
-      node(svg, 440, 200, 120, 56, '14 ルーター', 'NAT・DHCP', ch('14', 'router'), 'f-sf s-rule w15');
-      node(svg, 440, 320, 120, 56, '15 ONU', '光 ↔ 電気', ch('15', 'hikari'), 'f-sf s-rule w15');
-      // Wi-Fi: PC → ルーター（電波）
+      // 家の機器。ルーターの中心は (551, 171)、ONU の中心は (551, 355)。道（光の区間）の高さは 355
+      node(svg, 486, 146, 130, 50, '14 ルーター', ch('14', 'router'), 'f-sf s-rule w15');
+      node(svg, 486, 330, 130, 50, '15 ONU', ch('15', 'hikari'), 'f-sf s-rule w15', '光 ↔ 電気');
+      S.line(551, 196, 551, 330, { cls: 's-e w3' }, svg);
+      // Wi-Fi: パソコン → ルーター（電波）
       const wifiA = link(svg, ch('12', 'wifi'), '12 Wi-Fi');
-      for (let k = 1; k <= 3; k++) S.path(`M${392 + k * 10},${208 - k * 9} a${k * 14},${k * 14} 0 0 1 0,${k * 18 + 24}`, { cls: 'f-none s-r w2' }, wifiA);
-      S.text(414, 272, '12 Wi-Fi', { cls: 't-c t-sm t-b t-r' }, wifiA);
-      // 有線
+      [12, 22, 32].forEach((r) => S.path(`M${424 + r / 2},${(186 - r * 0.866).toFixed(1)} A${r},${r} 0 0 1 ${424 + r / 2},${(186 + r * 0.866).toFixed(1)}`, { cls: 'f-none s-r w2' }, wifiA));
+      S.text(452, 240, '12 Wi-Fi', { cls: 't-c t-md t-b t-r' }, wifiA);
+      // 有線: 入出力の行（中心 293）からルーターへ。ONU（上端 330）の上を通る
       const ethA = link(svg, ch('13', 'ethernet'), '13 Ethernet');
-      S.path('M370,330 H480 V256', { cls: 'f-none s-e w2 dash' }, ethA);
-      S.text(404, 326, '13 有線', { cls: 't-xs t-e t-b' }, ethA);
-      S.line(500, 256, 500, 320, { cls: 's-e w3' }, svg);
-      // 光ファイバー: ONU → 局舎
+      S.path('M406,293 H521 V196', { cls: 'f-none s-e w2 dash' }, ethA);
+      S.text(426, 286, '13 有線', { cls: 't-md t-e t-b' }, ethA);
+
+      // 光ファイバー: ONU → 局舎 → ISP → IX → Google
       const fiberA = link(svg, ch('15', 'hikari'), '15 光回線');
-      S.path('M560,348 H640', { cls: 's-p w4' }, fiberA);
-      S.text(600, 338, '光ファイバー', { cls: 't-c t-xs t-p t-b' }, fiberA);
-      node(svg, 640, 320, 96, 56, '局舎', 'OLT', ch('15', 'hikari'));
-      node(svg, 776, 320, 96, 56, '16 ISP', 'AS・GGC', ch('16', 'internet'));
-      node(svg, 912, 320, 96, 56, 'IX / 直結', '長距離は海底ケーブル', ch('16', 'internet'));
-      S.path('M736,348 H776', { cls: 's-p w4' }, svg);
-      S.path('M872,348 H912', { cls: 's-p w4' }, svg);
-      S.path('M1008,348 H1066', { cls: 's-p w4' }, svg);
-      S.text(812, 440, '16 インターネットの骨格：AS・BGP・IX', { cls: 't-c t-sm t-dim' }, svg);
-      S.text(812, 460, '光の区間。中継ごとに電気に戻して宛先を読む', { cls: 't-c t-xs t-dim' }, svg);
+      S.path('M616,355 H690', { cls: 's-p w4' }, fiberA);
+      S.text(653, 345, '光ファイバー', { cls: 't-c t-sm t-p t-b' }, fiberA);
+      node(svg, 690, 330, 110, 50, '局舎', ch('15', 'hikari'));
+      node(svg, 846, 330, 110, 50, '16 ISP', ch('16', 'internet'));
+      node(svg, 1002, 330, 110, 50, 'IX / 直結', ch('16', 'internet'));
+      [[800, 846], [956, 1002], [1112, 1166]].forEach(([a, b]) => S.path(`M${a},355 H${b}`, { cls: 's-p w4' }, svg));
+      S.text(901, 420, '光の区間。中継ごとに電気に戻して宛先を読む', { cls: 't-c t-md t-dim' }, svg);
+
       // Google 側
-      node(svg, 1066, 320, 130, 56, 'Google エッジ', 'キャッシュ・GFE', ch('22', 'server'));
-      node(svg, 1230, 320, 130, 56, '22 データセンター', '負荷分散・保存', ch('22', 'server'));
-      S.path('M1196,348 H1230', { cls: 's-p w4' }, svg);
-      node(svg, 1066, 160, 294, 56, '23 動画の圧縮', 'YUV・DCT・動き補償・コーデック', ch('23', 'codec'));
-      node(svg, 1066, 240, 294, 56, '24 ストリーミングと再生', 'DASH・断片・ABR・デコード', ch('24', 'streaming'));
-      S.path('M1213,296 V320', { cls: 's-dim w15', 'marker-end': mk('dim') }, svg);
-      S.text(1213, 470, 'アップロードされた動画は、あらかじめ', { cls: 't-c t-xs t-dim' }, svg);
-      S.text(1213, 486, '複数の画質に圧縮して保存してある', { cls: 't-c t-xs t-dim' }, svg);
+      node(svg, 1166, 112, 338, 46, '23 動画の圧縮', ch('23', 'codec'));
+      node(svg, 1166, 174, 338, 46, '24 ストリーミングと再生', ch('24', 'streaming'));
+      S.path('M1322,220 V328', { cls: 's-dim w15', 'marker-end': mk('dim') }, svg);
+      node(svg, 1166, 330, 140, 50, 'Google エッジ', ch('22', 'server'));
+      node(svg, 1338, 330, 166, 50, '22 データセンター', ch('22', 'server'));
+      S.path('M1306,355 H1338', { cls: 's-p w4' }, svg);
+      S.text(1335, 420, '動画は、あらかじめ複数の画質に圧縮して保存してある', { cls: 't-c t-md t-dim' }, svg);
 
       // 要求と映像の道（見えない path）
-      // 要求: ブラウザの行(右端) → Wi-Fi → ルーター → ONU → 光 → 局舎 → ISP → IX → エッジ → DC
-      const req = S.path('M356,242 C400,242 410,228 440,228 L500,228 V348 L560,348 H640 H736 H776 H872 H912 H1008 H1066 H1196 H1230', { cls: 'f-none s-none' }, svg);
-      const res = S.path('M1230,360 H1066 H1008 H912 H872 H776 H736 H640 H560 L500,360 V232 L440,232 C410,232 400,186 356,186', { cls: 'f-none s-none' }, svg);
+      // 要求: ブラウザの行（右端）→ Wi-Fi → ルーター → ONU → 光 → 局舎 → ISP → IX → エッジ → データセンター
+      // 映像: 逆にたどって、最後は画面と音の行（右端）へ
+      const req = S.path('M406,205 C440,205 452,171 486,171 L551,171 V355 L616,355 H690 H800 H846 H956 H1002 H1112 H1166 H1306 H1338', { cls: 'f-none s-none' }, svg);
+      const res = S.path('M1338,367 H1306 H1166 H1112 H1002 H956 H846 H800 H690 H616 L551,367 V177 L486,177 C452,177 440,161 406,161', { cls: 'f-none s-none' }, svg);
       st.req = req; st.res = res;
       st.reqDot = S.g({}, svg);
       S.rect(-9, -7, 18, 14, { rx: 3, cls: 'f-d' }, st.reqDot);
       st.resDots = [0, 1, 2].map(() => { const g = S.g({}, svg); S.rect(-9, -7, 18, 14, { rx: 3, cls: 'f-d-soft s-d w15' }, g); return g; });
-      st.stateTxt = S.text(816, 596, '', { cls: 't-c t-sm t-d t-b' }, svg);
+      st.stateTxt = S.text(893, 508, '', { cls: 't-c t-lg t-d t-b' }, svg);
+
+      // 下の帯: その先（第VII〜X部）の 3 本の入口。どれも道の 1 区間ではなく、同じ層の上で見る。部の名前・章の範囲・行き先（札の最初の章）は登録簿から
+      S.rect(16, 524, 1504, 90, { rx: 8, cls: 'f-in s-mid w1 dash' }, svg);
+      S.text(34, 574, 'その先', { cls: 't-b t-lg' }, svg);
+      const beyond = T.cardList('beyond');
+      [['VII', 'どの層にも出てくる型・データ構造・コンパイラ'], ['VIII・IX', 'エミュレータとブラウザの Rust を 1 行ずつ'], ['X', '書き換えと順序に、式の簡約で向き合う']].forEach(([n, lead], k) => {
+        const cd = beyond.find((c) => c.id === n), name = cd.name, range = T.range(cd.chapters);
+        const x = 150 + k * 456, y = 534, w = 440;
+        const a = link(svg, 'chapters/' + cd.chapters[0].file, `${n} ${name}（${range}）`);
+        S.rect(x, y, w, 70, { rx: 6, cls: 'node f-sf s-fg w1' }, a);
+        const t = S.text(x + 18, y + 29, '', { cls: 't-lg t-b' }, a);
+        S.el('tspan', { cls: 't-dim', text: n + ' ' }, t);
+        S.el('tspan', { text: name }, t);
+        S.text(x + w - 18, y + 29, range + ' ›', { cls: 't-end t-md t-dim' }, a);
+        S.text(x + 18, y + 53, lead, { cls: 't-md t-dim' }, a);
+      });
     },
     frame(ctx, t) {
       const st = ctx.state;
@@ -397,7 +335,7 @@
         st.resDots.forEach((g) => { g.style.opacity = 0; });
         st.stateTxt.textContent = 'デコードして画面へ。断片が届いてから約 0.1 秒で最初の画（第25章）';
       }
-      st.stateTxt.setAttribute('class', q.i === 2 ? 't-c t-sm t-b t-p' : 't-c t-sm t-b t-d');
+      st.stateTxt.setAttribute('class', q.i === 2 ? 't-c t-lg t-b t-p' : 't-c t-lg t-b t-d');
     }
   };
 
@@ -406,14 +344,13 @@
       eyebrow: '目次',
       title: '透き通る',
       home: 'index.html',
-      next: { href: 'chapters/01-denshi.html', title: '電子と電流', lead: 'YouTube の映像も音も、最後は電線の中を動く電子として運ばれる。' },   // 最後の場面（使い方）の次は第1章（通しで進む）
+      next: { href: 'chapters/' + first.file, title: first.title, lead: first.lead },   // 最後の場面（使い方）の次は読む順の最初の章（通しで進む）
       // 上部バーのボタン（1画面版）。縦読み版では表紙の下の同じボタン（#start-nav）を使う
       actions: [
-        { href: 'chapters/01-denshi.html#s1', sub: '第1章から', label: '最初から通して見る ›', primary: true },
+        { href: 'chapters/' + first.file + '#s1', sub: '第' + first.n + '章から', label: '最初から通して見る ›', primary: true },
         resume && { href: resume.href, sub: '続きから' + (resume.no ? ' ' + resume.no : ''), label: resume.title, tail: resume.tail, title: '続きから ' + resume.label, primary: true },
-        { href: '#s1', go: 1, label: '全体の地図を見る' },
-        { href: '#s2', go: 2, label: '43章の一覧' },
-        { href: 'news/index.html', label: 'ニュースから層へ' }
+        { href: 'news/index.html', label: 'ニュースから層へ' },
+        { href: 'glossary.html#s1', label: '用語索引' }
       ].filter(Boolean),
       legend: [{ c: 'e', label: '電子・電気信号' }, { c: 'h', label: '＋の電荷' }, { c: 'p', label: '光' }, { c: 'r', label: '電波' }, { c: 'd', label: 'データ' }, { c: 'x', label: '注目' }]
     },

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <title>ホームルーター — 透き通る</title>
 <meta name="description" content="家の Wi-Fi ルーターは、家の中の機器どうしをつなぐ役と、家の中と外（インターネット）の境目に立つ役を 1 台でこなす。この章では、PC から YouTube へ出ていく 1 個のパケットに対してルーターが行うことを順に追う。">
 <meta property="og:title" content="ホームルーター — 透き通る">
@@ -11,10 +11,16 @@
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -28,7 +34,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第IV部 つながる ／ 第14章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">ホームルーター</h1>
     <p class="standfirst">家の Wi-Fi ルーターは、家の中の機器どうしをつなぐ役と、家の中と外（インターネット）の境目に立つ役を 1 台でこなす。この章では、PC から YouTube へ出ていく 1 個のパケットに対してルーターが行うことを順に追う。IP アドレスを配る DHCP、宛先が家の中か外かの判定、私設アドレスをグローバルアドレスに書き換える NAT、外からの侵入を止めるファイアウォール、そして TTL を減らし MAC を付け替える転送。宛先 IP アドレスは端から端まで変わらず、MAC アドレスは 1 区間ごとに付け替えられ、この二重の宛先がこの先の全区間で繰り返される。</p>
     <p class="legend" data-auto></p>
@@ -958,11 +964,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第IV部 つながる ／ 第14章',
       title: 'ホームルーター',
       home: '../index.html',
-      prev: { href: '13-ethernet.html', title: 'Ethernet とスイッチ' },
-      next: { href: '15-hikari.html', title: '光回線', lead: 'ホームルーターを出たパケットは、ONU で光の点滅に変わり、髪の毛ほどの太さのガラスの糸を通って数 km 先の局舎へ向かう。' },
       legend: [{ c: 'd', label: 'パケット・LAN 側の値' }, { c: 'fg', label: 'WAN 側の値' }, { c: 'e', label: '有線（電気信号）' }, { c: 'r', label: '無線（電波）' }, { c: 'x', label: '注目・変わった所' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

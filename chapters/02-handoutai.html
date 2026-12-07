@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <title>半導体とダイオード — 透き通る</title>
 <meta name="description" content="第1章で、電気を流す導体と止める絶縁体の間に、流れる量を調整できる半導体があることを見た。この章ではその中身に入る。シリコンの結晶に不純物をごく少量混ぜると、電子が余る n 型と、電子の空席（正孔）が動く p 型ができる。">
 <meta property="og:title" content="半導体とダイオード — 透き通る">
@@ -11,10 +11,16 @@
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -28,7 +34,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第I部 電気 ／ 第2章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">半導体とダイオード</h1>
     <p class="standfirst">第1章で、電気を流す導体と止める絶縁体の間に、流れる量を調整できる半導体があることを見た。この章ではその中身に入る。シリコンの結晶に不純物をごく少量混ぜると、電子が余る n 型と、電子の空席（正孔）が動く p 型ができる。この2つを1枚の結晶の中で隣り合わせた pn 接合は電流を一方向にしか通さず（ダイオード）、電子と正孔が出会う所では光が生まれ、逆に光を当てれば電流が生まれる。トランジスタも、光ファイバーの光源と受光器も、ここから始まる。</p>
     <p class="legend" data-auto></p>
@@ -1132,11 +1138,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第I部 電気 ／ 第2章',
       title: '半導体とダイオード',
       home: '../index.html',
-      prev: { href: '01-denshi.html', title: '電子と電流' },
-      next: { href: '03-transistor.html', title: 'トランジスタ', lead: '前の章の n 型・p 型・pn 接合を使って、「電圧で動くスイッチ」を作る。' },
       legend: [{ c: 'e', label: '電子・−イオン' }, { c: 'h', label: '正孔・＋イオン' }, { c: 'p', label: '光' }, { c: 'x', label: '再結合・電場' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }
