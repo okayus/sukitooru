@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <title>光回線 — 透き通る</title>
 <meta name="description" content="ホームルーターを出たパケットは、ONU で光の点滅に変わり、髪の毛ほどの太さのガラスの糸を通って数 km 先の局舎へ向かう。">
 <meta property="og:title" content="光回線 — 透き通る">
@@ -11,10 +11,16 @@
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -29,7 +35,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第IV部 つながる ／ 第15章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">光回線</h1>
     <p class="standfirst">ホームルーターを出たパケットは、ONU で光の点滅に変わり、髪の毛ほどの太さのガラスの糸を通って数 km 先の局舎へ向かう。この章では、光がガラスの芯に閉じ込められる理由、レーザーとフォトダイオードによる 1 と 0 の変換、ONU の仕事、32 軒で 1 本を分け合う PON の約束、局舎から ISP へのつなぎ方（PPPoE と IPoE）を順に見て、最後に光と電気の違いを減衰と遅延で比べる。例には日本の FTTH（NTT 東西のフレッツ光）を使う。</p>
     <p class="legend" data-auto></p>
@@ -1550,11 +1556,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第IV部 つながる ／ 第15章',
       title: '光回線',
       home: '../index.html',
-      prev: { href: '14-router.html', title: 'ホームルーター' },
-      next: { href: '16-internet.html', title: 'インターネットの骨格', lead: '家を出たパケットは、約 8 万の独立した網（AS）がつながったインターネットの中を、ルーターからルーターへ渡されていく。' },
       legend: [{ c: 'p', label: '光' }, { c: 'e', label: '電子・電気信号' }, { c: 'h', label: '正孔' }, { c: 'd', label: 'データ・フレーム' }, { c: 'x', label: '注目・変わった所' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

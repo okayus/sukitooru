@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <title>OS — 透き通る</title>
 <meta name="description" content="CPU・メモリ・NIC・GPU は、そのままでは1つのプログラムしか相手にできない。OS のカーネルが、それらを数百のプロセスに貸し出し、互いを隔て、装置の違いを隠す。">
 <meta property="og:title" content="OS — 透き通る">
@@ -11,10 +11,16 @@
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -31,7 +37,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第III部 ソフトウェア ／ 第9章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">OS</h1>
     <p class="standfirst">CPU・メモリ・NIC・GPU は、そのままでは1つのプログラムしか相手にできない。OS のカーネルが、それらを数百のプロセスに貸し出し、互いを隔て、装置の違いを隠す。この章では、カーネルとユーザー空間の境界、プロセスとスレッド、システムコールで境界を越える手順、仮想メモリ、スケジューラ、そしてネットワークのパケットがソケットに届くまでを追う。ブラウザ（第10章）はこの章のソケット API を呼び、パケット（第11章以降）はその下で作られる。</p>
     <p class="legend" data-auto></p>
@@ -1421,11 +1427,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第III部 ソフトウェア ／ 第9章',
       title: 'OS',
       home: '../index.html',
-      prev: { href: '08-display.html', title: '画面と音' },
-      next: { href: '10-browser.html', title: 'ブラウザ', lead: 'アドレスバーに URL を打ってから動画が映るまでに、ブラウザは文字列を分解し、別プロセスに通信を頼み、届いた HTML を木（DOM）にし、CSS で大きさと位置を決め、画素に塗って GPU で重ねる。' },
       legend: [{ c: 'd', label: 'データ・パケット' }, { c: 'e', label: '割り込み' }, { c: 'r', label: '電波' }, { c: 'x', label: '注目・実行中' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

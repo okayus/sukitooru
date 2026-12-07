@@ -1,3 +1,11 @@
 # Worker（wrangler.jsonc）の html_handling が none なので、ディレクトリの URL は index.html を返さない。index.html を持つ 2 つだけ、200 で中身を返す。
 / /index.html 200
 /news/ /news/index.html 200
+# 末尾の / が無い URL と、ページの無い置き場の URL は、近いページへ移す（無いページの URL は 404.html）。
+# /chapters/ は章の一覧（目次の場面2）。章の置き場の一覧のページを作ったら、そこへ向ける
+/news /news/ 301
+/chapters /index.html#s2 302
+/chapters/ /index.html#s2 302
+/glossary /glossary.html 301
+# ページは <link rel="icon"> で assets/icon.svg を指す。決まった場所の /favicon.ico を読むもの向け
+/favicon.ico /assets/icon.svg 301

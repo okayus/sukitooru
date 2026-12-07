@@ -285,7 +285,8 @@ kbd {
 }
 .chnav a:hover { border-color: var(--fg-dim); }
 .chnav a.next { background: var(--fg); border-color: var(--fg); color: var(--surface); }
-.chnav a small { font-weight: 400; color: var(--fg-dim); }
+/* 題が長くて折り返すときも、小さい字（前の章・次の章など）は縮めない */
+.chnav a small { flex: none; font-weight: 400; color: var(--fg-dim); }
 .chnav a.next small { color: var(--inset); }
 
 /* ---------- 図の箱 ---------- */
@@ -539,7 +540,11 @@ table.gloss th .sw { margin-right: 0.4rem; }
 /* 色の凡例は、幅が足りないときはタブより先に縮んで 2 段に折り返す（狭い画面でタブが凡例の下に潜らないように） */
 .topbar-key { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 1px 12px; font-size: 12px; line-height: 1.4; color: var(--fg-mid); flex: 0 10 auto; min-width: 0; }
 .topbar-key span { display: inline-flex; align-items: center; gap: 6px; }
+/* 2 段でも収まらないときは、engine.js の fitKey が .folded を付けて隠す（場所は空けたまま） */
+.topbar-key.folded { visibility: hidden; height: 0; overflow: hidden; }
 /* 上部バーのボタン（meta.actions。目次の「最初から通して見る」など） */
+/* 動きの無いページ（engine.js の STILL）は、動きの操作（止める・速さ・自動で進む）を出さない */
+.topbar.still .motion { display: none; }
 .topbar-acts { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
 .topbar-acts .act {
   display: inline-flex;
@@ -678,7 +683,7 @@ table.gloss th .sw { margin-right: 0.4rem; }
 /* 1画面版の移動は上部バー右上の ‹ › に集める。説明欄の「前へ」「次へ」と、章の表紙・まとめの「次の章」は出さない
    （「次へ」は検証ツールが押して全段階を測るので、要素は残す） */
 .fit .ctrls .st-prev, .fit .ctrls .st-next { display: none; }
-.fit .chnav[data-auto] .next { display: none; }
+.fit .chnav[data-auto] .next, .fit .chnav[data-auto] .next-ch { display: none; }
 .fit .ctrls .hint { flex: 1 1 auto; min-width: 0; margin-left: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 説明の長さが段階ごとに違っても下の要素が動かないよう、最長の説明が入る高さを確保する */
 .fit .narr { min-height: 210px; }
@@ -848,3 +853,87 @@ html.drill-on:not(.fit) body { overflow: hidden; }
 /* 上部バーが無いので、説明欄の「前へ」「次へ」を出す（親の上部バーの ‹ › と ←→ でも動く） */
 .embed.fit .ctrls .st-prev, .embed.fit .ctrls .st-next { display: inline-block; }
 .embed.fit .ctrls .hint { display: none; }
+
+/* ============================================================
+   章の一覧（目次の場面2 と、章の一覧の板。engine.js の tocList が assets/toc.js から作る）
+   段（本編・その先）ごとに、1画面版は 3 列、縦読み版は 1 列。印は章の番号の札で示す（幅を取らない）:
+   読んだ（場面1〜まとめを全部見た）は塗り、途中は枠。今の章と「続きから」の章は行に地の色と札
+   ============================================================ */
+.vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.chl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem; align-content: start; }
+.chl-tier { display: grid; gap: 0.9rem; }
+.chl-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.9rem; font-family: var(--display); font-weight: 700; font-size: 1.1rem; padding-bottom: 0.3rem; border-bottom: 2px solid var(--fg); }
+.chl-h small { font-family: var(--sans); font-weight: 400; font-size: 0.8rem; color: var(--fg-dim); }
+.chl-col { display: grid; gap: 0.9rem; align-content: start; min-width: 0; }
+.chl-card { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 0.75rem 0.95rem 0.6rem; display: grid; gap: 0.35rem; align-content: start; }
+.chl-card h4 { font-family: var(--display); font-weight: 700; font-size: 1.02rem; line-height: 1.4; display: flex; align-items: baseline; gap: 0.6rem; }
+.chl-card h4 .n { font-size: 0.7rem; letter-spacing: 0.08em; }
+.chl-lead { font-size: 0.8rem; color: var(--fg-dim); line-height: 1.6; }
+.chl-card ol { list-style: none; margin: 0; padding: 0; display: grid; }
+.chl-card li { border-top: 1px solid var(--rule-soft); }
+.chl-ch { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0 0.3rem; align-items: baseline; padding: 0.38rem 0; color: var(--fg); text-decoration: none; }
+.chl-ch:hover b { text-decoration: underline; text-underline-offset: 0.2em; }
+.chl-ch b { font-weight: 600; font-size: 0.92rem; }
+.chl-ch small { grid-column: 2; font-size: 0.76rem; color: var(--fg-dim); line-height: 1.5; }
+.chl-ch .n { justify-self: start; min-width: 1.4rem; padding: 0 0.15rem; text-align: center; font-size: 0.8rem; line-height: 1.35; border: 1px solid transparent; border-radius: 3px; }
+.chl-ch.is-read .n { background: var(--fg-mid); border-color: var(--fg-mid); color: var(--surface); }
+.chl-ch.is-part .n { border-color: var(--fg-dim); color: var(--fg-mid); }
+.chl-ch.is-cur, .chl-ch.is-resume { background: var(--hl-strong); box-shadow: -0.45rem 0 0 var(--hl-strong), 0.45rem 0 0 var(--hl-strong); }
+.chl-tag { margin-left: 0.5em; font-style: normal; font-family: var(--sans); font-size: 0.7rem; font-weight: 600; line-height: 1.4; padding: 0 0.4em; border-radius: 3px; background: var(--fg); color: var(--surface); vertical-align: 0.08em; }
+/* 読んだ数と印の見本（記録が無ければ出さない） */
+.chl-key { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.9rem; font-size: 0.8rem; color: var(--fg-mid); }
+.chl-key > span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.chl-mk { display: inline-block; width: 0.95rem; height: 0.8rem; border-radius: 2px; border: 1px solid var(--fg-mid); }
+.chl-mk.is-read { background: var(--fg-mid); }
+.chl-mk.is-part { border-color: var(--fg-dim); }
+.chl-all { color: var(--fg-dim); }
+.fit .chl { gap: 14px; }
+.fit .chl-tier { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 18px; }
+.fit .chl-h { grid-column: 1 / -1; font-size: 16px; line-height: 1.4; padding-bottom: 1px; }
+.fit .chl-col { gap: 10px; }
+.fit .chl-card { padding: 0.5rem 0.9rem 0.4rem; gap: 0.2rem; }
+.fit .chl-ch { padding: 0.06rem 0; line-height: 1.4; grid-template-columns: 1.6rem auto minmax(0, 1fr); gap: 0 0.6rem; }
+.fit .chl-ch small { grid-column: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- 章の一覧の板（章のページ）。縦読み版は画面いっぱい、1画面版は上部バーの下に重ねる ---------- */
+.chpanel { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: var(--bg); }
+.chpanel[hidden] { display: none; }
+.chpanel:focus { outline: none; }
+html.toc-on:not(.fit), html.toc-on:not(.fit) body { overflow: hidden; }
+.chp-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1.1rem; padding: 0.6rem 16px; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.chp-head h2 { font-family: var(--display); font-weight: 700; font-size: 1.05rem; line-height: 1.4; }
+.chp-stat:empty { display: none; }
+.chp-links { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.84rem; }
+.chp-close { margin-left: auto; font-family: var(--sans); font-size: 0.82rem; line-height: 1.5; color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 0.25rem 0.8rem; cursor: pointer; }
+.chp-close:hover { border-color: var(--fg-dim); }
+.chp-esc { display: none; }
+.chp-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 1rem 16px 2.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; align-content: start; }
+.chp-sub { font-family: var(--display); font-weight: 700; font-size: 1rem; padding-bottom: 0.3rem; border-bottom: 2px solid var(--fg); margin-bottom: 0.2rem; }
+.chp-scenes ol { list-style: none; margin: 0; padding: 0; display: grid; }
+.chp-scenes li { border-top: 1px solid var(--rule-soft); }
+.chp-scenes li:first-child { border-top: 0; }
+.chp-scenes a { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 0 0.5rem; align-items: baseline; padding: 0.45rem 0; color: var(--fg); text-decoration: none; font-size: 0.92rem; line-height: 1.5; }
+.chp-seen { font-size: 0.72rem; color: var(--fg-dim); }
+.chp-scenes a.is-cur { font-weight: 600; background: var(--hl-strong); box-shadow: -0.45rem 0 0 var(--hl-strong), 0.45rem 0 0 var(--hl-strong); }
+.fit .chpanel { position: absolute; inset: 54px 10px 10px; z-index: 30; border: 1.5px solid var(--fg-mid); border-radius: 10px; box-shadow: 0 4px 18px var(--shade); overflow: hidden; }
+.fit .chp-head { padding: 7px 18px; gap: 4px 22px; }
+.fit .chp-head h2 { font-size: 17px; }
+.fit .chp-links, .fit .chp-close, .fit .chl-key { font-size: 13px; }
+.fit .chp-esc { display: inline; color: var(--fg-dim); }
+.fit .chp-scenes { display: none; }   /* 1画面版の場面は上部バーのタブ */
+.fit .chp-body { overflow: hidden; padding: 12px 22px 14px; }
+
+/* 上部バーの題（章のページでは章の一覧の板を開くボタン） */
+.brand-btn { font: inherit; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
+.brand-btn .brand-title::after { content: ' ▾'; font-size: 11px; color: var(--fg-dim); }
+.brand-btn[aria-expanded="true"] .brand-title { text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* ---------- 縦読み版の帯（章のページ）。上端に貼り付き、押すと章の一覧の板。1画面版と埋め込みでは出さない ---------- */
+.mband { position: sticky; top: 0; z-index: 20; height: 2.75rem; box-sizing: border-box; margin-inline: -16px; background: var(--surface); border-bottom: 1px solid var(--rule); box-shadow: 0 3px 10px var(--shade); }
+.fit .mband, .embed .mband { display: none; }
+.mb-btn { display: flex; align-items: center; gap: 0.55rem; width: 100%; height: 100%; padding: 0 16px; font: inherit; color: var(--fg); text-align: left; background: none; border: 0; cursor: pointer; }
+.mb-ch { flex: none; font-family: var(--mono); font-size: 0.72rem; font-weight: 600; color: var(--fg-dim); }
+.mb-title { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mb-sc { flex: 0 1 auto; max-width: 42%; min-width: 0; font-size: 0.78rem; color: var(--fg-mid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mb-more { flex: none; font-size: 0.8rem; color: var(--fg-dim); }
+html.has-band:not(.fit) .scene { scroll-margin-top: 2.75rem; }

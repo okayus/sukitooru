@@ -20,18 +20,19 @@ tools/serve.sh stop
 ## 構成
 
 ```
-index.html            目次。全体の地図と43章の一覧
+index.html            目次。全体の地図と44章の一覧
 glossary.html         用語索引。全章の用語表を 1 か所に（部ごとの一覧・検索・同じ語の別の意味）
 parts.html            部品の見本。掘り下げの板に出る部品（assets/parts/*.js）を 1 つずつ見る。?set=anim はニュースの台本の部品
 chapters/NN-*.html    章ごとのページ（表紙＋動く場面6つ＋まとめ）
 assets/base.css       共通スタイル（1画面版／縦読み版、SVG 用の色クラス）
-assets/engine.js      共通エンジン（場面の切り替え、段階、動きの時計、SVG の部品）
+assets/engine.js      共通エンジン（場面の切り替え、段階、動きの時計、SVG の部品、章の一覧の板と読んだ印、縦読み版の帯）
+assets/toc.js         章の登録簿（部・章・題・一覧の説明・読む順。エンジン・目次・用語索引・build-news・build-glossary が読む）
 assets/glossary-data.js  用語索引のデータ（tools/build-glossary.mjs が全章の用語表から作る）
 assets/parts/*.js     部品。下の層の仕組みを、上の章の例の値のまま動かす小さな場面（掘り下げの板の中身）と、
                       ニュースの台本を描く部品（seq・mem・stack・boxes・tree・timeline）
 assets/anim-script.js  ニュースの台本（```anim）の読み方と検査（build-news.mjs・news-pr-check.mjs・parts.html が使う）
 assets/anim.js        台本の部品の共通の道具と、ニュースのページの動きの場面の組み立て
-docs/plan.md          全43章の計画と進捗
+docs/plan.md          全44章の計画と進捗
 docs/authoring.md     章の書き方（エンジンの API、場面の型、高さの予算、検証）
 tools/verify.mjs      ヘッドレス Chrome で JS エラー・はみ出し・リンク切れを測る
 tools/shot.mjs        場面・段階・時刻を指定して写真を撮る（動く札の止まる位置の確認）
@@ -42,7 +43,8 @@ news/                 ニュースから層へ。tech ニュースを章・場�
 tools/build-news.mjs  news/*.md からページと一覧を作る（ノートを足したり直したりしたら走らせる）
 tools/lencheck.mjs    本文の字数の目安（段階 160・リード 110・補足 140）を超える所を出す
 tools/xrefcheck.mjs   他の章へのリンク（[[NN-名前.html#sK.J|…]] と href）の行き先の章・場面・段階が在るかを確かめる
-tools/sync-lead.mjs   各章の meta.next.lead（次の章の導入）を表紙のリードから作り直す
+tools/sync-lead.mjs   登録簿の lead（次の章の導入）を各章の表紙のリードから作り直す
+tools/toccheck.mjs    登録簿と章のファイル・目次・用語索引の食い違い（題、読む順、次の章、章の数）を探す
 tools/serve.sh        ローカル配信
 ```
 
@@ -53,9 +55,10 @@ tools/serve.sh        ローカル配信
   <kbd>↑</kbd><kbd>↓</kbd> と上部のタブは場面ごとに移る。<kbd>スペース</kbd> で動きを止める／動かす。
   「自動で進む」を入れると、段階は本文の長さに応じて約 12〜30 秒、表紙とまとめは約 15 秒ごとに、章もまたいで最後まで進む。目次の上部バーの「最初から通して見る」「続きから」から始められる。
   URL の末尾は今の場面と段階（<code>#s3</code>、<code>#s3.2</code>）に書き換わるので、再読み込みや共有で同じ所に戻れる。各章のまとめの下には次の章の導入が出る。
+  章の上部バーの題を押すと章の一覧の板が開き、別の章へ 1 回で移れる。読んだ章と途中の章には印が付く（このブラウザの localStorage に残る）。
 - 用語は <code>glossary.html</code>（用語索引）で探せる。各章のまとめと目次から開ける。
 - 図の角の ↓ の札を押すと、場面の上に板が重なり、一つ下の層を見せる（Esc で 1 段ずつ戻る）。板に出る部品は <code>parts.html</code>（部品の見本）で 1 つずつ見られる。ニュースのノートの動きの場面を描く部品は <code>parts.html?set=anim</code>。
-- スマートフォンでは縦に読む。段階の操作は画面の下端に出る。
+- スマートフォンでは縦に読む。段階の操作は画面の下端に、章の番号・題・今の場面は上端の帯に出る。帯を押すと、この章の場面の一覧と章の一覧が開く。
 - 動きを減らす設定（prefers-reduced-motion）のときは止まった状態で始まり、「動かす」で動く。
 
 ## 検証

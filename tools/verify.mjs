@@ -6,7 +6,12 @@
      ・JS のエラー（読み込み時の構文エラー、各場面・各段階で起きた例外、console.error）
      ・読み込みに失敗した資源（CSS / JS のパス違いなど）
      ・1画面版で各場面（全段階）が舞台に収まっているか（縦・横のはみ出し、余り）
+     ・1画面版の上部バー（題・タブ・凡例かボタン・動き・‹ ›）が、どの場面でもバーの中に収まっているか（凡例を隠したときは注記）
      ・縦読み版（390×844）で横スクロールが出ないか、場面から横にはみ出す要素がないか
+     ・縦読み版で URL の場面（#sN.K と #last）を開くとその場面へ移るか（章のページでは上端の帯の下へ）、スクロールで場面を移ると
+       「続きから」（ytm-last。章のページだけが残す）が変わるか
+     ・章のページの章の一覧の板: 1画面版で上部バーの題から開き、板に収まるか（余り）、今の章に印があるか、Esc で閉じるか。
+       縦読み版で上端の帯が出ていて、帯から開いた板に、この章の全場面が並ぶか
      ・リンクが切れていないか（同じサイトの .html と #id。まだ作っていない章へのリンクは件数だけ出す）
      ・時刻送り: 各場面の各段階で、時刻を 0〜20 秒まで進めて frame を呼び、途中で例外が出ないか
      ・図の要素に、どの CSS にも無いクラス（f-/s-/t-/w… の綴り違いなど）が付いていないか（付いていると色や線が描かれない）
@@ -171,6 +176,28 @@ const MEASURE_DESKTOP = `(async () => {
     if (tab) tab.click(); else if (window.oneScreen) window.oneScreen.show(i);
     await wait(80);
   };
+  // 上部バー: 中の要素がバーの外へ出ていないか（舞台の論理 px で 2px まで許す）。今の場面のタブは太字で幅が変わるので場面ごとに測る
+  const bs = Number(res.s) || 1, barProbs = new Map(), folded = new Set();
+  const barCheck = (id) => {
+    const bar = document.querySelector('.topbar');
+    if (!bar) return;
+    const br = bar.getBoundingClientRect(), outs = [];
+    if (bar.scrollWidth > bar.clientWidth + 2) barProbs.set('バーが横に ' + (bar.scrollWidth - bar.clientWidth) + 'px あふれる', id);
+    for (const el of bar.querySelectorAll('*')) {
+      if (outs.some((o) => o.contains(el))) continue;   // 出た要素の中身は数えない
+      const st = getComputedStyle(el);
+      if (st.visibility === 'hidden' || st.display === 'none') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      const dy = Math.max(br.top - r.top, r.bottom - br.bottom) / bs, dx = Math.max(br.left - r.left, r.right - br.right) / bs;
+      if (dy <= 2 && dx <= 2) continue;
+      outs.push(el);
+      const cls = typeof el.className === 'string' ? el.className.trim().split(/\\s+/)[0] : '';
+      const key = el.tagName.toLowerCase() + (cls ? '.' + cls : '') + '「' + el.textContent.trim().slice(0, 12) + '」が' + (dy > 2 ? '縦に ' + Math.round(dy) + 'px' : '') + (dx > 2 ? '横に ' + Math.round(dx) + 'px' : '') + ' 出る';
+      if (!barProbs.has(key)) barProbs.set(key, id);
+    }
+    if (document.querySelector('.topbar-key.folded')) folded.add(id);
+  };
   const gauge = (s) => {
     const avail = s.clientHeight;
     const over = s.scrollHeight - s.clientHeight;
@@ -184,6 +211,7 @@ const MEASURE_DESKTOP = `(async () => {
     window.__pos = scenes[i].id;
     await show(i);
     const s = scenes[i];
+    barCheck(s.id || 'scene' + i);
     let worst = { ...gauge(s), at: '' };
     const next = s.querySelector('[data-measure="next"]');
     const info = { steps: 0, hasDef: !!(window.oneScreen && window.oneScreen.ctx && window.oneScreen.ctx(i) && (window.oneScreen.ctx(i).def.frame || window.oneScreen.ctx(i).def.setup || window.oneScreen.ctx(i).steps)) };
@@ -208,6 +236,27 @@ const MEASURE_DESKTOP = `(async () => {
     res.scenes.push({ i, id: s.id || 'scene' + i, tab: s.dataset.tab || '', ...worst, ...info });
   }
   await show(0);
+  res.bar = { probs: [...barProbs].map(([p, id]) => p + '（' + id + '）'), folded: [...folded] };
+  // 章の一覧の板（章のページ）: 上部バーの題を押して開き、中身が板に収まるか（余りは論理の px）、章の説明が「…」で切れる数、今の章の印、Esc で閉じるか
+  const tb = document.querySelector('.topbar [data-toc-btn]');
+  if (tb && window.oneScreen && window.oneScreen.toc) {
+    tb.click();
+    await wait(60);
+    const el = window.oneScreen.toc.el(), body = el && el.querySelector('.chp-body'), chl = body && body.querySelector('.chl');
+    if (el && !el.hidden && chl && chl.children.length) {
+      const stage = document.querySelector('.app').getBoundingClientRect(), pr = el.getBoundingClientRect(), br = body.getBoundingClientRect(), cr = chl.getBoundingClientRect();
+      res.toc = {
+        over: body.scrollHeight - body.clientHeight,
+        slack: Math.round((br.bottom - cr.bottom) / bs - parseFloat(getComputedStyle(body).paddingBottom)),
+        out: pr.bottom > stage.bottom + 1 || pr.right > stage.right + 1 || pr.left < stage.left - 1,
+        cut: [...el.querySelectorAll('.chl-ch small')].filter((x) => x.scrollWidth > x.clientWidth + 1).length,
+        cur: el.querySelectorAll('.chl-ch.is-cur').length
+      };
+    } else res.toc = { missing: true };
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await wait(30);
+    res.toc.closed = !window.oneScreen.toc.on && el && el.hidden;
+  }
   return res;
 })()`;
 
@@ -231,6 +280,43 @@ const MEASURE_PHONE = `(() => {
     if (out.length >= 12) break;
   }
   return { fit: de.classList.contains('fit'), hscroll: de.scrollWidth - de.clientWidth, over: out, scenes: scenes.length };
+})()`;
+
+/* 縦読み版の移動: URL の末尾（#sN.K か #last）で開いたページが、その場面の上端に着いて、文字の読み込みや図の組み立ての後も
+   そこに留まるか（ページの終わりで止まるときは、場面が画面の中から始まればよい）。「続きから」（ytm-last）がその場面・段階か。
+   続けて別の場面までスクロールし、「続きから」が画面に最も大きく映る場面（ページの終わりでは最後の場面。engine.js と同じ決め方）に変わるか。目次（oneScreen.home）は「続きから」を残さない */
+const LAND = `(async () => {
+  const w = (ms) => new Promise((r) => setTimeout(r, ms));
+  const sc = [...document.querySelectorAll('section.scene')];
+  const m = /^#s(\\d+)(?:\\.(\\d+))?$/.exec(location.hash), i = m ? Number(m[1]) : sc.length - 1, k = m && m[2] ? Number(m[2]) : 1;
+  // 章のページの上端の帯（.mband）の下が、場面の着く所
+  const band = document.querySelector('.mband'), bh = band && getComputedStyle(band).display !== 'none' ? band.getBoundingClientRect().height : 0;
+  const off = () => {
+    const top = sc[i].getBoundingClientRect().top - bh, rest = document.documentElement.scrollHeight - innerHeight - scrollY;
+    return Math.abs(top) <= 2 || (rest <= 2 && top > 0 && top < innerHeight) ? 0 : Math.round(top);
+  };
+  let d = off();
+  for (let t = 0; t < 30 && d; t++) { await w(100); d = off(); }
+  await w(800);
+  const os = window.oneScreen;
+  const res = { i, k, off: off(), home: !!(os && os.home), chapter: !!(os && os.chapter) };
+  // 「続きから」（ytm-last）を残すのは章のページだけ。ほかのページは今の場面（oneScreen.cur）で確かめ、ytm-last を書いていないことも見る
+  const stored = () => { const x = JSON.parse(localStorage.getItem('ytm-last') || 'null'); return x && x.path === location.pathname ? x : null; };
+  const last = () => res.chapter ? stored() : (os && os.cur ? os.cur : null);
+  const l1 = last();
+  res.last = l1 ? l1.scene + '.' + (l1.step + 1) : '';
+  const j = i === 1 ? 2 : 1;
+  sc[j].scrollIntoView({ block: 'start' });
+  await w(400);
+  let best = -1, most = 0;
+  sc.forEach((s, n) => { const r = s.getBoundingClientRect(), h = Math.min(r.bottom, innerHeight) - Math.max(r.top, bh); if (h > most + 0.5) { most = h; best = n; } });
+  const lr = sc[sc.length - 1].getBoundingClientRect();
+  if (scrollY > 0 && scrollY >= document.documentElement.scrollHeight - innerHeight - 2 && lr.top < innerHeight && lr.bottom > 0) best = sc.length - 1;
+  const l2 = last();
+  res.best = best;
+  res.after = l2 ? l2.scene : -1;
+  res.wrote = !res.chapter && !!stored();
+  return res;
 })()`;
 
 /* 時刻送り: 各場面の各段階で ts を 0.05 秒刻みで 20 秒まで進めて frame を直接呼ぶ。
@@ -567,14 +653,16 @@ async function checkPage(cdp, sid, base, page, report) {
     if (r.exceptionDetails) throw new Error('計測スクリプトのエラー: ' + ((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text));
     return r.result.value;
   });
-  const load = async (w, h, mobile) => {
+  // hash（'#s3.2' など）を付けて開くときは、同じ文書の中の移動にならないよう、いったん about:blank を開く
+  const load = async (w, h, mobile, hash) => {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: mobile ? 2 : 1, mobile: !!mobile }, sid);
+    if (hash) { await cdp.send('Page.navigate', { url: 'about:blank' }, sid); await new Promise((r) => setTimeout(r, 150)); }
     const loaded = new Promise((resolve) => {
       const h2 = (msg) => { if (msg.sessionId === sid && msg.method === 'Page.loadEventFired') { resolve(); } };
       cdp.on(h2);
       setTimeout(resolve, 8000);
     });
-    await cdp.send('Page.navigate', { url }, sid);
+    await cdp.send('Page.navigate', { url: url + (hash || '') }, sid);
     await loaded;
     await ev('document.fonts.ready.then(() => true)', true).catch(() => {});
     await new Promise((r) => setTimeout(r, 350));
@@ -607,6 +695,20 @@ async function checkPage(cdp, sid, base, page, report) {
     lines.push(`  ${w}x${h}  拡大率 ${Number(r.s).toFixed(3)}  舞台 ${Math.round(parseFloat(r.W))}x${Math.round(parseFloat(r.H))}  ` +
       (overs.length ? 'はみ出し: ' + overs.map((x) => `${x.id} 縦${x.over}px${x.overX > 0 ? ' 横' + x.overX + 'px' : ''}${x.at ? '（' + x.at + '）' : ''}`).join('、') : 'はみ出しなし') +
       `  ／ 最も余裕のない場面: ${tight.id}（余り ${tight.slack}px${tight.at ? '、' + tight.at : ''}）`);
+    if (r.bar && r.bar.probs.length) { bad = true; lines.push(`  ${w}x${h}  上部バーのはみ出し: ` + r.bar.probs.join('、')); }
+    if (r.bar && r.bar.folded.length) lines.push(`  ${w}x${h}  注記: 上部バーの凡例を隠した（幅が足りない。${r.bar.folded.length === r.scenes.length ? '全場面' : r.bar.folded.join('・')}）`);
+    if (r.toc) {
+      const t = r.toc, probs = [];
+      if (t.missing) probs.push('題を押しても開かない');
+      else {
+        if (t.over > 0 || t.slack < 0) probs.push('中身が板からはみ出す（縦 ' + Math.max(t.over, -t.slack) + 'px）');
+        if (t.out) probs.push('板が舞台からはみ出す');
+        if (t.cur !== 1) probs.push('今の章の印が ' + t.cur + ' 個');
+      }
+      if (!t.closed) probs.push('Esc で閉じない');
+      if (probs.length) { bad = true; lines.push(`  ${w}x${h}  章の一覧の板: ` + probs.join('、')); }
+      else lines.push(`  ${w}x${h}  章の一覧の板: 収まる（余り ${t.slack}px、説明が「…」で切れる章 ${t.cut} 個）`);
+    }
     if (w === DESKTOP[0][0]) {
       lines.push('  場面: ' + r.scenes.map((x) => `${x.id}${x.tab ? '「' + x.tab + '」' : ''}${x.steps ? ' 段階' + x.steps : ''}${x.hasDef ? '' : '（動き無し）'}`).join('  '));
     }
@@ -761,10 +863,34 @@ async function checkPage(cdp, sid, base, page, report) {
     errs.forEach((e) => allErrs.push('phone ' + e.pos + ': [' + e.kind + '] ' + e.msg));
     if (ph.fit || ph.hscroll > 0 || ph.over.length) bad = true;
     lines.push(`  ${PHONE[0]}x${PHONE[1]}  ${ph.fit ? '1画面版のまま（縦読み版に切り替わっていない）' : '縦読み版'}  横スクロール ${ph.hscroll > 0 ? ph.hscroll + 'px 出る' : 'なし'}  場面からはみ出す要素 ${ph.over.length ? ph.over.length + '個: ' + ph.over.join(' ／ ') : 'なし'}`);
+    // 章のページの上端の帯: 出ているか、押すと開く板に、この章の全場面が並ぶか、閉じられるか
+    const band = await ev(`(async () => {
+      const os = window.oneScreen, b = document.querySelector('.mband .mb-btn');
+      if (!os || !os.chapter) return null;
+      if (!b || getComputedStyle(b.parentNode).display === 'none') return { missing: true };
+      const r = b.parentNode.getBoundingClientRect(), label = [...b.children].map((x) => x.textContent.trim()).filter(Boolean).join(' ');
+      b.click();
+      await new Promise((ok) => setTimeout(ok, 60));
+      const el = os.toc.el(), items = el && !el.hidden ? el.querySelectorAll('.chp-scenes li').length : 0, chapters = el ? el.querySelectorAll('.chl-ch').length : 0;
+      el.querySelector('.chp-close').click();
+      await new Promise((ok) => setTimeout(ok, 30));
+      return { h: Math.round(r.height), label, items, scenes: os.count, chapters, closed: !os.toc.on };
+    })()`, true);
+    if (band) {
+      const probs = [];
+      if (band.missing) probs.push('出ていない');
+      else {
+        if (band.items !== band.scenes) probs.push('板の場面の一覧が ' + band.items + ' 個（場面は ' + band.scenes + '）');
+        if (!band.chapters) probs.push('板に章の一覧が無い');
+        if (!band.closed) probs.push('閉じるで閉じない');
+      }
+      if (probs.length) { bad = true; lines.push('  縦読み版の帯: ' + probs.join('、')); }
+      else lines.push(`  縦読み版の帯: 「${band.label}」（高さ ${band.h}px）。板に場面 ${band.items} 個と章 ${band.chapters} 個`);
+    }
     if (opt.shots) {
       // 場面ごとに1枚（全体を1枚にすると長い章では 6000px で切れる）。場面の無いページは全体を1枚
-      // 下端に貼り付く操作バー（.mbar、sticky）は、画面の外の場面を撮ると場面の上端に写り込むので、撮る間だけ元の位置に置く
-      await ev(`(() => { const st = document.createElement('style'); st.id = '__shot'; st.textContent = '.mbar { position: static !important; }'; document.head.appendChild(st); return 1; })()`);
+      // 下端に貼り付く操作バー（.mbar、sticky）と上端の帯（.mband）は、画面の外の場面を撮ると場面に写り込むので、撮る間だけ元の位置に置く
+      await ev(`(() => { const st = document.createElement('style'); st.id = '__shot'; st.textContent = '.mbar, .mband { position: static !important; }'; document.head.appendChild(st); return 1; })()`);
       const rects = await ev(`[...document.querySelectorAll('section.scene')].map((s) => { const r = s.getBoundingClientRect(); return [Math.round(r.top + scrollY), Math.ceil(r.height)]; })`);
       if (!rects.length) rects.push([0, await ev('document.documentElement.scrollHeight')]);
       // 画面の外まで1枚で撮る（captureBeyondViewport）と、画面外の図の文字や図形が描かれずに抜けることがある。
@@ -777,6 +903,26 @@ async function checkPage(cdp, sid, base, page, report) {
         fs.writeFileSync(path.join(opt.shots, `${pageStem(page)}-phone${opt.dark ? '-dark' : ''}${rects.length > 1 ? '-s' + i : ''}.png`), Buffer.from(shot.data, 'base64'));
       }
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: PHONE[0], height: PHONE[1], deviceScaleFactor: 2, mobile: true }, sid);
+    }
+    // 縦読み版の移動（場面が 3 つ以上のページ）: 中ほどの場面の段階2（段階が無ければ場面だけ）と #last で開く
+    const plan = await ev(`(() => { const os = window.oneScreen; if (!os || os.count < 3) return null; const i = Math.min(3, os.count - 2), c = os.ctx(i); return { i, k: c && c.steps && c.steps.length > 1 ? 2 : 0 }; })()`);
+    if (plan) {
+      const probs = [], oks = [];
+      let home = false, chapterPage = false;
+      for (const hash of ['#s' + plan.i + (plan.k ? '.' + plan.k : ''), '#last']) {
+        await load(PHONE[0], PHONE[1], true, hash);
+        const r = await ev(LAND, true);
+        (await ev('window.__errs')).forEach((e) => allErrs.push('phone ' + hash + ' ' + e.pos + ': [' + e.kind + '] ' + e.msg));
+        home = r.home;
+        chapterPage = r.chapter;
+        if (r.off) probs.push(hash + ' で開いても場面' + r.i + ' へ移らない（場面の上端まで ' + r.off + 'px）');
+        else oks.push(hash + ' → 場面' + r.i);
+        if (!r.home && r.last !== r.i + '.' + r.k) probs.push(hash + ' で開いた後の' + (r.chapter ? '「続きから」' : '今の場面') + 'が場面' + r.i + ' 段階' + r.k + ' でない（' + (r.last ? '場面' + r.last.replace('.', ' 段階') : '残っていない') + '）');
+        if (!r.home && r.after !== r.best) probs.push(hash + ' の後に場面' + r.best + ' までスクロールしても' + (r.chapter ? '「続きから」' : '今の場面') + 'が場面' + r.best + ' にならない（' + (r.after < 0 ? '残っていない' : '場面' + r.after) + '）');
+        if (r.wrote) probs.push(hash + ' で開いた章でないページが「続きから」（ytm-last）を書いた');
+      }
+      if (probs.length) { bad = true; lines.push('  縦読み版の移動: ' + probs.join(' ／ ')); }
+      else lines.push('  縦読み版の移動: ' + oks.join('、') + (home ? '（目次は「続きから」を残さない）' : chapterPage ? '。スクロールで「続きから」も移る' : '。スクロールで今の場面も移る（「続きから」は章のページだけが残す）'));
     }
   }
   const uniq = [...new Set(allErrs.map((e) => e.replace(/^\S+ /, '')))];

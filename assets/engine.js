@@ -25,7 +25,12 @@
      前の章のまとめ（#last）へ。第1章なら目次へ）。↓↑ は場面ごとに移り、章の端では前後の章へ。
      「自動で進む」も同じ順に進む（段階は本文の長さに応じて 12〜30 秒）。今いる章・場面・段階は localStorage（ytm-last）に残し、
      目次の「続きから」に使う。URL の末尾は #s3（場面3）または #s3.2（場面3 の段階2）。
+   縦読み版: URL の末尾（#s3・#s3.2・#last）の場面へ移って開く。画面に最も大きく映る場面（ページの終わりでは最後の場面）を動かし、その場面を「続きから」に残す。
      まとめの下には次の章の導入（meta.next.lead）を出し、表紙の操作の説明（.keys[data-auto]）も埋める。
+   章の登録簿（assets/toc.js。章のページは engine.js の前に読む）: 章のページでは、部と章の番号（meta.eyebrow）・表紙の「全 N 章」・
+     前後の章（meta.prev・meta.next と次の章の導入）を登録簿の読む順から埋める（章の HTML には書かない）。上部バーの題
+     （縦読み版は上端の帯）を押すと、章の一覧の板が開く。見た場面は章ごとに localStorage（ytm-read）に残し、章の一覧の
+     「読んだ」「途中」の印にする。「続きから」（ytm-last）と読んだ記録を残すのは章のページだけ。
    ============================================================ */
 (function () {
   'use strict';
@@ -322,7 +327,10 @@
     }
   } catch (e) { /* 使えなければ既定のまま */ }
   if (EMBED) motion.auto = false;   // 埋め込みは自分では進まない（止める・速さは親から知らせる）
-  function saveMotion() { if (EMBED) return; try { localStorage.setItem('ytm-motion', JSON.stringify(motion)); } catch (e) { /* 無視 */ } }
+  // 場面の定義（DEF.scenes）が 1 つも無いページ（用語索引・ニュースの一覧・タグ・月のページ）は動かない。上部バーに動きの操作を出さず、
+  // 自分では進まず、動きの設定も残さない（ほかのページの「自動で進む」を引き継いで、止める手段の無いまま進まないように）
+  var STILL = false;
+  function saveMotion() { if (EMBED || STILL) return; try { localStorage.setItem('ytm-motion', JSON.stringify(motion)); } catch (e) { /* 無視 */ } }
 
   /* ---------------------------------------------------------------
      章の登録と初期化
@@ -360,7 +368,10 @@
     fit();
     scenes = $$('section.scene');
     if (!scenes.length) return;
-    var meta = DEF.meta || {};
+    var meta = DEF.meta = DEF.meta || {};
+    STILL = !scenes.some(function (s) { return (DEF.scenes || {})[s.id]; });
+    if (STILL) motion.auto = false;
+    tocMeta(meta);
     LINKS = chapterLinks(meta);
     if (EMBED) {
       // 埋め込み: リンクは板の外（ページ全体）で開く。場面の中の data-go だけは iframe の中で場面を移る
@@ -371,6 +382,7 @@
       window.addEventListener('error', function (e) { toParent({ type: 'error', msg: (e.message || '') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '') }); });
     } else {
       buildTopbar(meta);
+      buildBand(meta);
       newsChips();
       window.addEventListener('message', fromChild);
     }
@@ -386,15 +398,22 @@
     } else if (location.hash === '#last') curScene = scenes.length - 1;
     else if (EMBED) curScene = Math.min(1, scenes.length - 1);
     showScene(curScene, false);
-    if (!isFit()) watchMobile();
+    if (!isFit()) {
+      if ((m || location.hash === '#last') && !EMBED && navType() === 'navigate') landMobile(curScene);
+      watchMobile();
+    }
     requestAnimationFrame(loop);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { MARKS.forEach(function (mk) { if (mk.badge && mk.badge.style.display !== 'none') placeBadge(mk); }); });
     window.oneScreen = {
       show: function (n) { showScene(n, false); },
       get count() { return scenes.length; },
+      get home() { return LINKS.isHome; },   // 目次（今の場所を「続きから」に残さないページ）
+      get chapter() { return chapterNo(); },   // 章の番号（章のページでなければ 0。「続きから」と読んだ記録を残すのは章だけ）
+      get cur() { var c = ctxs[curScene]; return { scene: curScene, step: c && c.steps ? c.step : 0 }; },   // 今の場面と段階（0 始まり）
       ctx: function (n) { return ctxs[n]; },
       motion: motion,
-      drill: drillApi
+      drill: drillApi,
+      toc: { open: openToc, close: closeToc, get on() { return tocOpen; }, el: function () { return tocEl; } }
     };
     if (EMBED) embedReport();
   }
@@ -409,8 +428,11 @@
     // meta.actions（[{ href, label, sub, go, primary, title, tail }]）があれば、色の凡例の代わりにボタンを並べる（目次とニュースのページで使う）。
     // tail は label の後ろに続く文字で、幅が足りないときも消さない（fitActs）
     var acts = meta.actions && meta.actions.length ? meta.actions : null;
+    bar.classList.toggle('still', STILL);
     bar.innerHTML =
-      '<a class="brand" href="' + esc(home) + '" title="目次へ"><span class="brand-eyebrow"></span><span class="brand-title"></span></a>' +
+      // 章のページの題は、章の一覧の板を開くボタン（板に目次へのリンクがある）。ほかのページは目次（meta.home）へのリンク
+      (CH ? '<button type="button" class="brand brand-btn" data-toc-btn aria-haspopup="dialog" aria-expanded="false" aria-controls="chpanel" title="章の一覧を開く（目次・用語索引へも）"><span class="brand-eyebrow"></span><span class="brand-title"></span></button>'
+        : '<a class="brand" href="' + esc(home) + '" title="目次へ"><span class="brand-eyebrow"></span><span class="brand-title"></span></a>') +
       '<nav class="tabs" aria-label="場面"></nav>' +
       (acts ? '<nav class="topbar-acts" aria-label="始める"></nav>' : '<p class="topbar-key" aria-label="色の意味"></p>') +
       '<div class="motion" role="group" aria-label="動き">' +
@@ -425,6 +447,7 @@
       '</div>';
     $('.brand-eyebrow', bar).textContent = meta.eyebrow || '';
     $('.brand-title', bar).textContent = meta.title || document.title;
+    if (CH) $('.brand-btn', bar).addEventListener('click', toggleToc);
     var tabs = $('.tabs', bar);
     scenes.forEach(function (s, i) {
       var a = document.createElement('a');
@@ -452,6 +475,8 @@
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitActs);
     } else {
       $('.topbar-key', bar).innerHTML = legendHtml(meta.legend);
+      fitKey();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitKey);
     }
     ui.play = $('#mo-play', bar);
     ui.speed = $('#mo-speed', bar);
@@ -472,6 +497,15 @@
       a.classList.remove('folded');
       if (f && f.scrollWidth > f.clientWidth + 1) a.classList.add('folded');
     });
+  }
+  /* 色の凡例は、幅が足りないと 2 段に折り返す。それでも上部バーの高さに収まらないか、項目の幅より狭くなったら、隠す
+     （場所は空けたまま。右の操作は右端に残る）。幅が戻れば出す。凡例は表紙（.legend[data-auto]）にもある。
+     今の場面のタブは太字で幅が変わるので、場面を移るたびにも測る */
+  function fitKey() {
+    var k = $('.topbar-key');
+    if (!k || !isFit()) return;
+    k.classList.remove('folded');
+    if (k.scrollHeight > k.parentNode.clientHeight || k.scrollWidth > k.clientWidth + 1) k.classList.add('folded');
   }
   function legendHtml(legend) {
     return (legend || []).map(function (l) { return '<span><i class="sw ' + esc(l.c) + '"></i>' + esc(l.label) + '</span>'; }).join('');
@@ -497,15 +531,20 @@
   var KEYS_HTML = '右上の <kbd>›</kbd>（または<kbd>→</kbd>）だけを押していけば、段階・場面・章の順に全ページを通して見られる。章のまとめの次は、次の章の場面1。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。図の大きさや速さは見やすいように誇張してある。';
   /* data-auto の付いた凡例・操作の説明・章の前後リンクを meta から埋める */
   function fillAuto(meta) {
+    // 章の表紙の小さい字（「第V部 約束ごと ／ 第19章 ／ 全44章」）は登録簿から
+    if (CH) $$('.eyebrow[data-auto]').forEach(function (p) { p.textContent = TOC.eyebrow(CH) + ' ／ 全' + TOC.count + '章'; });
     $$('.legend[data-auto]').forEach(function (p) { p.innerHTML = legendHtml(meta.legend); });
     $$('.keys[data-auto]').forEach(function (p) { p.innerHTML = KEYS_HTML; });
-    var glossHref = (meta.home || '../index.html').replace(/index\.html$/, '') + 'glossary.html';
+    // 用語索引は「探す」（場面1）から開く
+    var glossHref = (meta.home || '../index.html').replace(/index\.html$/, '') + 'glossary.html#s1';
     $$('.chnav[data-auto]').forEach(function (nav) {
-      var h = '';
+      var wrap = !!nav.closest('.sc-wrap'), h = '';
+      // 主のボタン（黒）は、表紙では場面1 へ、まとめでは次の章へ。1画面版ではどちらも隠し、移動は上部バーの ‹ › に集める
+      if (!wrap && scenes.length > 1) h += '<a class="next" href="#s1" data-go="1">場面1 へ ›</a>';
       if (meta.prev) h += '<a class="prev" href="' + esc(meta.prev.href) + '">‹ <small>前の章</small> ' + esc(meta.prev.title) + '</a>';
       h += '<a class="home" href="' + esc(meta.home || '../index.html') + '">目次</a>';
-      if (nav.closest('.sc-wrap')) h += '<a class="gloss" href="' + esc(glossHref) + '">用語索引</a>';
-      if (meta.next) h += '<a class="next" href="' + esc(meta.next.href) + '"><small>次の章</small> ' + esc(meta.next.title) + ' ›</a>';
+      if (wrap) h += '<a class="gloss" href="' + esc(glossHref) + '">用語索引</a>';
+      if (meta.next) h += '<a class="' + (wrap ? 'next' : 'next-ch') + '" href="' + esc(meta.next.href) + '"><small>次の章</small> ' + esc(meta.next.title) + ' ›</a>';
       nav.innerHTML = h;
       // まとめの下に、次の章の導入（次の章の表紙のリードの 1 文目。meta.next.lead）を出す。通しで進むときは表紙を飛ばすので、
       // 章の境目で「前の章を受ける一文」が消えないようにする
@@ -553,6 +592,185 @@
     s.onload = put;
     document.head.appendChild(s);
   }
+
+  /* ---------------------------------------------------------------
+     章の登録簿（assets/toc.js、window.YT_TOC）と章の一覧
+     --------------------------------------------------------------- */
+  var TOC = null, CH = null;   // 登録簿と、このページの章（章のページでなければ null）
+  /* 章のページでは、部と章の番号・前後の章・次の章の導入を登録簿の読む順から決める（章の HTML の meta に書いてあっても登録簿が勝つ） */
+  function tocMeta(meta) {
+    TOC = window.YT_TOC || null;
+    CH = TOC ? TOC.of(location.pathname) : null;
+    if (!CH) return;
+    var p = TOC.prev(CH), n = TOC.next(CH);
+    meta.eyebrow = TOC.eyebrow(CH);
+    meta.prev = p ? { href: p.file, title: p.title } : null;
+    meta.next = n ? { href: n.file, title: n.title, lead: n.lead } : null;
+  }
+
+  /* 読んだ記録（localStorage の ytm-read）。{ 章の番号: { s: 見た場面のビット（場面 k は 1 << k）, n: 場面の数 } }。
+     場面1〜最後（まとめ）を全部見た章が「読んだ」、どれかを見た章が「途中」。表紙だけ、まとめだけ（用語索引からの入口）では「読んだ」にならない */
+  var READ_KEY = 'ytm-read';
+  function readAll() {
+    try { var x = JSON.parse(localStorage.getItem(READ_KEY) || 'null'); return x && typeof x === 'object' ? x : {}; } catch (e) { return {}; }
+  }
+  function readState(r) {
+    if (!r || !(r.n > 1) || r.n > 30) return '';
+    var need = (1 << r.n) - 2, seen = (r.s | 0) & need;
+    return seen === need ? 'read' : seen ? 'part' : '';
+  }
+  function markSeen() {
+    var n = chapterNo();
+    if (!n || EMBED || LINKS.isHome) return;
+    var all = readAll(), r = all[n] || { s: 0, n: scenes.length }, bit = 1 << curScene;
+    if ((r.s & bit) && r.n === scenes.length) return;
+    all[n] = { s: (r.s | bit), n: scenes.length };
+    try { localStorage.setItem(READ_KEY, JSON.stringify(all)); } catch (e) { /* 無視 */ }
+  }
+  function readCount(read) {
+    var st = { read: 0, part: 0 };
+    if (TOC) TOC.chapters.forEach(function (c) { var s = readState(read[c.n]); if (s) st[s]++; });
+    return st;
+  }
+  /* 読んだ数と印の見本（記録が無ければ空） */
+  function readKey(read) {
+    var st = readCount(read || readAll());
+    if (!st.read && !st.part) return '';
+    return '<span class="chl-key"><span><i class="chl-mk is-read" aria-hidden="true"></i>読んだ ' + st.read + '</span>' +
+      (st.part ? '<span><i class="chl-mk is-part" aria-hidden="true"></i>途中 ' + st.part + '</span>' : '') +
+      '<span class="chl-all">全 ' + TOC.count + ' 章</span></span>';
+  }
+  /* 札を k 列に分ける。読む順のまま、列の高さの最大が最も小さくなる切れ目（札の高さは、見出しと説明で 2.2 行 ＋ 章の数） */
+  function splitCols(cards, k) {
+    if (cards.length <= k) return cards.map(function (c) { return [c]; });
+    var w = cards.map(function (c) { return 2.2 + c.chapters.length; }), best = null;
+    (function cut(from, left, acc) {
+      if (left === 1) {
+        var rs = acc.concat([[from, cards.length]]);
+        var m = Math.max.apply(null, rs.map(function (r) { var s = 0; for (var i = r[0]; i < r[1]; i++) s += w[i]; return s; }));
+        if (!best || m < best.m - 1e-9) best = { m: m, rs: rs };
+        return;
+      }
+      for (var e = from + 1; e <= cards.length - left + 1; e++) cut(e, left - 1, acc.concat([[from, e]]));
+    })(0, k, []);
+    return best.rs.map(function (r) { return cards.slice(r[0], r[1]); });
+  }
+  /* 章の一覧の HTML（目次の場面2 と、章の一覧の板）。段（本編・その先）ごとに 3 列、列に部の札。
+     o = { base: 章のファイルの前に付ける道（目次は 'chapters/'）, cur: 今の章の番号, resume: 「続きから」の章の番号, read: readAll() の値 } */
+  function tocList(o) {
+    o = o || {};
+    TOC = TOC || window.YT_TOC || null;
+    if (!TOC) return '';
+    var read = o.read || readAll(), base = o.base || '';
+    return TOC.tiers.map(function (t) {
+      var sub = (t.tag ? t.tag + ' ／ ' : '') + TOC.partRange(t.id) + '・' + TOC.range(TOC.inTier(t.id)) + ' ／ ' + t.lead;
+      return '<section class="chl-tier" aria-label="' + esc(t.name) + '"><h3 class="chl-h">' + esc(t.name) + '<small>' + esc(sub) + '</small></h3>' +
+        splitCols(TOC.cardList(t.id), 3).map(function (col) {
+          return '<div class="chl-col">' + col.map(function (cd) {
+            return '<section class="chl-card"><h4><span class="n">第' + esc(cd.id) + '部</span>' + esc(cd.name) + '</h4>' +
+              (cd.lead ? '<p class="chl-lead">' + esc(cd.lead) + '</p>' : '') + '<ol>' + cd.chapters.map(function (c) {
+                var st = readState(read[c.n]), cur = c.n === o.cur, res = !cur && c.n === o.resume;
+                var tag = cur ? '今' : res ? '続き' : '', say = (st === 'read' ? '読んだ' : st === 'part' ? '途中' : '') + (tag ? (st ? '・' : '') + (cur ? '今の章' : '続きから') : '');
+                return '<li><a class="chl-ch' + (st ? ' is-' + st : '') + (cur ? ' is-cur' : '') + (res ? ' is-resume' : '') + '" href="' + esc(base + c.file) + '"' + (cur ? ' aria-current="page"' : '') + '>' +
+                  '<span class="n">' + c.n + '</span><b>' + esc(c.title) + (tag ? '<em class="chl-tag" aria-hidden="true">' + tag + '</em>' : '') + (say ? '<span class="vh">（' + say + '）</span>' : '') + '</b>' +
+                  '<small>' + esc(c.sub) + '</small></a></li>';
+              }).join('') + '</ol></section>';
+          }).join('') + '</div>';
+        }).join('') + '</section>';
+    }).join('');
+  }
+
+  /* ---------- 章の一覧の板（章のページ。上部バーの題か、縦読み版の帯で開く） ----------
+     1画面版は上部バーの下に重ね、縦読み版は画面いっぱい（この章の場面の一覧も出す）。Esc・閉じる・場面や段階を移ると閉じる。
+     開いている間は、場面を動かさず「自動で進む」も止める */
+  var tocEl = null, tocOpen = false, tocBack = null;
+  function buildToc() {
+    if (tocEl) return tocEl;
+    var home = (DEF.meta || {}).home || '../index.html', dir = home.replace(/index\.html$/, '');
+    tocEl = document.createElement('section');
+    tocEl.className = 'chpanel';
+    tocEl.id = 'chpanel';
+    tocEl.hidden = true;
+    tocEl.tabIndex = -1;
+    tocEl.setAttribute('role', 'dialog');
+    tocEl.setAttribute('aria-modal', 'true');
+    tocEl.setAttribute('aria-labelledby', 'chpanel-t');
+    tocEl.innerHTML =
+      '<header class="chp-head">' +
+        '<h2 id="chpanel-t">章の一覧</h2><p class="chp-stat"></p>' +
+        '<nav class="chp-links" aria-label="ほかのページ"><a href="' + esc(home) + '">目次</a><a href="' + esc(dir + 'glossary.html#s1') + '">用語索引</a><a href="' + esc(dir + 'news/index.html') + '">ニュースから層へ</a></nav>' +
+        '<button type="button" class="chp-close">閉じる<span class="chp-esc">（Esc）</span></button>' +
+      '</header>' +
+      '<div class="chp-body">' +
+        '<section class="chp-scenes" aria-labelledby="chp-sc-t"><h3 class="chp-sub" id="chp-sc-t"></h3><ol></ol></section>' +
+        '<div class="chl"></div>' +
+      '</div>';
+    tocEl.querySelector('.chp-close').addEventListener('click', function () { closeToc(); });
+    ($('.app') || document.body).appendChild(tocEl);
+    return tocEl;
+  }
+  function renderToc() {
+    var read = readAll(), r = read[CH.n];
+    tocEl.querySelector('.chp-stat').innerHTML = readKey(read);
+    tocEl.querySelector('.chl').innerHTML = tocList({ cur: CH.n, read: read });
+    tocEl.querySelector('.chp-sub').textContent = '第' + CH.n + '章 ' + CH.title + ' の場面';
+    tocEl.querySelector('.chp-scenes ol').innerHTML = scenes.map(function (s, i) {
+      var seen = r && i < 31 && (r.s & (1 << i)), now = i === curScene;
+      return '<li><a href="#' + s.id + '" data-go="' + i + '" class="' + (now ? 'is-cur' : '') + (seen ? ' is-seen' : '') + '"' + (now ? ' aria-current="true"' : '') + '>' +
+        '<span class="n">' + (i || '') + '</span>' + esc(i ? sceneTitle(s) || s.dataset.tab || '場面' + i : '表紙') +
+        (seen ? '<small class="chp-seen">見た</small>' : '') + '</a></li>';
+    }).join('');
+  }
+  function openToc() {
+    if (!CH || EMBED || tocOpen) return;
+    buildToc();
+    renderToc();
+    tocBack = document.activeElement;
+    tocOpen = true;
+    tocEl.hidden = false;
+    root.classList.add('toc-on');
+    scenes.forEach(function (s) { s.inert = true; });
+    if (layer) layer.inert = true;
+    syncTocBtn();
+    tocEl.querySelector('.chp-body').scrollTop = 0;
+    tocEl.focus({ preventScroll: true });
+  }
+  /* quiet なら、開く前のボタンにフォーカスを戻さない（場面へ移るとき） */
+  function closeToc(quiet) {
+    if (!tocOpen) return;
+    tocOpen = false;
+    tocEl.hidden = true;
+    root.classList.remove('toc-on');
+    if (!stack.length) scenes.forEach(function (s) { s.inert = false; });
+    if (layer) layer.inert = false;
+    syncTocBtn();
+    if (!quiet && tocBack && tocBack.isConnected) { try { tocBack.focus({ preventScroll: true }); } catch (e) { /* 無視 */ } }
+  }
+  function toggleToc() { if (tocOpen) closeToc(); else openToc(); }
+  function syncTocBtn() { $$('[data-toc-btn]').forEach(function (b) { b.setAttribute('aria-expanded', tocOpen ? 'true' : 'false'); }); }
+
+  /* ---------- 縦読み版の帯（章のページ） ----------
+     画面の上端に貼り付く細い帯。章の番号と題、今の場面を出し、押すと章の一覧の板（この章の場面の一覧も）を開く。
+     1画面版と埋め込みでは出さない（base.css）。帯の高さの分、場面の移り先を下げる（.has-band .scene の scroll-margin-top と bandH） */
+  function buildBand(meta) {
+    var app = $('.app');
+    if (!CH || !app) return;
+    var b = document.createElement('div');
+    b.className = 'mband';
+    b.innerHTML = '<button type="button" class="mb-btn" data-toc-btn aria-haspopup="dialog" aria-expanded="false" aria-controls="chpanel" title="章の一覧と、この章の場面">' +
+      '<span class="mb-ch">第' + CH.n + '章</span><b class="mb-title"></b><span class="mb-sc"></span><span class="mb-more" aria-hidden="true">▾</span></button>';
+    $('.mb-title', b).textContent = meta.title || CH.title;
+    $('.mb-btn', b).addEventListener('click', toggleToc);
+    app.insertBefore(b, app.firstChild);
+    ui.band = b;
+    root.classList.add('has-band');
+  }
+  function syncBand() {
+    if (!ui.band) return;
+    var s = scenes[curScene];
+    $('.mb-sc', ui.band).textContent = curScene ? curScene + ' ' + (s.dataset.tab || '') : '表紙';
+  }
+  function bandH() { return ui.band && !isFit() ? ui.band.getBoundingClientRect().height : 0; }
 
   /* ---------- 場面ごとの文脈（ctx） ---------- */
   function makeCtx(sec, i, def) {
@@ -644,6 +862,7 @@
     n = util.clamp(n, 0, ctx.steps.length - 1);
     var prevIdx = ctx.step;
     if (stack.length && ctx.index === curScene && n !== prevIdx) drillClose(0);   // 段階が変わると掘り下げの板を全部閉じる
+    if (tocOpen && inited && ctx.index === curScene && n !== prevIdx) closeToc(true);   // 章の一覧の板も
     ctx.step = n;
     ctx.ts = 0;
     renderStepText(ctx);
@@ -707,6 +926,7 @@
     requestAnimationFrame(loop);
     var dt = last ? (now - last) / 1000 : 0;
     last = now;
+    if (tocOpen) return;   // 章の一覧の板が開いている間は、場面を動かさず「自動で進む」も止める
     if (dt > 0.1) dt = 0.1;
     dt *= motion.speed;
     // 掘り下げの板が開いている間は、下の場面を動かさず「自動で進む」も止める。動かすのは一番上の板の部品だけ
@@ -741,10 +961,10 @@
     try { isHome = new URL(home, location.href).pathname === location.pathname; } catch (e) { /* 無視 */ }
     return {
       isHome: isHome,
-      // 次の章は場面1 から（章の表紙は飛ばす。meta.next.href に # があればそのまま）
-      next: meta.next ? { href: /#/.test(meta.next.href) ? meta.next.href : meta.next.href + '#s1', title: meta.next.title || '' } : null,
+      // 次の章は場面1 から（章の表紙は飛ばす。meta.next.href に # があればそのまま）。kind は › の題に出す行き先の呼び名
+      next: meta.next ? { href: /#/.test(meta.next.href) ? meta.next.href : meta.next.href + '#s1', title: meta.next.title || '', kind: meta.next.kind || '次の章' } : null,
       // 前の章はまとめ（最後の場面）から。前の章が無ければ目次の表紙へ（目次そのものなら前は無い）
-      prev: meta.prev ? { href: meta.prev.href + '#last', title: meta.prev.title || '' } : (isHome ? null : { href: home, title: '目次', home: true })
+      prev: meta.prev ? { href: meta.prev.href + '#last', title: meta.prev.title || '', kind: meta.prev.kind || '前の章' } : (isHome ? null : { href: home, title: '目次', home: true })
     };
   }
   function leaveTo(href) {
@@ -782,9 +1002,11 @@
     if (curScene <= 1 && LINKS.prev && !LINKS.isHome) { leaveTo(LINKS.prev.href); return true; }
     return goScene(-1, true);
   }
-  /* 今いる章と場面を残す（目次の「続きから」に使う。目次そのものは残さない） */
+  /* 今いる章と場面を残す（目次の「続きから」に使う）。残すのは章のページだけ（用語索引やニュースを開いても「続きから」は消えない）。
+     見た場面も読んだ記録に足す */
   function rememberPlace() {
-    if (LINKS.isHome || EMBED) return;
+    if (LINKS.isHome || EMBED || !chapterNo()) return;
+    markSeen();
     var meta = DEF.meta || {};
     var c = ctxs[curScene];
     try { localStorage.setItem('ytm-last', JSON.stringify({ path: location.pathname, scene: curScene, step: c && c.steps ? c.step : 0, title: meta.title || document.title, eyebrow: meta.eyebrow || '' })); } catch (e) { /* 無視 */ }
@@ -792,11 +1014,14 @@
 
   /* ---------- 場面の切り替え ---------- */
   function syncNav() {
+    var was = $('.tabs [aria-current]');
     $$('.tabs [data-go]').forEach(function (t) {
       if (Number(t.dataset.go) === curScene) t.setAttribute('aria-current', 'true');
       else t.removeAttribute('aria-current');
     });
+    if (was !== $('.tabs [aria-current]')) fitKey();
     syncPager();
+    syncBand();
   }
   /* 上部バーの ‹ ›: 押すとどこへ移るかを題（ツールチップ）に出す。最後の章の最後では › を押せない */
   function syncPager() {
@@ -814,13 +1039,14 @@
     var atStart = LINKS.isHome ? curScene === 0 : (curScene <= 1 && !(c && c.steps && c.step > 0));
     var atEnd = LINKS.isHome ? !!LINKS.next : (curScene === n - 1 && !(c && c.steps && c.step < c.steps.length - 1));
     ui.prev.disabled = atStart && !LINKS.prev && (LINKS.isHome || curScene === 0);
-    ui.prev.title = atStart && LINKS.prev ? (LINKS.prev.home ? '目次へ（←キー）' : '前の章へ：' + LINKS.prev.title + '（←キー）') : '前へ（←キー）';
+    ui.prev.title = atStart && LINKS.prev ? (LINKS.prev.home ? '目次へ（←キー）' : LINKS.prev.kind + 'へ：' + LINKS.prev.title + '（←キー）') : '前へ（←キー）';
     ui.next.disabled = atEnd && !LINKS.next;
-    ui.next.title = atEnd ? (LINKS.next ? (LINKS.isHome ? '第1章から通して見る：' : '次の章へ：') + LINKS.next.title + '（→キー）' : 'おわり') : '次へ（→キー）';
+    ui.next.title = atEnd ? (LINKS.next ? (LINKS.isHome ? '第1章から通して見る：' : LINKS.next.kind + 'へ：') + LINKS.next.title + '（→キー）' : 'おわり') : '次へ（→キー）';
   }
   function showScene(n, move) {
     n = Math.max(0, Math.min(scenes.length - 1, n));
     var changed = n !== curScene;
+    if (tocOpen) closeToc(true);   // 場面を移る・選び直すと章の一覧の板を閉じる
     if (stack.length && (changed || move)) drillClose(0);   // 場面を移る・選び直すと掘り下げの板を全部閉じる
     curScene = n;
     scenes.forEach(function (s, i) {
@@ -832,7 +1058,10 @@
       scenes[n].scrollTop = 0;
       activate(ctxs[n]);
     } else if (move) {
-      scenes[n].scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'start' });
+      // 縦読み版は一度に移り、上の場面の高さが変わっても上端（帯の下）に合わせ直す。なめらかに送ると、途中の場面の図の組み立てで
+      // 送り先がずれ、通り過ぎた場面も「見た」に数える
+      landMobile(n);
+      if (!pickRaf) pickRaf = requestAnimationFrame(pickMobile);
     }
     syncNav();
     // 1画面版では URL の末尾も今の場面と段階にする（‹ › や キーで移っても、再読み込みで同じ所に戻れる）
@@ -860,6 +1089,7 @@
       raf = 0;
       fit();
       fitActs();
+      fitKey();
       var f = isFit();
       if (f !== wasFit) {
         wasFit = f;
@@ -879,23 +1109,94 @@
     });
   }
 
-  /* 縦読み版: 画面に最も大きく映っている場面を動かす */
-  var mobileWatch = null;
+  /* 縦読み版: 画面に最も大きく映っている（画面の中の高さが最も大きい）場面を動かし、「続きから」にも残す。
+     ページの終わりまで来たら、最後の場面にする（短い最後の場面は、最も大きく映ることがない）。URL の場面へ移っている間（landing）は、
+     読者が動かすまでその場面のままにする（短い場面へ移ると、下の場面の方が大きく映る）。
+     画面に入った場面は、いちばん大きく映る前に図を組み立てておく（空の箱を見せない） */
+  var mobileWatch = false, pickRaf = 0, landing = null;
+  function pickMobile() {
+    pickRaf = 0;
+    if (isFit()) return;
+    if (landing) landing.check();
+    var best = landing ? landing.n : mostVisible();
+    if (best < 0 || (best === curScene && active === ctxs[best])) return;
+    curScene = best;
+    activate(ctxs[best]);
+    rememberPlace();
+  }
+  function mostVisible() {
+    var vh = window.innerHeight || root.clientHeight, y = window.pageYOffset, best = -1, most = 0, last = scenes.length - 1, top = bandH();
+    scenes.forEach(function (s, i) {
+      var r = s.getBoundingClientRect(), h = Math.min(r.bottom, vh) - Math.max(r.top, top);
+      if (h > most + 0.5) { most = h; best = i; }
+    });
+    var lr = scenes[last].getBoundingClientRect();
+    if (y > 0 && y >= root.scrollHeight - vh - 2 && lr.top < vh && lr.bottom > 0) best = last;
+    return best;
+  }
   function watchMobile() {
-    if (mobileWatch || !('IntersectionObserver' in window)) { if (!mobileWatch) activate(ctxs[curScene]); return; }
-    var ratios = new Map();
-    mobileWatch = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        ratios.set(en.target, en.isIntersecting ? en.intersectionRatio : 0);
-        // 画面に入った場面は、いちばん大きく映る前に図を組み立てておく（空の箱を見せない）
-        if (en.isIntersecting) { var c = ctxs[scenes.indexOf(en.target)]; if (c && !c.ready) { ensureSetup(c); settle(c); } }
-      });
-      if (isFit()) return;
-      var best = null, bestR = 0;
-      scenes.forEach(function (s, i) { var r = ratios.get(s) || 0; if (r > bestR) { bestR = r; best = i; } });
-      if (best != null) { curScene = best; activate(ctxs[best]); }
-    }, { threshold: [0, 0.2, 0.4, 0.6, 0.8, 1] });
-    scenes.forEach(function (s) { mobileWatch.observe(s); });
+    if (!mobileWatch) {
+      mobileWatch = true;
+      window.addEventListener('scroll', function () { if (!pickRaf) pickRaf = requestAnimationFrame(pickMobile); }, { passive: true });
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            if (en.isIntersecting) { var c = ctxs[scenes.indexOf(en.target)]; if (c && !c.ready) { ensureSetup(c); settle(c); } }
+          });
+        });
+        scenes.forEach(function (s) { io.observe(s); });
+      }
+    }
+    if (!pickRaf) pickRaf = requestAnimationFrame(pickMobile);
+  }
+  /* ページの開き方（navigate・reload・back_forward）。再読み込みと戻るでは、ブラウザが前のスクロール位置に戻す */
+  function navType() {
+    try {
+      var nv = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+      if (nv && nv.type) return nv.type;
+      var t = performance.navigation && performance.navigation.type;
+      return t === 1 ? 'reload' : t === 2 ? 'back_forward' : 'navigate';
+    } catch (e) { return 'navigate'; }
+  }
+  /* 縦読み版で URL が場面を指す（#s3・#s3.2・#last）とき、その場面の上端へ移る。ブラウザは id の無い #s3.2 と #last では移らない。
+     ページの中で場面へ移るとき（showScene。構成・まとめ・章の一覧の板のリンク、URL の末尾の書き換え）も、ここで移る。
+     文字の読み込み・画面に入った図の組み立て・ニュースの札で上の場面の高さが変わるので、読者が動かすまで（長くて 10 秒）
+     上端に合わせ直す。スクロールの位置が合わせた所から動いていて、場面も上端から外れていれば、読者が動かしたとみてやめる
+     （スクロールのたびにも確かめる。スクロールバーを引くときは wheel などが来ない）。上端は、章のページでは帯（buildBand）の下 */
+  function landMobile(n) {
+    if (landing) landing.stop();   // 前の移動のイベントと ResizeObserver を外す
+    var target = scenes[n], lastY = null, ro = null, done = false, me = { n: n, check: function () { if (moved()) stop(); }, stop: stop };
+    var topOf = function () { return target.getBoundingClientRect().top - bandH(); };
+    var evs = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    function stop() {
+      if (done) return;
+      done = true;
+      if (landing === me) landing = null;
+      evs.forEach(function (t) { window.removeEventListener(t, stop, true); });
+      if (ro) ro.disconnect();
+    }
+    /* 読者が動かすと、場面はスクロールとほぼ同じ量だけ逆の向きに動く（t ≈ −ds）。上の場面の高さが変わってブラウザがスクロールを
+       補ったとき（scroll anchoring）は、場面は補いの基準とのずれの分しか動かないので、合わせ直す。基準は帯の下に隠れた上の場面の
+       要素のこともあり、そのときは基準と場面の間の高さの変化の分だけ、どちらの向きにもずれる */
+    function moved() {
+      if (lastY === null) return false;
+      var ds = window.pageYOffset - lastY, t = topOf();
+      return Math.abs(ds) > 2 && Math.abs(t + ds) <= Math.abs(ds) / 2;
+    }
+    function align() {
+      if (landing !== me) return;
+      if (isFit() || moved()) { stop(); return; }
+      var top = topOf();
+      if (Math.abs(top) > 1) window.scrollTo(0, Math.round(window.pageYOffset + top));
+      lastY = window.pageYOffset;
+    }
+    landing = me;
+    evs.forEach(function (t) { window.addEventListener(t, stop, { capture: true, passive: true }); });
+    if ('ResizeObserver' in window) { ro = new ResizeObserver(function () { align(); }); ro.observe(target.parentNode); }
+    align();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(align);
+    if (document.readyState !== 'complete') window.addEventListener('load', align, { once: true });
+    setTimeout(stop, 10000);
   }
 
   /* ---------- キー操作 ---------- */
@@ -903,6 +1204,11 @@
     document.addEventListener('keydown', function (e) {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       var t = e.target, k = e.key;
+      // 章の一覧の板が開いている間は、Esc で閉じるだけ（ほかのキーは板の中のリンクとボタンに使う）
+      if (tocOpen) {
+        if (k === 'Escape') { closeToc(); e.preventDefault(); }
+        return;
+      }
       // Esc は掘り下げの板を 1 段閉じる（埋め込みの中で押したときは親に頼む）
       if (k === 'Escape') {
         if (EMBED) { toParent({ type: 'key', key: 'Escape' }); e.preventDefault(); }
@@ -1520,5 +1826,8 @@
     close: function () { drillClose(0); }
   };
 
-  window.YT = { util: util, svg: svg, anim: anim, zoom: zoom, drill: drill, parts: parts, chapter: chapter, motion: motion, rich: rich, esc: esc };
+  /* 章の一覧（目次の場面2 が使う）。list(o) は tocList、key() は読んだ数と印の見本、read() は読んだ記録、state(r) は記録 1 章の状態 */
+  var toc = { list: tocList, key: readKey, read: readAll, state: readState, open: openToc, close: closeToc };
+
+  window.YT = { util: util, svg: svg, anim: anim, zoom: zoom, drill: drill, parts: parts, chapter: chapter, motion: motion, rich: rich, esc: esc, toc: toc };
 })();

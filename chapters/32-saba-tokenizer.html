@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <title>HTML トークナイザ — 透き通る</title>
 <meta name="description" content="Rust で書かれた小さなブラウザ saba の HTML トークナイザ（token.rs）を読む。test.html の 810 文字が状態機械で開始タグ・終了タグ・文字のトークンに切られる様子を 1 文字ずつ追い、enum に値を持たせる書き方、Iterator トレイト、reconsume の仕組み、この版が扱わない構文を確かめる。">
 <meta property="og:title" content="HTML トークナイザ — 透き通る">
@@ -11,10 +11,16 @@
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -30,7 +36,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第IX部 ブラウザを読む ／ 第32章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">HTML トークナイザ</h1>
     <p class="standfirst">第31章で応答の本文として受け取った HTML の文字列は、まず 1 文字ずつ読まれてトークンの列になる。それをするのが saba_core/src/renderer/html/token.rs の HtmlTokenizer で、HTML Standard の 84 の状態のうち 17 を写した状態機械が、開始タグ・終了タグ・文字のトークンを返す（4 種めの EOF は定義だけ）。この章は test.html の 810 文字がどの状態でどう切られるかを 1 文字ずつ追いながら、enum に値を持たせる書き方、Iterator トレイト、reconsume の仕組みを読む。コメント・DOCTYPE・文字参照をこの版が扱わないことと、script の中身も Data 状態で切られることも確かめる。</p>
     <p class="legend" data-auto></p>
@@ -1921,11 +1927,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第IX部 ブラウザを読む ／ 第32章',
       title: 'HTML トークナイザ',
       home: '../index.html',
-      prev: { href: '31-saba-http.html', title: 'URL と HTTP' },
-      next: { href: '33-saba-dom.html', title: 'HTML パーサと DOM', lead: '前の章でトークンの列になった test.html を、saba のパーサが読み、ノード 21 個の木（DOM）に組み立てる。' },
       legend: [{ c: 'd', label: 'データ（文字・トークン）' }, { c: 'x', label: '注目・いまの状態' }]
     },
     scenes: SCENES

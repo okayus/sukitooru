@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <title>通しで見る — 透き通る</title>
 <meta name="description" content="動画へのリンクをクリックしてから最初の画が出るまで、手元の計測では約 2.4 秒だった。この章は、その間に起きることを 1 本の時間軸に並べ、各段にかかる時間と、それを扱った章の場面へのリンクを置く。仕組みの説明は各章に任せ、ここで足すのは順番と所要時間と章どうしのつながりだけ。">
 <meta property="og:title" content="通しで見る — 透き通る">
@@ -11,10 +11,16 @@
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -34,7 +40,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第VI部 YouTube ／ 第25章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">通しで見る</h1>
     <p class="standfirst">動画へのリンクをクリックしてから最初の画が出るまで、手元の計測では約 2.4 秒だった。この章は、その間に起きることを 1 本の時間軸に並べ、各段にかかる時間と、それを扱った章の場面へのリンクを置く。仕組みの説明は各章に任せ、ここで足すのは順番と所要時間と章どうしのつながりだけ。往復の 0.01 秒から全体の 2.4 秒まで桁が違うので、場面ごとに時間軸の一部を拡大して見せる。</p>
     <p class="legend" data-auto></p>
@@ -49,7 +55,7 @@
       <li><a href="#s4" data-go="4"><span class="n">4</span>応答が帰る</a><p>断片の応答 1.65 MB が約 1,400 個のパケットで逆向きに通り、PC の中を上る。</p></li>
       <li><a href="#s5" data-go="5"><span class="n">5</span>復号して表示する</a><p>暗号をほどき、SourceBuffer に入れ、解いて、次の書き換えで画面へ。最初の画は 2.37 秒。</p></li>
       <li><a href="#s6" data-go="6"><span class="n">6</span>全体と各章</a><p>2.37 秒の内訳と、全 24 章への入口。</p></li>
-      <li><a href="#s7" data-go="7"><span class="n">7</span>まとめ</a><p>要点と、時間軸の区切りと代表値。目次へ。</p></li>
+      <li><a href="#s7" data-go="7"><span class="n">7</span>まとめ</a><p>要点と、時間軸の区切りと代表値。本編のおわりと、その先の 3 本への入口。</p></li>
     </ol>
   </nav>
   <footer class="cover-foot a-foot">
@@ -205,6 +211,8 @@
     </table>
   </div>
   <div class="a-after">
+    <p class="note">本編「電子から画素まで」はここまで。その先は 3 本あり、層を横切る道具（第VII部）、実物のプログラム（第VIII・IX部）、関数型の考え方（第X部）を、同じ層の上で見る。› は第VII部へ進む。</p>
+    <nav class="chnav" aria-label="本編の先"><a href="26-kata.html"><small>第VII部</small> 横断 ›</a><a href="30-gbemu-desktop.html"><small>第VIII・IX部</small> 実物を読む ›</a><a href="37-lambda.html"><small>第X部</small> 関数型 ›</a><a href="../news/index.html">ニュースから層へ</a></nav>
     <nav class="chnav" data-auto aria-label="章の移動"></nav>
   </div>
 </section>
@@ -993,11 +1001,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第VI部 YouTube ／ 第25章',
       title: '通しで見る',
       home: '../index.html',
-      prev: { href: '24-streaming.html', title: 'ストリーミングと再生' },
-      next: { href: '26-kata.html', title: '型とメモリ', lead: 'メモリに入っているのはビットの列だけで、それが整数か、文字か、番地かは、読む側の約束で決まる。' },
       legend: [{ c: 'd', label: 'データ・要求と応答' }, { c: 'e', label: '電気信号' }, { c: 'r', label: '電波' }, { c: 'p', label: '光' }, { c: 'x', label: '注目・いまの区間' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

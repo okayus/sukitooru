@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <title>電子と電流 — 透き通る</title>
 <meta name="description" content="YouTube の映像も音も、最後は電線の中を動く電子として運ばれる。この章では「電気が流れる」とは何かを、銅の原子の中の電子から始めて、電圧・電流・抵抗、回路とスイッチ、交流と直流、コンデンサまで順に見る。">
 <meta property="og:title" content="電子と電流 — 透き通る">
@@ -11,10 +11,16 @@
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -28,7 +34,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第I部 電気 ／ 第1章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">電子と電流</h1>
     <p class="standfirst">YouTube の映像も音も、最後は電線の中を動く電子として運ばれる。この章では「電気が流れる」とは何かを、銅の原子の中の電子から始めて、電圧・電流・抵抗、回路とスイッチ、交流と直流、コンデンサまで順に見る。ここで出てくる「電子を押す力（電圧）」「流れを止めるスイッチ」「電荷を溜める板（コンデンサ）」が、あとの章のトランジスタ・記憶・信号のすべての土台になる。</p>
     <p class="legend" data-auto></p>
@@ -1043,10 +1049,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第I部 電気 ／ 第1章',
       title: '電子と電流',
       home: '../index.html',
-      next: { href: '02-handoutai.html', title: '半導体とダイオード', lead: '第1章で、電気を流す導体と止める絶縁体の間に、流れる量を調整できる半導体があることを見た。' },
       legend: [{ c: 'e', label: '電子・電流' }, { c: 'h', label: '＋の電荷・高い電位' }, { c: 'p', label: '光・熱' }, { c: 'd', label: '信号 0/1' }, { c: 'x', label: '注目' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

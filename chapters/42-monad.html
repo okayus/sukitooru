@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <title>モナド — 透き通る</title>
 <meta name="description" content="純粋な関数は、引数から戻り値を決めるほかに何もしない。失敗・状態・入出力のような作用を戻り値の型に出し、その型の値をつなぐ演算 >>= を型ごとに決めて扱う。その組と 3 つの則がモナドである。">
 <meta property="og:title" content="モナド — 透き通る">
@@ -11,10 +11,16 @@
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -28,7 +34,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第X部 関数型 ／ 第42章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">モナド</h1>
     <p class="standfirst">純粋な関数は、引数から戻り値を決めるほかに何もしない。失敗・状態・入出力のような作用は、戻り値の型（Maybe Int、s -&gt; (a, s)、IO a）に出し、その型の値をつなぐ演算 &gt;&gt;= を型ごとに決めて扱う。型を作る型・return・&gt;&gt;= の組が 3 つの則を満たすとき、それをモナドと呼ぶ。この章では Maybe・State・IO の順に、第37章で言語から外した状態と順序が、型に現れる形で戻ってくることを見る。</p>
     <p class="legend" data-auto></p>
@@ -1267,11 +1273,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第X部 関数型 ／ 第42章',
       title: 'モナド',
       home: '../index.html',
-      prev: { href: '41-inference.html', title: '型推論と多相' },
-      next: { href: '43-curry-howard.html', title: 'カリー＝ハワード対応', lead: '型検査の規則と、論理の証明の規則は、同じ形をしている。' },
       legend: [{ c: 'd', label: '値・データ' }, { c: 'x', label: '注目・変化' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

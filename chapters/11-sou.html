@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <title>ネットワークの層 — 透き通る</title>
 <meta name="description" content="パソコンを出た要求は、電波・銅線・光と信号の形を変えながら家を出て、ISP を抜け、YouTube のサーバーへ届く。途中の機器は何を見て転送しているのか。">
 <meta property="og:title" content="ネットワークの層 — 透き通る">
@@ -11,10 +11,16 @@
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -31,7 +37,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第IV部 つながる ／ 第11章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">ネットワークの層</h1>
     <p class="standfirst">パソコンを出た要求は、電波・銅線・光と信号の形を変えながら家を出て、ISP を抜け、YouTube のサーバーへ届く。途中の機器は何を見て転送しているのか。この章では、家の中の機器の配置から始めて、仕事を 5 つの層に分ける考え方、ヘッダが外側へ付いていく包み方（カプセル化）、4 種類の「住所」、小さな包みに分けて運ぶパケット交換を見る。最後に、第12章から先の各章がこの道のどこを扱うかを 1 枚にまとめる。</p>
     <p class="legend" data-auto></p>
@@ -1097,11 +1103,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第IV部 つながる ／ 第11章',
       title: 'ネットワークの層',
       home: '../index.html',
-      prev: { href: '10-browser.html', title: 'ブラウザ' },
-      next: { href: '12-wifi.html', title: 'Wi-Fi', lead: 'パソコンの Wi-Fi カード（第7章）から出た 0 と 1 の列は、アンテナの中の電子の往復で電波になり、空気中を進んでルーターに届く。' },
       legend: [{ c: 'd', label: 'データ・パケット' }, { c: 'e', label: '電気信号（銅線）' }, { c: 'r', label: '電波' }, { c: 'p', label: '光' }, { c: 'x', label: '注目・変化' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }

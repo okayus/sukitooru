@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <title>ストリーミングと再生 — 透き通る</title>
 <meta name="description" content="動画は 1 本のファイルとして丸ごと届くのではない。プレーヤーは同じ動画の何十通りもの形式の一覧を受け取り、数秒ずつに切った断片を先回りして取り、回線の速さに合わせて次の断片の画質を選び直す。">
 <meta property="og:title" content="ストリーミングと再生 — 透き通る">
@@ -11,10 +11,16 @@
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
 <script src="../assets/engine.js"></script>
 <style>
   /* この章だけのスタイル */
@@ -29,7 +35,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">第VI部 YouTube ／ 第24章 ／ 全43章</p>
+    <p class="eyebrow" data-auto></p>
     <h1 id="h-s0">ストリーミングと再生</h1>
     <p class="standfirst">動画は 1 本のファイルとして丸ごと届くのではない。プレーヤーは同じ動画の何十通りもの形式の一覧を受け取り、数秒ずつに切った断片を先回りして取り、回線の速さに合わせて次の断片の画質を選び直す。届いた断片は GPU の回路で YUV の画に戻され、RGB に変換され、音声の時計に合わせて画面の書き換えごとに出る。この章では、実際の再生を測った値でその流れを追う。</p>
     <p class="legend" data-auto></p>
@@ -1442,11 +1448,8 @@
 
   YT.chapter({
     meta: {
-      eyebrow: '第VI部 YouTube ／ 第24章',
       title: 'ストリーミングと再生',
       home: '../index.html',
-      prev: { href: '23-codec.html', title: '動画の圧縮' },
-      next: { href: '25-tooshi.html', title: '通しで見る', lead: '動画へのリンクをクリックしてから最初の画が出るまで、手元の計測では約 2.4 秒だった。' },
       legend: [{ c: 'd', label: 'データ・断片・バッファの中身' }, { c: 'x', label: '注目・変化' }]
     },
     scenes: { s1, s2, s3, s4, s5, s6 }
