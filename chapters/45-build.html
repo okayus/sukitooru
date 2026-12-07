@@ -1,0 +1,1502 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>ビルドとモジュール — 透き通る</title>
+<meta name="description" content="大きなプログラムは、ファイルとモジュールに分けて書き、別々に作って後でつなぐ。モジュールの約束、依存のグラフ、作り直しの省き方、他人のパッケージ、リンクの時期、ブラウザへの届け方を、手元で作って確かめた出力で見る。">
+<meta property="og:title" content="ビルドとモジュール — 透き通る">
+<meta property="og:description" content="大きなプログラムを、どう分けて作り、いつつなぐのか。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
+<script src="../assets/engine.js"></script>
+<style>
+  /* この章だけのスタイル */
+  svg text.pre { white-space: pre; }
+  svg a { cursor: pointer; }
+  svg a .lnk { transition: stroke 0.15s; }
+  svg a:hover .lnk, svg a:focus-visible .lnk { stroke: var(--fg); stroke-width: 2; }
+  svg a:hover text, svg a:focus-visible text { text-decoration: underline; text-underline-offset: 2px; }
+  /* 説明欄の短いコード（-static など）を、行の境で 2 つに割らない（いちばん長いのは SOURCE_DATE_EPOCH の 17 字） */
+  .narr .txt code { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-auto></p>
+    <h1 id="h-s0">ビルドとモジュール</h1>
+    <p class="standfirst">守りの起点のコンパイラが 1 回にコンパイルするのは 1 つの .c で、何千ものファイルからなるカーネルやブラウザは、分けて作ってからつなぐ。この章の問いは、大きなプログラムをどう分けて作り、いつつなぐのかだ。モジュールの約束、依存のグラフ、作り直しの省き方、他人のパッケージ、リンクの時期、ブラウザへの届け方の順に、手元で作って確かめた出力で見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only" data-auto></p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>モジュール</a><p>外に見せる名前と型だけが約束になる。ヘッダは文字の貼り付けで、Rust・C++20・TS は約束をコンパイルして渡す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>依存</a><p>ファイルの依存は輪の無い有向グラフ。make の規則と時刻、ヘッダの書き漏れ、並列とクリティカルパス。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>作り直し</a><p>時刻ではなく中身のハッシュで比べる。成果物のキャッシュ、早く止める、インクリメンタル、同じバイト。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>パッケージ</a><p>版の範囲の解決、同じ名前の 2 つの版、ロックファイルのハッシュ、作る時に走るコード、作り直して確かめる。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>つなぐ時</a><p>作る時・読み込む時・走る途中。静的リンク、動的リンカ、soname と記号の版、dlopen、WebAssembly。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>届ける</a><p>トランスパイル、バンドルと tree shaking、縮める、名前に中身の印、CI で作って配る。この章の答え。</p></li>
+      <li><a href="#s7" data-go="7"><span class="n">7</span>まとめ</a><p>要点と用語。次の章（エミュレータの外側）へ。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-auto aria-label="章の移動"></nav>
+    <p>例のコード（C の twice、Rust と JS の ahead）は小さな模式だ。出力・バイト数・時間は、この PC（AMD Ryzen 7 5700X 8 コア 16 スレッド、Ubuntu 26.04.1 LTS、Linux 7.0.0-44-generic）で、gcc 15.2.0・GNU Make 4.4.1・rustc と cargo 1.95.0・Node.js 24.22.1・bun 1.3.14 を使い、2026 年 12 月 7 日に作って確かめた。YouTube の視聴ページと base.js は同じ日に、ログインしない状態で curl 8.18.0 で 1 回ずつ読んだ。出典は仕様・公式の文書・論文・当事者の公表で、各場面の補足と図に書いた。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 モジュール ================= -->
+<section class="scene sc-anim" id="s1" data-tab="モジュール" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>分けて、約束だけを見せる</h2>
+    <p class="sh-meta"><span class="chip">モジュール</span><span class="chip">ヘッダ</span><span class="chip">.rmeta</span><span class="chip">BMI</span><span class="chip">ES modules</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="28-compiler.html#s6">第28章 場面6</a> では a.c と b.c を 1 つずつ .o にし、リンカがつないだ。実際のプログラムはファイルの数が桁違いに多い。分けるときに決めるのは、ファイルの間で何を見せ、何を隠すかだ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">数は 2026 年 12 月 7 日にこの PC で数えた。GCC 15 の C++ のモジュールは <code>-fmodules</code> で有効にし、文書は「まだ完全ではない」と書く。.d.ts は tsc の <code>--declaration</code> が書く形で、tsc は走らせていない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="モジュールの間で約束を渡す 4 つの形と、この PC のプログラムの大きさ、公開の印、ヘッダの展開、コンパイルした約束、JS の import"></svg></div>
+    <figcaption>図1　4 つの札は、モジュールの間で約束を渡す形。下は段階ごとの中身で、数とバイト数はこの PC で測った値。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 依存 ================= -->
+<section class="scene sc-anim" id="s2" data-tab="依存" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>依存のグラフ — 葉から順に作る</h2>
+    <p class="sh-meta"><span class="chip">DAG</span><span class="chip">トポロジカル順序</span><span class="chip">make</span><span class="chip">-MMD</span><span class="chip">クリティカルパス</span><span class="chip">Ninja</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="#s1" data-go="1">場面1</a> のようにファイルを分けると、どれをどの順に作るかを決める必要がある。決め手は、ファイルの間の「これを作るのに、あれを読む」という関係で、その全体はグラフになる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">例は 2026 年 12 月 7 日にこの PC で走らせた。-j の例の .c は、1 個 0.46 秒かかるように作った同じ形のファイルだ。Siso の時期は、Siso の README と Chromium の告知（2025 年 6 月 16 日）による。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="C の例の依存のグラフと、木との違い、作る順、make の規則と時刻、ヘッダの書き漏れ、並列の時間、ビルドの道具の段"></svg></div>
+    <figcaption>図2　上は場面1 の C の例の依存のグラフで、矢印は読む物から作る物へ向く。下は段階ごとの中身で、時間はこの PC で測った値。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 作り直し ================= -->
+<section class="scene sc-anim" id="s3" data-tab="作り直し" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>作り直しを減らす — 中身で比べる</h2>
+    <p class="sh-meta"><span class="chip">mtime</span><span class="chip">内容アドレス</span><span class="chip">early cutoff</span><span class="chip">インクリメンタル</span><span class="chip">再現可能なビルド</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="#s2" data-go="2">場面2</a> の make は、更新時刻だけで作り直すかを決めた。大きなプロジェクトの待ち時間は、何を作り直さずに済ませるかで決まる。時刻より確かな手がかりは、ファイルの中身だ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">出力とハッシュは 2026 年 12 月 7 日にこの PC で測った。rustc の例は、player を 2,000 個の関数（34,008 行）に増やした debug のビルドだ。ccache と Bazel は手元に無いので、仕組みはそれぞれの文書で確かめた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="作り直すかを決める 5 つの手がかりと、時刻の弱さ、ハッシュを鍵にした表、早く止める、rustc のインクリメンタルの時間、再現可能なビルドの実験"></svg></div>
+    <figcaption>図3　5 つの札は、作り直すかを決める手がかり。下は段階ごとの中身で、ハッシュは git のほかは SHA-256 の先頭 8 桁。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 パッケージ ================= -->
+<section class="scene sc-anim" id="s4" data-tab="パッケージ" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>他人のコードを取り込む — 版を決めて書き残す</h2>
+    <p class="sh-meta"><span class="chip">レジストリ</span><span class="chip">SemVer</span><span class="chip">Cargo.lock</span><span class="chip">build.rs</span><span class="chip">postinstall</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">ここまで分けて作ったのは、自分で書いたファイルだった。実際のプログラムは、他人が書いて公開したパッケージを多く取り込む。書くのは名前と版の範囲で、どの版を取るかは道具が決める。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">Cargo.lock は cargo 1.95.0、package-lock.json は npm 11.19.1 で、2026 年 12 月 7 日に版を決めるだけの命令で作った。パッケージの中身は取らず、走らせていない。ms の例はこの PC で作った小さなクレートだ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="他人のパッケージを取り込む 6 つの段と、Cargo.lock に入った 11 個、版の範囲、2 つの版で型が合わないエラー、ロックファイルの中身、作る時に走るコード、作り直して比べる確かめ方"></svg></div>
+    <figcaption>図4　6 つの札は、他人のパッケージを取り込む流れ。下は段階ごとの中身で、ロックファイルとエラーの文はこの PC で作った実物。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 つなぐ時 ================= -->
+<section class="scene sc-anim" id="s5" data-tab="つなぐ時" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>いつつなぐか — 作る時・読み込む時・走る途中</h2>
+    <p class="sh-meta"><span class="chip">静的リンク</span><span class="chip">動的リンカ</span><span class="chip">PLT・GOT</span><span class="chip">soname</span><span class="chip">dlopen</span><span class="chip">WebAssembly</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="#s4" data-go="4">場面4</a> までで、自分のコードと他人のパッケージがそろった。最後に、どの時点で 1 つにつなぐかを選ぶ。作る時、読み込む時、走る途中のどこでつなぐかで、壊れ方と直し方が変わる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">出力は 2026 年 12 月 7 日にこの PC で、gcc 15.2.0・GNU ld 2.46・glibc 2.43・Node.js 24.22.1 で確かめた。libtwice.so.1 と wasm のバイト列は、この確かめのために作った小さな物だ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="つなぐ 3 つの時期と、静的リンクの大きさと LTO、動的リンカの手順と PLT・GOT、soname と記号の版、dlopen とカーネルモジュール、WebAssembly の LinkError、3 つの時期の比べ"></svg></div>
+    <figcaption>図5　3 つの札は、つなぐ時期と、そこでつなぐ物。下は段階ごとの中身で、出力はこの PC で走らせた実物。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 届ける ================= -->
+<section class="scene sc-anim" id="s6" data-tab="届ける" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>ブラウザへ届ける — まとめて縮め、名前に印</h2>
+    <p class="sh-meta"><span class="chip">トランスパイル</span><span class="chip">バンドル</span><span class="chip">tree shaking</span><span class="chip">minify</span><span class="chip">CI/CD</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">ブラウザが受け取るのは、書いたソースそのものではない。YouTube の base.js（<a class="xref" href="21-http.html#s6.2">第21章 場面6</a>）も、他人のライブラリを含むコードを 1 本にまとめて縮めた成果物だ。届ける形に作る手順も、ビルドの仕事になる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">出力は 2026 年 12 月 7 日にこの PC で、bun 1.3.14 と Node.js 24.22.1 で確かめた。base.js は同じ日にログインしない状態で 1 回読んだ。作り方（どの道具で縮めたか）は公表されていないので書かない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="ブラウザへ届ける 5 つの手順と、TypeScript の書き換え、バンドルと tree shaking、minify と base.js の大きさ、名前に入れた中身のハッシュ、CI で作って配る流れ、この章の 6 場面のまとめ"></svg></div>
+    <figcaption>図6　5 つの札は、ソースからブラウザへ届ける形にする手順。下は段階ごとの中身で、最後の段階は章の 6 場面のまとめ。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 7 まとめ ================= -->
+<section class="scene sc-wrap" id="s7" data-tab="まとめ" aria-labelledby="h-s7">
+  <header class="sh a-sh">
+    <h2 id="h-s7"><span class="n">7</span>まとめ — ビルドとモジュール</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>大きなプログラムはモジュールに分け、外には約束（公開した名前と型）だけを見せる。C のヘッダは約束を文字で貼り付け、Rust・C++20 のモジュール・TypeScript はコンパイルした形で渡す。JS の import は走らせる前に決まる（<a class="xref" href="#s1" data-go="1">1</a>）。</li>
+      <li>ファイルの依存は輪の無い有向グラフで、葉から順に作る。make は規則と更新時刻で作り直しを決め、ヘッダを書き漏らすと古い約束のままつなぐ。並列でも、クリティカルパスより速くはならない（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>作り直すかは、時刻より中身のハッシュで決める方が確か。鍵が同じなら成果物を写し、結果が同じなら先を止め、コンパイラの中も小分けに覚える。前提は、同じ入力から同じバイトが出ること（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>他人のパッケージは版の範囲で書き、道具が版の組を選んで、ロックファイルに版と塊のハッシュを残す。作る時に走る他人のコードは作る機械の秘密に届き、配った物は作り直して確かめる（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>つなぐのは、作る時（静的リンク・LTO）、読み込む時（動的リンカ・GOT・記号の版）、走る途中（dlopen・カーネルモジュール・import()・WebAssembly）のどこか（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>ブラウザへは、書き換え、まとめ、縮め、名前に中身の印を付けた JS を CI が作って配る。この章の答え：分けて約束だけを見せ、同じ入力から同じバイトを作る。つなぐのは早いほど食い違いを先に見つけ、遅いほど差し替えやすい（<a class="xref" href="#s6" data-go="6">6</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th>モジュール</th><td>名前の範囲を区切り、外から使える名前を公開した物に絞る単位。Parnas（1972 年）は、変わりそうな決め事ごとに隠す分け方を勧めた。</td></tr>
+        <tr><th>輪の無い有向グラフ（DAG）</th><td>向きのとおりにたどって元の節へ戻る道が無い有向グラフ。ビルドの依存のほか、親を指す git のコミットや、Cargo のクレートの依存もこの形。</td></tr>
+        <tr><th>インクリメンタルコンパイル</th><td>前の回の結果を覚え、変わった所から届く範囲だけをやり直すコンパイル。Cargo は debug のビルドで既定で使う（CARGO_INCREMENTAL=0 で切る）。</td></tr>
+        <tr><th>内容アドレス</th><td>中身のハッシュを置き場所の名前にする方式。git の blob の名前は、"blob バイト数\0" と中身をつないだ列の SHA-1。</td></tr>
+        <tr><th>再現可能なビルド</th><td>同じソース・環境・手順から、誰でも成果物をビット単位で同じに作り直せるビルド。Debian は日付やロケールを変えて 2 回作り、比べる。</td></tr>
+        <tr><th>ロックファイル</th><td>解決した版の組と塊のハッシュを書き残すファイル。Cargo.lock は .crate の SHA-256 を、package-lock.json は SRI の形で持つ。</td></tr>
+        <tr><th>動的リンカ</th><td>実行ファイルの INTERP が指し、execve の後に最初に走るプログラム（/lib64/ld-linux-x86-64.so.2）。NEEDED のライブラリを探して読み、記号の番地を GOT に書く。</td></tr>
+        <tr><th>カーネルモジュール</th><td>走っているカーネルに後から読み込む .ko。公開された記号にだけつなぎ、CONFIG_MODVERSIONS なら記号の型の CRC も比べる。</td></tr>
+        <tr><th>トランスパイラ</th><td>ある言語のソースを、別の言語のソースに書き換える道具。TypeScript から JavaScript への tsc・esbuild など。</td></tr>
+        <tr><th>CI/CD</th><td>変更のたびに、決まった環境で作ってテストし（Continuous Integration）、配れる形にするか配る（Continuous Delivery / Deployment）。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <p class="note">第VII部はここまで。次の第VIII部「実物を読む」では、Rust で書かれたゲームボーイのエミュレータを、この教材の層に当てはめて読む。第30章は、sdl2 などのクレートを Cargo で取り込んだエミュレータ（<a class="xref" href="#s4" data-go="4">場面4</a>）が、ROM を <code>Vec&lt;u8&gt;</code> に読む所から入る。</p>
+    <nav class="chnav" data-auto aria-label="章の移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+(() => {
+  const U = YT.util, S = YT.svg;
+
+  /* ---------- この章で使う部品 ---------- */
+
+  /* 濃さ（fade の付いた要素は 0.35 秒かけて変わる） */
+  const op = (el, v) => { el.style.opacity = v; };
+  /* 動きを止めているときは、段階の動きの終わりの姿を見せる */
+  const playing = () => YT.motion.playing;
+  /* 等幅の行の並び（空白を詰めない） */
+  function code(parent, x, y, lines, lh, cls) {
+    return lines.map((s, k) => S.text(x, y + k * lh, s, { cls: (cls || 't-mono t-sm') + ' pre' }, parent));
+  }
+  /* 色を分けた 1 行。parts は [文字, クラス] の列で、tspan でつなぐ */
+  function seg(parent, x, y, parts, cls) {
+    const t = S.text(x, y, '', { cls: (cls || 't-sm t-mono') + ' pre' }, parent);
+    parts.forEach(([s, c]) => S.el('tspan', { text: s, cls: c || '' }, t));
+    return t;
+  }
+  /* 他の章の場面へのリンク（SVG の a） */
+  function xlink(parent, x, y, href, label, end) {
+    const a = S.el('a', { href, 'aria-label': label }, parent);
+    S.text(x, y, label + ' ↗', { cls: 't-xs t-mid' + (end ? ' t-end' : '') }, a);
+    return a;
+  }
+  /* 枠の箱と 1 行の文字（左寄せ） */
+  function box(parent, x, y, w, h, s, bcls, tcls) {
+    const g = S.g({}, parent);
+    const r = S.rect(x, y, w, h, { rx: 5, cls: bcls || 'f-sf s-rule w1' }, g);
+    const t = S.text(x + 10, y + h / 2 + 4, s, { cls: tcls || 't-xs' }, g);
+    return { g, r, t };
+  }
+
+  /* ================================================================
+     場面1 モジュール
+     数は 2026-12-07 にこの PC で数えた。
+       カーネル: /lib/modules/7.0.0-44-generic/kernel の *.ko* が 6,906 個（drivers 5,450・sound 681・net 505・fs 123・
+         その他 11 か所で 147）。lsmod で読み込み中 147 個、modules.builtin で本体に組み込んだもの 307 個。
+       glibc 2.43: libc.so.6 は 2,190,608 バイト。nm -D --defined-only で 3,168 行（記号の版の違いを別に数える）。
+       base.js: 2026-12-07 07:11:16Z に curl で 1 回読んだ /s/player/05692067/player_es6_tcl.vflset/ja_JP/base.js。
+         展開して 2,980,049 バイト・10,130 行。著作権表示は The Closure Library Authors（2 か所）、Google LLC（2 か所）、
+         Dan Abramov、Bob Ippolito、Vitaly Puzrin、Jean-loup Gailly and Mark Adler の 6 者。
+     gcc -E b.c: 843 行・21,469 バイト（行の印を含む）。841 行目が twice.h の宣言、843 行目が b.c の main。
+       gcc -M b.c は 27 個のヘッダ（stdc-predef.h、stdio.h と、それが読む 24 個、twice.h）。
+     Parnas "On the Criteria To Be Used in Decomposing Systems into Modules", CACM 15(12):1053-1058, 1972-12。結論の節:
+       "We propose instead that one begins with a list of difficult design decisions or design decisions which are likely
+       to change. Each module is then designed to hide such a decision from the others."
+     Rust: cargo 1.95.0 の workspace（buffer と player、debug）。target/debug/deps の libbuffer-<hash>.rlib 6,952 B は ar の
+       書庫で、lib.rmeta 3,224 B と buffer-<hash>.<…>.rcgu.o 3,368 B を持つ。libbuffer-<hash>.rmeta 2,661 B。rmeta の先頭は
+       "rust" と rustc の版の文字列。rustc dev guide「Libraries and metadata」。
+     C++20: g++ 15.2.0 -std=c++20 -fmodules で buffer.cppm から gcm.cache/buffer.gcm（1,808 B）。GCC の文書は CMI、
+       Clang の文書は BMI（拡張子 .pcm）と呼ぶ。
+     .d.ts: TypeScript の tsconfig の declaration（".d.ts files ... describe the external API of your module"）。
+     ES modules: import の宣言はモジュールの一番外にだけ書け、先は文字列の定数だけ（MDN の import）。require は呼ばれた時に
+       読み込む（Node.js の文書 Modules: CommonJS modules）。輪: Node.js 24.22.1 で a.mjs と b.mjs が互いを import →
+       ReferenceError: Cannot access 'a' before initialization。
+     ================================================================ */
+  const C1 = [
+    { t: 'モジュール', r: '名前の範囲を区切る', ex: [['pub', 't-d t-b'], [' fn ahead(…) -> Ms', '']], w: '印を付けた名前と型だけが約束' },
+    { t: 'C のヘッダ', r: '約束を文字で渡す', ex: [['#include "twice.h"', '']], w: '.c ごとに貼り付けて読み直す' },
+    { t: 'コンパイルした約束', r: 'Rust・C++20・TypeScript', ex: [['.rmeta  .gcm  .d.ts', 't-d']], w: '1 回の解析を使い回す' },
+    { t: 'JS のモジュール', r: 'ES modules（ES2015）', ex: [['import { ahead } from', '']], w: '走らせる前に依存が決まる' }
+  ];
+  const KO1 = [['drivers/', 5450], ['sound/', 681], ['net/', 505], ['fs/', 123], ['ほか 11 か所', 147]];
+  const ESM1 = ['① main.js を構文解析し、import の先を集める', '② buffer.js を取ってきて構文解析する', '③ buffer.js を評価する', '④ main.js を評価する → 6160'];
+  const s1 = {
+    steps: [
+      { title: '1 人では読めない大きさ', text: 'YouTube を見る間に動くプログラムは、どれも 1 人では読めない大きさだ。カーネルは後から読み込む部品だけで数千のファイルに分かれ、base.js は 1 本の中に 6 者の著作権表示を持つ。1 行直すたびに全部をコンパイルし直すのも遅い。そこで、ファイルとモジュールに分けて書き、別々に作って後でつなぐ。' },
+      { title: '外に見せる名前だけが約束', text: 'モジュールは名前の範囲で、外から使えるのは公開した名前と型だけだ。Rust は `pub`、JS は `export` を付けた名前を、C は `static` を付けなかった名前を外に出す。使う側が頼れるのはこの**約束**だけなので、約束を変えなければ、中身を書き換えても使う側は直さずに済む（[[29-imi.html#s3.2|第29章 場面3]]）。' },
+      { title: 'C のヘッダは文字の貼り付け', text: 'C の `#include` は、プリプロセッサが指したファイルの中身をその場に貼り付ける。約束は文字のまま運ばれ、.c ごとに字句と構文の段（[[28-compiler.html#s1|第28章 場面1]]）から読み直す。宣言をヘッダに、定義を .c に置き、両方の .c が同じヘッダを読めば、型の食い違いはコンパイラが止める。リンカは名前しか見ない。' },
+      { title: '約束をコンパイルして渡す', text: 'Rust はクレートごとに、公開した名前と型を metadata（`.rmeta`）に書き出し、使う側の rustc はソースではなくそれを読む。C++20 のモジュールは BMI に、TypeScript は `.d.ts` に約束を書く。約束の解析は 1 回で済み、使う側の数だけ読み直さない。' },
+      { title: 'JS の import は走らせる前に決まる', text: 'ES modules の `import` は、モジュールの一番外にだけ書け、先も文字列の定数に限る。だから走らせる前に文の形から依存が決まり、取りそろえてから評価する。CommonJS の `require()` は関数の呼び出しで、何を読むかは走らせて分かる。この違いが、[[6|届ける]]で使わない export を外す前提になる。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      // 上: モジュールの間で約束を渡す 4 つの形
+      S.text(40, 26, 'モジュールの間で約束を渡す 4 つの形', { cls: 't-md t-b' }, svg);
+      S.text(920, 26, '例：player が buffer の ahead を呼ぶ', { cls: 't-xs t-dim t-end' }, svg);
+      st.cards = C1.map((c, k) => {
+        const x0 = 40 + k * 222, y0 = 40, w = 208;
+        const g = S.g({ cls: 'fade' }, svg);
+        const r = S.rect(x0, y0, w, 104, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+        S.text(x0 + 12, y0 + 22, c.t, { cls: 't-sm t-b' }, g);
+        S.text(x0 + 12, y0 + 40, c.r, { cls: 't-xs t-dim' }, g);
+        seg(g, x0 + 12, y0 + 64, c.ex, 't-sm t-mono');
+        S.text(x0 + 12, y0 + 88, c.w, { cls: 't-xs' }, g);
+        return { g, r };
+      });
+      S.line(30, 162, 930, 162, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: 大きさ（この PC で数えた）
+      S.text(40, 190, 'この PC で YouTube を見る間に動く物（2026 年 12 月 7 日に数えた）', { cls: 't-xs t-b' }, P[0]);
+      S.rect(40, 202, 880, 136, { rx: 6, cls: 'f-sf s-rule w1' }, P[0]);
+      S.text(56, 224, 'Linux 7.0.0-44-generic（カーネル）', { cls: 't-sm t-b' }, P[0]);
+      S.text(904, 224, '後から読み込むモジュールのファイル 6,906 個', { cls: 't-xs t-b t-d t-end' }, P[0]);
+      KO1.forEach(([s, n], k) => {
+        const y = 250 + k * 18;
+        S.text(56, y, s, { cls: 't-xs t-mono' }, P[0]);
+        const w = Math.max(2, n / 5450 * 560);
+        S.rect(150, y - 10, w, 12, { rx: 2, cls: 'f-d-soft s-d w1' }, P[0]);
+        S.text(158 + w, y, n.toLocaleString('en-US'), { cls: 't-xs t-mono' }, P[0]);
+      });
+      S.text(904, 304, 'いま読み込んでいるもの 147 個（lsmod）', { cls: 't-xs t-end' }, P[0]);
+      S.text(904, 322, '本体に組み込んだもの 307 個', { cls: 't-xs t-end' }, P[0]);
+      S.rect(40, 350, 880, 56, { rx: 6, cls: 'f-sf s-rule w1' }, P[0]);
+      S.text(56, 372, 'glibc 2.43（C の標準ライブラリ）', { cls: 't-sm t-b' }, P[0]);
+      S.text(56, 394, 'libc.so.6 の 1 ファイル（2,190,608 バイト）が、3,168 個の記号を外に見せる（記号の版の違いを別に数えた）', { cls: 't-xs' }, P[0]);
+      S.rect(40, 418, 880, 76, { rx: 6, cls: 'f-sf s-rule w1' }, P[0]);
+      S.text(56, 440, 'base.js（YouTube のプレーヤー、2026 年 12 月 7 日の版）', { cls: 't-sm t-b' }, P[0]);
+      S.text(56, 462, '展開して 2,980,049 バイト・10,130 行の 1 本のファイル', { cls: 't-xs' }, P[0]);
+      S.text(56, 482, '中に 6 者の著作権表示：The Closure Library Authors、Google LLC、zlib の作者（Gailly と Adler）など', { cls: 't-xs' }, P[0]);
+      xlink(P[0], 904, 440, '21-http.html#s6.2', '第21章 場面6 を開く', true);
+
+      // 段階2: 外に見せる名前と型だけが約束
+      S.text(40, 190, 'buffer/src/lib.rs（作る側のクレート）', { cls: 't-xs t-b' }, P[1]);
+      S.rect(38, 200, 162, 20, { rx: 3, cls: 'f-d-soft' }, P[1]);
+      S.rect(38, 240, 262, 20, { rx: 3, cls: 'f-d-soft' }, P[1]);
+      S.rect(38, 260, 150, 20, { rx: 3, cls: 'f-none s-mid w1 dash' }, P[1]);
+      code(P[1], 44, 214, ['pub struct Ms(pub u64);', '', 'pub fn ahead(end: Ms, pos: Ms) -> Ms {', '    Ms(end.0 - pos.0)', '}'], 20, 't-sm t-mono');
+      S.text(318, 214, '← 約束：公開した型', { cls: 't-xs t-b t-d' }, P[1]);
+      S.text(318, 254, '← 約束：名前と、引数・戻り値の型', { cls: 't-xs t-b t-d' }, P[1]);
+      S.text(318, 274, '← 中身：約束に入らない', { cls: 't-xs t-mid' }, P[1]);
+      S.text(40, 324, 'player/src/main.rs（使う側）', { cls: 't-xs t-b' }, P[1]);
+      code(P[1], 44, 348, ['use buffer::{ahead, Ms};', 'let left = ahead(Ms(36_160), Ms(30_000));'], 20, 't-sm t-mono');
+      S.text(590, 190, '外に見せる印', { cls: 't-xs t-b' }, P[1]);
+      [['Rust', 'pub を付けた名前'], ['JS', 'export を付けた名前'], ['C', 'static を付けない関数と変数'], ['', '（付けると、その .c の中だけの名前）']].forEach(([l, s], k) => {
+        const y = 214 + k * 22;
+        if (l) S.line(590, y - 15, 920, y - 15, { cls: 's-rule w1' }, P[1]);
+        S.text(594, y, l, { cls: 't-xs t-b' }, P[1]);
+        S.text(650, y, s, { cls: k === 3 ? 't-xs t-mid' : 't-xs' }, P[1]);
+      });
+      S.rect(40, 412, 880, 80, { rx: 6, cls: 'f-sf s-rule w1' }, P[1]);
+      S.text(56, 434, 'Parnas（1972 年）の結論', { cls: 't-xs t-b' }, P[1]);
+      S.text(56, 456, '難しい設計の判断や、変わりそうな設計の判断を並べ、モジュールごとに、その判断を 1 つほかから隠すように設計する', { cls: 't-xs' }, P[1]);
+      S.text(56, 478, 'D. L. Parnas「On the Criteria To Be Used in Decomposing Systems into Modules」Communications of the ACM 15 巻 12 号', { cls: 't-xs t-dim' }, P[1]);
+      xlink(P[1], 920, 530, '29-imi.html#s3.2', '約束で、値を作る道を絞る（第29章 場面3）', true);
+
+      // 段階3: C のヘッダは文字の貼り付け
+      S.text(40, 190, 'b.c（3 行・97 バイト）', { cls: 't-xs t-b' }, P[2]);
+      code(P[2], 40, 212, ['#include <stdio.h>', '#include "twice.h"', 'int main(void) { long r = twice(21); printf("%ld\\n", r); }'], 18, 't-xs t-mono');
+      S.arrow(P[2], 60, 256, 60, 286, 'd', { cls: 's-d w15' });
+      S.text(72, 276, 'gcc -E b.c（プリプロセッサだけを走らせる）', { cls: 't-xs t-mono' }, P[2]);
+      st.paste = S.text(40, 308, '843 行・21,469 バイトになる', { cls: 't-sm t-b t-d' }, P[2]);
+      S.text(40, 336, '読んだヘッダ 27 個（gcc -M b.c）', { cls: 't-xs t-b' }, P[2]);
+      code(P[2], 40, 354, ['・stdc-predef.h（書かなくても読む）', '・stdio.h と、それが読む 24 個', '・twice.h'], 17, 't-xs');
+      S.text(430, 190, '展開した結果（行の番号を添えた抜き出し）', { cls: 't-xs t-b' }, P[2]);
+      st.ppL = code(P[2], 430, 212, [
+        '  1  # 0 "b.c"', '     …', '243  typedef struct _IO_FILE FILE;', '     …',
+        '492  extern int printf (const char *__restrict __format, ...);', '     …',
+        '841  long twice(long x);', '842  # 3 "b.c" 2', '843  int main(void) { long r = twice(21); printf("%ld\\n", r); }'
+      ], 18, 't-xs t-mono');
+      [[2, 'stdio.h から'], [4, 'stdio.h から'], [6, 'twice.h から'], [8, 'b.c の 3 行目']].forEach(([k, s]) => {
+        const x = k === 4 ? 816 : k === 8 ? 826 : 680;
+        S.text(x, 212 + k * 18, '← ' + s, { cls: 't-xs t-b ' + (k >= 6 ? 't-d' : 't-mid') }, P[2]);
+      });
+      S.line(40, 402, 920, 402, { cls: 's-rule w1 dash' }, P[2]);
+      S.text(40, 426, 'a.c も twice.h を読み、定義を置く（定義の型を double に変えた例）', { cls: 't-xs t-b' }, P[2]);
+      code(P[2], 40, 448, ['#include "twice.h"', 'double twice(double x) { return 2 * x; }'], 18, 't-xs t-mono');
+      code(P[2], 40, 496, ['a.c:2:8: error: conflicting types for ‘twice’; have ‘double(double)’',
+        'twice.h:1:6: note: previous declaration of ‘twice’ with type ‘long int(long int)’'], 18, 't-xs t-mono');
+      S.text(560, 448, '← コンパイラが、宣言と定義の型を比べる', { cls: 't-xs t-b t-x' }, P[2]);
+      xlink(P[2], 920, 546, '28-compiler.html#s6.3', '別々の .c をつなぐリンカは、名前しか見ない（第28章 場面6）', true);
+
+      // 段階4: 約束をコンパイルして渡す
+      const lane = (y, title, src, tool, art, reader) => {
+        S.text(40, y, title, { cls: 't-xs t-b' }, P[3]);
+        box(P[3], 40, y + 12, 160, 30, src, 'f-sf s-rule w1', 't-xs t-mono');
+        S.arrow(P[3], 202, y + 27, 268, y + 27, 'mid', { cls: 's-mid w15' });
+        S.text(235, y + 20, tool, { cls: 't-xs t-mono t-c' }, P[3]);
+        const a = box(P[3], 270, y + 12, 330, 30, art, 'f-d-soft s-d w1', 't-xs t-mono t-b');
+        S.arrow(P[3], 602, y + 27, 668, y + 27, 'd', { cls: 's-d w15' });
+        S.text(635, y + 20, '読む', { cls: 't-xs t-c t-d' }, P[3]);
+        box(P[3], 670, y + 12, 250, 30, reader, 'f-sf s-rule w1', 't-xs');
+        return a;
+      };
+      st.ln = [
+        lane(190, 'Rust（cargo 1.95.0。buffer と player の 2 つのクレート）', 'buffer/src/lib.rs', 'rustc', 'libbuffer-….rmeta　2,661 バイト', '使う側（player）の rustc'),
+        lane(330, 'C++20 のモジュール（g++ 15.2.0）', 'buffer.cppm', 'g++', 'gcm.cache/buffer.gcm　1,808 バイト', 'main.cpp の import buffer;'),
+        lane(432, 'TypeScript（形の例）', 'buffer.ts', 'tsc', 'buffer.d.ts', '使う側の型検査')
+      ];
+      S.text(270, 250, '.rlib（6,952 バイト）は ar の書庫で、metadata と機械語の両方を入れる', { cls: 't-xs' }, P[3]);
+      S.rect(270, 258, 150, 24, { rx: 4, cls: 'f-d-soft s-d w1' }, P[3]);
+      S.text(280, 274, 'lib.rmeta　3,224 B', { cls: 't-xs t-mono' }, P[3]);
+      S.rect(428, 258, 172, 24, { rx: 4, cls: 'f-sf s-rule w1' }, P[3]);
+      S.text(438, 274, '….rcgu.o（機械語）3,368 B', { cls: 't-xs t-mono' }, P[3]);
+      S.text(270, 304, 'rmeta の先頭：rust の 4 文字と、作った rustc の版（rustc 1.95.0 …）', { cls: 't-xs t-mid' }, P[3]);
+      S.text(680, 250, 'lib.rs は読み直さない', { cls: 't-xs t-b t-d' }, P[3]);
+      S.text(270, 390, 'GCC は CMI、Clang は BMI（拡張子 .pcm）と呼ぶ', { cls: 't-xs t-mid' }, P[3]);
+      S.text(680, 390, 'buffer.cppm は読み直さない', { cls: 't-xs t-b t-d' }, P[3]);
+      code(P[3], 270, 494, ['export type Ms = number;', 'export declare function ahead(end: Ms, pos: Ms): Ms;'], 18, 't-xs t-mono');
+
+      // 段階5: JS の import は走らせる前に決まる
+      S.text(40, 190, 'ES modules', { cls: 't-xs t-b' }, P[4]);
+      code(P[4], 40, 212, ['// main.js', 'import { ahead } from "./buffer.js";', 'console.log(ahead(36160, 30000));'], 17, 't-xs t-mono');
+      code(P[4], 40, 274, ['// buffer.js', 'export function ahead(end, pos) {', '  return end - pos;', '}', 'export function debugOverlay(el) { … }'], 17, 't-xs t-mono');
+      st.esm = ESM1.map((s, k) => box(P[4], 40, 372 + k * 34, 400, 26, s, 'f-sf s-rule w1', 't-xs'));
+      S.text(500, 190, 'CommonJS（Node.js）', { cls: 't-xs t-b' }, P[4]);
+      code(P[4], 500, 212, ['const { ahead } = require("./buffer.js");', 'if (debug) {', '  require("./overlay.js");', '}'], 17, 't-xs t-mono');
+      S.text(500, 294, '← require は呼ばれた時に読む。if の中なら読まないこともある', { cls: 't-xs t-b t-x' }, P[4]);
+      S.text(500, 330, 'import の先に式は書けない', { cls: 't-xs t-b' }, P[4]);
+      code(P[4], 500, 352, ['import { ahead } from name;', '// SyntaxError（先は文字列の定数だけ）'], 17, 't-xs t-mono');
+      S.text(500, 410, '輪：a.mjs と b.mjs が互いを import する（Node.js 24.22.1）', { cls: 't-xs t-b' }, P[4]);
+      code(P[4], 500, 432, ['ReferenceError: Cannot access \'a\' before initialization'], 17, 't-xs t-mono t-x');
+      S.text(500, 454, '評価を終える前の名前に触れると止まる', { cls: 't-xs t-mid' }, P[4]);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      st.cards.forEach((c, k) => {
+        const on = i === k + 1;
+        c.r.setAttribute('class', on ? 'f-sf s-x w2' : 'f-sf s-rule w1');
+        op(c.g, i === 0 || on ? '' : 0.4);
+      });
+      if (i !== 4) st.esm.forEach((b) => b.r.setAttribute('class', 'f-sf s-rule w1'));
+    },
+    frame(ctx) {
+      const st = ctx.state, i = ctx.step, run = playing();
+      if (i === 4) {
+        // 構文解析 → 取る → 評価の順に進む。止めているときは全部
+        const c = run ? U.mod(ctx.ts, 7) : 7;
+        st.esm.forEach((b, k) => {
+          const on = c > 0.4 + k * 1.2;
+          b.r.setAttribute('class', on ? (k === 3 ? 'f-d-soft s-d w15' : 'f-sf s-d w15') : 'f-sf s-rule w1');
+        });
+      }
+    }
+  };
+
+  /* ================================================================
+     場面2 依存
+     make: GNU Make 4.4.1（2026-12-07）。c2/ の Makefile で 1 回目は 3 つの手順、2 回目は make: 'prog' is up to date.、
+       touch a.c の後は a.o と prog。man make「uses the makefile description and the last-modification times of the files」。
+       GNU make の手引き: 規則は目標・前提・手順で、手順の行はタブで始める。
+       Feldman「Make — A Program for Maintaining Computer Programs」Software: Practice and Experience 9(4):255-265, 1979。
+     書き漏れ: 規則から twice.h を外し、twice.h を double twice(double x); に、a.c を double の定義に変えて make →
+       a.o と prog だけ。./prog は 137238923025896・123926508314088・131906364612072（走らせるたびに違う）。
+       古い b.o: mov $0x15,%edi / call twice / mov %rax,%rdx。新しい a.o: addsd %xmm0,%xmm0 / ret。
+       -MMD（GCC の Preprocessor Options:「Like -MD except mention only user header files」）を足すと b.d は
+       b.o: b.c twice.h で、a.o と b.o を作り直して 42。
+     並列: par/ の f00〜f31.c（1 個 0.46 秒）と main.c。gcc を包んだ小さなスクリプトで、手順ごとに始めと終わりの時刻を
+       記録した。-j16 は計 2.24 秒（16 個同時のとき 1 個 1.02〜1.14 秒）、-j1 は 14.96 秒（1 個 0.46 秒）、リンク 0.02 秒。
+       行（枠）への割り振りは、早く空いた枠から埋めて描いた。
+     cargo の輪: x と y が互いに path で依存 → error: cyclic package dependency（cargo 1.95.0）。
+     道具: Ninja の手引き（入力は別の道具が書く。gn と CMake 2.8.8 から。時刻で比べ、既定の並列の数は CPU の数による）。
+       Meson の文書「the default Ninja backend」。Chromium の Siso の README（2024-11 に gLinux で既定、2025-06 から
+       Google の外でも既定）と chromium-dev の告知（2025-06-16「Ninja will be unsupported after the end of September」）。
+       cargo の --timings の文書（unit は 1 回のコンパイラの呼び出し。pipelining で依存の codegen 中に始まることがある）。
+       rs2/: buffer を 2,000 個の関数（38,006 行）に増やし、buffer を使う lib の mid を足して cargo build --timings -p mid:
+       buffer は 0.06 秒に始まり frontend 1.63 秒まで、codegen 2.63 秒まで。mid は 1.63 秒に始まり 1.65 秒に終わった。
+     ================================================================ */
+  const N2 = {
+    ac: [150, 54, 'a.c'], th: [380, 54, 'twice.h'], bc: [610, 54, 'b.c'], sh: [820, 54, 'stdio.h など 26 個'],
+    ao: [265, 108, 'a.o'], bo: [715, 108, 'b.o'], pg: [490, 158, 'prog']
+  };
+  const E2 = [['ac', 'ao', -18], ['th', 'ao', 18], ['th', 'bo', -24], ['bc', 'bo', 0], ['sh', 'bo', 24], ['ao', 'pg', -18], ['bo', 'pg', 18]];   // [読む物, 作る物, 矢の先の横のずれ]
+  const PROD2 = ['ao', 'bo', 'pg'];
+  const NW2 = (k) => (k === 'sh' ? 150 : 100);
+  /* 段階ごとに強める節と辺（辺は E2 の番号。dash は規則に書き漏らした辺） */
+  const HL2 = [
+    { n: ['th'], e: [1, 2] },
+    { n: [], e: [] },
+    { n: ['ac', 'ao', 'pg'], e: [0, 5] },
+    { n: ['bo'], e: [1, 2], dash: [1, 2] },
+    { n: ['ao', 'bo'], e: [] },
+    { n: [], e: [] }
+  ];
+  const WAVE2 = { ac: 0, th: 0, bc: 0, sh: 0, ao: 1, bo: 1, pg: 2 };
+  /* make -j16 の手順: [枠, 始め, 終わり]（秒） */
+  const J16 = [[0, 0.00, 0.04], [1, 0.00, 1.12], [2, 0.00, 1.12], [3, 0.00, 1.09], [4, 0.00, 1.14], [5, 0.00, 1.10], [6, 0.00, 1.06],
+    [7, 0.00, 1.05], [8, 0.00, 1.09], [9, 0.00, 1.09], [10, 0.00, 1.06], [11, 0.00, 1.09], [12, 0.00, 1.12], [13, 0.00, 1.10],
+    [14, 0.00, 1.09], [15, 0.00, 1.10], [0, 0.05, 1.14], [7, 1.06, 2.16], [10, 1.07, 2.15], [6, 1.07, 2.21], [8, 1.10, 2.12],
+    [3, 1.10, 2.14], [11, 1.10, 2.15], [14, 1.10, 2.17], [9, 1.10, 2.18], [15, 1.10, 2.19], [13, 1.11, 2.22], [5, 1.11, 2.20],
+    [12, 1.12, 2.20], [2, 1.12, 2.20], [1, 1.13, 2.22], [0, 1.14, 2.22], [4, 1.15, 2.20], [16, 2.22, 2.24]];
+  const GX2 = 90, GP2 = 350;                   // 並列の図の 0 秒の x と、1 秒の幅
+  const s2 = {
+    steps: [
+      { title: '輪の無い有向グラフ', text: '節はファイルで、辺は「これを作るのに、あれを読む」という関係だ。twice.h は a.o と b.o の両方が読むので、prog からたどると twice.h に 2 回着く。どの節も親が 1 つだけの木（[[27-algorithm.html#s4|第27章 場面4]]）ではない。向きのとおりにたどって元へ戻る道は無いので、**輪の無い有向グラフ**（DAG）と呼ぶ。' },
+      { title: '葉から順に作る', text: '作れるのは、読む物が全部そろった節だけだ。もとからある葉（.c と .h）から始め、a.o と b.o、最後に prog の順に作る。辺の向きに逆らわないこの並べ方を**トポロジカル順序**と呼び、輪が無ければ必ずある。輪があると互いに相手を待って始められないので、Cargo はクレートの輪を見つけると止める。' },
+      { title: 'make は規則と時刻で決める', text: 'make の**規則**は目標・前提・手順の 3 つで、手順の行はタブで始める。make は前提から先に調べ、目標より新しい前提がある規則の手順だけを走らせる。新しさは更新時刻（mtime）で比べる。2 回目は何も作らず、a.c の時刻だけを新しくすると、a.o と prog だけを作り直した。' },
+      { title: 'ヘッダを書き漏らすと', text: '規則に twice.h を書き漏らすと、twice.h と a.c を double に変えても b.o は作り直されず、古い約束の b.o がつながって、走らせるたびに違う値が出た。リンカは止めない。`gcc -MMD` は、コンパイルのついでに読んだヘッダ（システムのヘッダを除く）を規則の形（.d）で書き出す。' },
+      { title: '並列とクリティカルパス', text: '互いに依存しない節は同時に作れる。.c を 32 個に増やした例で、`make -j16` は -j1 の 6.7 分の 1 の時間で終わった。OS が 16 個のプロセスを論理 CPU に割り振る（[[09-os.html#s5|第9章 場面5]]）。全体の時間は、いちばん長い依存の鎖（**クリティカルパス**）より短くならず、リンクは全部の .o を待つ。' },
+      { title: '計画を書く道具と走らせる道具', text: '大きなプロジェクトは、規則を書き出す道具（CMake・Meson・GN）と、速く走らせる道具（Ninja）を分ける。Chromium の既定は 2025 年に Ninja から Siso に替わった。Cargo はクレートのグラフを持ち、使う側を、相手の metadata（[[1|モジュール]]）ができた時点で始めることがある。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      const mk = st.mk = S.markers(svg);
+      // 上: 依存のグラフ
+      S.text(40, 26, 'prog を作る依存のグラフ（場面1 の C の例）', { cls: 't-md t-b' }, svg);
+      S.text(920, 26, '矢印：読む物 → 作る物', { cls: 't-xs t-dim t-end' }, svg);
+      st.E = E2.map(([a, b, dx]) => {
+        const [x1, y1] = N2[a], [x2, y2] = N2[b];
+        return S.line(x1, y1 + 13, x2 + dx, y2 - 15, { cls: 's-mid w15', 'marker-end': mk('mid') }, svg);
+      });
+      st.N = {};
+      Object.keys(N2).forEach((k) => {
+        const [x, y, s] = N2[k], w = NW2(k);
+        const g = S.g({}, svg);
+        const r = S.rect(x - w / 2, y - 13, w, 26, { rx: 5, cls: PROD2.includes(k) ? 'f-d-soft s-d w1' : 'f-sf s-rule w1' }, g);
+        S.text(x, y + 4, s, { cls: 't-c t-sm t-mono' }, g);
+        st.N[k] = r;
+      });
+      S.line(30, 184, 930, 184, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4, 5].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: 輪の無い有向グラフ
+      S.text(40, 212, 'prog から、読む物の向きへたどる道（5 本）', { cls: 't-xs t-b' }, P[0]);
+      [['a.o', 'a.c'], ['a.o', 'twice.h'], ['b.o', 'twice.h'], ['b.o', 'b.c'], ['b.o', 'stdio.h など']].forEach(([o, s], k) => {
+        seg(P[0], 40, 238 + k * 22, [['prog ← ' + o + ' ← ', ''], [s, s === 'twice.h' ? 't-x t-b' : '']], 't-sm t-mono');
+      });
+      S.text(40, 366, 'twice.h には 2 本の道で着く', { cls: 't-xs t-b t-x' }, P[0]);
+      S.rect(480, 200, 440, 140, { rx: 6, cls: 'f-sf s-rule w1' }, P[0]);
+      [['木', 'どの節も、上の節（親）は 1 つだけ'], ['このグラフ', 'twice.h を、a.o と b.o の 2 つが読む'], ['輪', '向きのとおりにたどって、元の節へ戻る道は無い']].forEach(([l, s], k) => {
+        S.text(496, 228 + k * 26, l, { cls: 't-xs t-b' }, P[0]);
+        S.text(576, 228 + k * 26, s, { cls: 't-xs' }, P[0]);
+      });
+      xlink(P[0], 904, 322, '27-algorithm.html#s4.1', '木（第27章 場面4）', true);
+
+      // 段階2: 葉から順に作る
+      S.text(40, 212, '作れる順（トポロジカル順序の 1 つ）', { cls: 't-xs t-b' }, P[1]);
+      st.ord = [['1 番目', 'a.c・twice.h・b.c・stdio.h など（もとからある葉）'], ['2 番目', 'a.o と b.o（どちらが先でもよい）'], ['3 番目', 'prog（a.o と b.o の両方を待つ）']]
+        .map(([n, s], k) => box(P[1], 40, 224 + k * 38, 500, 30, n + '　' + s, 'f-sf s-rule w1', 't-xs'));
+      S.rect(600, 236, 70, 30, { rx: 5, cls: 'f-sf s-x w15' }, P[1]);
+      S.text(635, 255, 'x', { cls: 't-c t-sm t-mono t-b' }, P[1]);
+      S.rect(830, 236, 70, 30, { rx: 5, cls: 'f-sf s-x w15' }, P[1]);
+      S.text(865, 255, 'y', { cls: 't-c t-sm t-mono t-b' }, P[1]);
+      S.path('M672,244 C720,214 780,214 828,244', { cls: 'f-none s-x w15', 'marker-end': mk('x') }, P[1]);
+      S.path('M828,260 C780,290 720,290 672,260', { cls: 'f-none s-x w15', 'marker-end': mk('x') }, P[1]);
+      S.text(750, 318, 'x と y が互いに相手を待つ', { cls: 't-xs t-c t-x t-b' }, P[1]);
+      S.text(40, 372, '輪のあるクレートを作らせると（cargo 1.95.0）', { cls: 't-xs t-b' }, P[1]);
+      code(P[1], 40, 396, [
+        'error: cyclic package dependency: package `x v0.1.0 (…)` depends on itself. Cycle:',
+        'package `x v0.1.0 (…)`',
+        '    ... which satisfies path dependency `x` of package `y v0.1.0 (…)`',
+        '    ... which satisfies path dependency `y` of package `x v0.1.0 (…)`'
+      ], 18, 't-xs t-mono');
+
+      // 段階3: make の規則と時刻
+      S.text(40, 212, 'Makefile（場面1 の例）', { cls: 't-xs t-b' }, P[2]);
+      code(P[2], 40, 238, ['prog: a.o b.o', '        gcc -o prog a.o b.o', 'a.o: a.c twice.h', '        gcc -O2 -c a.c', 'b.o: b.c twice.h', '        gcc -O2 -c b.c'], 20, 't-sm t-mono');
+      S.text(240, 238, '← 目標: 前提', { cls: 't-xs t-b' }, P[2]);
+      S.text(240, 258, '← 手順（行の頭はタブ）', { cls: 't-xs t-b' }, P[2]);
+      const RUN2 = [['$ make', 212], ['gcc -O2 -c a.c', 230], ['gcc -O2 -c b.c', 248], ['gcc -o prog a.o b.o', 266], ['$ make', 296],
+        ["make: 'prog' is up to date.", 314], ['$ touch a.c', 344], ['$ make', 362], ['gcc -O2 -c a.c', 380], ['gcc -o prog a.o b.o', 398]];
+      RUN2.forEach(([s, y], k) => S.text(500, y, s, { cls: 't-xs t-mono pre' + (s[0] === '$' ? ' t-b' : k >= 8 ? ' t-x t-b' : '') }, P[2]));
+      S.text(700, 212, '1 回目：全部を作る', { cls: 't-xs t-mid' }, P[2]);
+      S.text(700, 296, '2 回目：何も作らない', { cls: 't-xs t-mid' }, P[2]);
+      S.text(700, 362, 'a.c の時刻だけ新しくした後', { cls: 't-xs t-mid' }, P[2]);
+      [['a.c の時刻 ＞ a.o の時刻', 'f-x-soft s-x w1', 't-xs t-b t-x'], ['a.o を作る', 'f-sf s-rule w1', 't-xs'], ['a.o の時刻 ＞ prog の時刻', 'f-x-soft s-x w1', 't-xs t-b t-x'], ['prog を作る', 'f-sf s-rule w1', 't-xs']].forEach(([s, b, t], k) => {
+        const x = 40 + k * 222;
+        box(P[2], x, 436, 200, 30, s, b, t);
+        if (k) S.arrow(P[2], x - 20, 451, x - 3, 451, 'mid', { cls: 's-mid w15' });
+      });
+      S.text(40, 520, 'make の論文：S. I. Feldman「Make — A Program for Maintaining Computer Programs」Software: Practice and Experience 9 巻 4 号（1979 年）', { cls: 't-xs t-dim' }, P[2]);
+
+      // 段階4: ヘッダの書き漏れ
+      S.text(40, 212, 'twice.h を前提に書き漏らした規則', { cls: 't-xs t-b' }, P[3]);
+      code(P[3], 40, 234, ['a.o: a.c', '        gcc -O2 -c a.c', 'b.o: b.c', '        gcc -O2 -c b.c'], 18, 't-xs t-mono');
+      S.text(40, 322, 'twice.h と a.c を double に変えて make', { cls: 't-xs t-b' }, P[3]);
+      code(P[3], 40, 342, ['gcc -O2 -c a.c', 'gcc -o prog a.o b.o'], 18, 't-xs t-mono');
+      S.text(200, 351, '← b.o は作り直さない', { cls: 't-xs t-b t-x' }, P[3]);
+      seg(P[3], 40, 396, [['$ ./prog', 't-mono'], ['　を 3 回走らせる', '']], 't-xs t-b');
+      code(P[3], 40, 416, ['137238923025896', '123926508314088', '131906364612072'], 18, 't-xs t-mono t-x');
+      S.text(170, 434, '← 走らせるたびに違う値', { cls: 't-xs t-b t-x' }, P[3]);
+      S.text(480, 212, '古い b.o と新しい a.o（objdump -d）', { cls: 't-xs t-b' }, P[3]);
+      code(P[3], 480, 234, ['b.o  mov   $0x15,%edi', '     call  twice', 'a.o  addsd %xmm0,%xmm0', '     ret'], 18, 't-xs t-mono');
+      S.text(660, 234, '← 21 を整数のレジスタで渡す', { cls: 't-xs t-x' }, P[3]);
+      S.text(660, 270, '← 浮動小数点のレジスタを読む', { cls: 't-xs t-x' }, P[3]);
+      S.text(480, 322, '-MMD を足した Makefile', { cls: 't-xs t-b' }, P[3]);
+      code(P[3], 480, 342, ['prog: a.o b.o', '        gcc -o prog a.o b.o', '%.o: %.c', '        gcc -O2 -MMD -c $<', '-include a.d b.d'], 18, 't-xs t-mono');
+      S.text(480, 448, 'gcc が書いた b.d', { cls: 't-xs t-b' }, P[3]);
+      code(P[3], 480, 468, ['b.o: b.c twice.h'], 18, 't-xs t-mono t-d t-b');
+      S.text(480, 500, '→ make が a.o と b.o を作り直し、./prog は 42', { cls: 't-sm t-b t-d' }, P[3]);
+      xlink(P[3], 920, 540, '28-compiler.html#s6.3', 'リンカは型を見ない（第28章 場面6）', true);
+
+      // 段階5: 並列とクリティカルパス
+      S.text(40, 208, 'make -j16：.c を 32 個に増やした例（行は、同時に走る 16 個の手順の枠）', { cls: 't-xs t-b' }, P[4]);
+      [0, 0.5, 1, 1.5, 2].forEach((t) => {
+        const x = GX2 + t * GP2;
+        S.line(x, 230, x, 426, { cls: 's-rule w1 dash' }, P[4]);
+        S.text(x, 226, t === 2 ? '2.0 秒' : t.toFixed(1), { cls: 't-xs t-mono t-c' }, P[4]);
+      });
+      S.text(40, 322, '同時に', { cls: 't-xs t-b' }, P[4]);
+      S.text(40, 338, '16 個', { cls: 't-xs t-b' }, P[4]);
+      st.bars = J16.map(([k, a, b]) => S.rect(GX2 + a * GP2 + 0.5, 236 + k * 12, Math.max(1, (b - a) * GP2 - 1), 9, { rx: 1.5, cls: k === 16 ? 'f-d s-d w1' : 'f-d-soft s-d w1' }, P[4]));
+      S.text(GX2 + 2.22 * GP2 - 6, 437, 'リンク 0.02 秒', { cls: 't-xs t-end' }, P[4]);
+      st.cur = S.line(GX2, 230, GX2, 440, { cls: 's-x w15' }, P[4]);
+      S.text(40, 470, 'ひとりなら 0.46 秒のコンパイルが、16 個同時では 1 個 1.02〜1.14 秒かかった（物理コアは 8 個）', { cls: 't-xs' }, P[4]);
+      S.text(40, 494, '-j1', { cls: 't-xs t-mono t-b' }, P[4]);
+      S.rect(GX2, 485, 14.96 / 15 * 805, 12, { rx: 2, cls: 'f-sf s-mid w1' }, P[4]);
+      S.text(GX2 + 14.96 / 15 * 805 - 6, 495, '14.96 秒', { cls: 't-xs t-end' }, P[4]);
+      S.text(40, 514, '-j16', { cls: 't-xs t-mono t-b' }, P[4]);
+      S.rect(GX2, 505, 2.24 / 15 * 805, 12, { rx: 2, cls: 'f-d-soft s-d w1' }, P[4]);
+      S.text(GX2 + 2.24 / 15 * 805 + 8, 515, '2.24 秒（この 2 本だけ縮尺が別）', { cls: 't-xs' }, P[4]);
+      S.text(40, 546, 'クリティカルパス：コンパイル 1 個（ひとりで 0.46 秒）→ リンク（0.02 秒）。CPU を増やしても、0.48 秒より速くはならない', { cls: 't-xs t-b' }, P[4]);
+
+      // 段階6: 計画を書く道具と走らせる道具
+      [['ビルドの記述：CMakeLists.txt・meson.build・BUILD.gn', 212], ['build.ninja：目標・前提・手順の並び', 280], ['1 つずつの手順：gcc・clang・ld など', 348]].forEach(([s, y], k) => {
+        box(P[5], 40, y, 400, 30, s, k === 1 ? 'f-d-soft s-d w1' : 'f-sf s-rule w1', 't-xs' + (k === 1 ? ' t-b' : ''));
+      });
+      S.arrow(P[5], 70, 244, 70, 278, 'mid', { cls: 's-mid w15' });
+      S.text(84, 265, 'CMake・Meson・GN が書き出す', { cls: 't-xs t-b' }, P[5]);
+      S.arrow(P[5], 70, 312, 70, 346, 'mid', { cls: 's-mid w15' });
+      S.text(84, 333, 'Ninja が走らせる（Chromium は 2025 年から Siso）', { cls: 't-xs t-b' }, P[5]);
+      S.text(40, 408, 'Ninja：更新時刻で比べ、既定で CPU の数に応じて並列に走らせる', { cls: 't-xs' }, P[5]);
+      S.text(40, 428, 'Siso：Ninja の代わりに入る道具。Google の中で 2024 年 11 月、', { cls: 't-xs' }, P[5]);
+      S.text(40, 446, '外の開発者にも 2025 年 6 月に既定になった', { cls: 't-xs' }, P[5]);
+      S.text(480, 212, 'Cargo：クレートごとに rustc を呼ぶ（cargo build --timings）', { cls: 't-xs t-b' }, P[5]);
+      S.text(480, 230, 'buffer を 2,000 個の関数に増やし、buffer を使う lib の mid を作った例', { cls: 't-xs t-dim' }, P[5]);
+      const CX = 560, CP = 130;
+      S.text(480, 262, 'buffer', { cls: 't-xs t-mono t-b' }, P[5]);
+      S.rect(CX + 0.06 * CP, 250, (1.63 - 0.06) * CP, 16, { rx: 2, cls: 'f-d-soft s-d w1' }, P[5]);
+      S.rect(CX + 1.63 * CP, 250, (2.63 - 1.63) * CP, 16, { rx: 2, cls: 'f-d s-d w1' }, P[5]);
+      S.text(480, 292, 'mid', { cls: 't-xs t-mono t-b' }, P[5]);
+      S.rect(CX + 1.63 * CP, 280, Math.max(3, 0.02 * CP), 16, { rx: 1, cls: 'f-d s-d w1' }, P[5]);
+      S.line(CX + 1.63 * CP, 244, CX + 1.63 * CP, 304, { cls: 's-x w15 dash' }, P[5]);
+      [0, 1, 2].forEach((t) => S.text(CX + t * CP, 322, t + ' 秒', { cls: 't-xs t-mono t-c' }, P[5]));
+      S.line(CX, 308, CX + 2.7 * CP, 308, { cls: 's-rule w1' }, P[5]);
+      S.text(CX + 1.63 * CP + 8, 292, '← 1.63 秒に始まり、1.65 秒に終わった', { cls: 't-xs t-b t-x' }, P[5]);
+      S.text(480, 352, '薄い：buffer の型検査まで（metadata ができる）', { cls: 't-xs' }, P[5]);
+      S.text(480, 370, '濃い：buffer の機械語を作る間（codegen）', { cls: 't-xs' }, P[5]);
+      S.text(480, 398, 'mid は、buffer の機械語を待たずに始まった（パイプライン）', { cls: 't-xs t-b' }, P[5]);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state, h = HL2[i];
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      Object.keys(st.N).forEach((k) => {
+        const p = PROD2.includes(k), on = h.n.includes(k);
+        st.N[k].setAttribute('class', (p ? 'f-d-soft ' : 'f-sf ') + (on ? 's-x w2' : p ? 's-d w1' : 's-rule w1'));
+      });
+      st.E.forEach((e, k) => {
+        const on = h.e.includes(k), dash = (h.dash || []).includes(k);
+        e.setAttribute('class', (on ? 's-x w2' : 's-mid w15') + (dash ? ' dash' : ''));
+        e.setAttribute('marker-end', st.mk(on ? 'x' : 'mid'));
+      });
+      st.ord.forEach((b) => b.r.setAttribute('class', 'f-sf s-rule w1'));
+      st.bars.forEach((r, k) => r.setAttribute('width', Math.max(1, (J16[k][2] - J16[k][1]) * GP2 - 1).toFixed(1)));
+      op(st.cur, 0);
+    },
+    frame(ctx) {
+      const st = ctx.state, i = ctx.step, run = playing();
+      if (i === 1) {
+        // 葉 → .o → prog の順に作れるようになる。止めているときは 3 つとも
+        const c = run ? U.mod(ctx.ts, 6) : 6;
+        const w = c < 0.6 ? -1 : Math.min(2, Math.floor((c - 0.6) / 1.4));
+        Object.keys(st.N).forEach((k) => {
+          const p = PROD2.includes(k), on = run && WAVE2[k] === w;
+          st.N[k].setAttribute('class', (p ? 'f-d-soft ' : 'f-sf ') + (on ? 's-x w2' : p ? 's-d w1' : 's-rule w1'));
+        });
+        st.ord.forEach((b, k) => b.r.setAttribute('class', (run ? k <= w : true) ? (k === w && run ? 'f-sf s-x w2' : 'f-sf s-d w15') : 'f-sf s-rule w1'));
+      } else if (i === 4) {
+        // 時刻の線が進み、走っている手順の棒が伸びる。止めているときは 2.24 秒の姿
+        const T = run ? Math.min(2.3, U.mod(ctx.ts, 8) * 0.4) : 2.3;
+        J16.forEach(([, a, b], k) => {
+          const w = U.clamp(T - a, 0, b - a) * GP2 - 1;
+          st.bars[k].setAttribute('width', Math.max(0, w).toFixed(1));
+        });
+        st.cur.setAttribute('x1', (GX2 + Math.min(T, 2.24) * GP2).toFixed(1));
+        st.cur.setAttribute('x2', (GX2 + Math.min(T, 2.24) * GP2).toFixed(1));
+        op(st.cur, run && T < 2.24 ? '' : 0);
+      }
+    }
+  };
+
+  /* ================================================================
+     場面3 作り直し
+     時刻: c8/ で make の後、a.c を 3 * x に変えて touch -d '1 hour ago' → make: 'prog' is up to date.、./prog は 42。
+       touch twice.h の後に make すると 63。touch a.c → a.o と prog を作り直し、a.o は前と同じ 74cb9310…。
+       Cargo: 既定の指紋はファイルの時刻（Cargo の文書の Unstable Features: -Z checksum-freshness は時刻の代わりに
+       チェックサムを使う）。
+     ハッシュ: ccache の手引き（入力のハッシュ。direct mode はソースと引数、preprocessor mode は -E の出力。同じハッシュが
+       また来たら控えた出力を返す）。Bazel の Remote Caching（action cache: アクションのハッシュ → 結果の目録、
+       CAS: 出力ファイル、どちらも SHA-256）。git: Pro Git「Git Objects」（content-addressable filesystem、
+       blob は "blob <バイト数>\0" と中身の SHA-1）。git hash-object a.c = a42411e00a618edf95d66255c24e793d0befb8a3。
+     早く止める: c7/ の同じディレクトリで a.c を書き換えて gcc -O2 [-g] -c a.c。-O2: 74cb9310 が 3 つとも同じ。
+       -O2 -g: 947d800a → 行末のコメントで 947d800a、行を足すと 84e19bb2。Mokhov, Mitchell, Peyton Jones
+       「Build Systems à la Carte」ICFP 2018 §2.3「Make and Excel do not, whereas Shake and Bazel do」。
+     rustc: rustc dev guide「Incremental compilation」（query の DAG、red-green、結果のハッシュが前と同じなら
+       依存する query をやり直さない）。時間は手元の小さなスクリプトで 2 回測った平均（cargo 1.95.0、debug、player 34,008 行）:
+       変えない 0.02（rustc を呼ばない）、player の時刻 0.80（player）、buffer の中身 0.82、コメントの行 0.83、
+       #[derive(Clone, Copy)] 1.37（ここまで buffer と player）、CARGO_INCREMENTAL=0 で中身 3.41、初めから 3.79。
+     再現: rb/build と rb/work で gcc -g -O2 -c a.c → 1aec3a4f と 9861aae1（DW_AT_comp_dir に作った場所）。
+       -ffile-prefix-map=$PWD=. で 7e9f3dcb が 2 つ（comp_dir は .）。-g なしは 74cb9310 が 2 つ。
+       c6/v.c（const char *built = __DATE__ " " __TIME__;）を 1 秒あけて 2 回: 29484073 と 3f4ca859。
+       SOURCE_DATE_EPOCH=1796601600（2026-12-07 00:00:00 UTC）で 9efebd3b が 2 つ、文字は "Dec  7 2026 00:00:00"。
+       GCC の Environment Variables の SOURCE_DATE_EPOCH、reproducible-builds.org の定義と仕様 1.1（2017-11-27）。
+     ================================================================ */
+  const C3 = [
+    { t: '時刻で比べる', r: 'make・Ninja・Cargo', ex: [['a.c ＞ a.o ?', '']], w: '中身は見ない' },
+    { t: '中身のハッシュ', r: 'ccache・Bazel・git', ex: [['H(入力) → 成果物', '']], w: '同じ鍵なら写す' },
+    { t: '結果が同じなら止める', r: 'early cutoff', ex: [['H(a.o) が前と同じ', '']], w: 'その先を作らない' },
+    { t: 'コンパイラの中', r: 'rustc のインクリメンタル', ex: [['query ごとに印', '']], w: '変わった所だけやり直す' },
+    { t: '同じ入力→同じバイト', r: '再現可能なビルド', ex: [['SOURCE_DATE_EPOCH', '']], w: '作り直して比べられる' }
+  ];
+  /* cargo build の時間（秒）: [変えた所, 時間, rustc を呼んだクレート] */
+  const INC3 = [
+    ['何も変えない', 0.02, '（rustc を呼ばない）'],
+    ['player の時刻だけ新しくする', 0.80, 'player'],
+    ['buffer の関数の中身だけ変える', 0.82, 'buffer・player'],
+    ['buffer にコメントの行を足す', 0.83, 'buffer・player'],
+    ['buffer の公開した型に Copy を足す', 1.37, 'buffer・player'],
+    ['中身だけ変え、インクリメンタルを切る', 3.41, 'buffer・player'],
+    ['初めから作る', 3.79, 'buffer・player']
+  ];
+  const s3 = {
+    steps: [
+      { title: '時刻は中身を表さない', text: 'make は時刻だけを見る。`touch` で時刻だけ新しくすると、中身が同じでも作り直し、同じバイトの a.o ができた。逆に、時刻を 1 時間前にしたまま a.c を 3 倍に変えると、make は何もせず、prog は 42 のままだった。古い控えを時刻ごと戻すと、これが起きる。Cargo も既定では時刻で比べる。' },
+      { title: '中身のハッシュを鍵にする', text: '入力の中身・引数・コンパイラの版をまとめてハッシュし、それを鍵に成果物を表へ覚えておく。同じ鍵がまた来たら、作らずに写す（ccache、Bazel）。成果物も中身のハッシュを名前にして置く（**内容アドレス**。git、Bazel の CAS）。表は [[27-algorithm.html#s3|第27章 場面3]] のハッシュ表で、鍵には暗号用のハッシュを使う。' },
+      { title: '結果が同じなら先を止める', text: 'a.c の行の末にコメントを足して作り直すと、a.o は前と同じバイトになった。結果のハッシュで比べる道具は、ここで止めて prog を作らない（**早く止める**、early cutoff）。時刻で比べる make は prog もつなぎ直す。`-g` の a.o は行の番号を持つので、コメントの行を足すと変わった。' },
+      { title: 'コンパイラの中も小分けに覚える', text: 'rustc は仕事を問い合わせ（query。関数の型、中間表現など）に分け、結果のハッシュと、どの結果を読んだかを残す。次の回は読んだ物が変わった結果だけをやり直し、そのハッシュが前と同じなら先をやり直さない。Cargo は buffer を変えると player も rustc にかけ直すが、多くは前の結果で済む。' },
+      { title: '同じ入力から同じバイト', text: '使い回しも比べることも、同じ入力から同じバイトが出る前提に立つ。混ざりやすいのは、時刻（`__DATE__`）、作った場所のパス（デバッグ情報）、ファイルを並べる順、乱数だ。GCC は `SOURCE_DATE_EPOCH` があれば今の時刻の代わりに使う。誰が作っても同じバイトになるビルドを、**再現可能なビルド**と呼ぶ。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      const mk = S.markers(svg);
+      // 上: 作り直すかを決める 5 つの手がかり
+      S.text(40, 26, '作り直すかを決める手がかり', { cls: 't-md t-b' }, svg);
+      S.text(920, 26, '例：場面1 の a.c と、Rust の buffer・player', { cls: 't-xs t-dim t-end' }, svg);
+      st.cards = C3.map((c, k) => {
+        const x0 = 40 + k * 178, y0 = 40, w = 168;
+        const g = S.g({ cls: 'fade' }, svg);
+        const r = S.rect(x0, y0, w, 104, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+        S.text(x0 + 12, y0 + 22, c.t, { cls: 't-sm t-b' }, g);
+        S.text(x0 + 12, y0 + 40, c.r, { cls: 't-xs t-dim' }, g);
+        seg(g, x0 + 12, y0 + 64, c.ex, 't-sm t-mono');
+        S.text(x0 + 12, y0 + 88, c.w, { cls: 't-xs' }, g);
+        return { g, r };
+      });
+      S.line(30, 162, 930, 162, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: 時刻は中身を表さない
+      const axis = (g, x0, ac, ao, lab, cls) => {
+        S.line(x0, 340, x0 + 380, 340, { cls: 's-mid w1', 'marker-end': mk('mid') }, g);
+        S.text(x0 + 386, 344, '時刻', { cls: 't-xs t-mid' }, g);
+        [[ao, 'a.o を作った', 't-xs'], [ac, 'a.c の時刻', 't-xs t-b ' + cls]].forEach(([x, s, c]) => {
+          S.line(x0 + x, 332, x0 + x, 348, { cls: 's-fg w15' }, g);
+          S.text(x0 + x, 324, s, { cls: c + ' t-c' }, g);
+        });
+        S.text(x0, 372, lab, { cls: 't-xs t-b ' + cls }, g);
+      };
+      S.text(40, 190, '時刻だけ新しくする（中身は同じ）', { cls: 't-xs t-b' }, P[0]);
+      code(P[0], 40, 212, ['$ touch a.c', '$ make', 'gcc -O2 -c a.c', 'gcc -o prog a.o b.o'], 18, 't-xs t-mono');
+      S.text(40, 290, '作った a.o は前と同じバイト（74cb9310）', { cls: 't-xs' }, P[0]);
+      axis(P[0], 40, 300, 200, '→ a.c の方が新しいので作り直す（無駄）', 't-x');
+      S.text(500, 190, '時刻が古いまま中身を変える', { cls: 't-xs t-b' }, P[0]);
+      S.text(500, 212, 'a.c を 3 * x に変え、時刻を 1 時間前にした', { cls: 't-xs' }, P[0]);
+      code(P[0], 500, 230, ['$ make', "make: 'prog' is up to date.", '$ ./prog', '42'], 18, 't-xs t-mono');
+      S.text(560, 284, '← 3 倍なら 63', { cls: 't-xs t-b t-x' }, P[0]);
+      axis(P[0], 500, 60, 200, '→ a.o の方が新しいので作り直さない（誤り）', 't-x');
+      S.rect(40, 408, 880, 52, { rx: 6, cls: 'f-sf s-rule w1' }, P[0]);
+      S.text(56, 430, 'Cargo も既定では、ファイルの時刻で比べる', { cls: 't-xs t-b' }, P[0]);
+      S.text(56, 450, '中身のチェックサムで比べる -Z checksum-freshness は、試しの段の機能（Cargo の文書、2026 年 12 月時点）', { cls: 't-xs' }, P[0]);
+
+      // 段階2: 中身のハッシュを鍵にする
+      S.text(40, 190, '鍵を作って引く（ccache・Bazel の文書の形を模式にした）', { cls: 't-xs t-b' }, P[1]);
+      ['a.c の中身（56 バイト）', '引数：-O2 -c', 'コンパイラ：gcc 15.2.0'].forEach((s, k) => {
+        box(P[1], 40, 204 + k * 36, 210, 28, s, 'f-d-soft s-d w1', 't-xs');
+        S.arrow(P[1], 252, 218 + k * 36, 300, 246 + k * 8, 'mid', { cls: 's-mid w15' });
+      });
+      box(P[1], 302, 240, 96, 28, 'ハッシュ', 'f-sf s-fg w15', 't-xs t-b');
+      S.arrow(P[1], 400, 254, 448, 254, 'fg', { cls: 's-fg w15' });
+      S.text(424, 246, '鍵', { cls: 't-xs t-b t-c' }, P[1]);
+      S.rect(450, 200, 470, 112, { rx: 6, cls: 'f-sf s-rule w1' }, P[1]);
+      S.text(466, 220, '表（鍵 → 成果物）', { cls: 't-xs t-b' }, P[1]);
+      [['鍵 A', 'a.o のバイト'], ['鍵 B', 'b.o のバイト'], ['…', '…']].forEach(([a, b], k) => {
+        S.text(466, 244 + k * 20, a, { cls: 't-xs' }, P[1]);
+        S.text(560, 244 + k * 20, b, { cls: 't-xs' }, P[1]);
+      });
+      st.hit = S.text(466, 300, 'いまの鍵があれば、コンパイラを走らせずに写す', { cls: 't-xs t-b t-d' }, P[1]);
+      S.text(40, 346, '成果物も、中身のハッシュを名前にして置く（内容アドレス）', { cls: 't-xs t-b' }, P[1]);
+      code(P[1], 40, 370, ['$ git hash-object a.c', 'a42411e00a618edf95d66255c24e793d0befb8a3'], 18, 't-xs t-mono');
+      S.text(40, 410, '＝ "blob 56\\0" と a.c の中身をつないだ列の SHA-1（git の文書）', { cls: 't-xs' }, P[1]);
+      S.text(500, 370, 'Bazel のリモートのキャッシュ（Bazel の文書）', { cls: 't-xs t-b' }, P[1]);
+      S.text(500, 390, 'アクションのキャッシュ：アクションのハッシュ → 結果の目録', { cls: 't-xs' }, P[1]);
+      S.text(500, 408, 'CAS：出力の SHA-256 → 出力のバイト', { cls: 't-xs' }, P[1]);
+      xlink(P[1], 920, 520, '27-algorithm.html#s3.1', 'ハッシュ表と、暗号に使うハッシュとの違い（第27章 場面3）', true);
+
+      // 段階3: 結果が同じなら先を止める
+      S.text(40, 190, 'a.c の変え方と、a.o の SHA-256（先頭 8 桁）', { cls: 't-xs t-b' }, P[2]);
+      S.text(470, 212, 'gcc -O2 -c', { cls: 't-xs t-mono t-b' }, P[2]);
+      S.text(680, 212, 'gcc -O2 -g -c', { cls: 't-xs t-mono t-b' }, P[2]);
+      [['元の a.c', '74cb9310', '', '947d800a', ''], ['2 行目の末に // 2 倍 を足す', '74cb9310', '同じ', '947d800a', '同じ'],
+        ['1 行目の前に // 2 倍にする の行を足す', '74cb9310', '同じ', '84e19bb2', '変わる']].forEach(([s, a, an, b, bn], k) => {
+        const y = 238 + k * 24;
+        S.line(40, y - 16, 920, y - 16, { cls: 's-rule w1' }, P[2]);
+        S.text(40, y, s, { cls: 't-xs' }, P[2]);
+        S.text(470, y, a, { cls: 't-xs t-mono t-d' }, P[2]);
+        if (an) S.text(540, y, an, { cls: 't-xs t-b t-d' }, P[2]);
+        S.text(680, y, b, { cls: 't-xs t-mono ' + (bn === '変わる' ? 't-x' : 't-d') }, P[2]);
+        if (bn) S.text(750, y, bn, { cls: 't-xs t-b ' + (bn === '変わる' ? 't-x' : 't-d') }, P[2]);
+      });
+      S.text(40, 322, '-g の a.o は、twice が a.c の何行目にあるかを持つ（2 行目 → 3 行目）', { cls: 't-xs t-mid' }, P[2]);
+      st.cut = [['a.c（変えた）', 'f-x-soft s-x w15', 't-xs t-b t-x'], ['a.o（前と同じバイト）', 'f-d-soft s-d w15', 't-xs t-b t-d'], ['prog は作らない', 'f-sf s-rule w1 dash', 't-xs']].map(([s, b, t], k) => {
+        const x = 40 + k * 300;
+        if (k) S.arrow(P[2], x - 76, 375, x - 4, 375, 'mid', { cls: 's-mid w15' });
+        return box(P[2], x, 360, 220, 30, s, b, t);
+      });
+      S.text(300, 366, 'コンパイル', { cls: 't-xs t-mid t-c' }, P[2]);
+      S.text(600, 366, '比べて止める', { cls: 't-xs t-b t-c' }, P[2]);
+      S.text(40, 420, '時刻で比べる make は、a.o の時刻が新しくなったので prog もつなぎ直す', { cls: 't-xs t-x' }, P[2]);
+      S.text(40, 520, 'Mokhov・Mitchell・Peyton Jones「Build Systems à la Carte」（ICFP 2018）：早く止めるのは Shake と Bazel で、make はしない', { cls: 't-xs t-dim' }, P[2]);
+
+      // 段階4: rustc のインクリメンタル
+      S.text(40, 190, 'cargo build にかかった時間（cargo 1.95.0、debug、player は 2,000 個の関数）', { cls: 't-xs t-b' }, P[3]);
+      S.text(800, 190, 'rustc を呼んだ所', { cls: 't-xs t-b' }, P[3]);
+      st.inc = INC3.map(([s, t, c], k) => {
+        const y = 214 + k * 28, w = t / 3.81 * 380;
+        S.text(40, y, s, { cls: 't-xs' }, P[3]);
+        const r = S.rect(330, y - 11, Math.max(2, w), 14, { rx: 2, cls: k >= 5 ? 'f-sf s-mid w1' : 'f-d-soft s-d w1' }, P[3]);
+        S.text(338 + w, y, t.toFixed(2) + ' 秒', { cls: 't-xs t-mono' }, P[3]);
+        S.text(800, y, c, { cls: 't-xs' }, P[3]);
+        return r;
+      });
+      S.text(40, 424, '問い合わせの印（rustc dev guide の red-green を模式にした）', { cls: 't-xs t-b' }, P[3]);
+      [['lib.rs の中身', 40, 'f-x-soft s-x w15', 't-x'], ['ahead の型', 230, 'f-d-soft s-d w15', 't-d'], ['player の型検査', 420, 'f-sf s-rule w1', ''],
+        ['ahead の中間表現', 230, 'f-x-soft s-x w15', 't-x', 1], ['ahead の機械語', 420, 'f-x-soft s-x w15', 't-x', 1]].forEach(([s, x, b, t, row]) => {
+        box(P[3], x, row ? 478 : 438, 150, 26, s, b, 't-xs ' + t);
+      });
+      S.arrow(P[3], 192, 451, 226, 451, 'mid', { cls: 's-mid w15' });
+      S.arrow(P[3], 192, 458, 226, 488, 'mid', { cls: 's-mid w15' });
+      S.arrow(P[3], 382, 451, 416, 451, 'mid', { cls: 's-mid w15' });
+      S.arrow(P[3], 382, 491, 416, 491, 'mid', { cls: 's-mid w15' });
+      S.text(590, 446, 'やり直した結果のハッシュが前と同じ（緑の印）', { cls: 't-xs t-d' }, P[3]);
+      S.text(590, 464, '→ その先の型検査はやり直さない', { cls: 't-xs t-d' }, P[3]);
+      S.text(590, 494, '結果が変わった（赤の印）→ 先もやり直す', { cls: 't-xs t-x' }, P[3]);
+
+      // 段階5: 同じ入力から同じバイト
+      S.text(40, 190, '同じ入力から作り、成果物の SHA-256（先頭 8 桁）を比べる', { cls: 't-xs t-b' }, P[4]);
+      st.rep = [
+        ['2 つのディレクトリで gcc -g -O2 -c a.c', '1aec3a4f', '9861aae1', 'デバッグ情報に作った場所（DW_AT_comp_dir）が入る', 0],
+        ['同じく -ffile-prefix-map=$PWD=. を付ける', '7e9f3dcb', '7e9f3dcb', '作った場所を . に置き換える', 1],
+        ['__DATE__ と __TIME__ を使う v.c を、1 秒あけて 2 回', '29484073', '3f4ca859', '中の文字は Dec  7 2026 16:45:27 と …:28', 0],
+        ['同じく SOURCE_DATE_EPOCH=1796601600 を付ける', '9efebd3b', '9efebd3b', '中の文字は Dec  7 2026 00:00:00（UTC の 0 時）', 1]
+      ].map(([s, a, b, why, same], k) => {
+        const y = 222 + k * 50;
+        S.line(40, y - 18, 920, y - 18, { cls: 's-rule w1' }, P[4]);
+        S.text(40, y, s, { cls: 't-xs t-b' }, P[4]);
+        S.text(40, y + 20, why, { cls: 't-xs t-mid pre' }, P[4]);
+        S.text(560, y, a, { cls: 't-xs t-mono ' + (same ? 't-d' : 't-x') }, P[4]);
+        S.text(640, y, b, { cls: 't-xs t-mono ' + (same ? 't-d' : 't-x') }, P[4]);
+        return S.text(730, y, same ? '同じ' : '違う', { cls: 't-xs t-b ' + (same ? 't-d' : 't-x') }, P[4]);
+      });
+      seg(P[4], 40, 432, [['gcc -Wdate-time', 't-mono'], [' の警告：', ''], ['macro ‘__DATE__’ might prevent reproducible builds', 't-mono']], 't-xs');
+      S.rect(40, 452, 880, 70, { rx: 6, cls: 'f-sf s-rule w1' }, P[4]);
+      S.text(56, 474, 'reproducible-builds.org の定義：同じソース・環境・手順を与えれば、誰でも、指定した成果物を', { cls: 't-xs' }, P[4]);
+      S.text(56, 492, 'ビット単位で同じに作り直せるビルド', { cls: 't-xs' }, P[4]);
+      S.text(56, 512, 'SOURCE_DATE_EPOCH は 1970-01-01 0 時（UTC）からの秒数（同じ所の仕様 1.1、2017 年）', { cls: 't-xs t-mid' }, P[4]);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      st.cards.forEach((c, k) => {
+        c.r.setAttribute('class', k === i ? 'f-sf s-x w2' : 'f-sf s-rule w1');
+        op(c.g, k === i ? '' : 0.4);
+      });
+    }
+  };
+
+  /* ================================================================
+     場面4 パッケージ
+     ロックファイル（2026-12-07、この PC）: Cargo.toml に serde = { version = "1.0", features = ["derive"] } と
+       serde_json = "1.0" を書き、cargo 1.95.0 の cargo generate-lockfile（版を決めるだけで、塊は取らない）。
+       Cargo.lock（version = 4）の [[package]] は player のほかに 11 個、checksum は 11 行。
+       package.json の devDependencies に esbuild ^0.28.0 を書き、npm 11.19.1 の
+       npm install --package-lock-only --ignore-scripts。lockfileVersion 3、esbuild 0.28.2 と optionalDependencies の 26 個。
+       npm view esbuild@0.28.2 scripts → { postinstall: 'node install.js' }。
+     2 つの版: buffer が ms 1.0.0 を、player が ms 2.0.0 と buffer を、path と version で読む。cargo build --offline の E0308。
+     出典: Semantic Versioning 2.0.0。Cargo Book「Specifying Dependencies」（"1.0" は ^1.0、^0.2.3 := >=0.2.3, <0.3.0、
+       =1.2.3 はその版だけ）、「Dependency Resolution」（Generally, Cargo prefers the highest version currently available.
+       互換の版は 1 つにまとめ、ぶつかれば戻って試し、解が無ければエラー。互換でない版は 2 つ作り、同じ名前の型も別の型）、
+       「Build Scripts」（根の build.rs をコンパイルし、パッケージを作る直前に走らせる）、「Registry Index」（cksum は .crate の
+       SHA-256）、「cargo package」（ソースを固めて圧縮した .crate）。Russ Cox「Version SAT」2016-12-13（3-SAT を書き直せる）。
+       Rust Reference「Procedural Macros」（コンパイルの途中で走り、コンパイラと同じ資源を持つ。build.rs と同じ心配がある）。
+       npm Docs「folders」（合わない版は下の node_modules に入れ子）、「package-lock.json」（integrity は SRI の文字列、
+       hasInstallScript）、「scripts」（preinstall・install・postinstall）、「config」の ignore-scripts。
+       pnpm 10.0.0 の告知（2025-01-07。依存の lifecycle scripts は既定で走らせず、onlyBuiltDependencies で許す）。
+       xz utils: Andres Freund、oss-security 2024-03-29（裏口の一部は配布の tarball にだけある）、CVE-2024-3094 の説明
+       （作る手順が、テストのファイルに隠した機械語を取り出して liblzma に入れる）。
+       Shai-Hulud: GitHub Blog 2025-09-22「Our plan for a more secure npm supply chain」（乗っ取った持ち主のアカウントから、
+       人気のパッケージに post-install のスクリプトを足した自己増殖のワーム。npm のトークンに限らず秘密を盗む。
+       500 個以上を置き場から外した）。CISA の告知 2025-09-23。
+       Debian: tests.reproducible-builds.org の reproducible.html（Last update 2026-12-07 07:02 UTC。forky/amd64 38582 / 96.1%、
+       unstable/amd64 39777 / 94.7%）と index_variations.html（2 回目は 398 日先の日付、別の時間帯・ロケール・利用者・
+       ホスト名など。作る場所のパスは今は変えていない）。
+       Wheeler「Countering Trusting Trust through Diverse Double-Compiling」ACSAC 2005、博士論文 2009（George Mason 大学）。
+     ================================================================ */
+  const C4 = [
+    ['置き場', 'crates.io・npm', '名前と版ごとの', 'ソースの塊'],
+    ['版の範囲', '"1.0" → 1.0.229', '範囲の中で', '新しい版を選ぶ', 1],
+    ['2 つの版', 'ms 1.x と 2.x', '別のクレートになり', '型が合わない'],
+    ['ロックファイル', 'Cargo.lock', '版の組と', '塊のハッシュ', 1],
+    ['作る時に走る', 'build.rs・postinstall', '作る人の権限で', '機械の秘密に届く'],
+    ['作り直す', '同じソースから', '別の人が作り', 'ハッシュを比べる']
+  ];
+  /* Cargo.lock の 11 個: [名前, 版, 読む側, Cargo.toml に書いたか] */
+  const LOCK4 = [
+    ['serde_json', '1.0.157', 'player', 1],
+    ['serde', '1.0.229', 'player・serde_json', 1],
+    ['serde_core', '1.0.229', 'serde・serde_json'],
+    ['serde_derive', '1.0.229', 'serde・serde_core'],
+    ['syn', '3.0.10', 'serde_derive'],
+    ['quote', '1.0.47', 'serde_derive・syn'],
+    ['proc-macro2', '1.0.107', 'serde_derive・syn・quote'],
+    ['unicode-ident', '1.0.27', 'syn・proc-macro2'],
+    ['itoa', '1.0.19', 'serde_json'],
+    ['memchr', '2.8.4', 'serde_json'],
+    ['zmij', '1.0.23', 'serde_json']
+  ];
+  const s4 = {
+    steps: [
+      { title: '置き場から取る', text: 'パッケージは、置き場（**レジストリ**。crates.io や npm）に名前と版ごとに置かれたソースの塊だ。Cargo.toml に名前と版の範囲（serde なら `"1.0"`）を書くと、cargo は置き場の索引を引いて版を決め、塊を取ってきて作る。依存の依存も取るので、直接書いた 2 つが全部で 11 個になった。' },
+      { title: '範囲の中から版を選ぶ', text: '版は MAJOR.MINOR.PATCH の 3 つの数で、互換を壊す変更では MAJOR を上げる約束だ（SemVer）。Cargo の `"1.0"` は 1.0.0 以上 2.0.0 未満を表し、cargo は全部の範囲を満たす組のうち、新しい版を選ぶ。範囲を満たす組を探す問題は、一般には NP 完全になる。' },
+      { title: '同じ名前の 2 つの版', text: '2 つのパッケージが同じパッケージを求めるとき、範囲が重なれば 1 つの版にまとめる。重ならない 1.x と 2.x なら、cargo は両方を入れて別のクレートとして作る。同じ名前の型 `Ms` も別の型になり、渡すと型が合わない。npm は、合わない版を入れ子の node_modules に置く。' },
+      { title: '選んだ組を書き残す', text: '範囲のままでは、作る日によって選ばれる版が変わりうる。cargo は選んだ版の組と、塊の SHA-256 を Cargo.lock に書き、次の回も別の機械でも同じ組を取る。取った塊のハッシュが違えば止まる。npm の `integrity` は、[[44-security.html#s5.5|第44章 場面5]] の SRI と同じ形だ。' },
+      { title: '作る時に走る他人のコード', text: 'build.rs（Cargo）、手続き的マクロ（serde_derive）、npm の install のスクリプトは、作る機械で、作る人の権限で走る。依存が 1 つ乗っ取られると、機械の鍵やトークンに届く。2025 年 9 月の npm のワームは、乗っ取ったパッケージに postinstall を足して広がった。' },
+      { title: '作り直して確かめる', text: '署名が示すのは誰が配ったかだ（[[44-security.html#s6.1|第44章 場面6]]）。配られた物が公開のソースから作られたかは、別の人が同じソースから作り直し、ハッシュを比べて確かめる（[[3:4|作り直し]]）。Debian の試験では、forky の約 96% のパッケージが、環境を変えて 2 回作っても同じバイトになった。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      // 上: 取り込む流れの 6 つの札
+      S.text(40, 26, '他人のパッケージを取り込む流れ', { cls: 't-md t-b' }, svg);
+      S.text(920, 26, '例：Rust の serde・serde_json と、npm の esbuild', { cls: 't-xs t-dim t-end' }, svg);
+      st.cards = C4.map(([t, r, a, b, mono], k) => {
+        const x0 = 40 + k * 148, y0 = 40;
+        const g = S.g({ cls: 'fade' }, svg);
+        const rr = S.rect(x0, y0, 138, 104, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+        S.text(x0 + 10, y0 + 22, t, { cls: 't-sm t-b' }, g);
+        S.text(x0 + 10, y0 + 44, r, { cls: 't-xs t-dim' + (mono ? ' t-mono' : '') }, g);
+        S.text(x0 + 10, y0 + 68, a, { cls: 't-xs' }, g);
+        S.text(x0 + 10, y0 + 86, b, { cls: 't-xs' }, g);
+        return { g, r: rr };
+      });
+      S.line(30, 162, 930, 162, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4, 5].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: 置き場から取る
+      S.text(40, 190, 'Cargo.toml に書いた依存（2 個）', { cls: 't-xs t-b' }, P[0]);
+      code(P[0], 40, 212, ['[dependencies]', 'serde = { version = "1.0", features = ["derive"] }', 'serde_json = "1.0"'], 18, 't-xs t-mono');
+      S.text(40, 290, '置き場を指す名前（Cargo.lock の source）', { cls: 't-xs t-b' }, P[0]);
+      code(P[0], 40, 310, ['registry+https://github.com/rust-lang/crates.io-index'], 18, 't-xs t-mono');
+      S.text(40, 350, '塊を取る所（package-lock.json の resolved）', { cls: 't-xs t-b' }, P[0]);
+      code(P[0], 40, 370, ['https://registry.npmjs.org/esbuild/-/esbuild-0.28.2.tgz'], 18, 't-xs t-mono');
+      S.text(40, 410, 'Cargo の塊は .crate、npm の塊は .tgz で、どちらもソースを固めて圧縮した物', { cls: 't-xs t-mid' }, P[0]);
+      S.text(470, 190, 'Cargo.lock に入った 11 個（2026 年 12 月 7 日に版を決めた）', { cls: 't-xs t-b' }, P[0]);
+      [['名前', 470], ['版', 600], ['読む側', 680]].forEach(([s, x]) => S.text(x, 212, s, { cls: 't-xs t-dim' }, P[0]));
+      LOCK4.forEach(([n, v, by, direct], k) => {
+        const y = 234 + k * 20;
+        S.line(470, y - 14, 920, y - 14, { cls: 's-rule w1' }, P[0]);
+        S.text(470, y, n, { cls: 't-xs t-mono' + (direct ? ' t-b t-d' : '') }, P[0]);
+        S.text(600, y, v, { cls: 't-xs t-mono' }, P[0]);
+        S.text(680, y, by, { cls: 't-xs' }, P[0]);
+        if (direct) S.text(920, y, 'Cargo.toml に書いた', { cls: 't-xs t-d t-end' }, P[0]);
+      });
+      xlink(P[0], 920, 520, '31-saba-http.html#s1.1', 'Cargo.toml の [dependencies]、path と git の依存（第31章 場面1）', true);
+
+      // 段階2: 範囲の中から版を選ぶ
+      S.text(40, 190, '版の 3 つの数（Semantic Versioning 2.0.0）', { cls: 't-xs t-b' }, P[1]);
+      [['1', 'MAJOR', '互換を壊す変更で上げる'], ['0', 'MINOR', '互換のまま機能を足す'], ['229', 'PATCH', '互換のまま直す']].forEach(([n, l, s], k) => {
+        const x = 60 + k * 150;
+        S.text(x, 236, n, { cls: 't-xl t-mono t-b' }, P[1]);
+        if (k < 2) S.text(x + 75, 236, '.', { cls: 't-xl t-mono t-b' }, P[1]);
+        S.text(x, 258, l, { cls: 't-xs t-mono t-b' }, P[1]);
+        S.text(x, 276, s, { cls: 't-xs' }, P[1]);
+      });
+      S.text(540, 190, 'Cargo.toml の書き方と範囲（Cargo の文書）', { cls: 't-xs t-b' }, P[1]);
+      [['"1.0"', '>=1.0.0, <2.0.0', '^1.0 と同じ'], ['"0.28"', '>=0.28.0, <0.29.0', '0.x は MINOR で区切る'], ['"=1.0.229"', '', '1.0.229 だけ']].forEach(([a, b, c], k) => {
+        const y = 214 + k * 22;
+        S.text(540, y, a, { cls: 't-xs t-mono t-b' }, P[1]);
+        if (b) S.text(630, y, b, { cls: 't-xs t-mono' }, P[1]);
+        S.text(b ? 760 : 630, y, c, { cls: 't-xs' + (b ? ' t-mid' : '') }, P[1]);
+      });
+      S.text(40, 322, 'serde の版と、"1.0" の範囲（2026 年 12 月 7 日）', { cls: 't-xs t-b' }, P[1]);
+      S.line(60, 380, 900, 380, { cls: 's-mid w1' }, P[1]);
+      S.rect(140, 373, 620, 14, { rx: 3, cls: 'f-d-soft s-d w1' }, P[1]);
+      [[140, '1.0.0', 't-xs t-mono'], [760, '2.0.0', 't-xs t-mono']].forEach(([x, s, c]) => {
+        S.line(x, 366, x, 394, { cls: 's-fg w15' }, P[1]);
+        S.text(x, 412, s, { cls: c + ' t-c' }, P[1]);
+      });
+      S.text(140, 428, '含む', { cls: 't-xs t-mid t-c' }, P[1]);
+      S.text(760, 428, '含まない', { cls: 't-xs t-mid t-c' }, P[1]);
+      S.circle(600, 380, 6, { cls: 'f-d s-d w1' }, P[1]);
+      S.text(600, 356, '選んだ 1.0.229（範囲の中で最も新しい版）', { cls: 't-xs t-b t-d t-c' }, P[1]);
+      S.rect(40, 452, 880, 66, { rx: 6, cls: 'f-sf s-rule w1' }, P[1]);
+      S.text(56, 474, 'cargo は新しい版から試し、範囲がぶつかると戻って次の版を試す。解が無ければエラーにする（Cargo の文書）', { cls: 't-xs' }, P[1]);
+      S.text(56, 496, 'Russ Cox「Version SAT」（2016 年 12 月 13 日）：3-SAT をこの問題に書き直せるので、一般には NP 完全', { cls: 't-xs t-mid' }, P[1]);
+
+      // 段階3: 同じ名前の 2 つの版
+      S.text(40, 190, 'player が ms 2.x を、player の読む buffer が ms 1.x を求める', { cls: 't-xs t-b' }, P[2]);
+      const nb = (x, y, s, b, t) => box(P[2], x, y, 110, 26, s, b, t);
+      nb(150, 204, 'player', 'f-sf s-fg w15', 't-xs t-mono t-b');
+      nb(40, 254, 'buffer', 'f-sf s-fg w15', 't-xs t-mono');
+      nb(40, 304, 'ms 1.0.0', 'f-x-soft s-x w15', 't-xs t-mono t-x');
+      nb(260, 304, 'ms 2.0.0', 'f-x-soft s-x w15', 't-xs t-mono t-x');
+      // 矢印は場面2 と同じ向き（読む物 → 作る物）
+      S.text(920, 190, '矢印：読む物 → 作る物', { cls: 't-xs t-dim t-end' }, P[2]);
+      S.arrow(P[2], 110, 252, 190, 232, 'fg', { cls: 's-fg w15' });
+      S.arrow(P[2], 95, 302, 95, 282, 'fg', { cls: 's-fg w15' });
+      S.arrow(P[2], 300, 302, 230, 232, 'fg', { cls: 's-fg w15' });
+      S.text(40, 352, '名前は同じ ms でも、別のクレートとして 2 回作る', { cls: 't-xs t-x' }, P[2]);
+      S.text(420, 212, 'buffer/Cargo.toml', { cls: 't-xs t-dim' }, P[2]);
+      code(P[2], 420, 230, ['ms = { path = "../ms1", version = "1" }'], 18, 't-xs t-mono');
+      S.text(420, 262, 'player/Cargo.toml', { cls: 't-xs t-dim' }, P[2]);
+      code(P[2], 420, 280, ['ms = { path = "../ms2", version = "2" }', 'buffer = { path = "../buffer" }'], 18, 't-xs t-mono');
+      S.text(40, 386, 'cargo build の出力（抜き出し）', { cls: 't-xs t-b' }, P[2]);
+      const E = code(P[2], 40, 406, ['error[E0308]: arguments to this function are incorrect', ' --> player/src/main.rs:5:16', '5 |     let left = ahead(Ms(36_160), Ms(30_000));',
+        '  |                      expected `ms::Ms`, found `Ms`', 'note: there are multiple different versions of crate `ms` in the dependency graph'], 17, 't-xs t-mono');
+      E[0].setAttribute('class', 't-xs t-mono pre t-x t-b');
+      S.text(40, 504, '範囲が重なれば 1 つ：serde と serde_json が読む serde_core は 1.0.229 の 1 つ', { cls: 't-xs t-d' }, P[2]);
+      S.text(40, 526, 'npm は合わない版を入れ子に置く（npm の文書の形を模式にした）', { cls: 't-xs t-b' }, P[2]);
+      seg(P[2], 40, 544, [['node_modules/ms', 't-mono'], ['（2.x）と ', ''], ['node_modules/buffer/node_modules/ms', 't-mono'], ['（1.x）', '']], 't-xs');
+
+      // 段階4: 選んだ組を書き残す
+      S.text(40, 190, 'Cargo.lock の serde の項（cargo 1.95.0 が書いた実物）', { cls: 't-xs t-b' }, P[3]);
+      code(P[3], 40, 212, ['[[package]]', 'name = "serde"', 'version = "1.0.229"', 'source = "registry+https://github.com/rust-lang/crates.io-index"',
+        'checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"', 'dependencies = [', ' "serde_core",', ' "serde_derive",', ']'], 17, 't-xs t-mono');
+      [[246, '← 選んだ版'], [280, '← 塊（.crate）の SHA-256'], [297, '← 読むパッケージ（その版は、それぞれの項にある）']].forEach(([y, s]) => S.text(530, y, s, { cls: 't-xs t-b t-d' }, P[3]));
+      S.text(40, 384, 'package-lock.json の esbuild の項（npm 11.19.1 が書いた実物。後ろは略した）', { cls: 't-xs t-b' }, P[3]);
+      code(P[3], 40, 406, ['"node_modules/esbuild": {', '  "version": "0.28.2",', '  "resolved": "https://registry.npmjs.org/esbuild/-/esbuild-0.28.2.tgz",',
+        '  "integrity": "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==",', '  "dev": true,', '  "hasInstallScript": true,'], 17, 't-xs t-mono');
+      S.text(730, 457, '← 塊の SHA-512', { cls: 't-xs t-b t-d' }, P[3]);
+      S.text(40, 530, 'lockfileVersion は 3。esbuild のほか、OS と CPU ごとの optionalDependencies 26 個（@esbuild/linux-x64 など）の版とハッシュも入った', { cls: 't-xs t-mid' }, P[3]);
+
+      // 段階5: 作る時に走る他人のコード
+      S.text(40, 190, '作る時に走る他人のコード', { cls: 't-xs t-b' }, P[4]);
+      [['build.rs（Cargo）', 'パッケージの根に置くと、Cargo がコンパイルし、パッケージを作る直前に走らせる'],
+        ['手続き的マクロ（serde_derive など）', 'コンパイルの途中で走り、コンパイラと同じファイルと入出力を使える'],
+        ['npm の install のスクリプト', 'preinstall・install・postinstall。esbuild は postinstall で node install.js']].forEach(([h, s], k) => {
+        const y = 204 + k * 50;
+        S.rect(40, y, 420, 42, { rx: 5, cls: 'f-x-soft s-x w1' }, P[4]);
+        S.text(52, y + 17, h, { cls: 't-xs t-b t-x' }, P[4]);
+        S.text(52, y + 34, s, { cls: 't-xs' }, P[4]);
+        S.arrow(P[4], 462, y + 21, 516, y + 21, 'x', { cls: 's-x w15' });
+      });
+      S.rect(520, 204, 400, 142, { rx: 6, cls: 'f-sf s-fg w15' }, P[4]);
+      S.text(536, 226, '作る機械（作る人の権限）', { cls: 't-xs t-b' }, P[4]);
+      ['ソースと成果物', 'SSH の鍵', '置き場に公開するトークン', 'クラウドの鍵'].forEach((s, k) =>
+        box(P[4], 536 + (k % 2) * 190, 240 + Math.floor(k / 2) * 50, 176, 36, s, k ? 'f-x-soft s-x w1' : 'f-sf s-rule w1', 't-xs' + (k ? ' t-x' : '')));
+      S.text(40, 378, '起きた件（仕組みの形だけ）', { cls: 't-xs t-b' }, P[4]);
+      S.text(40, 400, '2024 年 3 月　xz utils（CVE-2024-3094）', { cls: 't-xs t-b t-x' }, P[4]);
+      S.text(40, 418, '配布の tarball にだけあったビルドの手順が、作る時に liblzma へ裏口を入れた（Andres Freund の報告）', { cls: 't-xs' }, P[4]);
+      S.text(40, 442, '2025 年 9 月　npm の自己増殖するワーム（Shai-Hulud）', { cls: 't-xs t-b t-x' }, P[4]);
+      S.text(40, 460, '乗っ取った持ち主のアカウントで、人気のパッケージに post-install のスクリプトを足し、秘密を集めて広がった（GitHub）', { cls: 't-xs' }, P[4]);
+      S.text(40, 490, '守りの置き所', { cls: 't-xs t-b' }, P[4]);
+      seg(P[4], 40, 510, [['npm install --ignore-scripts', 't-mono'], ['：スクリプトを走らせない', '']], 't-xs');
+      S.text(40, 528, 'pnpm 10（2025 年 1 月）：依存のスクリプトは、package.json で許したものだけ走らせる', { cls: 't-xs' }, P[4]);
+      xlink(P[4], 920, 510, '44-security.html#s4.1', '秘密を置かない機械で作る（最小権限、第44章 場面4）', true);
+      xlink(P[4], 920, 528, '44-security.html#s1.4', '置き場そのものの穴（hex.pm、第44章 場面1）', true);
+
+      // 段階6: 作り直して確かめる
+      S.text(40, 190, '配った物が、公開のソースから作られたかを確かめる', { cls: 't-xs t-b' }, P[5]);
+      box(P[5], 40, 236, 150, 34, '公開のソース', 'f-d-soft s-d w15', 't-xs t-b t-d');
+      box(P[5], 250, 206, 170, 30, '配る人が作り、署名する', 'f-sf s-rule w1', 't-xs');
+      box(P[5], 250, 270, 170, 30, '別の人が作り直す', 'f-sf s-rule w1', 't-xs');
+      box(P[5], 480, 206, 200, 30, '配った成果物：SHA-256 は a', 'f-sf s-rule w1', 't-xs');
+      box(P[5], 480, 270, 200, 30, '作り直した物：SHA-256 は a′', 'f-sf s-rule w1', 't-xs');
+      box(P[5], 740, 236, 180, 34, 'a ＝ a′ なら、そのソースから', 'f-d-soft s-d w15', 't-xs t-b t-d');
+      S.arrow(P[5], 192, 246, 246, 222, 'mid', { cls: 's-mid w15' });
+      S.arrow(P[5], 192, 260, 246, 284, 'mid', { cls: 's-mid w15' });
+      S.arrow(P[5], 422, 221, 476, 221, 'mid', { cls: 's-mid w15' });
+      S.arrow(P[5], 422, 285, 476, 285, 'mid', { cls: 's-mid w15' });
+      S.arrow(P[5], 682, 222, 736, 246, 'mid', { cls: 's-mid w15' });
+      S.arrow(P[5], 682, 284, 736, 260, 'mid', { cls: 's-mid w15' });
+      S.text(40, 344, 'Debian の再現の試験（tests.reproducible-builds.org、2026 年 12 月 7 日 07:02 UTC の更新）', { cls: 't-xs t-b' }, P[5]);
+      [['forky / amd64', 38582, 96.1], ['unstable / amd64', 39777, 94.7]].forEach(([s, n, p], k) => {
+        const y = 370 + k * 24, w = 480 * p / 100;
+        S.text(40, y, s, { cls: 't-xs t-mono' }, P[5]);
+        S.rect(170, y - 11, w, 14, { rx: 2, cls: 'f-d-soft s-d w1' }, P[5]);
+        S.rect(170 + w, y - 11, 480 - w, 14, { rx: 2, cls: 'f-sf s-rule w1' }, P[5]);
+        S.text(662, y, p.toFixed(1) + '%', { cls: 't-xs t-mono t-b' }, P[5]);
+        S.text(712, y, '再現できた ' + n.toLocaleString('en-US') + ' 個', { cls: 't-xs' }, P[5]);
+      });
+      S.text(40, 420, '2 回目は日付を 398 日先にし、時間帯・ロケール・利用者・ホスト名なども変えて作り、バイトを比べる', { cls: 't-xs t-mid' }, P[5]);
+      S.rect(40, 446, 880, 66, { rx: 6, cls: 'f-sf s-rule w1' }, P[5]);
+      S.text(56, 468, 'コンパイラ自身の裏口（Thompson、1984 年）への答え：Wheeler の DDC（2005 年、博士論文 2009 年）', { cls: 't-xs t-b' }, P[5]);
+      S.text(56, 488, '疑うコンパイラのソースを別の系統のコンパイラで作り、できたコンパイラでもう一度そのソースを作る。配られたバイナリと', { cls: 't-xs' }, P[5]);
+      S.text(56, 504, '同じバイトなら、そのバイナリはソースのとおりに作られている（別の系統のコンパイラが同じ裏口を持たない前提）', { cls: 't-xs' }, P[5]);
+      xlink(P[5], 920, 540, '44-security.html#s6.6', 'Thompson の講演（第44章 場面6）', true);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      st.cards.forEach((c, k) => {
+        c.r.setAttribute('class', k === i ? 'f-sf s-x w2' : 'f-sf s-rule w1');
+        op(c.g, k === i ? '' : 0.4);
+      });
+    }
+  };
+
+  /* ================================================================
+     場面5 つなぐ時（2026-12-07、この PC。gcc 15.2.0、GNU ld 2.46、glibc 2.43、Node.js 24.22.1）
+     静的: 場面1 の a.c・b.c を gcc -O2 で 16,016 バイト、gcc -O2 -static で 816,872 バイト（statically linked）。
+       gcc -O2 -o prog b.c → b.c:(.text.startup+0xe): undefined reference to `twice'。
+       -flto: gcc -O2 -flto -c a.c / b.c → a.o は .gnu.lto_ の区画 15 個で 3,800 バイト、.text は 0 バイト（-flto なしは 1,200）。
+       つないだ prog の main は mov $0x2a,%edx で、twice の記号は無い。-flto なしは mov $0x15,%edi と call <twice>。
+     動的: readelf -l の Requesting program interpreter: /lib64/ld-linux-x86-64.so.2、readelf -d の NEEDED libc.so.6 と
+       FLAGS BIND_NOW。main は call 1050 <__printf_chk@plt>、.plt.sec の 1054 は jmp *0x2f76(%rip) # 3fd0、
+       readelf -r の 3fd0 は R_X86_64_JUMP_SLO __printf_chk@GLIBC_2.3.4。LD_DEBUG=libs,bindings の行の順は図のとおり。
+       プロセスの番号の欄は外した。.got（3fb8〜3fff）は GNU_RELRO（3db8〜3fff）の中にあり、埋めた後に読むだけになる。
+     版: readelf -d libc.so.6 の SONAME は libc.so.6。objdump -T の memcpy は (GLIBC_2.2.5)（隠れた古い版）と
+       GLIBC_2.14（既定）。prog の bindings は __libc_start_main [GLIBC_2.34]、__printf_chk [GLIBC_2.3.4]。
+       ver/: libtwice.so.1 を、TWICE_1 { twice } だけの old/ と、TWICE_2 { thrice } を足した new/ の 2 つ作り、
+       new/ でつないだ prog を LD_LIBRARY_PATH=old で走らせた。Rust の player の NEEDED は libgcc_s.so.1・libc.so.6・
+       ld-linux-x86-64.so.2。E0514 は rustc の Error Codes Index（別の版の rustc で作ったクレート）。
+     走る途中: dl/main.c の dlopen("./libtwice.so") と dlsym。カーネル: lsmod 147 個、/usr/src/linux-headers-7.0.0-44-generic/
+       Module.symvers 32,765 行（vmlinux 15,673、EXPORT_SYMBOL 13,174、EXPORT_SYMBOL_GPL 19,591）、modinfo xfs、
+       /boot/config-7.0.0-44-generic（CONFIG_MODULE_SIG=y、CONFIG_MODULE_SIG_FORCE なし、CONFIG_MODVERSIONS=y）。
+       カーネルの文書: Kernel module signing facility（FORCE が無ければ、署名の無いモジュールも読み、カーネルに taint を付ける）、
+       kernel_lockdown(7)（ロックダウンでは署名の正しいモジュールだけ）、kbuild/modules（MODVERSIONS は記号の型の CRC を比べ、
+       合わなければ読まない）。この PC のセキュアブートとロックダウンの状態は書かない。
+     ブラウザ: MDN の import()。WebAssembly JavaScript Interface（import が wasm の関数なら型を比べ、合わなければ LinkError。
+       JS の関数は host function にして結ぶ）。wasm/t.mjs の出力。
+     ================================================================ */
+  const C5 = [
+    ['作る時', 'リンカ（ld）と LTO', '.o・.a・.rlib を 1 つに', '静的リンク'],
+    ['読み込む時', 'execve の後の動的リンカ', '.so を探し、GOT に書く', 'soname と記号の版'],
+    ['走る途中', 'dlopen・カーネルモジュール', 'import()・WebAssembly', '要る時に読んで結ぶ']
+  ];
+  const HL5 = [[0], [1], [0, 1], [2], [2], [0, 1, 2]];
+  const s5 = {
+    steps: [
+      { title: '作る時につなぐ', text: 'リンカが .o とライブラリを 1 つの実行ファイルにまとめる（[[28-compiler.html#s6.2|第28章 場面6]]）。prog を `-static` で作ると、libc の中身も入って 816,872 バイトになった。足りない関数はつなぐ時に分かる。`-flto` なら、つなぐ時にファイルをまたいで最適化し、`twice(21)` を 42 に畳んだ。' },
+      { title: '読み込む時につなぐ', text: '共有ライブラリ（.so）は別のファイルのまま配る。実行ファイルにはライブラリと記号の名前だけが入り、execve の後に動的リンカが探して読み込み、関数の番地を GOT に書く。呼び出しは PLT を通る。読むだけのページはプロセスの間で共有し（[[09-os.html#s4.5|第9章 場面4]]）、ライブラリを直せば次の起動から直る。' },
+      { title: '約束の版を名前と記号に付ける', text: '共有ライブラリは互換の版を名前に持つ（soname。libc.so.6）。glibc は記号ごとに版を付け、memcpy には 2 つの版が並ぶ。新しい版の記号で作ったプログラムは、その版の無いライブラリの機械では起動の時に止まる。Rust はクレートの ABI を固定しないので、クレートどうしはふつう静的につなぐ。' },
+      { title: '走る途中でつなぐ', text: '`dlopen` は走っている途中で .so を読み、`dlsym` で名前から番地を引く。無い名前は、引いた時に初めて分かる。カーネルも走りながらモジュール（.ko）を読み、カーネルが公開した記号だけにつなぐ。読み込む前に、署名（[[44-security.html#s6.1|第44章 場面6]]）と記号の型の CRC を確かめる。' },
+      { title: 'ブラウザの中でつなぐ', text: '`import()` は、要る時になって初めてモジュールを取りに行く。WebAssembly のモジュールは、外から受け取る関数の名前と型（import）を持つ。実体化の時にブラウザが JS の関数や別のモジュールの関数を結び、型が合わなければ LinkError で止める。リンカの仕事を、読み込む時にする。' },
+      { title: '早くつなぐか、遅くつなぐか', text: '早くつなぐほど、足りない名前などの食い違いを作る時に見つけ、呼び出しは直接で速い。遅くつなぐほど、作り直さずに差し替え、ページを共有できるが、食い違いは走らせて初めて分かる。どこでつなぐかは、何を先に確かめたいかで選ぶ。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      const mk = S.markers(svg);
+      // 上: つなぐ 3 つの時期
+      S.text(40, 26, 'つなぐ 3 つの時期', { cls: 't-md t-b' }, svg);
+      S.text(920, 26, '例：場面1 の prog（twice と printf）', { cls: 't-xs t-dim t-end' }, svg);
+      st.cards = C5.map(([t, a, b, c], k) => {
+        const x0 = 40 + k * 296, y0 = 40;
+        const g = S.g({ cls: 'fade' }, svg);
+        const r = S.rect(x0, y0, 288, 104, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+        S.text(x0 + 12, y0 + 24, t, { cls: 't-sm t-b' }, g);
+        [a, b, c].forEach((s, j) => S.text(x0 + 12, y0 + 48 + j * 20, s, { cls: 't-xs' + (j === 2 ? ' t-mid' : '') }, g));
+        return { g, r };
+      });
+      S.line(40, 160, 912, 160, { cls: 's-mid w1', 'marker-end': mk('mid') }, svg);
+      S.text(920, 164, '時間', { cls: 't-xs t-mid' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4, 5].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: 作る時につなぐ
+      S.text(40, 190, 'prog を 2 通りに作った大きさ（場面1 の a.c と b.c）', { cls: 't-xs t-b' }, P[0]);
+      [['gcc -O2 -o prog a.c b.c', 16016, 'libc は読み込む時につなぐ'], ['gcc -O2 -static -o prog_static a.c b.c', 816872, 'libc の中身も入る']].forEach(([cmd, n, s], k) => {
+        const y = 214 + k * 44, w = Math.max(3, n / 816872 * 440);
+        S.text(40, y, cmd, { cls: 't-xs t-mono' }, P[0]);
+        S.text(920, y, s, { cls: 't-xs t-mid t-end' }, P[0]);
+        S.rect(40, y + 8, w, 14, { rx: 2, cls: 'f-d-soft s-d w1' }, P[0]);
+        S.text(50 + w, y + 19, n.toLocaleString('en-US') + ' バイト', { cls: 't-xs t-b' }, P[0]);
+      });
+      S.text(40, 318, 'a.c を渡し忘れると、つなぐ時に止まる', { cls: 't-xs t-b' }, P[0]);
+      const LE = code(P[0], 40, 338, ['$ gcc -O2 -o prog b.c', "b.c:(.text.startup+0xe): undefined reference to `twice'", 'collect2: error: ld returned 1 exit status'], 17, 't-xs t-mono');
+      LE[1].setAttribute('class', 't-xs t-mono pre t-x');
+      S.text(40, 412, 'main の機械語（objdump の抜き出し）', { cls: 't-xs t-b' }, P[0]);
+      S.text(40, 434, 'gcc -O2（a.o と b.o を別々に作ってつなぐ）', { cls: 't-xs' }, P[0]);
+      code(P[0], 40, 454, ['mov    $0x15,%edi', 'call   1180 <twice>'], 17, 't-xs t-mono');
+      S.text(500, 434, 'gcc -O2 -flto（つなぐ時にまとめて最適化する）', { cls: 't-xs' }, P[0]);
+      code(P[0], 500, 454, ['mov    $0x2a,%edx'], 17, 't-xs t-mono t-b t-d');
+      S.text(500, 474, 'twice の呼び出しも、twice の記号も消えた', { cls: 't-xs t-d' }, P[0]);
+      S.text(40, 512, '0x15 は 21、0x2a は 42。-flto の a.o は機械語の代わりに GCC の中間表現を入れて 3,800 バイト（-flto なしは 1,200 バイト）', { cls: 't-xs t-mid' }, P[0]);
+
+      // 段階2: 読み込む時につなぐ（動的リンカの行が順に出る）
+      S.text(40, 190, 'prog に入っている印（readelf の抜き出し）', { cls: 't-xs t-b' }, P[1]);
+      code(P[1], 40, 210, ['[Requesting program interpreter: /lib64/ld-linux-x86-64.so.2]', '(NEEDED)  Shared library: [libc.so.6]', '(FLAGS)   BIND_NOW'], 17, 't-xs t-mono');
+      S.text(560, 244, '← 起動の時に全部の番地を埋める印', { cls: 't-xs t-mid' }, P[1]);
+      S.text(40, 284, '起動の時の動的リンカ（LD_DEBUG=libs,bindings ./prog の抜き出し）', { cls: 't-xs t-b' }, P[1]);
+      st.ld = code(P[1], 40, 304, ['find library=libc.so.6 [0]; searching', ' search cache=/etc/ld.so.cache', '  trying file=/usr/lib/x86_64-linux-gnu/libc.so.6',
+        "binding file ./prog [0] to /usr/lib/x86_64-linux-gnu/libc.so.6 [0]: normal symbol `__printf_chk' [GLIBC_2.3.4]", 'initialize program: ./prog', 'transferring control: ./prog'], 17, 't-xs t-mono');
+      S.text(40, 418, 'printf の呼び出しの道（この PC の gcc は、printf を検査付きの __printf_chk に置き換えた）', { cls: 't-xs t-b' }, P[1]);
+      const pg = [['main', 'call 1050 <__printf_chk@plt>', 40, 210], ['PLT（1050）', 'jmp *0x2f76(%rip)', 284, 190], ['GOT（3fd0）', '', 508, 190], ['libc.so.6', '__printf_chk', 732, 188]];
+      st.gotR = null;
+      pg.forEach(([h, c, x, w], k) => {
+        const r = S.rect(x, 432, w, 46, { rx: 5, cls: k === 2 ? 'f-x-soft s-x w15' : 'f-sf s-rule w1' }, P[1]);
+        S.text(x + 10, 450, h, { cls: 't-xs t-b' }, P[1]);
+        if (c) S.text(x + 10, 469, c, { cls: 't-xs t-mono' }, P[1]);
+        if (k) S.arrow(P[1], pg[k - 1][2] + pg[k - 1][3] + 2, 455, x - 4, 455, 'mid', { cls: 's-mid w15' });
+        if (k === 2) st.gotR = r;
+      });
+      st.got = S.text(518, 469, '', { cls: 't-xs t-x' }, P[1]);
+      S.text(40, 506, 'GOT はプロセスごとのページにあり、動的リンカが埋めた後は読むだけになる（RELRO）。コードのページは書き換えずに、プロセスの間で共有する', { cls: 't-xs t-mid' }, P[1]);
+      xlink(P[1], 920, 540, '28-compiler.html#s6.4', '先に走る動的リンカ（第28章 場面6）', true);
+
+      // 段階3: 約束の版を名前と記号に付ける
+      S.text(40, 190, 'libc.so.6（glibc 2.43、2,190,608 バイト）', { cls: 't-xs t-b' }, P[2]);
+      seg(P[2], 40, 210, [['readelf -d', 't-mono'], [' の soname：', ''], ['[libc.so.6]', 't-mono t-b']], 't-xs');
+      S.text(40, 234, 'objdump -T の memcpy（記号の版が違う 2 行）', { cls: 't-xs' }, P[2]);
+      code(P[2], 40, 254, ['00000000000c22b0 g    DF .text  (GLIBC_2.2.5) memcpy', '00000000000b8c40 g   iD  .text   GLIBC_2.14  memcpy'], 17, 't-xs t-mono');
+      S.text(390, 254, '← 括弧は古い版。前に作ったプログラムが使う', { cls: 't-xs t-mid' }, P[2]);
+      S.text(390, 271, '← 既定の版。いま作るとこちらにつなぐ', { cls: 't-xs t-mid' }, P[2]);
+      seg(P[2], 40, 300, [['prog が求める版：', ''], ['__libc_start_main [GLIBC_2.34]', 't-mono'], ['、', ''], ['__printf_chk [GLIBC_2.3.4]', 't-mono']], 't-xs');
+      S.text(40, 318, '→ glibc 2.34 より古い機械では起動しない', { cls: 't-xs t-x' }, P[2]);
+      S.text(40, 352, '自分のライブラリで確かめた：libtwice.so.1 の古い版（TWICE_1 の twice だけ）と、新しい版（TWICE_2 の thrice を足した）', { cls: 't-xs t-b' }, P[2]);
+      code(P[2], 40, 374, ['$ LD_LIBRARY_PATH=new ./prog', '42 42', '$ LD_LIBRARY_PATH=old ./prog', "./prog: old/libtwice.so.1: version `TWICE_2' not found (required by ./prog)"], 17, 't-xs t-mono')[3].setAttribute('class', 't-xs t-mono pre t-x');
+      S.text(40, 458, 'Rust：player の NEEDED は libgcc_s.so.1・libc.so.6・ld-linux-x86-64.so.2 の 3 つで、buffer は .rlib から静的につないだ', { cls: 't-xs' }, P[2]);
+      S.text(40, 476, '別の版の rustc で作ったクレートは読めない（E0514）。クレートの間の ABI を固定していないため', { cls: 't-xs' }, P[2]);
+      xlink(P[2], 920, 540, '26-kata.html#s3.5', '関数の間の約束（ABI、第26章 場面3）', true);
+
+      // 段階4: 走る途中でつなぐ
+      S.text(40, 190, 'dlopen と dlsym（dl/main.c の抜き出し）', { cls: 't-xs t-b' }, P[3]);
+      code(P[3], 40, 210, ['void *h = dlopen("./libtwice.so", RTLD_NOW);', 'long (*f)(long) = (long (*)(long))dlsym(h, "twice");', 'printf("%ld\\n", f(21));', 'void *g = dlsym(h, "thrice");', 'if (!g) printf("%s\\n", dlerror());'], 17, 't-xs t-mono');
+      S.text(40, 310, '走らせた出力', { cls: 't-xs t-b' }, P[3]);
+      code(P[3], 40, 330, ['42', './libtwice.so: undefined symbol: thrice'], 17, 't-xs t-mono')[1].setAttribute('class', 't-xs t-mono pre t-x');
+      S.text(500, 190, 'カーネルモジュール（この PC、Linux 7.0.0-44-generic）', { cls: 't-xs t-b' }, P[3]);
+      [['lsmod：読み込み中', '147 個'], ['Module.symvers：公開した記号', '32,765 個'], ['　うちカーネル本体（vmlinux）', '15,673 個'], ['　EXPORT_SYMBOL・…_GPL', '13,174・19,591']].forEach(([a, b], k) => {
+        const y = 212 + k * 20;
+        S.text(500, y, a, { cls: 't-xs' }, P[3]);
+        S.text(920, y, b, { cls: 't-xs t-b t-end' }, P[3]);
+      });
+      S.text(500, 306, 'modinfo xfs の抜き出し', { cls: 't-xs t-b' }, P[3]);
+      code(P[3], 500, 326, ['signer: Build time autogenerated kernel key', 'sig_hashalgo: sha512', 'vermagic: 7.0.0-44-generic SMP preempt mod_unload modversions'], 17, 't-xs t-mono');
+      S.rect(40, 398, 880, 102, { rx: 6, cls: 'f-sf s-rule w1' }, P[3]);
+      S.text(56, 420, 'モジュールを読み込む前に、カーネルが確かめること（カーネルの文書）', { cls: 't-xs t-b' }, P[3]);
+      S.text(56, 442, '署名：CONFIG_MODULE_SIG=y。FORCE が無いこのカーネルは、署名の無いモジュールも読むが、カーネルに印（taint）を付ける', { cls: 't-xs' }, P[3]);
+      S.text(56, 460, '　　　ロックダウン（kernel_lockdown(7)）の下では、正しい署名のモジュールだけを読む', { cls: 't-xs' }, P[3]);
+      S.text(56, 482, '記号の型：CONFIG_MODVERSIONS=y。公開した記号ごとの型の CRC を比べ、合わなければ読まない', { cls: 't-xs' }, P[3]);
+
+      // 段階5: ブラウザの中でつなぐ
+      S.text(40, 190, '要る時に取りに行く import()（模式。MDN の import()）', { cls: 't-xs t-b' }, P[4]);
+      code(P[4], 40, 210, ['button.onclick = async () => {', "  const { show } = await import('./captions.js');", '  show();', '};'], 17, 't-xs t-mono');
+      S.text(500, 210, '押した時に captions.js の要求が出て、', { cls: 't-xs' }, P[4]);
+      S.text(500, 228, '評価してから show を結ぶ', { cls: 't-xs' }, P[4]);
+      S.text(500, 254, '静的な import は、走る前に全部を結ぶ（場面1）', { cls: 't-xs t-mid' }, P[4]);
+      S.text(40, 300, 'WebAssembly の import と export（手で書いたバイト列、Node.js 24.22.1）', { cls: 't-xs t-b' }, P[4]);
+      seg(P[4], 40, 322, [['buffer.wasm', 't-mono t-b'], ['（43 バイト）：export ', ''], ['"ahead"  (i64, i64) → i64', 't-mono']], 't-xs');
+      seg(P[4], 40, 342, [['player.wasm', 't-mono t-b'], ['（66 バイト）：import ', ''], ['"env" "ahead"  (i64, i64) → i64', 't-mono'], ['、export ', ''], ['"left"', 't-mono']], 't-xs');
+      S.text(40, 376, 'WebAssembly.instantiate(player, { env: { ahead: … } }) に渡した物と結果', { cls: 't-xs t-b' }, P[4]);
+      [['buffer の ahead', 'left() = 6160n', 't-d'],
+        ['(i32) → i32 で import した player に、buffer の ahead', 'LinkError: … Import #0 "env" "ahead": imported function does not match the expected type', 't-x'],
+        ['何も渡さない', 'LinkError: … Import #0 "env" "ahead": function import requires a callable', 't-x'],
+        ['JS の関数 (a, c) => a - c', 'left() = 6160n', 't-d', 'JS の関数は型を持たないので、そのまま結べる']].forEach(([a, b, c, d], k) => {
+        const y = 400 + k * 36;
+        S.text(40, y, a, { cls: 't-xs' }, P[4]);
+        S.text(56, y + 16, b, { cls: 't-xs t-mono ' + c }, P[4]);
+        if (d) S.text(180, y + 16, d, { cls: 't-xs ' + c }, P[4]);
+      });
+      S.text(920, 546, 'WebAssembly JavaScript Interface：wasm の関数なら型を比べ、合わなければ LinkError', { cls: 't-xs t-mid t-end' }, P[4]);
+
+      // 段階6: 3 つの時期を比べる
+      const CX5 = [40, 210, 450, 690];
+      ['', '作る時（静的リンク）', '読み込む時（動的リンク）', '走る途中（dlopen・import()）'].forEach((s, k) => S.text(CX5[k], 192, s, { cls: 't-xs t-b' }, P[5]));
+      [['食い違いが分かる時', 'つなぐ時（undefined reference）', '起動の時（version … not found）', '引く時・結ぶ時（LinkError）'],
+        ['呼び出し', '直接の call。LTO なら畳める', 'PLT から GOT の番地へ', '引いた番地を通る'],
+        ['直す・差し替える', '作り直して配り直す', '.so を替えれば次の起動から', '読み込み直せば走ったまま'],
+        ['libc のページ', 'プログラムごとに写しを持つ', '全部のプログラムで共有する', '共有ライブラリなら共有する'],
+        ['この章の例', 'prog_static（816,872 バイト）', 'prog（16,016 バイト）と libc.so.6', 'libtwice.so・.ko・buffer.wasm']].forEach((row, j) => {
+        const y = 230 + j * 52;
+        S.line(40, y - 26, 920, y - 26, { cls: 's-rule w1' }, P[5]);
+        row.forEach((s, k) => S.text(CX5[k], y, s, { cls: 't-xs' + (k ? '' : ' t-b') + (j === 0 && k ? ' t-x' : '') }, P[5]));
+      });
+      S.line(40, 464, 920, 464, { cls: 's-rule w1' }, P[5]);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      st.cards.forEach((c, k) => {
+        const on = HL5[i].includes(k);
+        c.r.setAttribute('class', on ? 'f-sf s-x w2' : 'f-sf s-rule w1');
+        op(c.g, on ? '' : 0.4);
+      });
+      st.ld.forEach((t) => op(t, ''));
+      st.got.textContent = '__printf_chk の番地';
+    },
+    frame(ctx) {
+      const st = ctx.state, i = ctx.step, run = playing();
+      if (i !== 1) return;
+      // 動的リンカの行が順に出て、bindings の行で GOT が埋まる。止めているときは全部
+      const c = run ? U.mod(ctx.ts, 8) : 8;
+      const n = Math.floor((c - 0.4) / 0.9) + 1;
+      st.ld.forEach((t, k) => op(t, k < n ? '' : 0.12));
+      st.got.textContent = n >= 4 ? '__printf_chk の番地' : '（まだ埋めていない）';
+    }
+  };
+
+  /* ================================================================
+     場面6 届ける（2026-12-07、この PC。bun 1.3.14、Node.js 24.22.1）
+     js2/: buffer.ts（231 バイト）・main.ts、buffer.js（174）・main.js（72）。
+       bun build --no-bundle buffer.ts → 121 バイト（型の注記、export type の行、コメントが消えた）。
+       node main.ts → 6160。Node.js の文書「Modules: TypeScript」（TypeScript の書き方を空白に替え、no type checking is
+       performed。v23.6.0・v22.18.0 で既定、v25.2.0・v24.12.0 で stable）。
+       bun build main.js → 108 バイト（debugOverlay が無い）。bun build --minify main.js → 56 バイト。
+       --entry-naming '[name].[hash].[ext]' で main.4ehtm5xt.js。ahead を Math.max(0, end - pos) に変えると
+       main.a6xyappd.js（68 バイト）、戻すと main.4ehtm5xt.js。
+       se/: node_modules/overlay の index.js は debugOverlay と globalThis.overlayLoaded = true;。main.js は
+       import { debugOverlay } from "overlay"; console.log(1);。package.json に "sideEffects": false があると overlay を
+       丸ごと外し、無いと副作用の行だけを残した。webpack の文書「Tree Shaking」（言葉は Rollup が広めた。sideEffects）。
+     base.js: 2026-12-07T07:11:16Z に curl 8.18.0 で 1 回（ログインしない）。HTTP/2 200、content-encoding: br、
+       content-length: 796468、cache-control: public, max-age=31536000、last-modified: Wed, 02 Dec 2026 05:27:08 GMT。
+       展開して 2,980,049 バイト・10,130 行。本文にもヘッダにもソースマップの場所は無い。
+       URL は /s/player/05692067/player_es6_tcl.vflset/ja_JP/base.js（視聴ページの HTML に 31 回）。
+       第21章（2026-10）の値は /s/player/5203c085/player_es6.vflset/ja_JP/base.js、br で 703,954 バイト、2,630,456 バイト。
+     CI: wrangler.jsonc の "build": { "command": "node tools/build-news.mjs" }（Workers Builds のデプロイの
+       npx wrangler@4 deploy もここを通る）。Workers Builds の文書（push でリポジトリを取り、ビルドとデプロイの
+       コマンドを走らせる）。日刊のノートの検査は .github/workflows/news-pr.yml（tools/news-pr-check.mjs、verify.mjs）。
+     ================================================================ */
+  const C6 = [
+    ['トランスパイル', 'tsc・esbuild・bun など', [['buffer.ts → .js', 't-mono']], '型の注記を消す'],
+    ['バンドル', 'tree shaking', [['main.js から辿る', '']], '使わない export を外す'],
+    ['縮める', 'minify と Brotli', [['108 → 56 バイト', '']], '名前を短くする'],
+    ['名前に中身の印', 'content hash', [['main.4ehtm5xt.js', 't-mono']], '変われば名前も変わる'],
+    ['CI で作って配る', 'Workers Builds など', [['push → 作る → 配る', '']], '配る鍵を持つ機械']
+  ];
+  /* 6 場面のまとめ: [場面, 題, 要点, この章の例] */
+  const SUM6 = [
+    ['1', 'モジュール', '外に見せる名前と型だけを約束にする', '例：pub・export、.rmeta・.d.ts'],
+    ['2', '依存', '輪の無い有向グラフを、葉から順に作る', '例：make -j16 で -j1 の 6.7 分の 1 の時間'],
+    ['3', '作り直し', '時刻ではなく中身のハッシュで比べる', '例：行の末のコメントでは a.o は同じバイト'],
+    ['4', 'パッケージ', '版の範囲から選び、ハッシュで固定する', '例：書いた 2 個が、依存の依存で 11 個に'],
+    ['5', 'つなぐ時', '作る時・読み込む時・走る途中から選ぶ', '例：-static で 816,872 バイト'],
+    ['6', '届ける', 'まとめ、縮め、名前に中身の印を付ける', '例：108 → 56 バイト、main.4ehtm5xt.js']
+  ];
+  const s6 = {
+    steps: [
+      { title: '書く形と配る形', text: 'TypeScript で書いた buffer.ts は、作る時の道具が JavaScript に書き換える。型の注記と `export type` の行が消え、走る中身は変わらない（[[26-kata.html#s4.6|第26章 場面4]]）。Node.js 24.22.1 は .ts の型を消してそのまま走らせたが、型は確かめない。' },
+      { title: '入口からたどって 1 本にまとめる', text: 'バンドラは入口の main.js から import をたどり（[[2|依存]]）、1 本の JS にまとめる。import と export は走る前に決まるので、使わない debugOverlay を外せた（**tree shaking**）。読み込むだけで何かするモジュールは、`sideEffects` が false でなければ残す。' },
+      { title: '縮める', text: '空白とコメントを消し、局所の名前を 1 文字にすると、108 バイトのバンドルが 56 バイトになった（**minify**）。配る時はさらに Brotli などで圧縮する（[[21-http.html#s1.4|第21章 場面1]]）。いまの base.js は、届いた 796,468 バイトを展開すると 2,980,049 バイトで、名前の縮んだ形だった。' },
+      { title: '名前に中身の印を付ける', text: '中身のハッシュを名前に入れると、中身を変えた時だけ名前が変わり、元に戻すと名前も戻った。名前が同じなら中身も同じなので、長い期限でキャッシュさせられる（[[21-http.html#s5.2|第21章 場面5]]）。名前を付けて HTML に書き込むのも、ビルドの仕事だ。' },
+      { title: 'CI で作って配る', text: 'コミットのたびに、決まった環境の機械が同じ手順で作り、テストし、配る（**CI/CD**）。この教材も main に push すると、Cloudflare の Workers Builds がリポジトリを取り、ニュースのページを作ってから配る。作る機械はソース・依存・配る鍵を全部持つので、[[4:4|パッケージ]] と同じく狙われる。' },
+      { title: '答え：分けて約束を見せ、同じバイトで確かめる', text: '大きなプログラムは、モジュールに分けて約束だけを見せ、依存のグラフを葉から順に作る。同じ入力から同じバイトが出れば、変わった所だけを作り直し、他人のパッケージを版とハッシュで固定し、配った物を確かめられる。つなぐ時期は選べ、早いほど食い違いを先に見つけ、遅いほど作り直さずに差し替えられる。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      // 上: 届ける形にする 5 つの手順
+      S.text(40, 26, 'ソースから、ブラウザへ届ける形へ', { cls: 't-md t-b' }, svg);
+      S.text(920, 26, '例：場面1 の buffer と main を TypeScript で書いたもの', { cls: 't-xs t-dim t-end' }, svg);
+      st.cards = C6.map(([t, r, ex, w], k) => {
+        const x0 = 40 + k * 178, y0 = 40;
+        const g = S.g({ cls: 'fade' }, svg);
+        const rr = S.rect(x0, y0, 168, 104, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+        S.text(x0 + 12, y0 + 22, t, { cls: 't-sm t-b' }, g);
+        S.text(x0 + 12, y0 + 40, r, { cls: 't-xs t-dim' }, g);
+        seg(g, x0 + 12, y0 + 64, ex, 't-xs');
+        S.text(x0 + 12, y0 + 88, w, { cls: 't-xs' }, g);
+        return { g, r: rr };
+      });
+      S.line(30, 162, 930, 162, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4, 5].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: 書く形と配る形
+      const X = 't-x t-b';
+      S.text(40, 190, 'buffer.ts（TypeScript、231 バイト）', { cls: 't-xs t-b' }, P[0]);
+      [[['export type Ms = number;', X]], [['', '']], [['// 溜めた区間の端から再生位置を引く', 't-mid']],
+        [['export function ahead(end', ''], [': Ms', X], [', pos', ''], [': Ms', X], [')', ''], [': Ms', X], [' {', '']],
+        [['  return end - pos;', '']], [['}', '']], [['', '']],
+        [['export function debugOverlay(el', ''], [': HTMLElement', X], [')', ''], [': void', X], [' {', '']],
+        [['  el.textContent = "debug";', '']], [['}', '']]].forEach((parts, k) => seg(P[0], 40, 212 + k * 17, parts, 't-xs t-mono'));
+      S.arrow(P[0], 420, 282, 488, 282, 'fg', { cls: 's-fg w15' });
+      S.text(454, 272, '書き換え', { cls: 't-xs t-b t-c' }, P[0]);
+      S.text(500, 190, '$ bun build --no-bundle buffer.ts（121 バイト）', { cls: 't-xs t-b' }, P[0]);
+      code(P[0], 500, 212, ['export function ahead(end, pos) {', '  return end - pos;', '}', 'export function debugOverlay(el) {', '  el.textContent = "debug";', '}'], 17, 't-xs t-mono');
+      S.text(500, 330, '型の注記、export type の行、コメントが消えた', { cls: 't-xs t-d' }, P[0]);
+      S.text(40, 404, 'Node.js 24.22.1 で .ts をそのまま走らせた', { cls: 't-xs t-b' }, P[0]);
+      code(P[0], 40, 424, ['$ node main.ts', '6160'], 17, 't-xs t-mono');
+      S.text(200, 441, '型の書き方を空白に替えて走らせる（Node.js の文書。v24.12.0 から安定）', { cls: 't-xs t-mid' }, P[0]);
+      xlink(P[0], 920, 520, '26-kata.html#s4.6', 'TypeScript の型は消える（第26章 場面4）', true);
+
+      // 段階2: 入口からたどって 1 本にまとめる
+      S.text(40, 190, '入口の main.js', { cls: 't-xs t-b' }, P[1]);
+      code(P[1], 40, 210, ['import { ahead } from "./buffer.js";', 'console.log(ahead(36160, 30000));'], 17, 't-xs t-mono');
+      S.text(40, 256, 'buffer.js（抜き出し）', { cls: 't-xs t-b' }, P[1]);
+      code(P[1], 40, 276, ['export function ahead(end, pos) { … }', 'export function debugOverlay(el) { … }'], 17, 't-xs t-mono')[1].setAttribute('class', 't-xs t-mono pre t-x');
+      S.text(40, 318, 'debugOverlay は、どこからも import されない', { cls: 't-xs t-x' }, P[1]);
+      S.text(500, 190, '$ bun build main.js（108 バイト）', { cls: 't-xs t-b' }, P[1]);
+      code(P[1], 500, 210, ['// buffer.js', 'function ahead(end, pos) {', '  return end - pos;', '}', '', '// main.js', 'console.log(ahead(36160, 30000));'], 17, 't-xs t-mono');
+      S.text(500, 336, 'debugOverlay は入らず、export も消えて 1 本の中の関数になった', { cls: 't-xs t-d' }, P[1]);
+      S.text(40, 380, '使わない import でも、読み込むだけで何かするモジュール（node_modules/overlay）', { cls: 't-xs t-b' }, P[1]);
+      seg(P[1], 40, 400, [['main.js：', ''], ['import { debugOverlay } from "overlay"; console.log(1);', 't-mono']], 't-xs');
+      seg(P[1], 40, 418, [['overlay/index.js：', ''], ['export function debugOverlay(el) { … }', 't-mono']], 't-xs');
+      seg(P[1], 40, 436, [['overlay/index.js：', ''], ['globalThis.overlayLoaded = true;', 't-mono t-x']], 't-xs');
+      [['package.json に "sideEffects": false がある', ['console.log(1);'], 'overlay を丸ごと外した', 't-d'],
+        ['"sideEffects" が無い', ['globalThis.overlayLoaded = true;', 'console.log(1);'], '副作用の行だけを残した', 't-x']].forEach(([h, lines, s, c], k) => {
+        const x = 40 + k * 460;
+        S.text(x, 470, h, { cls: 't-xs t-b' }, P[1]);
+        code(P[1], x, 490, lines, 17, 't-xs t-mono');
+        S.text(x + 240, 490, s, { cls: 't-xs ' + c }, P[1]);
+      });
+
+      // 段階3: 縮める
+      S.text(40, 190, 'buffer.js と main.js の大きさ', { cls: 't-xs t-b' }, P[2]);
+      [['ソースの 2 つ', 246, ''], ['bun build main.js', 108, 't-mono'], ['bun build --minify main.js', 56, 't-mono']].forEach(([s, n, c], k) => {
+        const y = 214 + k * 26, w = n / 246 * 300;
+        S.text(40, y, s, { cls: 't-xs ' + c }, P[2]);
+        S.rect(260, y - 11, w, 14, { rx: 2, cls: 'f-d-soft s-d w1' }, P[2]);
+        S.text(268 + w, y, n + ' バイト', { cls: 't-xs t-b' }, P[2]);
+      });
+      S.text(40, 310, '--minify の出力', { cls: 't-xs t-b' }, P[2]);
+      code(P[2], 40, 330, ['function e(o,t){return o-t}console.log(e(36160,30000));'], 17, 't-xs t-mono t-d');
+      S.text(40, 350, 'ahead は e に、end と pos は o と t になった。1 本にまとめた後は、外から呼ばれない名前だから替えられる', { cls: 't-xs t-mid' }, P[2]);
+      S.text(40, 392, 'YouTube の base.js（2026 年 12 月 7 日、ログインしない状態で 1 回読んだ）', { cls: 't-xs t-b' }, P[2]);
+      [['届いた大きさ（content-encoding: br）', 796468], ['展開した大きさ（10,130 行）', 2980049]].forEach(([s, n], k) => {
+        const y = 416 + k * 26, w = n / 2980049 * 400;
+        S.text(40, y, s, { cls: 't-xs' }, P[2]);
+        S.rect(260, y - 11, w, 14, { rx: 2, cls: 'f-d-soft s-d w1' }, P[2]);
+        S.text(268 + w, y, n.toLocaleString('en-US') + ' バイト', { cls: 't-xs t-b' }, P[2]);
+      });
+      S.text(40, 482, '末尾の抜き出し', { cls: 't-xs t-b' }, P[2]);
+      code(P[2], 40, 500, ['…this.scrollPosition=a;g.n_(this);Pcb(this)}};new g.ct;new g.ct;})(_yt_player);'], 17, 't-xs t-mono');
+      S.text(40, 526, 'ソースマップ（縮める前の名前と位置に戻す表）の場所は、本文にも応答のヘッダにも無かった', { cls: 't-xs t-mid' }, P[2]);
+
+      // 段階4: 名前に中身の印を付ける
+      S.text(40, 190, '名前に中身のハッシュを入れて作る', { cls: 't-xs t-b' }, P[3]);
+      code(P[3], 40, 210, ["$ bun build --minify --entry-naming '[name].[hash].[ext]' --outdir out main.js"], 17, 't-xs t-mono');
+      [['元の buffer.js', 'main.4ehtm5xt.js', 56, 't-d'], ['ahead を Math.max(0, end - pos) に変える', 'main.a6xyappd.js', 68, 't-x'], ['元に戻す', 'main.4ehtm5xt.js', 56, 't-d']].forEach(([s, n, b, c], k) => {
+        const y = 246 + k * 26;
+        S.line(40, y - 16, 920, y - 16, { cls: 's-rule w1' }, P[3]);
+        S.text(40, y, s, { cls: 't-xs' }, P[3]);
+        S.text(380, y, n, { cls: 't-xs t-mono t-b ' + c }, P[3]);
+        S.text(560, y, b + ' バイト', { cls: 't-xs' }, P[3]);
+      });
+      S.text(660, 298, '← 中身が同じなら、同じ名前', { cls: 't-xs t-d' }, P[3]);
+      S.text(40, 350, 'YouTube の base.js の URL（視聴ページの HTML の script が指す）', { cls: 't-xs t-b' }, P[3]);
+      [['2026 年 10 月（第21章）', '/s/player/5203c085/player_es6.vflset/ja_JP/base.js'], ['2026 年 12 月 7 日', '/s/player/05692067/player_es6_tcl.vflset/ja_JP/base.js']].forEach(([a, b], k) => {
+        const y = 374 + k * 22;
+        S.text(40, y, a, { cls: 't-xs' }, P[3]);
+        S.text(220, y, b, { cls: 't-xs t-mono' + (k ? ' t-b' : '') }, P[3]);
+      });
+      seg(P[3], 40, 430, [['12 月 7 日の応答：', ''], ['last-modified: Wed, 02 Dec 2026 05:27:08 GMT', 't-mono'], ['、', ''], ['cache-control: public, max-age=31536000', 't-mono']], 't-xs');
+      S.text(40, 452, 'player/ の後の 8 桁を何から作るかは、公表されていない', { cls: 't-xs t-mid' }, P[3]);
+
+      // 段階5: CI で作って配る
+      S.text(40, 190, 'この教材を配る流れ（wrangler.jsonc と Workers Builds の文書）', { cls: 't-xs t-b' }, P[4]);
+      [['main に push', 'git push', 1], ['Workers Builds', 'リポジトリを取る', 0], ['wrangler deploy', 'node tools/build-news.mjs', 1], ['配る', '静的アセットを Worker に', 0]].forEach(([h, s, mono], k) => {
+        const x = 40 + k * 226;
+        S.rect(x, 206, 200, 46, { rx: 5, cls: 'f-sf s-rule w1' }, P[4]);
+        S.text(x + 10, 224, h, { cls: 't-xs t-b' }, P[4]);
+        S.text(x + 10, 242, s, { cls: 't-xs' + (mono ? ' t-mono' : '') }, P[4]);
+        if (k) S.arrow(P[4], x - 24, 229, x - 4, 229, 'mid', { cls: 's-mid w15' });
+      });
+      S.text(492, 270, 'build のコマンドで news/ のページを作ってから配る', { cls: 't-xs t-mid' }, P[4]);
+      S.text(40, 310, 'その前の検査：日刊のノートのプルリクエストは、GitHub Actions が tools/news-pr-check.mjs と verify.mjs を', { cls: 't-xs' }, P[4]);
+      S.text(40, 328, '走らせ、通ればマージする（.github/workflows/news-pr.yml）', { cls: 't-xs' }, P[4]);
+      S.text(40, 372, '作る機械が持つ物', { cls: 't-xs t-b' }, P[4]);
+      [['ソース', 'f-sf s-rule w1', 't-xs'], ['依存のパッケージ', 'f-sf s-rule w1', 't-xs'], ['配るための鍵', 'f-x-soft s-x w15', 't-xs t-x t-b']].forEach(([s, b, t], k) =>
+        box(P[4], 40 + k * 180, 386, 160, 32, s, b, t));
+      S.text(40, 446, '作る機械を乗っ取られると、配る物そのものを書き換えられる。署名があっても、署名する前に書き換えられれば通る', { cls: 't-xs t-x' }, P[4]);
+
+      // 段階6: 答え（6 場面のまとめ）
+      SUM6.forEach(([n, tab, a, b], k) => {
+        const x = 40 + (k % 3) * 300, y = 184 + Math.floor(k / 3) * 128;
+        S.rect(x, y, 280, 96, { rx: 6, cls: 'f-sf s-rule w1' }, P[5]);
+        S.text(x + 12, y + 24, n + '　' + tab, { cls: 't-sm t-b' }, P[5]);
+        S.text(x + 12, y + 50, a, { cls: 't-xs' }, P[5]);
+        S.text(x + 12, y + 74, b, { cls: 't-xs t-mid' }, P[5]);
+        if (k % 3 < 2) S.arrow(P[5], x + 282, y + 48, x + 296, y + 48, 'mid', { cls: 's-mid w15' });
+      });
+      S.path('M 780 282 L 780 297 L 180 297 L 180 308', { cls: 'f-none s-mid w15', 'marker-end': S.markers(svg)('mid') }, P[5]);
+      S.rect(40, 452, 880, 76, { rx: 6, cls: 'f-d-soft s-d w15' }, P[5]);
+      S.text(56, 476, '同じ入力から、同じバイト', { cls: 't-sm t-b t-d' }, P[5]);
+      S.text(56, 498, 'これがあるから、作り直さずに済ませられ（3）、版とハッシュで固定でき（4）、配った物を作り直して確かめられ（4）、', { cls: 't-xs' }, P[5]);
+      S.text(56, 516, '名前に中身の印を付けて長くキャッシュさせられる（6）', { cls: 't-xs' }, P[5]);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      st.cards.forEach((c, k) => {
+        const on = i === 5 || k === i;
+        c.r.setAttribute('class', on ? 'f-sf s-x w2' : 'f-sf s-rule w1');
+        op(c.g, on ? '' : 0.4);
+      });
+    }
+  };
+
+  YT.chapter({
+    meta: {
+      title: 'ビルドとモジュール',
+      home: '../index.html',
+      legend: [
+        { c: 'd', label: 'ファイル・成果物のバイト' },
+        { c: 'x', label: '変化・作り直し・注意' }
+      ]
+    },
+    scenes: { s1, s2, s3, s4, s5, s6 }
+  });
+})();
+</script>
+</body>
+</html>

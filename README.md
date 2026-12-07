@@ -20,7 +20,7 @@ tools/serve.sh stop
 ## 構成
 
 ```
-index.html            目次。全体の地図と44章の一覧
+index.html            目次。全体の地図と45章の一覧
 glossary.html         用語索引。全章の用語表を 1 か所に（部ごとの一覧・検索・同じ語の別の意味）
 parts.html            部品の見本。掘り下げの板に出る部品（assets/parts/*.js）を 1 つずつ見る。?set=anim はニュースの台本の部品
 chapters/NN-*.html    章ごとのページ（表紙＋動く場面6つ＋まとめ）
@@ -32,7 +32,7 @@ assets/parts/*.js     部品。下の層の仕組みを、上の章の例の値�
                       ニュースの台本を描く部品（seq・mem・stack・boxes・tree・timeline）
 assets/anim-script.js  ニュースの台本（```anim）の読み方と検査（build-news.mjs・news-pr-check.mjs・parts.html が使う）
 assets/anim.js        台本の部品の共通の道具と、ニュースのページの動きの場面の組み立て
-docs/plan.md          全44章の計画と進捗
+docs/plan.md          全45章の計画と進捗
 docs/authoring.md     章の書き方（エンジンの API、場面の型、高さの予算、検証）
 tools/verify.mjs      ヘッドレス Chrome で JS エラー・はみ出し・リンク切れを測る
 tools/shot.mjs        場面・段階・時刻を指定して写真を撮る（動く札の止まる位置の確認）

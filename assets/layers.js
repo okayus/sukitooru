@@ -56,7 +56,7 @@
       25: ['streaming'], 26: ['type'], 27: ['algo'], 28: ['compiler'], 29: ['type'], 30: ['os'],
       31: ['browser', 'http'], 32: ['browser'], 33: ['browser'], 34: ['browser'], 35: ['browser'], 36: ['runtime'],
       37: ['fp', 'runtime'], 38: ['fp', 'runtime'], 39: ['fp', 'algo'], 40: ['fp', 'runtime'], 41: ['fp', 'type', 'compiler'], 42: ['fp', 'type', 'runtime'], 43: ['fp', 'type'],
-      44: ['type', 'os', 'browser', 'tls']
+      44: ['type', 'os', 'browser', 'tls'], 45: ['compiler', 'os', 'browser']
     },
     // 第11章（層モデル）・第25章（通しで見る）・第30章（エミュレータの外側）は、場面ごとに扱う層へ振り分ける
     scenes: {
@@ -84,7 +84,10 @@
       '41-4': ['fp', 'type'], '41-6': ['fp', 'type'],
       // 第44章（攻撃と守り）は新しい層を足さず、場面ごとに守りを置く層へ振り分ける（2026-12-06 の持ち主の判断）
       '44-1': ['runtime', 'type'], '44-2': ['type', 'cpu'], '44-3': ['compiler', 'os', 'cpu'],
-      '44-4': ['os', 'browser'], '44-5': ['browser', 'http'], '44-6': ['tls', 'os', 'browser']
+      '44-4': ['os', 'browser'], '44-5': ['browser', 'http'], '44-6': ['tls', 'os', 'browser'],
+      // 第45章（ビルドとモジュール）も新しい層を足さず、場面ごとに振り分ける（2026-12-07 の持ち主の判断）
+      '45-1': ['compiler', 'runtime'], '45-2': ['compiler', 'algo', 'os'], '45-3': ['compiler', 'algo'],
+      '45-4': ['compiler', 'tls'], '45-5': ['os', 'runtime', 'browser'], '45-6': ['browser', 'http', 'runtime']
     }
   };
 
