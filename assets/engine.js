@@ -327,8 +327,9 @@
     }
   } catch (e) { /* 使えなければ既定のまま */ }
   if (EMBED) motion.auto = false;   // 埋め込みは自分では進まない（止める・速さは親から知らせる）
-  // 場面の定義（DEF.scenes）が 1 つも無いページ（用語索引・ニュースの一覧・タグ・月のページ）は動かない。上部バーに動きの操作を出さず、
-  // 自分では進まず、動きの設定も残さない（ほかのページの「自動で進む」を引き継いで、止める手段の無いまま進まないように）
+  // 段階（steps）も動き（frame）も持つ場面が無いページ（用語索引・ニュースの一覧・タグ・月のページ）は動かない。上部バーに動きの操作を出さず、
+  // 自分では進まず、動きの設定も残さない（ほかのページの「自動で進む」を引き継いで、止める手段の無いまま進まないように）。
+  // 用語索引の場面1 のように enterScene だけを持つ定義は、動きに数えない
   var STILL = false;
   function saveMotion() { if (EMBED || STILL) return; try { localStorage.setItem('ytm-motion', JSON.stringify(motion)); } catch (e) { /* 無視 */ } }
 
@@ -369,7 +370,7 @@
     scenes = $$('section.scene');
     if (!scenes.length) return;
     var meta = DEF.meta = DEF.meta || {};
-    STILL = !scenes.some(function (s) { return (DEF.scenes || {})[s.id]; });
+    STILL = !scenes.some(function (s) { var d = (DEF.scenes || {})[s.id]; return d && ((d.steps && d.steps.length) || d.frame); });
     if (STILL) motion.auto = false;
     tocMeta(meta);
     LINKS = chapterLinks(meta);
@@ -1165,7 +1166,7 @@
      （スクロールのたびにも確かめる。スクロールバーを引くときは wheel などが来ない）。上端は、章のページでは帯（buildBand）の下 */
   function landMobile(n) {
     if (landing) landing.stop();   // 前の移動のイベントと ResizeObserver を外す
-    var target = scenes[n], lastY = null, ro = null, done = false, me = { n: n, check: function () { if (moved()) stop(); }, stop: stop };
+    var target = scenes[n], lastY = null, lastTop = 0, ro = null, done = false, me = { n: n, check: function () { if (moved()) stop(); }, stop: stop };
     var topOf = function () { return target.getBoundingClientRect().top - bandH(); };
     var evs = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
     function stop() {
@@ -1175,13 +1176,14 @@
       evs.forEach(function (t) { window.removeEventListener(t, stop, true); });
       if (ro) ro.disconnect();
     }
-    /* 読者が動かすと、場面はスクロールとほぼ同じ量だけ逆の向きに動く（t ≈ −ds）。上の場面の高さが変わってブラウザがスクロールを
-       補ったとき（scroll anchoring）は、場面は補いの基準とのずれの分しか動かないので、合わせ直す。基準は帯の下に隠れた上の場面の
-       要素のこともあり、そのときは基準と場面の間の高さの変化の分だけ、どちらの向きにもずれる */
+    /* 読者が動かすと、場面はスクロールとほぼ同じ量だけ逆の向きに動く（合わせた時からの場面の位置の変化 dt ≈ −ds）。上の場面の高さが
+       変わってブラウザがスクロールを補ったとき（scroll anchoring）は、場面は補いの基準とのずれの分しか動かないので、合わせ直す。基準は
+       帯の下に隠れた上の場面の要素のこともあり、そのときは基準と場面の間の高さの変化の分だけ、どちらの向きにもずれる。
+       位置そのものでなく変化で比べるのは、ページの終わりの短い場面は上端まで届かず、合わせた後も画面の中ほどに残るため */
     function moved() {
       if (lastY === null) return false;
-      var ds = window.pageYOffset - lastY, t = topOf();
-      return Math.abs(ds) > 2 && Math.abs(t + ds) <= Math.abs(ds) / 2;
+      var ds = window.pageYOffset - lastY, dt = topOf() - lastTop;
+      return Math.abs(ds) > 2 && Math.abs(dt + ds) <= Math.abs(ds) / 2;
     }
     function align() {
       if (landing !== me) return;
@@ -1189,6 +1191,7 @@
       var top = topOf();
       if (Math.abs(top) > 1) window.scrollTo(0, Math.round(window.pageYOffset + top));
       lastY = window.pageYOffset;
+      lastTop = topOf();
     }
     landing = me;
     evs.forEach(function (t) { window.addEventListener(t, stop, { capture: true, passive: true }); });

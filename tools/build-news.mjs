@@ -549,7 +549,9 @@ const STYLE = `<style>
   /* 教材に無い */
   .nw-miss { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem 1.4rem; align-content: start; }
   .fit .nw-miss { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 28px; }
-  .nw-miss li { display: grid; gap: 0.1rem; border-left: 2px dashed var(--rule); padding-left: 0.7rem; }
+  /* 行末の全角の閉じ括弧を半角に詰めない（text-spacing-trim の既定 normal）。詰めて 1 行に収めた行も、文字の箱は詰める前の幅で、
+     縦読み版では場面の右端を越える（「CI の秘密の受け渡し（secrets と environment）」で 4.7px） */
+  .nw-miss li { display: grid; gap: 0.1rem; border-left: 2px dashed var(--rule); padding-left: 0.7rem; text-spacing-trim: space-all; }
   .nw-miss li.cand { border-left: 2px solid var(--c-x); }
   .nw-miss b { font-weight: 600; }
   .nw-miss .nw-n { font-family: var(--mono); font-size: 0.78rem; color: var(--fg-mid); margin-left: 0.4rem; }
