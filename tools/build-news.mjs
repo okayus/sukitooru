@@ -638,7 +638,6 @@ ${koke ? `YT_KOKEMUSU.mount(${json(koke)});\n` : ''}</script>
 
 const KEYS = '上のタブで場面を選ぶ。<kbd>↓</kbd><kbd>↑</kbd>（または右上の <kbd>‹</kbd><kbd>›</kbd>）で場面を移る。';
 const CARDS_KEYS = `一覧の四角い札はそのノートの層（太字が中心の層）、丸い札は内容のタグ（押すとタグのページ）、帯は全 ${chapters.length} 章を部ごとに並べたもので、塗りつぶした番号がリンクしている章。`;
-const REPO_TAGS = REPO.replace(/news\/$/, 'assets/tags.js');
 
 /* ノートのページ。newer・older は、新しい順の並び（一覧の新着と同じ）で隣り合うノート（無ければ undefined）。
    表紙の移動と最後の場面の見出しに、両方へのリンクを置く（縦読み版は最後の場面の終わりにも、題つきで置く）。
@@ -695,7 +694,7 @@ ${groups}
   </nav>
   <footer class="cover-foot a-foot">
     <nav class="chnav" aria-label="移動"><a class="next" href="#s1" data-go="1">読む ›</a>${nearA(newer, '新しいノート')}${nearA(older, '古いノート')}<a href="index.html">ニュースの一覧</a><a href="${esc(n.month)}.html">${esc(monthLabel(n.month))}</a><a href="../index.html">目次</a><a href="../glossary.html#s1">用語索引</a></nav>
-    <p>元のノート: <a href="${REPO}${esc(n.file)}" target="_blank" rel="noopener">news/${esc(n.file)}</a>（このページは <code>node tools/build-news.mjs</code> で作る）</p>
+    <p>元のノート: <a href="${REPO}${esc(n.file)}" target="_blank" rel="noopener">news/${esc(n.file)}</a></p>
   </footer>
 </section>
 
@@ -918,7 +917,6 @@ function indexPage(notes, ms) {
   </nav>
   <footer class="cover-foot a-foot">
     <nav class="chnav" aria-label="移動"><a class="next" href="#s1" data-go="1">層の地図 ›</a><a href="#s2" data-go="2">新着</a><a href="tags.html">タグ</a><a href="../index.html">目次</a><a href="../glossary.html#s1">用語索引</a></nav>
-    <p>ノートの元は news/ の Markdown（書き方は <a href="${REPO}README.md" target="_blank" rel="noopener">news/README.md</a>）。このページは <code>node tools/build-news.mjs</code> で作る。</p>
   </footer>
 </section>
 
@@ -953,7 +951,6 @@ function monthPage(x, older, newer) {
   </nav>
   <footer class="cover-foot a-foot">
     <nav class="chnav" aria-label="移動"><a class="next" href="#s1" data-go="1">層の地図 ›</a><a href="#s2" data-go="2">一覧</a>${near(newer, '次の月')}${near(older, '前の月')}<a href="index.html">ニュースの一覧</a><a href="tags.html">タグ</a><a href="../index.html">目次</a></nav>
-    <p>ノートの元は news/ の Markdown（書き方は <a href="${REPO}README.md" target="_blank" rel="noopener">news/README.md</a>）。このページは <code>node tools/build-news.mjs</code> で作る。</p>
   </footer>
 </section>
 
@@ -1081,7 +1078,6 @@ function tagPage(x, wait) {
   </nav>
   <footer class="cover-foot a-foot">
     <nav class="chnav" aria-label="移動"><a class="next" href="#s1" data-go="1">${esc(scenes[0].label)} ›</a><a href="tags.html">タグの一覧</a><a href="index.html">ニュースの一覧</a><a href="../index.html">目次</a></nav>
-    <p>タグの語彙は <a href="${REPO_TAGS}" target="_blank" rel="noopener">assets/tags.js</a>（id は ${esc(t.id)}）。このページは <code>node tools/build-news.mjs</code> で作る。</p>
   </footer>
 </section>
 
@@ -1168,7 +1164,6 @@ function tagsPage(xs, notes) {
   </nav>
   <footer class="cover-foot a-foot">
     <nav class="chnav" aria-label="移動"><a class="next" href="#s1" data-go="1">タグ ›</a>${kq ? `<a href="#s${kq}" data-go="${kq}">クイズ待ち</a>` : ''}<a href="#s${kc}" data-go="${kc}">候補</a><a href="index.html">ニュースの一覧</a><a href="../index.html">目次</a></nav>
-    <p>タグの語彙は <a href="${REPO_TAGS}" target="_blank" rel="noopener">assets/tags.js</a>（書き方は <a href="${REPO}README.md" target="_blank" rel="noopener">news/README.md</a>「タグ」）。このページは <code>node tools/build-news.mjs</code> で作る。</p>
   </footer>
 </section>
 
