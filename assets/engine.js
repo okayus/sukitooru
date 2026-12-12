@@ -31,12 +31,24 @@
      前後の章（meta.prev・meta.next と次の章の導入）を登録簿の読む順から埋める（章の HTML には書かない）。上部バーの題
      （縦読み版は上端の帯）を押すと、章の一覧の板が開く。見た場面は章ごとに localStorage（ytm-read）に残し、章の一覧の
      「読んだ」「途中」の印にする。「続きから」（ytm-last）と読んだ記録を残すのは章のページだけ。
+   明るい・暗い: 既定は OS の設定。上部バーの切り替えのボタン（縦読み版は上端の帯の右端か、ページの右上）で逆の側にし、
+     localStorage（ytm-theme）に残す。
    ============================================================ */
 (function () {
   'use strict';
   var root = document.documentElement;
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+
+  /* ---------------------------------------------------------------
+     明るい・暗い。localStorage（ytm-theme）に残した側を <html> の data-theme に付ける（無ければ base.css が OS の設定に
+     従う）。本文より前に付けるので（engine.js は <head> で読む）、開いた瞬間に色が入れ替わらない。engine.js を読まない
+     404.html は、同じ値を自分で読む
+     --------------------------------------------------------------- */
+  var THEME_KEY = 'ytm-theme', darkMq = window.matchMedia('(prefers-color-scheme: dark)');
+  function savedTheme() { try { var t = localStorage.getItem(THEME_KEY); return t === 'light' || t === 'dark' ? t : null; } catch (e) { return null; } }
+  function putTheme(t) { if (t) root.setAttribute('data-theme', t); else root.removeAttribute('data-theme'); }
+  putTheme(savedTheme());
 
   /* ---------------------------------------------------------------
      1画面版の判定。幅1216px以上かつ高さ654px以上（拡大率0.76以上）なら .fit。
@@ -384,6 +396,10 @@
     } else {
       buildTopbar(meta);
       buildBand(meta);
+      // 章のページ以外は縦読み版の帯が無いので、切り替えをページの右上にも置く（1画面版では base.css が隠す）。
+      // body の先頭に置き、Tab の順を見た目の位置（ページの最初）に合わせる
+      if (!ui.band) document.body.insertBefore(themeBtn('theme-corner'), document.body.firstChild);
+      syncTheme();
       newsChips();
       window.addEventListener('message', fromChild);
     }
@@ -446,6 +462,7 @@
         '<button type="button" class="pg" id="pg-prev" title="前へ（←キー）" aria-label="前へ">‹</button>' +
         '<button type="button" class="pg primary" id="pg-next" title="次へ（→キー）" aria-label="次へ">›</button>' +
       '</div>';
+    bar.insertBefore(themeBtn(), $('.pager', bar));
     $('.brand-eyebrow', bar).textContent = meta.eyebrow || '';
     $('.brand-title', bar).textContent = meta.title || document.title;
     if (CH) $('.brand-btn', bar).addEventListener('click', toggleToc);
@@ -472,13 +489,11 @@
         if (x.tail) { a.classList.add('shrink'); actNav.classList.add('shrink'); }
         actNav.appendChild(a);
       });
-      fitActs();
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitActs);
     } else {
       $('.topbar-key', bar).innerHTML = legendHtml(meta.legend);
-      fitKey();
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitKey);
     }
+    fitBar();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBar);
     ui.play = $('#mo-play', bar);
     ui.speed = $('#mo-speed', bar);
     ui.auto = $('#mo-auto', bar);
@@ -490,6 +505,17 @@
     ui.auto.checked = motion.auto;
     ui.auto.addEventListener('change', function () { motion.auto = ui.auto.checked; saveMotion(); if (active) active.ts = 0; });
     syncPlay();
+  }
+  /* 上部バーを幅に合わせる。凡例を隠すか上部バーからあふれるくらいなら、先に明るい・暗いの切り替えを隠す（選んだ側は
+     全ページで同じなので、ほかのページか広い画面で切り替えられる）。日刊のノートはタブが多くて余りが少なく、
+     verify.mjs はあふれを失敗にしてノートのプルリクエストを止める */
+  function fitBar() {
+    var bar = $('.topbar'), t = bar && $('.theme-btn', bar);
+    if (!bar) return;
+    if (t) t.hidden = false;
+    fitActs();
+    fitKey();
+    if (t && isFit() && (bar.scrollWidth > bar.clientWidth + 1 || $('.topbar-key.folded', bar))) { t.hidden = true; fitActs(); fitKey(); }
   }
   /* tail のあるボタンの label（.act-fold）が切れるなら、切れ端を出さずに label ごと消す。幅が戻れば出す。全文は呼び出し側が title に書く */
   function fitActs() {
@@ -527,6 +553,37 @@
     }
     $$('.m-play').forEach(function (b) { b.textContent = motion.playing ? '❚❚' : '▶'; b.setAttribute('aria-pressed', motion.playing ? 'true' : 'false'); });
   }
+
+  /* 明るい・暗いの切り替え。押すと今と逆の表示にし、逆にした先が OS の設定と同じなら、残した値を消して OS に合わせ直す
+     （「OS に合わせる」を 3 つめの状態として見せずに元へ戻せるように）。図柄の半分を塗った丸は今の側も行き先も表さないので、
+     押すと何が起きるかはボタンの名前（aria-label・title）で言う */
+  var THEME_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg>';
+  function isDark() { var t = root.getAttribute('data-theme'); return t ? t === 'dark' : darkMq.matches; }
+  function themeBtn(cls) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'theme-btn' + (cls ? ' ' + cls : '');
+    b.innerHTML = THEME_ICON;
+    // ポインタで押したらフォーカスを外す。残すと、続けて押したスペースが「動きを止める」でなく色を戻す（wireKeys はボタンの上のスペースを通す）
+    b.addEventListener('click', function (e) { toggleTheme(); if (e.detail) b.blur(); });
+    return b;
+  }
+  function toggleTheme() {
+    var next = isDark() ? 'light' : 'dark', keep = next === (darkMq.matches ? 'dark' : 'light') ? null : next;
+    putTheme(keep);
+    try { if (keep) localStorage.setItem(THEME_KEY, keep); else localStorage.removeItem(THEME_KEY); } catch (e) { /* 残せなければ、このページだけ */ }
+    syncTheme();
+  }
+  function syncTheme() {
+    var label = isDark() ? '明るい表示にする' : '暗い表示にする';
+    $$('.theme-btn').forEach(function (b) { b.setAttribute('aria-label', label); b.title = label; });
+  }
+  // ほかのタブと掘り下げの板の iframe は、localStorage の変化で合わせる。bfcache から戻ったページに storage イベントが
+  // 届くとは限らない（Chrome は届く）ので、戻ったときにも読み直す
+  function rereadTheme() { putTheme(savedTheme()); syncTheme(); }
+  window.addEventListener('storage', function (e) { if (e.key === THEME_KEY || e.key === null) rereadTheme(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) rereadTheme(); });
+  if (darkMq.addEventListener) darkMq.addEventListener('change', syncTheme); else if (darkMq.addListener) darkMq.addListener(syncTheme);
 
   /* 表紙の操作の説明（1画面版だけに出る。章の HTML には <p class="keys fit-only" data-auto></p> と書く） */
   var KEYS_HTML = '右上の <kbd>›</kbd>（または<kbd>→</kbd>）だけを押していけば、段階・場面・章の順に全ページを通して見られる。章のまとめの次は、次の章の場面1。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。図の大きさや速さは見やすいように誇張してある。';
@@ -762,6 +819,7 @@
       '<span class="mb-ch">第' + CH.n + '章</span><b class="mb-title"></b><span class="mb-sc"></span><span class="mb-more" aria-hidden="true">▾</span></button>';
     $('.mb-title', b).textContent = meta.title || CH.title;
     $('.mb-btn', b).addEventListener('click', toggleToc);
+    b.appendChild(themeBtn());
     app.insertBefore(b, app.firstChild);
     ui.band = b;
     root.classList.add('has-band');
@@ -1020,7 +1078,7 @@
       if (Number(t.dataset.go) === curScene) t.setAttribute('aria-current', 'true');
       else t.removeAttribute('aria-current');
     });
-    if (was !== $('.tabs [aria-current]')) fitKey();
+    if (was !== $('.tabs [aria-current]')) fitBar();
     syncPager();
     syncBand();
   }
@@ -1089,8 +1147,7 @@
     function relayout() {
       raf = 0;
       fit();
-      fitActs();
-      fitKey();
+      fitBar();
       var f = isFit();
       if (f !== wasFit) {
         wasFit = f;
