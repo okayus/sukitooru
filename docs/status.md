@@ -6,12 +6,12 @@
 
 ## フェーズ
 
-サイトの改善（[plans/site-improvements.md](plans/site-improvements.md)）を優先する。§4 の 1〜5 段め（5 段めは第44・45章を足す B4）と 6 段めの C8 は 2026-12-06〜08 に直して公開した。6 段めの C7（明るい・暗いの切り替え）は 2026-12-12 に直してコミットし、push を待つ。残りは急がない 6 段めの C6・D6。透き通る（[plans/learning-loop.md](plans/learning-loop.md)）は P4（つなぐ）まで作って公開済み。公開は Worker `sukitooru`（https://sukitooru.shiraoka.workers.dev/）、リポジトリは okayus/sukitooru（全45章・10部・層 25）。
+サイトの改善（[plans/site-improvements.md](plans/site-improvements.md)）を優先する。§4 の 1〜5 段め（5 段めは第44・45章を足す B4）と 6 段めの C8・C7 は 2026-12-06〜13 に直して公開した。残りは急がない 6 段めの C6・D6。透き通る（[plans/learning-loop.md](plans/learning-loop.md)）は P4（つなぐ）まで作って公開済み。公開は Worker `sukitooru`（https://sukitooru.shiraoka.workers.dev/）、リポジトリは okayus/sukitooru（全45章・10部・層 25）。
 
 ## 次の 3 手
 
-1. C7 のコミットを、持ち主に確かめてから push し（前に `git pull --rebase`）、配信先で `node tools/verify.mjs --base https://sukitooru.shiraoka.workers.dev/ <ページ>` にかける（ページの種類ごとに 1 つ）。
-2. 6 段めの残り: C6（まとめの場面の空きに上下の層）、D6（タグのページ）。
+1. 6 段めの C6（site-improvements.md §2）: まとめの場面の下半分の空きに、この章が使った下の層と、この章を使う上の層を置く（layers.js の down）。
+2. 6 段めの D6（同じ §2）: タグのページは表紙にノートを並べ、タグの一覧は層ごとに分ける。
 3. 持ち主が決めたら、第44・45章の残り（下の 1 項め）を直す。
 
 ## 詰まり・人手待ち
