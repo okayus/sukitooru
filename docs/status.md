@@ -6,12 +6,12 @@
 
 ## フェーズ
 
-サイトの改善（[plans/site-improvements.md](plans/site-improvements.md)）を優先する。§4 の 1〜5 段め（5 段めは第44・45章を足す B4）と 6 段めの C8・C7 は 2026-12-06〜13 に直して公開した。残りは急がない 6 段めの C6・D6。透き通る（[plans/learning-loop.md](plans/learning-loop.md)）は P4（つなぐ）まで作って公開済み。公開は Worker `sukitooru`（https://sukitooru.shiraoka.workers.dev/）、リポジトリは okayus/sukitooru（全45章・10部・層 25）。
+サイトの改善（[plans/site-improvements.md](plans/site-improvements.md)）を優先する。§4 の 1〜5 段め（5 段めは第44・45章を足す B4）と 6 段めの C8・C7・C6 は 2026-12-06〜13 に直して公開した。残りは急がない 6 段めの D6。透き通る（[plans/learning-loop.md](plans/learning-loop.md)）は P4（つなぐ）まで作って公開済み。公開は Worker `sukitooru`（https://sukitooru.shiraoka.workers.dev/）、リポジトリは okayus/sukitooru（全45章・10部・層 25）。
 
 ## 次の 3 手
 
-1. 6 段めの C6（site-improvements.md §2）: まとめの場面の下半分の空きに、この章が使った下の層と、この章を使う上の層を置く（layers.js の down）。
-2. 6 段めの D6（同じ §2）: タグのページは表紙にノートを並べ、タグの一覧は層ごとに分ける。
+1. 6 段めの D6（site-improvements.md §2）: タグのページは表紙にノートを並べ、タグの一覧は層ごとに分ける。
+2. 第36章のまとめ（1280×688）で、用語表が割り当てより 12px 高く、下の段との隙間（16px）に食い込んでいるのを直す（C6 の前から。verify.mjs は余り -12px と出すが、はみ出しにはしない）。
 3. 持ち主が決めたら、第44・45章の残り（下の 1 項め）を直す。
 
 ## 詰まり・人手待ち
@@ -21,7 +21,7 @@
 - P4 の出口（ニュースを 1 件読み、クイズを解き、苔むすに積むまで。learning-loop.md §4）を持ち主が通したかは、記録に無い。
 - 前提のタグ「パッケージ管理」「JavaScript」「認証局」にクイズが無い（クイズ待ち 3 個）。mazuoboeru-quizzes で作る（learning-loop.md §6 P4）。
 - kokemusu の `docs/senders.md` に透き通るの実装（`assets/kokemusu.js`）を足す。kokemusu のセッションで行う（learning-loop.md §6 P4 の残り）。
-- C7 を okayus-skills の one-screen-animated-explainer の写し（engine.js・base.css）にも入れるかは、持ち主が決める。
+- C7・C6 を okayus-skills の one-screen-animated-explainer の写し（engine.js・base.css・verify.mjs）にも入れるかは、持ち主が決める（C6 は layers.js・toc.js に頼るので、入れない案）。
 
 ## 進行中 PR
 
