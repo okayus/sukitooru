@@ -55,7 +55,10 @@ const PER_MISSING = 24;   // 「教材に無い」の 1 場面に並べる概念
 const CANDIDATE = 3;   // この数のノートに出た「教材に無い」概念は、章の候補として印を付ける
 const CARD_LAYERS = 5;   // 一覧のカードに出す層の札の数（ほかは「ほか N」）
 const CARD_TAGS = 3;   // 一覧のカードに出す内容のタグの数（ほかは「ほか N」）
-const PER_TAGS = 24;   // タグの一覧の 1 場面に並べるタグの数（3 列 × 8 行）
+const PER_TAGS = 24;   // タグの一覧の「クイズ待ち」の 1 場面に並べるタグの数（3 列 × 8 行）
+// タグの一覧の「候補」の 1 場面に並べる札の数。1280x688 に 9 字の名前なら 290 個ほど収まる。名前が長くても収まるよう、その半分
+const PER_CANDS = 150;
+const COVER_NOTES = 6;   // タグのページの表紙に題を並べるノートの数（内容と前提を合わせて。1280x688 で、題がどれも 2 行に折れ、2 組とも「ほか N 件」が付いても収まる）。残りは「ほか N 件」で場面へ
 const QUIZ_COVER = 3;   // タグのページの表紙に題を並べるクイズの数。超えたら表紙には数だけ出し、題は「クイズ」の場面に並べる（mazuoboeru のクイズはこのリポジトリと関わりなく増える）
 const PER_QUIZ = 21;   // 「クイズ」の 1 場面に並べるクイズの数（3 列 × 7 行。1280x688 で題がどれも 3 行に折れても収まる）
 const RE_DAILY = /^<!--\s*kind:\s*daily\s*-->\s*$/m;   // 日刊のノートの印（行だけの注釈。本文には出ない）
@@ -567,6 +570,34 @@ const STYLE = `<style>
   .nw-tlist .nw-n { font-family: var(--mono); font-size: 0.78rem; color: var(--fg-mid); margin-left: 0.4rem; }
   .nw-tlist small { font-size: 0.8rem; line-height: 1.6; color: var(--fg-mid); }
 
+  /* タグの一覧の「タグ」の場面。層の地図の列に分け、1 行に 1 つの層（左に層の名前、右に札）。札の右の数は付いたノートの数 */
+  .nw-tmap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; align-content: start; }
+  .fit .nw-tmap { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 24px 28px; }
+  .nw-tband { grid-column: 1 / -1; }
+  .nw-tcol { display: grid; gap: 0.45rem; align-content: start; }
+  .nw-tcol h3 { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; color: var(--fg-dim); padding-bottom: 0.3rem; border-bottom: 1px solid var(--rule-soft); }
+  .nw-tcol h3:not(:first-child) { margin-top: 0.9rem; }
+  .nw-tlay { display: grid; grid-template-columns: 7em minmax(0, 1fr); column-gap: 0.5rem; align-items: baseline; }
+  .nw-tlay h4 { font-size: 0.74rem; font-weight: 500; line-height: 1.4; color: var(--fg-mid); }
+  .nw-tmap .nw-tags, .nw-cands { gap: 0.3rem; }
+  /* 名前は 30 字まで（tags.js の MAX_LEN）。列より長い札は折り返す */
+  .nw-tmap a.nw-tag, .nw-cands a.nw-tag { white-space: normal; overflow-wrap: anywhere; }
+  .nw-tc { margin-left: 0.4rem; padding-left: 0.4rem; border-left: 1px solid var(--rule); color: var(--fg-mid); }
+  a.nw-tag.c { border-style: dashed; }
+
+  /* タグのページの表紙の、ノートの題（押すとノートを開く） */
+  .nw-tn h2 { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; color: var(--fg-dim); margin: 0 0 0.4rem; }
+  .nw-tn ol + h2 { margin-top: 1.4rem; }
+  .nw-tn ol { list-style: none; margin: 0; padding: 0; display: grid; }
+  .nw-tn li { border-top: 1px solid var(--rule-soft); }
+  .nw-tn li:last-child { border-bottom: 1px solid var(--rule-soft); }
+  .nw-tn li > a { display: grid; gap: 0.1rem; padding-block: 0.45rem; color: var(--fg); text-decoration: none; }
+  .nw-tn .d { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; color: var(--fg-dim); }
+  .nw-tn b { font-weight: 600; font-size: 0.95rem; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .nw-tn li > a:hover b { text-decoration: underline; text-underline-offset: 0.22em; }
+  .nw-tn li.more > a { font-size: 0.84rem; color: var(--fg-mid); }
+  .nw-tn li.more > a:hover { color: var(--fg); }
+
   /* 前後のノート（ノートの最後の場面）。1画面版は見出しの札と上部バーの ‹ › で移り、縦読み版はページの終わりにも題つきで置く */
   .nw-end { margin-top: 0.5rem; }
   .fit .nw-end { display: none; }
@@ -639,7 +670,8 @@ ${koke ? `YT_KOKEMUSU.mount(${json(koke)});\n` : ''}</script>
 }
 
 const KEYS = '上のタブで場面を選ぶ。<kbd>↓</kbd><kbd>↑</kbd>（または右上の <kbd>‹</kbd><kbd>›</kbd>）で場面を移る。';
-const CARDS_KEYS = `一覧の四角い札はそのノートの層（太字が中心の層）、丸い札は内容のタグ（押すとタグのページ）、帯は全 ${chapters.length} 章を部ごとに並べたもので、塗りつぶした番号がリンクしている章。`;
+const cardsKeys = (w) => `${w}の四角い札はそのノートの層（太字が中心の層）、丸い札は内容のタグ（押すとタグのページ）、帯は全 ${chapters.length} 章を部ごとに並べたもので、塗りつぶした番号がリンクしている章。`;
+const CARDS_KEYS = cardsKeys('一覧');
 
 /* ノートのページ。newer・older は、新しい順の並び（一覧の新着と同じ）で隣り合うノート（無ければ undefined）。
    表紙の移動と最後の場面の見出しに、両方へのリンクを置く（縦読み版は最後の場面の終わりにも、題つきで置く）。
@@ -1007,8 +1039,6 @@ function quizIndex(g) {
 const quizzesOf = (t) => (QUIZ && QUIZ.get(t.id)) || [];
 /* その層を持つ章（assets/layers.js の chapters） */
 const layerChapters = (id) => chapters.filter((c) => (L.chapters[c.n] || []).includes(id));
-/* タグの一覧の、付いたタグの場面の数。クイズ待ちの場面はその次（タグのページがリンクする） */
-const tagScenes = (used) => Math.max(1, Math.ceil(used / PER_TAGS));
 /* タグのページの「クイズ」の場面。クイズが QUIZ_COVER 個以下なら置かない（表紙に題を並べる）。k0 は最初の場面の番号 */
 function quizScenes(qs, k0) {
   if (qs.length <= QUIZ_COVER) return [];
@@ -1047,12 +1077,37 @@ const tagUsed = (x) => x.notes.length + x.pre.length > 0;
 const tagCount = (x) => [x.notes.length ? `内容 ${x.notes.length} 件` : '', x.pre.length ? `前提 ${x.pre.length} 件` : ''].filter(Boolean).join('・');
 const tagAbout = '内容のタグはノートが何の話か、前提のタグはノートを読むのに要る知識のうち層より細かいもの。';
 
-/* タグのページ。そのタグを内容のタグに持つノートと、前提のタグに持つノートを、新しい順のカードで並べる。
+/* タグのページの表紙に題を並べる数を、内容のタグに持つノート（nc 件）と前提にするノート（np 件）に分ける。合わせて COVER_NOTES まで。
+   収まらなければ、どちらにも半分までを先に配り、余りを残っている方に回す */
+function coverSplit(nc, np) {
+  if (nc + np <= COVER_NOTES) return [nc, np];
+  const half = Math.floor(COVER_NOTES / 2);
+  let a = Math.min(nc, half), b = Math.min(np, half);
+  a += Math.min(nc - a, COVER_NOTES - a - b);
+  b += Math.min(np - b, COVER_NOTES - a - b);
+  return [a, b];
+}
+/* 表紙の題の一覧の 1 組。ns は新しい順のノート、shown は題を並べる数、scenes はその組のカードの場面（cardScenes）。
+   並べきれなければ、残りの件数と、残りが載るカードの場面へのリンクを最後に置く */
+function coverNotes(label, ns, shown, scenes) {
+  const li = (n) => `<li><a href="${esc(n.slug)}.html"><span class="d">${esc(n.date)}${n.daily ? ' ／ 日刊' : ''}</span><b>${inline(n.title, n.refs)}</b></a></li>`;
+  const rest = ns.length - shown;
+  const k1 = rest ? scenes[Math.floor(shown / PER_SCENE)].k : 0, k2 = scenes[scenes.length - 1].k;
+  return `<h2>${esc(label)}</h2>
+    <ol>
+      ${ns.slice(0, shown).map(li).join('\n      ')}${rest ? `\n      <li class="more"><a href="#s${k1}" data-go="${k1}">ほか ${rest} 件（場面 ${k1}${k2 > k1 ? `〜${k2}` : ''}）</a></li>` : ''}
+    </ol>`;
+}
+
+/* タグのページ。表紙に、そのタグを内容のタグに持つノートと前提のタグに持つノートの題を、新しい順に並べる（押すとノートを開く）。
+   場面には同じノートを新しい順のカードで並べる。
    表紙に mazuoboeru のクイズへのリンクを置く。無ければ、前提のタグのときだけクイズ待ちの一覧（wait）を指す */
 function tagPage(x, wait) {
   const { t } = x;
   const a = x.notes.length ? cardScenes(x.notes, 1, 'ノート') : [];
   const b = x.pre.length ? cardScenes(x.pre, 1 + a.length, '前提にするノート') : [];
+  const [na, nb] = coverSplit(x.notes.length, x.pre.length);
+  const list = [a.length ? coverNotes('ノート', x.notes, na, a) : '', b.length ? coverNotes('前提にするノート', x.pre, nb, b) : ''].filter(Boolean).join('\n    ');
   const qs = quizzesOf(t);
   const q = quizScenes(qs, 1 + a.length + b.length);
   const scenes = [...a, ...b, ...q];
@@ -1070,13 +1125,10 @@ function tagPage(x, wait) {
     <h1 id="h-s0">${esc(t.name)}</h1>
     <p class="standfirst">「${esc(t.name)}」を${what}を、新しい順に並べる。${tagAbout}</p>
     <ul class="nw-meta">${meta}</ul>
-    <p class="keys fit-only">${KEYS}${CARDS_KEYS}</p>
+    <p class="keys fit-only">${KEYS}題を押すと、そのノートを開く。${cardsKeys('場面のカード')}</p>
   </div>
-  <nav class="toc a-toc" aria-labelledby="h-toc">
-    <h2 id="h-toc">構成</h2>
-    <ol>
-      ${scenes.map(tocItem).join('\n      ')}
-    </ol>
+  <nav class="nw-tn a-toc" aria-label="このタグのノート">
+    ${list}
   </nav>
   <footer class="cover-foot a-foot">
     <nav class="chnav" aria-label="移動"><a class="next" href="#s1" data-go="1">${esc(scenes[0].label)} ›</a><a href="tags.html">タグの一覧</a><a href="index.html">ニュースの一覧</a><a href="../index.html">目次</a></nav>
@@ -1092,9 +1144,47 @@ ${scenes.map((s) => s.html).join('\n\n')}`;
   });
 }
 
-/* タグの一覧のページ。付いたタグ（ノートの数が多い順）、候補（ノートが挙げた語彙に無い語）、語彙の残り */
+/* タグの一覧の並び: 付いたノートの数が多い順（同数は内容のタグに持つノートが多い順、語彙の順） */
+const tagOrder = (a, b) => b.notes.length + b.pre.length - a.notes.length - a.pre.length || b.notes.length - a.notes.length || T.tags.indexOf(a.t) - T.tags.indexOf(b.t);
+/* 札の右の数。読み上げでは「名前（N 件）」になる */
+const chipCount = (n) => `<span class="nw-tc"><span class="vh">（</span>${n}<span class="vh"> 件）</span></span>`;
+/* タグの一覧の札。数は付いたノートの数（内容と前提の和）で、内訳と別名は title に置く。前提のタグとしてだけ付いたタグは破線 */
+const mapChip = (x) => `<a class="chip nw-tag${x.notes.length ? '' : ' p'}" href="tag-${esc(x.t.id)}.html" title="${esc(tagCount(x) + (x.t.alias && x.t.alias.length ? `。別名: ${x.t.alias.join('、')}` : ''))}">${esc(x.t.name)}${chipCount(x.notes.length + x.pre.length)}</a>`;
+const MAP_JOIN = { media: 'net' };   // 配信と動画の列は、タグが少ないので通信の列の下に置く
+const WAIT_SCENE = 2;   // タグの一覧の「クイズ待ち」の場面の番号（「タグ」の次。タグのページがリンクする）
+
+/* タグの一覧の「タグ」の場面の中身。付いたタグ used を、層の地図の列（layers.js の cols）に分け、列の中は上の層から 1 行ずつ、
+   左に層の名前、右に札を並べる。横断も row の大きい方を上にする（関数型は型とメモリ・コンパイラの上の層）。層の中は tagOrder。
+   層をまたぐタグ（layer の無いタグ）は、列の下の全幅の帯に置く。
+   どちらも、語彙が増えても 1280x688 に収まるための形。層の名前を見出しの行にすると層 1 つごとに 1 行分高くなり、
+   層をまたぐタグを 1 つの列にすると、その列だけが伸びる */
+function tagMap(used) {
+  const by = new Map();
+  for (const x of used) {
+    const k = x.t.layer || '';
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(x);
+  }
+  const chips = (xs) => `<p class="nw-tags">${xs.sort(tagOrder).map(mapChip).join('')}</p>`;
+  const cols = new Map();
+  for (const c of L.cols) {
+    const ls = L.layers.filter((l) => l.col === c.id && by.has(l.id)).sort((p, q) => q.row - p.row);
+    if (!ls.length) continue;
+    const at = cols.has(MAP_JOIN[c.id]) ? MAP_JOIN[c.id] : c.id;
+    if (!cols.has(at)) cols.set(at, []);
+    // 短い名前で出す層（伝送・リンク・配信・データ構造）は、正式名を .vh で添える（h4 の title は読み上げられない）
+    const name = (l) => (l.short ? `<span aria-hidden="true">${esc(l.short)}</span><span class="vh">${esc(l.name)}</span>` : esc(l.name));
+    cols.get(at).push(`<h3>${esc(c.name)}</h3>\n${ls.map((l) => `<div class="nw-tlay"><h4${l.short ? ` title="${esc(l.name)}"` : ''}>${name(l)}</h4>${chips(by.get(l.id))}</div>`).join('\n')}`);
+  }
+  const band = by.has('') ? [`<div class="nw-tcol nw-tband">\n<h3>層をまたぐ</h3>\n${chips(by.get(''))}\n</div>`] : [];
+  return `<div class="nw-tmap a-tbl" style="--n: ${Math.max(1, cols.size)}">
+${[...cols.values()].map((g) => `<div class="nw-tcol">\n${g.join('\n')}\n</div>`).concat(band).join('\n')}
+  </div>`;
+}
+
+/* タグの一覧のページ。付いたタグ（層ごと）、クイズ待ち（mazuoboeru を引けたときだけ）、候補（ノートが挙げた語彙に無い語）、語彙の残り */
 function tagsPage(xs, notes) {
-  const used = xs.filter(tagUsed).sort((a, b) => b.notes.length + b.pre.length - a.notes.length - a.pre.length || b.notes.length - a.notes.length || T.tags.indexOf(a.t) - T.tags.indexOf(b.t));
+  const used = xs.filter(tagUsed);
   const rest = xs.filter((x) => !tagUsed(x));
   const cm = new Map();
   for (const n of notes) for (const c of n.candidates) {
@@ -1111,21 +1201,14 @@ function tagsPage(xs, notes) {
   </header>
   ${inner}
 </section>`;
-  const chunks = [];
-  for (let i = 0; i < used.length; i += PER_TAGS) chunks.push(used.slice(i, i + PER_TAGS));
-  if (!chunks.length) chunks.push([]);
-  if (chunks.length !== tagScenes(used.length)) throw new Error('tagScenes がタグの場面の数と合わない');
-  const item = (x) => `<li><span><a href="tag-${esc(x.t.id)}.html"><b>${esc(x.t.name)}</b></a><span class="nw-n">${esc(tagCount(x))}</span></span><small>${x.t.layer ? `層: ${esc(L.label(x.t.layer))}` : '層をまたぐ'}${x.t.alias && x.t.alias.length ? `。別名: ${esc(x.t.alias.join('、'))}` : ''}</small></li>`;
-  const scenes = chunks.map((ys, i) => {
-    const k = 1 + i, label = 'タグ' + (chunks.length > 1 ? ` ${i + 1}` : '');
-    return {
-      k, label, note: ys.length ? `付いている ${used.length} 個のうち ${i * PER_TAGS + 1}〜${i * PER_TAGS + ys.length} 個目` : 'まだ無い',
-      html: section(k, label, 'タグ — 付いたノートの数が多い順', ['内容 = 内容のタグに持つノート', '前提 = 前提のタグに持つノート'],
-        ys.length ? `<ul class="nw-tlist a-tbl">\n${ys.map(item).join('\n')}\n  </ul>` : '<p class="nw-unused a-tbl">まだ無い。</p>')
-    };
-  });
+  const scenes = [{
+    k: 1, label: 'タグ', note: used.length ? `付いている ${used.length} 個を、層ごとに` : 'まだ無い',
+    html: section(1, 'タグ', 'タグ — 層ごとに、付いたノートの数が多い順', ['下ほど電子に近い層', '数 = 付いたノート', '破線 = 前提のタグとしてだけ付いた'],
+      used.length ? tagMap(used) : '<p class="nw-unused a-tbl">まだ無い。</p>')
+  }];
   // クイズ待ち: 前提のタグに持つノートがあり、mazuoboeru にクイズが無いタグ。前提にするノートの多い順。mazuoboeru を引けなければ場面を置かない
   const kq = QUIZ ? 1 + scenes.length : 0;
+  if (kq && kq !== WAIT_SCENE) throw new Error(`クイズ待ちの場面が ${kq} で、タグのページのリンク（WAIT_SCENE = ${WAIT_SCENE}）と合わない`);
   if (QUIZ) {
     const pre = xs.filter((x) => x.pre.length);
     const wait = pre.filter((x) => !quizzesOf(x.t).length).sort((a, b) => b.pre.length - a.pre.length || T.tags.indexOf(a.t) - T.tags.indexOf(b.t));
@@ -1138,16 +1221,25 @@ function tagsPage(xs, notes) {
         wait.length ? `<ul class="nw-tlist a-tbl">\n${wait.map(waitItem).join('\n')}\n  </ul>` : '<p class="nw-unused a-tbl">無い。前提のタグには、どれも mazuoboeru のクイズがある。</p>')
     });
   }
+  // 候補は札にして、PER_CANDS 個ずつ場面にする。日刊のノートが 1 件ごとに 3 個まで足し、日刊の検査はこのページを測らないので、
+  // 1 個に 2 行を使う並べ方では、すぐに場面から溢れるか、場面とタブと構成の行が増え続ける。札は押すと、その語を挙げた新しいノートを開く
   const kc = 1 + scenes.length;
-  const cand = (c) => `<li class="cand"><span><b>${esc(c.name)}</b><span class="nw-n">${c.notes.length} 件</span></span><small>ノート: ${c.notes.map((n) => `<a href="${esc(n.slug)}.html" title="${esc(plain(n.title))}">${esc(n.date)}</a>`).join('・')}</small></li>`;
-  scenes.push({
-    k: kc, label: '候補', note: cands.length ? `${cands.length} 個` : 'まだ無い',
-    html: section(kc, '候補', '候補 — ノートが挙げた、語彙に無い語', ['出たノートの数が多い順', '語彙に足すと、そのノートの内容のタグになる'],
-      cands.length ? `<ul class="nw-tlist a-tbl">\n${cands.map(cand).join('\n')}\n  </ul>` : '<p class="nw-unused a-tbl">まだ無い。</p>')
+  const cand = (c) => `<a class="chip nw-tag c" href="${esc(c.notes[0].slug)}.html" title="${esc(`ノート ${c.notes.length} 件: ${c.notes.map((n) => n.date).join('・')}`)}">${esc(c.name)}${chipCount(c.notes.length)}</a>`;
+  const cc = [];
+  for (let i = 0; i < cands.length; i += PER_CANDS) cc.push(cands.slice(i, i + PER_CANDS));
+  if (!cc.length) cc.push([]);
+  cc.forEach((ys, i) => {
+    const k = kc + i, label = '候補' + (cc.length > 1 ? ` ${i + 1}` : '');
+    scenes.push({
+      k, label, note: !ys.length ? 'まだ無い' : cc.length > 1 ? `${cands.length} 個のうち ${i * PER_CANDS + 1}〜${i * PER_CANDS + ys.length} 個目` : `${cands.length} 個`,
+      html: section(k, label, '候補 — ノートが挙げた、語彙に無い語', ['出たノートの数が多い順', '押すと、その語を挙げた新しいノート', '語彙に足すと、そのノートの内容のタグになる'],
+        ys.length ? `<p class="nw-tags nw-cands a-tbl">${ys.map(cand).join('')}</p>` : '<p class="nw-unused a-tbl">まだ無い。</p>')
+    });
   });
+  const kr = 1 + scenes.length;
   scenes.push({
-    k: kc + 1, label: '語彙の残り', note: `${rest.length} 個`,
-    html: section(kc + 1, '語彙の残り', '語彙の残り — まだどのノートにも付いていないタグ', [`${rest.length} 個`, '語彙の順'],
+    k: kr, label: '語彙の残り', note: `${rest.length} 個`,
+    html: section(kr, '語彙の残り', '語彙の残り — まだどのノートにも付いていないタグ', [`${rest.length} 個`, '語彙の順'],
       `<p class="nw-unused a-tbl">${rest.length ? rest.map((x) => esc(x.t.name)).join('、') : 'なし。'}</p>`)
   });
   const body = `<!-- ================= 表紙 ================= -->
@@ -1155,7 +1247,7 @@ function tagsPage(xs, notes) {
   <div class="a-main">
     <p class="eyebrow">ニュースから層へ ／ タグ ／ 語彙 ${T.tags.length} 個</p>
     <h1 id="h-s0">タグ</h1>
-    <p class="standfirst">ノートに付けたタグ ${used.length} 個を、付いたノートの数が多い順に並べる。${tagAbout}タグの語彙は、mazuoboeru のクイズのタグと kokemusu の石に名前をそろえてある。</p>
+    <p class="standfirst">ノートに付けたタグ ${used.length} 個を、層ごとに並べる。${tagAbout}タグの語彙は、mazuoboeru のクイズのタグと kokemusu の石に名前をそろえてある。</p>
     <p class="keys fit-only">${KEYS}タグの名前を押すと、そのタグのページを開く。</p>
   </div>
   <nav class="toc a-toc" aria-labelledby="h-toc">
@@ -1239,7 +1331,7 @@ ms.forEach((x, i) => {   // ms は新しい月から並ぶ。前の月は i + 1�
   console.log(`news/${x.m}.html: ${x.notes.length} 件（${monthCount(x)}）`);
 });
 fs.writeFileSync(path.join(NEWS, 'index.html'), indexPage(notes, ms));
-const waitHref = `tags.html#s${1 + tagScenes(txUsed.length)}`;
+const waitHref = `tags.html#s${WAIT_SCENE}`;
 for (const x of txUsed) fs.writeFileSync(path.join(NEWS, `tag-${x.t.id}.html`), tagPage(x, waitHref));
 fs.writeFileSync(path.join(NEWS, 'tags.html'), tagsPage(tx, notes));
 updateReadme(notes, ms);
