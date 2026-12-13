@@ -5,7 +5,8 @@
    ヘッドレスの Chrome を DevTools Protocol で動かし、ページを開いて
      ・JS のエラー（読み込み時の構文エラー、各場面・各段階で起きた例外、console.error）
      ・読み込みに失敗した資源（CSS / JS のパス違いなど）
-     ・1画面版で各場面（全段階）が舞台に収まっているか（縦・横のはみ出し、余り）
+     ・1画面版で各場面（全段階）が舞台に収まっているか（縦・横のはみ出し、余り。まとめの層の上下は収まるときだけ出る札なので
+       余りに数えず、出したかを出す）
      ・1画面版の上部バー（題・タブ・凡例かボタン・動き・‹ ›）が、どの場面でもバーの中に収まっているか（凡例を隠したときは注記）
      ・縦読み版（390×844）で横スクロールが出ないか、場面から横にはみ出す要素がないか
      ・縦読み版で URL の場面（#sN.K と #last）を開くとその場面へ移るか（章のページでは上端の帯の下へ）、スクロールで場面を移ると
@@ -202,9 +203,13 @@ const MEASURE_DESKTOP = `(async () => {
     const avail = s.clientHeight;
     const over = s.scrollHeight - s.clientHeight;
     const overX = s.scrollWidth - s.clientWidth;
+    // まとめの層の上下（engine.js の layFit）は、要点の下に収まるときだけ出る札なので、余りには数えない
+    const lay = s.querySelector('.ch-lay:not([hidden])');
+    if (lay) { lay.hidden = true; s.classList.remove('has-lay'); }
     s.style.bottom = 'auto';
     const natural = s.offsetHeight;
     s.style.bottom = '';
+    if (lay) { lay.hidden = false; s.classList.add('has-lay'); }
     return { over, overX, slack: Math.round(avail - natural) };
   };
   for (let i = 0; i < scenes.length; i++) {
@@ -212,6 +217,8 @@ const MEASURE_DESKTOP = `(async () => {
     await show(i);
     const s = scenes[i];
     barCheck(s.id || 'scene' + i);
+    const lay = s.querySelector('.ch-lay');
+    if (lay) res.lay = !lay.hidden;
     let worst = { ...gauge(s), at: '' };
     const next = s.querySelector('[data-measure="next"]');
     const info = { steps: 0, hasDef: !!(window.oneScreen && window.oneScreen.ctx && window.oneScreen.ctx(i) && (window.oneScreen.ctx(i).def.frame || window.oneScreen.ctx(i).def.setup || window.oneScreen.ctx(i).steps)) };
@@ -694,7 +701,8 @@ async function checkPage(cdp, sid, base, page, report) {
     const tight = r.scenes.reduce((a, x) => (x.slack < a.slack ? x : a), r.scenes[0]);
     lines.push(`  ${w}x${h}  拡大率 ${Number(r.s).toFixed(3)}  舞台 ${Math.round(parseFloat(r.W))}x${Math.round(parseFloat(r.H))}  ` +
       (overs.length ? 'はみ出し: ' + overs.map((x) => `${x.id} 縦${x.over}px${x.overX > 0 ? ' 横' + x.overX + 'px' : ''}${x.at ? '（' + x.at + '）' : ''}`).join('、') : 'はみ出しなし') +
-      `  ／ 最も余裕のない場面: ${tight.id}（余り ${tight.slack}px${tight.at ? '、' + tight.at : ''}）`);
+      `  ／ 最も余裕のない場面: ${tight.id}（余り ${tight.slack}px${tight.at ? '、' + tight.at : ''}）` +
+      (r.lay === undefined ? '' : `  ／ まとめの層の上下: ${r.lay ? '出す' : '収まらないので出さない'}`));
     if (r.bar && r.bar.probs.length) { bad = true; lines.push(`  ${w}x${h}  上部バーのはみ出し: ` + r.bar.probs.join('、')); }
     if (r.bar && r.bar.folded.length) lines.push(`  ${w}x${h}  注記: 上部バーの凡例を隠した（幅が足りない。${r.bar.folded.length === r.scenes.length ? '全場面' : r.bar.folded.join('・')}）`);
     if (r.toc) {

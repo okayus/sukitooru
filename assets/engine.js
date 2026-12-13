@@ -31,6 +31,8 @@
      前後の章（meta.prev・meta.next と次の章の導入）を登録簿の読む順から埋める（章の HTML には書かない）。上部バーの題
      （縦読み版は上端の帯）を押すと、章の一覧の板が開く。見た場面は章ごとに localStorage（ytm-read）に残し、章の一覧の
      「読んだ」「途中」の印にする。「続きから」（ytm-last）と読んだ記録を残すのは章のページだけ。
+   層の上下（章のページだけ）: まとめに、この章の層と、その上の層・下の層の札を出す（assets/layers.js は要るときに読む）。
+     1画面版は要点の下の空きに収まるときだけ出す。
    明るい・暗い: 既定は OS の設定。上部バーの切り替えのボタン（縦読み版は上端の帯の右端か、ページの右上）で逆の側にし、
      localStorage（ytm-theme）に残す。
    ============================================================ */
@@ -401,6 +403,7 @@
       if (!ui.band) document.body.insertBefore(themeBtn('theme-corner'), document.body.firstChild);
       syncTheme();
       newsChips();
+      chapterLayers();
       window.addEventListener('message', fromChild);
     }
     fillAuto(meta);
@@ -649,6 +652,76 @@
     s.src = '../news/news-data.js';
     s.onload = put;
     document.head.appendChild(s);
+  }
+
+  /* 章のページだけ: まとめに「層の上下」を出す。この章の層（章の既定。まとめの層）と、上の層（この章の層を下に持つ層）・
+     下の層（この章の層の down）の札で、札はその層の既定の行き先（home）へのリンク。複数の層を持つ章で、上にも下にも当たる層は
+     下に出す。1画面版は要点の下の空きに置き、収まらなければ出さない（縦読み版は用語表の下にいつも出す）。
+     層の登録簿（assets/layers.js）は要るときに読み、読めなければ何も出さない */
+  var LAY = null;
+  function chapterLayers() {
+    var sec = $('section.sc-wrap');
+    if (!CH || !sec) return;
+    var put = function () {
+      var L = window.YT_LAYERS, own = L ? L.of(CH.n, 0).filter(function (id) { return L.byId[id]; }) : [];
+      if (!own.length || LAY) return;
+      var mine = {}, down = [], up = [];
+      own.forEach(function (id) { mine[id] = true; });
+      own.forEach(function (id) {
+        L.byId[id].down.forEach(function (d) { if (!mine[d] && down.indexOf(d) < 0) down.push(d); });
+      });
+      L.layers.forEach(function (x) {
+        if (!mine[x.id] && down.indexOf(x.id) < 0 && x.down.some(function (d) { return mine[d]; })) up.push(x.id);
+      });
+      // 行き先がこの章の場面なら、ページの中で移る（第12章の「伝送」は場面1）
+      var chip = function (id) {
+        var x = L.byId[id], p = L.parse(x.home), c = p && TOC.byN[p.ch];
+        if (!c) return '';
+        var here = c.n === CH.n, sc = p.sc || (here ? 1 : 0);
+        return '<a class="lay-c" href="' + esc(here ? '#s' + sc : x.home) + '"' + (here ? ' data-go="' + sc + '"' : '') +
+          ' title="' + esc(x.name + ' — 第' + c.n + '章 ' + c.title + (sc ? ' 場面' + sc : '')) + '">' + esc(L.label(id)) +
+          ' <small>' + (here ? '場面' + sc : '第' + c.n + '章') + '</small></a>';
+      };
+      var row = function (k, html) { return '<dt>' + k + '</dt><dd>' + html + '</dd>'; };
+      var list = function (ids) { return ids.map(chip).join('') || '<span class="lay-none">なし</span>'; };
+      var el = document.createElement('nav');
+      el.className = 'ch-lay a-lay';
+      el.setAttribute('aria-label', '層の上下');
+      el.innerHTML = '<dl>' + row('上の層', list(up)) +
+        row('この章', own.map(function (id) {
+          // b の title は読み上げられないので、短い名前で出す層は正式名を .vh で添える
+          var x = L.byId[id];
+          return '<b class="lay-c is-cur" title="' + esc(x.name) + '">' +
+            (x.short ? '<span aria-hidden="true">' + esc(x.short) + '</span><span class="vh">' + esc(x.name) + '</span>' : esc(x.name)) + '</b>';
+        }).join('')) +
+        row('下の層', list(down)) + '</dl>';
+      sec.insertBefore(el, $('.a-after', sec));
+      LAY = { sec: sec, el: el };
+      layFit();
+      // 見出し・要点・下の段の高さは、測った後にも変わる（まとめにしか無い字を開いてから読む、見出しにニュースの札が付く）
+      if (window.ResizeObserver) {
+        var ro = new ResizeObserver(function () { layFit(); });
+        ['.a-sh', '.a-text', '.a-after'].forEach(function (q) { var e = $(q, sec); if (e) ro.observe(e); });
+      }
+    };
+    if (window.YT_LAYERS) { put(); return; }
+    var s = document.createElement('script');
+    s.src = urlIn('layers.js', ENGINE_URL);
+    s.onload = put;
+    document.head.appendChild(s);
+  }
+  /* 1画面版では、まとめの左の列の 3 行め（要点の下の残り）に収まるときだけ出す。測れるのは、まとめを開いている間だけ
+     （閉じている場面は display: none）なので、場面を移ったとき・画面の大きさが変わったとき・まとめの見出し・要点・下の段の
+     高さが変わったときに測り直す */
+  function layFit() {
+    if (!LAY) return;
+    var sec = LAY.sec, el = LAY.el;
+    if (isFit() && !sec.classList.contains('on')) return;
+    sec.classList.add('has-lay');
+    el.hidden = false;
+    if (!isFit()) return;
+    var rows = getComputedStyle(sec).gridTemplateRows.split(' ').map(parseFloat);
+    if (!(el.offsetHeight <= rows[2] + 0.5)) { el.hidden = true; sec.classList.remove('has-lay'); }
   }
 
   /* ---------------------------------------------------------------
@@ -1116,6 +1189,7 @@
       if (changed && move && !reduced.matches) { void scenes[n].offsetWidth; scenes[n].classList.add('enter'); }
       scenes[n].scrollTop = 0;
       activate(ctxs[n]);
+      if (LAY && scenes[n] === LAY.sec) layFit();
     } else if (move) {
       // 縦読み版は一度に移り、上の場面の高さが変わっても上端（帯の下）に合わせ直す。なめらかに送ると、途中の場面の図の組み立てで
       // 送り先がずれ、通り過ぎた場面も「見た」に数える
@@ -1154,6 +1228,7 @@
         if (f) { window.scrollTo(0, 0); showScene(curScene, false); }
         else { scenes.forEach(function (s) { s.classList.remove('enter'); }); scenes[curScene].scrollIntoView({ block: 'start' }); watchMobile(); }
       }
+      layFit();
       if (active && active.def.resize) safe(active, function () { active.def.resize(active); });
     }
     window.addEventListener('resize', function () { if (!raf) raf = requestAnimationFrame(relayout); });

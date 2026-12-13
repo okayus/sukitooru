@@ -2,7 +2,7 @@
    層の登録簿 (assets/layers.js)
 
    教材の層（25 個）、層の上下（down: その層が使う下の層）、全章の場面がどの層か、を手で書く正本。
-   ニュースのタグとグラフ（tools/build-news.mjs・assets/news-graph.js）と、章の札（engine.js）が読む。
+   ニュースのタグとグラフ（tools/build-news.mjs・assets/news-graph.js）と、章のまとめの「層の上下」（engine.js の chapterLayers）が読む。
    設計は docs/layers-plan.md §4。直したら node tools/layercheck.mjs で、全場面が層を持つか確かめる。
 
    - layers の col は図の列、row は列の中の高さ（0 が下。横断の列だけは左からの順）。

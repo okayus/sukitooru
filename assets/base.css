@@ -195,6 +195,7 @@ p.prose { display: block; }
 .a-state { grid-area: state; }
 .a-tbl { grid-area: tbl; }
 .a-mbar { grid-area: mbar; }
+.a-lay { grid-area: lay; }
 
 /* 場面ごとの並び順（縦読み版）。1画面版の並びは下の .fit で別に決める */
 .sc-cover { grid-template-areas: "main" "toc" "foot"; padding-block: 2.25rem 0; }
@@ -203,6 +204,8 @@ p.prose { display: block; }
 .sc-step  { grid-template-areas: "sh" "lead" "panel" "state" "after" "mbar"; }
 .sc-table { grid-template-areas: "sh" "text" "tbl"; }
 .sc-wrap  { grid-template-areas: "sh" "text" "tbl" "after"; }
+/* まとめの層の上下（engine.js の chapterLayers）。札を出すときだけ has-lay が付き、場所 lay ができる */
+.sc-wrap.has-lay { grid-template-areas: "sh" "text" "tbl" "lay" "after"; }
 
 /* ---------- 場面の見出し ---------- */
 
@@ -463,6 +466,18 @@ table.gloss th .sw { margin-right: 0.4rem; }
 .fit .next-lead .lead-text { display: inline; }
 .fit .next-lead .go { display: inline; margin-left: 0.8rem; white-space: nowrap; }
 
+/* まとめの層の上下（engine.js の chapterLayers）。上の層・この章・下の層の 3 行で、札は層の既定の行き先へのリンク。
+   見出しの列（dt）は、下に続く次の章の導入の「次の章」と同じ字にする。1画面版は左の列の要点の下の残りの下端
+   （収まらなければ engine.js が出さない）、縦読み版は用語表の下 */
+.ch-lay dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.3rem 0.75rem; align-items: baseline; margin: 0; }
+.ch-lay dt { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; color: var(--fg-dim); white-space: nowrap; }
+.ch-lay dd { display: flex; flex-wrap: wrap; gap: 0.35rem 0.4rem; margin: 0; }
+.lay-c { display: inline-flex; align-items: baseline; gap: 0.4rem; font-size: 0.82rem; font-weight: 500; line-height: 1.5; color: var(--fg); text-decoration: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 0.05rem 0.6rem; }
+a.lay-c:hover { border-color: var(--fg-dim); }
+.lay-c small { font-size: 0.72rem; font-weight: 400; color: var(--fg-dim); }
+.lay-c.is-cur { font-weight: 600; background: var(--hl-strong); border-color: transparent; }
+.lay-none { font-size: 0.8rem; line-height: 1.5; padding-block: 0.05rem; color: var(--fg-dim); }
+
 /* 要点の箇条書き（まとめ） */
 .keypoints { display: grid; gap: 0.6rem; padding-left: 0; list-style: none; counter-reset: kp; }
 .keypoints li { position: relative; padding-left: 2rem; line-height: 1.7; }
@@ -700,6 +715,10 @@ html.toc-on:not(.fit) .theme-corner, html.drill-on:not(.fit) .theme-corner { vis
   grid-template-areas: "sh sh" "text tbl";
 }
 .fit .sc-wrap { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "sh sh" "text tbl" "after after"; }
+/* 層の上下は要点の下の残り（3 行め）の下端に置き、下の段（補足・次の章の導入・章の移動）と 1 つの塊にする。
+   用語表は 2・3 行めにまたがるので、札が無いときと同じ高さを使える */
+.fit .sc-wrap.has-lay { grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "sh sh" "text tbl" "lay tbl" "after after"; }
+.fit .sc-wrap > .ch-lay { align-self: end; }
 
 .fit .ctrls { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.4rem 0.5rem; padding: 0.55rem 0.8rem; }
 .fit .ctrls .btn, .fit .ctrls .counter { display: inline-block; flex: none; }

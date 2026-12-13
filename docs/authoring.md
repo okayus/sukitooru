@@ -48,6 +48,7 @@
 - 表紙の `<p class="eyebrow" data-auto>`（「第I部 電気 ／ 第1章 ／ 全45章」）・`<p class="legend" data-auto>`・`<p class="keys fit-only" data-auto>`（1画面版の操作の説明）と、`<nav class="chnav" data-auto>` はエンジンが章の登録簿・`meta.legend` / `meta.prev` / `meta.next` から埋める。`chnav` の主のボタン（黒）は、表紙では「場面1 へ」、まとめでは次の章で、1画面版ではどちらも隠す（移動は上部バーの ‹ ›）。まとめの `chnav` の前には、次の章の導入（`meta.next.lead`）と用語索引（「探す」の場面）へのリンクも出る。
 - 場面の見出し（`.sh-meta`）の最後に「この場面のニュース N ›」、まとめの見出しに「この章に関わるニュース N ›」の札を、エンジンが `news/news-data.js` から足す（その場面・章にリンクしているノートがあるときだけ）。見出しの札を増やすときは、この札の分の幅を残す。
 - 場面の層（ニュースの層と層の地図に使う）は `assets/layers.js` に書く。場面の題材を変えて層が変わったら、そこを直して `node tools/layercheck.mjs` を走らせる。
+- まとめには、エンジンが「層の上下」（上の層・この章・下の層の 3 行）を `assets/layers.js` から足す。この章の層は章の既定の層（`chapters`）、上の層はそれを下（`down`）に持つ層、下の層はその `down` で、上にも下にも当たる層は下に出す。札はその層の既定の行き先（`home`）へのリンク。1画面版では左の列の要点の下の残りの下端（下の段の補足・次の章の導入の真上）に置き、収まらなければ出さない（`verify.mjs` は余りに数えず、出したかを出す）。縦読み版では用語表の下にいつも出す。
 - 章の部・題・一覧の説明・読む順は、章の登録簿 `assets/toc.js` に書く（`{ n, file, part, title, sub, lead }`。並びが読む順）。エンジン（上部バーの小さい字、前後の章、章の一覧の板）、目次（表紙の構成・章の一覧・全体の地図の下の帯）、用語索引（部ごとの場面）、`build-news.mjs`・`build-glossary.mjs` がここを読む。章の番号は読む順と切り離してあり、新しい章は 44 から番号を取り、部の中の好きな位置に置く（既存の章の番号とファイル名は変えない）。題・部・読む順を変えたら、章の表紙の構成の「まとめ」の行（「次の章（X）へ。」）も合わせ、`node tools/toccheck.mjs` を走らせる。
 
 ## 2. 場面の型
@@ -56,7 +57,7 @@
 |---|---|---|---|
 | `sc-cover` | 表紙 (s0) | 左に題・リード・凡例・キー操作、右に構成（目次）、下に章の移動と注記 | `.a-main`（eyebrow[data-auto], h1, standfirst, legend[data-auto], keys.fit-only）, `nav.toc.a-toc`, `footer.cover-foot.a-foot`（chnav[data-auto] と注記） |
 | `sc-anim` | 動く場面 (s1〜s6) | 左 37% に説明の列、右 63% に図 | `header.sh.a-sh`, `.col.a-left`（`p.prose.a-lead` → `.narr-slot.a-panel` → `.prose.a-after`）, `figure.anim-fig.a-fig`（`.fig-scroll[data-scroll-x] > svg[viewBox="0 0 960 560"]` と `figcaption`） |
-| `sc-wrap` | まとめ (s7) | 左に要点、右に用語表、下に章の移動 | `ol.keypoints`（場面ごとに1文、場面へのリンク付き）, `table.gloss`（用語・定義・単位・代表値）, `.a-after > nav.chnav[data-auto]` |
+| `sc-wrap` | まとめ (s7) | 左に要点（下の空きに層の上下）、右に用語表、下に章の移動 | `ol.keypoints`（場面ごとに1文、場面へのリンク付き）, `table.gloss`（用語・定義・単位・代表値）, `.a-after > nav.chnav[data-auto]` |
 
 - 本文の字数の目安（1画面に収めるため）: リード 70〜110 字、段階の本文 90〜160 字、補足（a-after）1 段落 90〜140 字、図の説明 1〜2 文。
 - 段階（steps）は 4〜6 個。説明欄は最長の本文が入る高さ（`min-height: 210px`）を確保してあるので、本文が 160 字を超えると収まらない。
