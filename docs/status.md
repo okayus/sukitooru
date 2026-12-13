@@ -6,11 +6,11 @@
 
 ## フェーズ
 
-サイトの改善（[plans/site-improvements.md](plans/site-improvements.md)）を優先する。§4 の 1〜5 段め（5 段めは第44・45章を足す B4）と 6 段めの C8 は 2026-12-06〜08 に直して公開した（[log/2026-12-06-site-stage1.md](log/2026-12-06-site-stage1.md)〜[stage5](log/2026-12-06-site-stage5.md)、[log/2026-12-07-site-stage5-build.md](log/2026-12-07-site-stage5-build.md)）。残りは急がない 6 段めの C6・C7・D6。透き通る（[plans/learning-loop.md](plans/learning-loop.md)）は P4（つなぐ）まで作って公開済み。公開は Worker `sukitooru`（https://sukitooru.shiraoka.workers.dev/）、リポジトリは okayus/sukitooru（全45章・10部・層 25）。
+サイトの改善（[plans/site-improvements.md](plans/site-improvements.md)）を優先する。§4 の 1〜5 段め（5 段めは第44・45章を足す B4）と 6 段めの C8 は 2026-12-06〜08 に直して公開した。6 段めの C7（明るい・暗いの切り替え）は 2026-12-12 に直してコミットし、push を待つ。残りは急がない 6 段めの C6・D6。透き通る（[plans/learning-loop.md](plans/learning-loop.md)）は P4（つなぐ）まで作って公開済み。公開は Worker `sukitooru`（https://sukitooru.shiraoka.workers.dev/）、リポジトリは okayus/sukitooru（全45章・10部・層 25）。
 
 ## 次の 3 手
 
-1. 6 段めの C7（site-improvements.md §2）: 明るい・暗いの切り替えを足す。base.css は `<html>` の `data-theme="light"`・`"dark"` を既に受けるが、それを付ける操作が無い。
+1. C7 のコミットを、持ち主に確かめてから push し（前に `git pull --rebase`）、配信先で `node tools/verify.mjs --base https://sukitooru.shiraoka.workers.dev/ <ページ>` にかける（ページの種類ごとに 1 つ）。
 2. 6 段めの残り: C6（まとめの場面の空きに上下の層）、D6（タグのページ）。
 3. 持ち主が決めたら、第44・45章の残り（下の 1 項め）を直す。
 
@@ -21,6 +21,7 @@
 - P4 の出口（ニュースを 1 件読み、クイズを解き、苔むすに積むまで。learning-loop.md §4）を持ち主が通したかは、記録に無い。
 - 前提のタグ「パッケージ管理」「JavaScript」「認証局」にクイズが無い（クイズ待ち 3 個）。mazuoboeru-quizzes で作る（learning-loop.md §6 P4）。
 - kokemusu の `docs/senders.md` に透き通るの実装（`assets/kokemusu.js`）を足す。kokemusu のセッションで行う（learning-loop.md §6 P4 の残り）。
+- C7 を okayus-skills の one-screen-animated-explainer の写し（engine.js・base.css）にも入れるかは、持ち主が決める。
 
 ## 進行中 PR
 
