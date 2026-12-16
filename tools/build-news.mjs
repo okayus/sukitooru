@@ -447,9 +447,9 @@ const STYLE = `<style>
   .nw-meta li { padding-left: 1em; text-indent: -1em; }
   .nw-meta li::before { content: "・"; }
 
-  /* 全章の帯 */
+  /* 全章の帯。部の帯が 1 行に並ぶのは、章の数 × 14px と部の間（6px ずつ）の和が帯の幅以下の間。1280×688 の 2 列のカードの帯は約 725px で、部が 9 つなら 48 章まで並ぶ */
   .nw-strip { display: flex; flex-wrap: wrap; gap: 6px 6px; margin-top: 1rem; }
-  .nw-grp { flex: var(--n) 1 calc(var(--n) * 15px); min-width: 0; display: grid; gap: 2px; }
+  .nw-grp { flex: var(--n) 1 calc(var(--n) * 14px); min-width: 0; display: grid; gap: 2px; }
   .nw-part { font-size: 0.68rem; line-height: 1.5; color: var(--fg-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 2px solid var(--rule); padding-left: 3px; }
   .nw-cells { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; }
   .nw-cell { font-family: var(--mono); font-size: 0.68rem; line-height: 1.75rem; text-align: center; border-radius: 3px; background: var(--inset); color: var(--fg-dim); text-decoration: none; }
