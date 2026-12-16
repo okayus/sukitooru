@@ -45,7 +45,7 @@
 
 - 場面は `section.scene`、id は `s0` から順に。`data-tab` が上部バーのタブ名（2〜8文字）。
 - 上部バー（タブ・凡例・動きの操作・‹›）はエンジンが `meta` と `data-tab` から組み立てる。HTML には書かない。段階（`steps`）も動き（`frame`）も持つ場面が無いページ（用語索引・ニュースの一覧・タグ・月のページ）では、動きの操作を出さず、「自動で進む」も切る（engine.js の `STILL`。`enterScene` だけの定義は動きに数えない）。
-- 表紙の `<p class="eyebrow" data-auto>`（「第I部 電気 ／ 第1章 ／ 全45章」）・`<p class="legend" data-auto>`・`<p class="keys fit-only" data-auto>`（1画面版の操作の説明）と、`<nav class="chnav" data-auto>` はエンジンが章の登録簿・`meta.legend` / `meta.prev` / `meta.next` から埋める。`chnav` の主のボタン（黒）は、表紙では「場面1 へ」、まとめでは次の章で、1画面版ではどちらも隠す（移動は上部バーの ‹ ›）。まとめの `chnav` の前には、次の章の導入（`meta.next.lead`）と用語索引（「探す」の場面）へのリンクも出る。
+- 表紙の `<p class="eyebrow" data-auto>`（「第I部 電気 ／ 第1章 ／ 全46章」）・`<p class="legend" data-auto>`・`<p class="keys fit-only" data-auto>`（1画面版の操作の説明）と、`<nav class="chnav" data-auto>` はエンジンが章の登録簿・`meta.legend` / `meta.prev` / `meta.next` から埋める。`chnav` の主のボタン（黒）は、表紙では「場面1 へ」、まとめでは次の章で、1画面版ではどちらも隠す（移動は上部バーの ‹ ›）。まとめの `chnav` の前には、次の章の導入（`meta.next.lead`）と用語索引（「探す」の場面）へのリンクも出る。
 - 場面の見出し（`.sh-meta`）の最後に「この場面のニュース N ›」、まとめの見出しに「この章に関わるニュース N ›」の札を、エンジンが `news/news-data.js` から足す（その場面・章にリンクしているノートがあるときだけ）。見出しの札を増やすときは、この札の分の幅を残す。
 - 場面の層（ニュースの層と層の地図に使う）は `assets/layers.js` に書く。場面の題材を変えて層が変わったら、そこを直して `node tools/layercheck.mjs` を走らせる。
 - まとめには、エンジンが「層の上下」（上の層・この章・下の層の 3 行）を `assets/layers.js` から足す。この章の層は章の既定の層（`chapters`）、上の層はそれを下（`down`）に持つ層、下の層はその `down` で、上にも下にも当たる層は下に出す。札はその層の既定の行き先（`home`）へのリンク。1画面版では左の列の要点の下の残りの下端（下の段の補足・次の章の導入の真上）に置き、収まらなければ出さない（`verify.mjs` は余りに数えず、出したかを出す）。縦読み版では用語表の下にいつも出す。

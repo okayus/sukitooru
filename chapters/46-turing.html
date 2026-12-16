@@ -1,0 +1,1924 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>チューリング完全 — 透き通る</title>
+<meta name="description" content="計算機は何でも計算できるのか。状態だけの機械にスタックとテープを足して力を比べ、1 台でどの機械もまねる万能機械、止まるかを決められないこと、わざと弱い機械を選ぶ設計を、ページの中で動く小さな機械と手元で測った値で見る。">
+<meta property="og:title" content="チューリング完全 — 透き通る">
+<meta property="og:description" content="計算機は何でも計算できるのか。その代わりに何を失うのか。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/toc.js"></script>
+<script src="../assets/engine.js"></script>
+<style>
+  /* この章だけのスタイル */
+  svg text.pre { white-space: pre; }
+  svg a { cursor: pointer; }
+  svg a:hover text, svg a:focus-visible text { text-decoration: underline; text-underline-offset: 2px; }
+  /* 説明欄の短いコード（^[A-Za-z0-9_-]{11}$ など）を、行の境で 2 つに割らない */
+  .narr .txt code { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-auto></p>
+    <h1 id="h-s0">チューリング完全</h1>
+    <p class="standfirst">第6章の YT-8 は 6 種類の命令しか持たないが、繰り返しと場合分けが書けるので、原理上はどんな計算も表せると書いた。この章の問いは、計算機は何でも計算できるのか、「どんな計算も」には何が要り、その代わりに何を失うのかだ。状態だけの機械にスタック、テープと記憶を足して力を比べ、1 台でどの機械もまねる万能機械、決められない問い、わざと弱くする設計の順に見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only" data-auto></p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>状態</a><p>有限オートマトンは状態しか覚えない。正規表現と同じ力で、入れ子の深さは数えられない。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>スタック</a><p>スタックを足すと入れ子が読める。文脈自由文法、離れた所の照らし合わせ、実物の深さの上限。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>テープ</a><p>読み書きして行き来するテープ。2 進数に 1 を足す表、伸びる記憶、止まらない表。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>万能</a><p>表をテープに書けば 1 台がどれもまねる。プログラム内蔵、チューリング完全の条件、有限の記憶。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>停止</a><p>止まるかを答える手続きは無い。対角線の論法、ライスの定理、安全な側への近似、遅さとの違い。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>最小の力</a><p>足りる中で最も弱い機械を選ぶ。正規表現の後戻り、必ず止まる BPF、入力の読み方。この章の答え。</p></li>
+      <li><a href="#s7" data-go="7"><span class="n">7</span>まとめ</a><p>要点と用語。次の章（エミュレータの外側）へ。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-auto aria-label="章の移動"></nav>
+    <p>図の機械（有限オートマトン、スタックの機械、チューリング機械、万能機械）は、このページの JS が動かす小さな模式で、状態の列・歩数・テープの中身はその計算の値だ。時間と深さは、この PC（AMD Ryzen 7 5700X 8 コア 16 スレッド、主記憶 約 32 GB、Ubuntu 26.04.1 LTS、Linux 7.0.0-48-generic）で、Node.js 24.24.0・Python 3.14.4・GNU grep 3.12・Google Chrome 157 を使い、2026 年 12 月 16 日に自分で作った入力で測った。出典は論文・仕様・公式の文書・当事者の公表で、各場面の補足と図に書いた。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 状態 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="状態" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>状態だけの機械 — 有限オートマトン</h2>
+    <p class="sh-meta"><span class="chip">有限オートマトン</span><span class="chip">正規表現</span><span class="chip">状態機械</span><span class="chip">鳩の巣</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="45-build.html#s2.6">第45章 場面2</a> の build.ninja は手順を並べる書式で、Ninja の手引きは、込み入った判断は書けないと言う。書ける計算の広さは、機械が何を覚えられるかで決まる。まず、いまの状態しか覚えない機械を見る。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">Kleene の論文は 1951 年の RAND の報告が元で、1956 年に出た。grep の出力は 2026 年 12 月 16 日にこの PC で確かめた。11 文字と 64 種は YouTube の公表した仕様ではなく、教材で使う ID の形だ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="動画 ID の形を確かめる有限オートマトンと、ほかの入力の結果、同じ形の正規表現、教材の中の状態機械、括弧の深さを 2 まで数える機械の誤り、鳩の巣の論法"></svg></div>
+    <figcaption>図1　上は有限オートマトンで、丸が状態、矢印が 1 文字読んだときの遷移、二重の丸が受理の状態。下は段階ごとの中身で、状態の列はこのページの JS で計算した。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 スタック ================= -->
+<section class="scene sc-anim" id="s2" data-tab="スタック" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>スタックを足す — 入れ子を読む</h2>
+    <p class="sh-meta"><span class="chip">プッシュダウン・オートマトン</span><span class="chip">スタック</span><span class="chip">文脈自由文法</span><span class="chip">BNF</span><span class="chip">入れ子の上限</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="#s1" data-go="1">場面1</a> の機械は、状態の数より深い入れ子を数えられなかった。入れ子には、深さとともに伸びる記憶が要る。いちばん単純な伸びる記憶は、上に積んで上から降ろすスタック（<a class="xref" href="27-algorithm.html#s5.5">第27章 場面5</a>）だ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">深さは 2026 年 12 月 16 日にこの PC で、自分で作った入れ子を読ませて測った。Python の値は回ごとに数十段ずれる。serde_json は走らせず、ソースの値を写した。JSON.parse の作りは V8 v7.6 の告知（2019 年）による。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="タグを積んで降ろすプッシュダウン・オートマトンと、スタックの移り変わり、教材の中のスタック、文脈自由文法と文法の階層、照らし合わせられない形、深い入れ子を読ませた結果"></svg></div>
+    <figcaption>図2　上はスタックを 1 本持つ機械で、表は読んだものに応じたスタックへの操作。下は段階ごとの中身で、スタックの中身はこのページの JS で計算した。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 テープ ================= -->
+<section class="scene sc-anim" id="s3" data-tab="テープ" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>テープを足す — チューリング機械</h2>
+    <p class="sh-meta"><span class="chip">チューリング機械</span><span class="chip">テープ</span><span class="chip">ヘッド</span><span class="chip">状態遷移の表</span><span class="chip">停止</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="#s2" data-go="2">場面2</a> のスタックは上しか読めず、読むと消えた。Turing は 1936 年の論文で、読み書きでき、左右に動け、いくらでも伸びるテープを持つ機械を考えた。今ではチューリング機械と呼ぶ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">論文は 1936 年 5 月に受理され、11 月と 12 月に分けて出た（巻は 1937 年）。<a class="xref" href="37-lambda.html#s6.4">第37章 場面6</a> の「Turing、1937 年」は、λ との一致を示した別の論文だ。歩数とテープは、このページの JS が表どおりに動かした結果だ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="2 進数に 1 を足すチューリング機械と、3 つの機械の読み書きの違い、1011 に 1 を足す歩み、入力を長くしたときの歩数、a・b・c を消し込む機械、止まらない表"></svg></div>
+    <figcaption>図3　上はチューリング機械で、テープのマスの上の数はマスの位置、三角はヘッド、表の色の付いた行が次に使う行。下は段階ごとの中身で、歩数とテープはこのページの JS で計算した。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 万能 ================= -->
+<section class="scene sc-anim" id="s4" data-tab="万能" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>1 台でどれも — 万能機械とチューリング完全</h2>
+    <p class="sh-meta"><span class="chip">万能チューリング機械</span><span class="chip">プログラム内蔵</span><span class="chip">インタプリタ</span><span class="chip">チューリング完全</span><span class="chip">チャーチ＝チューリングの提唱</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="#s3" data-go="3">場面3</a> の機械は、計算ごとに別の表が要った。Turing は、表そのものを記号の列にしてテープに書けば、決まった 1 つの表の機械が、どの機械もまねられることを示した。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">引用は Turing の論文の §6 による。Rule 110 は Cook の 2004 年の論文、mov は Dolan の 2013 年の報告で確かめた。主記憶の量は Linux が使える量（MemTotal。載せた量より少ない）で、ビットと状態の数はそこから計算した。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="表をテープに書いて読む万能機械と、Turing の表の書き方、YT-8 のメモリとの対応、まねる機械の重なり、チューリング完全の条件、同じ力を持つもの、実物の記憶の大きさ"></svg></div>
+    <figcaption>図4　上は万能機械のテープで、場面3 の 1 を足す表と、まねる機械の状態とテープが並ぶ。下は段階ごとの中身で、歩数と比べた行の数はこのページの JS で計算した。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 停止 ================= -->
+<section class="scene sc-anim" id="s5" data-tab="停止" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>止まるかを決められない — 停止問題</h2>
+    <p class="sh-meta"><span class="chip">停止問題</span><span class="chip">対角線の論法</span><span class="chip">ライスの定理</span><span class="chip">決定不能</span><span class="chip">ビジー・ビーバー</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="#s4" data-go="4">場面4</a> の万能機械は、表を読めばどの機械もまねられる。では、表と入力を読み、走らせ終える前に、止まるかどうかを答える機械は作れるか。作れないことを、Turing が 1936 年に示した。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">Turing の論文の §8 が示したのは、機械が数字を書き続けるかを決める機械は無いことだ。今の形の停止問題も同じ論法で示せ、その名は Davis の 1958 年の本で広まった。図の歩数と機械の数は、2026 年 12 月 16 日にこの PC で数えた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="コラッツの手順を走らせたグラフ、止まるかを答える halts と、それを使う trouble のプログラム、対角線の表、ライスの定理と安全な側への倒し方、状態 4 つで最も長く動く機械と、決められないことと遅いことの違い"></svg></div>
+    <figcaption>図5　上は段階ごとのプログラムか機械で、色の付いた行がいま走る所。下は段階ごとの中身で、歩数・最大値・表のマス・機械の数はこのページの JS で計算した（状態 3 つの数だけは手元で数えた）。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 最小の力 ================= -->
+<section class="scene sc-anim" id="s6" data-tab="最小の力" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>足りる中で最も弱い機械を選ぶ — 最小の力</h2>
+    <p class="sh-meta"><span class="chip">最小の力の原則</span><span class="chip">ReDoS</span><span class="chip">後戻り</span><span class="chip">BPF の検証器</span><span class="chip">LangSec</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead"><a class="xref" href="#s5" data-go="5">場面5</a> のとおり、チューリング完全な言語で書いたものは、走らせる前に止まるかを一般には決められない。そこで、仕事に足りる中で最も弱い機械を、わざと選ぶ設計がある。最後に、この章の問いに答える。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">時間は 2026 年 12 月 16 日にこの PC で、自分で作った文字列で測った中央値で、回ごとに数 % ずれる。TAG は 2006 年 2 月 23 日の版、LangSec は ;login: 36 巻 6 号、eBPF は Linux のカーネルの文書で確かめた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="機械の力と走らせる前に決められることの段、後戻りする照合器が試した回数と有限オートマトンの比較、前へだけ飛ぶ BPF の小さなプログラム、わざと弱くした実物"></svg></div>
+    <figcaption>図6　上は段階ごとの図か機械で、照合器が試した回数と BPF の通った命令はこのページの JS で数えた。下は段階ごとの中身で、時間は手元で測った値だ。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 7 まとめ ================= -->
+<section class="scene sc-wrap" id="s7" data-tab="まとめ" aria-labelledby="h-s7">
+  <header class="sh a-sh">
+    <h2 id="h-s7"><span class="n">7</span>まとめ — チューリング完全</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>状態だけを覚える有限オートマトンは、正規表現と同じ力を持つ。動画 ID の形は読めるが、状態の数より深い入れ子は数えられない（<a class="xref" href="#s1" data-go="1">1</a>）。</li>
+      <li>スタックを足すと入れ子が読め、文脈自由文法と同じ力になる。離れた所の照らし合わせはできない。実物のスタックは有限で、JSON の読み手にも深さの上限がある（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>テープを足したチューリング機械は、表が有限のままテープだけが伸びる。印を付けて行き来すれば照らし合わせもでき、読み終えても止まらないことがある（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>表をテープに書けば、1 台の万能機械がどの機械もまねる。プログラム内蔵の計算機もこの形。チューリング完全の目安は、足りなくならない記憶・分岐・繰り返しで、YT-8 に足りないのは記憶の量だけ（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>どの関数と入力にも止まるかを正しく答え、必ず止まる手続きは無い（停止問題）。ふるまいの性質も一般には決められず、道具は安全な側へ倒す。決められないことと遅いことは別だ（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>確かめたい所では、足りる中で最も弱い機械を選ぶ。この章の答え：計算機は記憶が足りる限り、手順で計算できるものは何でも計算できる。代わりに、何をするかを走らせる前に確かめることは、一般にはできない（<a class="xref" href="#s6" data-go="6">6</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th>有限オートマトン</th><td>有限個の状態を持ち、いまの状態と読んだ 1 文字で次の状態を決める機械。正規表現と同じ文字列の集まりを表せる（Kleene、1956 年）。</td></tr>
+        <tr><th>プッシュダウン・オートマトン</th><td>有限オートマトンにスタックを足した機械。文脈自由文法（BNF で書ける文法）と同じ力で、括弧の入れ子を読める。</td></tr>
+        <tr><th>チューリング機械</th><td>ヘッドが左右に動いて読み書きするテープ、有限個の状態、状態と読んだ記号から次の動きを決める表を持つ機械（Turing、1936 年）。</td></tr>
+        <tr><th>万能チューリング機械</th><td>テープに書いたほかの機械の表を読み、その機械をまねる 1 台の機械。Turing は 1936 年の論文で、その表を全部書いた。</td></tr>
+        <tr><th>チューリング完全</th><td>どのチューリング機械もまねられること。実物の記憶は有限なので、記憶が足りる限りという意味で使う。</td></tr>
+        <tr><th>チャーチ＝チューリングの提唱</th><td>手順で計算できる関数は、チューリング機械で計算できる関数と同じだという主張。直観の側が数学の言葉でないので、定理ではない。</td></tr>
+        <tr><th>停止問題</th><td>関数と入力を渡され、それが止まるかを答える問題。どの入力にも正しく答え、必ず止まる手続きは無い（決定不能）。</td></tr>
+        <tr><th>ライスの定理</th><td>プログラムが計算する関数についての性質は、どれにも当てはまるものと、どれにも当てはまらないものを除き、決められない（Rice、1953 年）。</td></tr>
+        <tr><th>ReDoS</th><td>後戻りする正規表現の照合が、入力によって長くかかることを使い、照合を長引かせてサービスを止める攻撃。</td></tr>
+        <tr><th>最小の力の原則</th><td>情報やプログラムを表すのに、足りる中で最も力の弱い言語を使うという設計の原則。W3C の TAG が 2006 年の文書で、Web に向けて勧めた。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <p class="note">第VII部はここまで。次の第VIII部「実物を読む」で読むエミュレータは、ゲームボーイの機械を PC の上でまねるプログラムで、<a class="xref" href="#s4" data-go="4">場面4</a> の「機械が機械をまねる」の実物だ。エミュレータが万能機械の決まった表に、カートリッジのプログラムがテープに書いた表に当たる。</p>
+    <nav class="chnav" data-auto aria-label="章の移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+(() => {
+  const U = YT.util, S = YT.svg;
+
+  /* ---------- この章で使う部品 ---------- */
+
+  /* 濃さ（fade の付いた要素は 0.35 秒かけて変わる） */
+  const op = (el, v) => { el.style.opacity = v; };
+  /* 動きを止めているときは、段階の動きの終わりの姿を見せる */
+  const playing = () => YT.motion.playing;
+  const fmt = (n) => n.toLocaleString('en-US');
+  /* 等幅の行の並び（空白を詰めない） */
+  function code(parent, x, y, lines, lh, cls) {
+    return lines.map((s, k) => S.text(x, y + k * lh, s, { cls: (cls || 't-mono t-sm') + ' pre' }, parent));
+  }
+  /* 色を分けた 1 行。parts は [文字, クラス] の列で、tspan でつなぐ */
+  function seg(parent, x, y, parts, cls) {
+    const t = S.text(x, y, '', { cls: (cls || 't-sm t-mono') + ' pre' }, parent);
+    parts.forEach(([s, c]) => S.el('tspan', { text: s, cls: c || '' }, t));
+    return t;
+  }
+  /* 他の章の場面へのリンク（SVG の a） */
+  function xlink(parent, x, y, href, label, end) {
+    const a = S.el('a', { href, 'aria-label': label }, parent);
+    S.text(x, y, label + ' ↗', { cls: 't-xs t-mid' + (end ? ' t-end' : '') }, a);
+    return a;
+  }
+  /* 枠の箱と 1 行の文字（左寄せ） */
+  function box(parent, x, y, w, h, s, bcls, tcls) {
+    const g = S.g({}, parent);
+    const r = S.rect(x, y, w, h, { rx: 5, cls: bcls || 'f-sf s-rule w1' }, g);
+    const t = S.text(x + 10, y + h / 2 + 4, s, { cls: tcls || 't-xs' }, g);
+    return { g, r, t };
+  }
+  /* 入力やテープのマス目。n 個を横に並べ、[{ r, t }] を返す */
+  function cells(parent, x, y, n, w, h, tcls) {
+    return Array.from({ length: n }, (_, k) => {
+      const r = S.rect(x + k * w, y, w, h, { cls: 'f-sf s-rule w1' }, parent);
+      const t = S.text(x + k * w + w / 2, y + h / 2 + 5, '', { cls: tcls || 't-md t-mono t-c' }, parent);
+      return { r, t };
+    });
+  }
+  /* 状態の丸。acc なら受理の状態（二重の丸） */
+  function node(parent, x, y, r, label, acc) {
+    const c = S.circle(x, y, r, { cls: 'f-sf s-mid w15' }, parent);
+    if (acc) S.circle(x, y, r - 4, { cls: 'f-none s-mid w1' }, parent);
+    S.text(x, y + 4, label, { cls: 't-sm t-mono t-c' }, parent);
+    return c;
+  }
+  const setNode = (c, on) => c.setAttribute('class', on ? 'f-x-soft s-x w2' : 'f-sf s-mid w15');
+  /* 読む位置（ヘッド）の三角。translate で動かす */
+  const headMark = (parent) => {
+    const g = S.g({}, parent);
+    S.polygon([[0, 0], [-7, 10], [7, 10]], { cls: 'f-x' }, g);
+    return g;
+  };
+  const moveTo = (g, x, y) => g.setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')');
+
+  /* 小さなスタックの絵。items を下から積む（上が配列の末尾）。bottom は一番下の箱の下端 */
+  function miniStack(parent, x, bottom, items, w, h, cls) {
+    S.line(x - 4, bottom + 0.5, x + w + 4, bottom + 0.5, { cls: 's-mid w15' }, parent);
+    items.forEach((it, j) => {
+      S.rect(x, bottom - (j + 1) * h, w, h, { cls: 'f-d-soft s-d w1' }, parent);
+      S.text(x + w / 2, bottom - j * h - h / 2 + 4, it, { cls: (cls || 't-xs t-mono') + ' t-c' }, parent);
+    });
+  }
+
+  /* 有限オートマトンを入力の先頭から走らせ、通った状態の列を返す（読む前の状態を含めて 長さ＋1 個） */
+  const runFA = (step, input) => {
+    const tr = [0];
+    for (const c of input) tr.push(step(tr[tr.length - 1], c));
+    return tr;
+  };
+  /* 入力の行を 1 文字ずつ読む見た目。行ごとに 1 文字 T 秒、読み終えて H 秒止まり、次の行へ。
+     止めているときは、全部の行を読み終えた姿（結果を全部出し、最後の行の終わりの状態） */
+  const FA_T = 0.6, FA_H = 1.8;
+  function faDraw(v, ts, run) {
+    const lens = v.rows.map((r) => r.s.length * FA_T + FA_H);
+    const total = lens.reduce((a, b) => a + b, 0);
+    let row = v.rows.length - 1, k = v.rows[row].s.length;
+    if (run) {
+      let t = U.mod(ts, total);
+      for (row = 0; row < v.rows.length - 1; row++) { if (t < lens[row]) break; t -= lens[row]; }
+      k = Math.min(v.rows[row].s.length, Math.floor(t / FA_T));
+    }
+    const key = row + ':' + k + ':' + run;
+    if (v.key === key) return;
+    v.key = key;
+    v.rows.forEach((r, j) => {
+      const act = j === row;
+      r.cells.forEach((c, m) => c.r.setAttribute('class', act && m === k ? 'f-x-soft s-x w2' : act && m < k && run ? 'f-in s-rule w1' : 'f-sf s-rule w1'));
+      const done = !run || j < row || (act && k === r.s.length);
+      op(r.res, done ? 1 : 0);
+    });
+    const r = v.rows[row], s = r.tr[k];
+    v.nodes.forEach((c, m) => setNode(c, m === s));
+    v.mem.textContent = v.names[s];
+    if (k < r.s.length) { op(v.head, 1); moveTo(v.head, r.cells[k].cx, r.hy); } else op(v.head, 0);
+  }
+
+  /* ================================================================
+     場面1 状態
+     動画 ID の機械: 状態 0〜11（読んだ文字の数）と行き止まり ×。文字の組 [A-Za-z0-9_-] は 64 種。
+       11 文字と 64 種は教材で使う ID の形（YouTube の公表した仕様ではない）。
+       grep: printf で 4 行（dQw4w9WgXcQ・dQw4w9WgXc・dQw4w9WgXcQ0・dQw4w9Wg?cQ）を ids.txt に書き、
+       /usr/bin/grep -E '^[A-Za-z0-9_-]{11}$' ids.txt → dQw4w9WgXcQ の 1 行（GNU grep 3.12、2026-12-16）。
+     Kleene "Representation of Events in Nerve Nets and Finite Automata", RAND RM-704（1951-12-15）、
+       Automata Studies（Shannon・McCarthy 編、Annals of Mathematics Studies 34、Princeton、1956）pp. 3-41。
+     Thompson "Programming Techniques: Regular expression search algorithm", CACM 11(6):419-422, 1968-06。
+       正規表現を IBM 7094 の機械語にコンパイルし、選択肢を並行に追って探す。
+     saba のトークナイザ: 第32章 場面2（enum State は 18 個の場合）。ScriptData 系には入口が無い（第32章 場面5 段階2）ので、
+       次の動きを選ぶのは state・次の文字・reconsume の旗。latest_token は返すトークンを溜めるだけ。
+     括弧の機械: 深さ 0・1・2 に d0・d1・d2、閉じすぎで ×。d2 で ( を読んでも d2（3 段め以上を数えない）。
+     ================================================================ */
+  const ID_OK = /^[A-Za-z0-9_-]$/;
+  const ID_DEAD = 12;
+  const idStep = (s, c) => (s < 11 && ID_OK.test(c) ? s + 1 : ID_DEAD);
+  const ID_NAMES = Array.from({ length: 12 }, (_, k) => String(k)).concat('×');
+  const ID_IN = 'dQw4w9WgXcQ';
+  const ID_TESTS = ['dQw4w9WgXcQ', 'dQw4w9WgXc', 'dQw4w9WgXcQ0', 'dQw4w9Wg?cQ'];
+  const ID_BITS = Math.ceil(Math.log2(ID_NAMES.length));
+  const PAR_NAMES = ['d0', 'd1', 'd2', '×'];
+  const parStep = (s, c) => (s === 3 ? 3 : c === '(' ? Math.min(2, s + 1) : s === 0 ? 3 : s - 1);
+  const PAR_BITS = Math.ceil(Math.log2(PAR_NAMES.length));
+  /* 本当の深さの列（閉じすぎた後は null）と、正しく対応しているか */
+  const depths = (s) => { const d = [0]; for (const c of s) { const p = d[d.length - 1]; d.push(p == null || (c === ')' && p === 0) ? null : p + (c === '(' ? 1 : -1)); } return d; };
+  const balanced = (s) => depths(s)[s.length] === 0;
+  const PAR_ROWS = [['((()))', '((())'], ['(())', '((())']];
+  const s1 = {
+    steps: [
+      { title: '状態と、次の 1 文字で決まる遷移', text: '**有限オートマトン**は、有限個の状態と、「いまの状態と次の 1 文字 → 次の状態」の表を持つ機械だ。入力を左から 1 文字ずつ読み、読み終えた時の状態が受理の状態なら受け入れる。図の機械は、教材で使う動画 ID の形（64 種の文字が 11 個）を確かめ、何文字読んだかだけを覚える。' },
+      { title: '正規表現と同じ力', text: '同じ形は正規表現 `^[A-Za-z0-9_-]{11}$` でも書ける。正規表現で書ける言語は、有限オートマトンが受理する言語とちょうど同じだ（Kleene、1956 年）。Thompson は 1968 年、正規表現から機械を作って検索する方法を示した。字句解析のトークンの規則（[[28-compiler.html#s1.2|第28章 場面1]]）も多くはこの形だ。' },
+      { title: '教材の中の状態機械', text: '教材にも、状態と入力で次の状態を決める機械が何度も出た。どれも、とりうる状態の数が決まっている。saba のトークナイザは作りかけのタグの名前も持つが、次の動きを選ぶのには状態と次の 1 文字しか使わない（[[32-saba-tokenizer.html#s2|第32章 場面2]]）。だから切る仕事は状態だけの機械で足りる。' },
+      { title: '入れ子の深さを数えられない', text: '括弧の対応を確かめるには、開いてまだ閉じていない数を覚える必要がある。図の機械は深さ 0・1・2 に状態を 1 つずつ当て、3 つめの `(` では d2 のまま読み流す。そのため正しい `((()))` を拒み、閉じが 1 つ足りない `((())` を受け入れる。深さ 2 と 3 を区別する状態が無いからだ。' },
+      { title: '状態を増やしても足りない', text: '状態が k 個なら、`(` を k 個読むまでの k＋1 の時点のどこかで、同じ状態に 2 度いる（鳩の巣）。深さの違う 2 つの時点が同じ状態なら、同じ続きに同じ答えを出すので、どちらかを間違える。深さに上限の無い入れ子は、有限オートマトンにも、理論どおりの正規表現にも確かめられない。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state, mk = S.markers(svg);
+
+      // 記憶の欄（場面1〜3 で同じ位置）
+      S.rect(680, 112, 240, 164, { rx: 6, cls: 'f-sf s-rule w1' }, svg);
+      S.text(696, 134, '記憶', { cls: 't-sm t-b' }, svg);
+      S.text(696, 156, 'いまの状態', { cls: 't-xs t-dim' }, svg);
+
+      // 機械 A：動画 ID の形
+      const A = st.A = S.g({ cls: 'fade' }, svg);
+      S.text(40, 24, '図の機械：教材で使う動画 ID の形を確かめる有限オートマトン（状態 ' + ID_NAMES.length + ' 個）', { cls: 't-md t-b' }, A);
+      S.text(40, 66, '入力', { cls: 't-xs t-b' }, A);
+      const ac = cells(A, 96, 44, ID_IN.length, 36, 34);
+      ac.forEach((c, k) => { c.t.textContent = ID_IN[k]; c.cx = 96 + k * 36 + 18; });
+      const atr = runFA(idStep, ID_IN), aEnd = atr[atr.length - 1];
+      const ares = S.text(512, 66, '→ 状態 ' + ID_NAMES[aEnd] + ' で読み終えた：' + (aEnd === 11 ? '受理' : '拒否'), { cls: 't-sm t-b' }, A);
+      S.text(70, 136, '矢印はどれも、64 種の文字（A〜Z a〜z 0〜9 - _）のどれか 1 文字', { cls: 't-xs t-dim' }, A);
+      const AX = (k) => 70 + k * 50;
+      S.arrow(A, 32, 166, 53, 166, 'mid', { cls: 's-mid w15' });
+      S.text(26, 152, '始め', { cls: 't-xs t-dim' }, A);
+      const an = [];
+      for (let k = 0; k < 12; k++) {
+        if (k < 11) S.arrow(A, AX(k) + 15, 166, AX(k + 1) - 16, 166, 'mid', { cls: 's-mid w15' });
+        S.line(AX(k), 182, AX(k), 206, { cls: 's-dim w1 dash2' }, A);
+        an.push(node(A, AX(k), 166, 15, String(k), k === 11));
+      }
+      S.line(AX(0), 206, AX(11), 206, { cls: 's-dim w1 dash2' }, A);
+      S.arrow(A, 345, 206, 345, 233, 'dim', { cls: 's-dim w15' });
+      S.text(356, 226, '64 種のほかの文字と、12 文字め以降', { cls: 't-xs t-dim' }, A);
+      an.push(node(A, 345, 250, 15, '×', false));
+      S.path('M331,244 C302,228 302,272 331,256', { cls: 'f-none s-dim w15', 'marker-end': mk('dim') }, A);
+      S.text(298, 254, 'どの文字でも', { cls: 't-xs t-dim t-end' }, A);
+      const amem = S.text(800, 210, '', { cls: 't-xxl t-mono t-c t-x t-b' }, A);
+      S.text(696, 242, '状態 ' + ID_NAMES.length + ' 個は ' + ID_BITS + ' ビットで表せる', { cls: 't-xs' }, A);
+      S.text(696, 262, 'どの文字を読んだかは覚えない', { cls: 't-xs' }, A);
+      st.va = { rows: [{ s: ID_IN, cells: ac, tr: atr, res: ares, hy: 82 }], nodes: an, names: ID_NAMES, mem: amem, head: headMark(A) };
+
+      // 機械 B：括弧の深さを 2 まで
+      const B = st.B = S.g({ cls: 'fade hide' }, svg);
+      S.text(40, 24, '図の機械：括弧の深さを 2 まで数える有限オートマトン（状態 ' + PAR_NAMES.length + ' 個）', { cls: 't-md t-b' }, B);
+      st.brows = [40, 86].map((y, j) => {
+        S.text(40, y + 20, '入力 ' + (j + 1), { cls: 't-xs t-b' }, B);
+        const cs = cells(B, 110, y, 6, 32, 30);
+        cs.forEach((c, k) => { c.cx = 110 + k * 32 + 16; });
+        const res = S.text(320, y + 20, '', { cls: 't-sm t-b' }, B);
+        return { cells: cs, res, hy: y + 31 };
+      });
+      const BX = [150, 300, 450];
+      S.arrow(B, 100, 190, 133, 190, 'mid', { cls: 's-mid w15' });
+      S.text(96, 178, '始め', { cls: 't-xs t-dim t-end' }, B);
+      const bn = BX.map((x, k) => node(B, x, 190, 15, PAR_NAMES[k], k === 0));
+      ['深さ 0', '深さ 1', '深さ 2'].forEach((s, k) => S.text(BX[k], 165, s, { cls: 't-xs t-dim t-c' }, B));
+      [0, 1].forEach((k) => {
+        const x0 = BX[k], x1 = BX[k + 1], xm = (x0 + x1) / 2;
+        S.path(`M${x0 + 13},181 Q${xm},152 ${x1 - 13},181`, { cls: 'f-none s-mid w15', 'marker-end': mk('mid') }, B);
+        S.text(xm, 160, '(', { cls: 't-md t-mono t-c t-b' }, B);
+        S.path(`M${x1 - 13},199 Q${xm},228 ${x0 + 13},199`, { cls: 'f-none s-mid w15', 'marker-end': mk('mid') }, B);
+        S.text(xm, 234, ')', { cls: 't-md t-mono t-c t-b' }, B);
+      });
+      S.path('M462,181 C500,160 500,220 462,199', { cls: 'f-none s-x w15', 'marker-end': mk('x') }, B);
+      S.text(504, 194, '(', { cls: 't-md t-mono t-b t-x' }, B);
+      S.text(518, 194, '3 段め以上も d2 のまま', { cls: 't-xs t-x' }, B);
+      S.arrow(B, 150, 206, 150, 241, 'mid', { cls: 's-mid w15' });
+      S.text(160, 229, ')', { cls: 't-md t-mono t-b' }, B);
+      bn.push(node(B, 150, 258, 15, '×', false));
+      S.path('M137,252 C106,236 106,282 137,266', { cls: 'f-none s-dim w15', 'marker-end': mk('dim') }, B);
+      S.text(102, 262, '( でも ) でも', { cls: 't-xs t-dim t-end' }, B);
+      const bmem = S.text(800, 210, '', { cls: 't-xxl t-mono t-c t-x t-b' }, B);
+      S.text(696, 242, '状態 ' + PAR_NAMES.length + ' 個は ' + PAR_BITS + ' ビットで表せる', { cls: 't-xs' }, B);
+      S.text(696, 262, '深さは 2 までしか区別しない', { cls: 't-xs' }, B);
+      st.vb = { rows: st.brows, nodes: bn, names: PAR_NAMES, mem: bmem, head: headMark(B) };
+
+      S.line(30, 292, 930, 292, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: ほかの入力と、表
+      S.text(40, 318, 'ほかの入力を同じ機械に読ませる（このページの JS で計算）', { cls: 't-xs t-b' }, P[0]);
+      [['入力', 40], ['文字数', 230], ['読み終えた状態', 290], ['結果', 400]].forEach(([s, x]) => S.text(x, 344, s, { cls: 't-xs t-dim' }, P[0]));
+      ID_TESTS.forEach((s, j) => {
+        const tr = runFA(idStep, s), end = tr[tr.length - 1], y = 370 + j * 28;
+        const dead = tr.indexOf(ID_DEAD);
+        S.text(40, y, s, { cls: 't-sm t-mono' + (j ? '' : ' t-b') }, P[0]);
+        S.text(250, y, String(s.length), { cls: 't-sm t-mono t-c' }, P[0]);
+        S.text(330, y, ID_NAMES[end], { cls: 't-sm t-mono t-c' + (end === 11 ? ' t-b' : '') }, P[0]);
+        const why = end === 11 ? '' : dead < 0 ? '（' + s.length + ' 文字で終わった）' : '（' + dead + ' 文字めの ' + s[dead - 1] + ' で ×）';
+        S.text(400, y, (end === 11 ? '受理' : '拒否') + why, { cls: 't-sm' + (end === 11 ? ' t-b' : '') }, P[0]);
+      });
+      S.text(600, 318, '表（いまの状態と次の 1 文字 → 次の状態）', { cls: 't-xs t-b' }, P[0]);
+      [['いまの状態', 600], ['次の 1 文字', 690], ['次の状態', 840]].forEach(([s, x]) => S.text(x, 344, s, { cls: 't-xs t-dim' }, P[0]));
+      [['0〜10', '64 種のどれか', '1 つ先'], ['0〜10', 'ほかの文字', '×'], ['11', 'どの文字でも', '×'], ['×', 'どの文字でも', '×']].forEach((r, j) => {
+        const y = 370 + j * 28;
+        S.text(600, y, r[0], { cls: 't-sm t-mono' }, P[0]);
+        S.text(690, y, r[1], { cls: 't-sm' }, P[0]);
+        S.text(840, y, r[2], { cls: 't-sm t-mono' }, P[0]);
+      });
+      S.text(40, 500, '受理するのは、64 種の文字がちょうど 11 個並んだ入力だけ。表は状態の数 × 文字の組の数の大きさで、入力の長さでは変わらない', { cls: 't-xs' }, P[0]);
+
+      // 段階2: 正規表現
+      S.text(40, 318, '同じ形を正規表現で書く', { cls: 't-xs t-b' }, P[1]);
+      seg(P[1], 40, 352, [['^', 't-b'], ['[A-Za-z0-9_-]', 't-d t-b'], ['{11}', 't-b'], ['$', 't-b']], 't-lg t-mono');
+      [['^', '状態 0 から読み始める'], ['[A-Za-z0-9_-]', '64 種のどれか 1 文字（矢印 1 本）'], ['{11}', '矢印を 11 本つなぐ（状態 0〜11）'], ['$', '読み終えて状態 11 なら受理（12 文字めは ×）']].forEach(([a, b], j) => {
+        const y = 386 + j * 22;
+        S.text(40, y, a, { cls: 't-sm t-mono' + (j === 1 ? ' t-d' : '') }, P[1]);
+        S.text(170, y, b, { cls: 't-xs' }, P[1]);
+      });
+      S.text(500, 318, 'この PC の GNU grep 3.12 に、段階1 の 4 つの入力から選ばせた', { cls: 't-xs t-b' }, P[1]);
+      code(P[1], 500, 346, ["$ grep -E '^[A-Za-z0-9_-]{11}$' ids.txt", 'dQw4w9WgXcQ'], 20, 't-xs t-mono');
+      S.text(500, 402, '選ばれたのは、機械が受理した 1 行だけ', { cls: 't-xs' }, P[1]);
+      S.text(40, 494, 'Kleene「Representation of Events in Nerve Nets and Finite Automata」Automata Studies（1956 年）', { cls: 't-xs t-dim' }, P[1]);
+      S.text(40, 512, 'Thompson「Regular expression search algorithm」Communications of the ACM 11 巻 6 号（1968 年）', { cls: 't-xs t-dim' }, P[1]);
+      xlink(P[1], 920, 540, '28-compiler.html#s1.2', '字句解析（第28章 場面1）', true);
+
+      // 段階3: 教材の中の状態機械
+      [['saba の HTML トークナイザ', '状態は enum の 18 個の場合。状態と次の 1 文字で動きを選ぶ', 'タグの名前と属性は、返すトークンとして溜めるだけ', '32-saba-tokenizer.html#s2', '第32章 場面2'],
+        ['TCP の接続', 'SYN_SENT・ESTABLISHED・TIME_WAIT などの状態', '届いたパケット・アプリの呼び出し・時間切れで移る', '19-tcp.html#s2', '第19章 場面2'],
+        ['プレーヤーの再生と一時停止', '状態を enum にし、遷移を関数にまとめた', 'match が全部の状態を扱うかを、コンパイラが確かめる', '29-imi.html#s4', '第29章 場面4'],
+        ['順序回路', 'D フリップフロップ n 個がとれる状態は 2ⁿ 通り（8 個で 256）', 'クロックごとに、いまの状態と入力から次の状態へ移る', '05-kioku.html#s3', '第5章 場面3']
+      ].forEach(([h, a, b, href, lab], k) => {
+        const x = 40 + (k % 2) * 450, y = 310 + Math.floor(k / 2) * 116;
+        S.rect(x, y, 430, 104, { rx: 6, cls: 'f-sf s-rule w1' }, P[2]);
+        S.text(x + 14, y + 24, h, { cls: 't-sm t-b' }, P[2]);
+        S.text(x + 14, y + 48, a, { cls: 't-xs' }, P[2]);
+        S.text(x + 14, y + 68, b, { cls: 't-xs' }, P[2]);
+        xlink(P[2], x + 416, y + 92, href, lab, true);
+      });
+
+      // 段階4・5: 状態の列と本当の深さ
+      const trace = (g, x, y, s, hl) => {
+        const tr = runFA(parStep, s), d = depths(s);
+        S.text(x, y, s, { cls: 't-md t-mono t-b' }, g);
+        S.text(x + 86, y, '状態', { cls: 't-xs t-dim' }, g);
+        S.text(x + 86, y + 20, '深さ', { cls: 't-xs t-dim' }, g);
+        tr.forEach((q, m) => {
+          const cx = x + 140 + m * 44, on = hl(m, q);
+          S.text(cx, y, PAR_NAMES[q], { cls: 't-sm t-mono t-c' + (on ? ' t-x t-b' : '') }, g);
+          S.text(cx, y + 20, d[m] == null ? '−' : String(d[m]), { cls: 't-xs t-mono t-c t-dim' + (on ? ' t-x' : '') }, g);
+          if (m) S.text(cx - 22, y, '→', { cls: 't-xs t-dim t-c' }, g);
+        });
+        return tr;
+      };
+      S.text(40, 318, '2 つの入力で通った状態と、本当の深さ（このページの JS で計算）', { cls: 't-xs t-b' }, P[3]);
+      PAR_ROWS[0].forEach((s, j) => {
+        const y = 352 + j * 62, tr = trace(P[3], 40, y, s, (m, q) => m === 3 && q === 2), ok = balanced(s), acc = tr[tr.length - 1] === 0;
+        S.text(540, y, (acc ? '受理' : '拒否') + '（' + (ok ? '正しい並びなのに' : '閉じが 1 つ足りないのに') + '）', { cls: 't-sm t-b' + (acc !== ok ? ' t-x' : '') }, P[3]);
+      });
+      S.text(40, 494, '3 つめの ( を読んでも d2 のまま。深さ 2 と深さ 3 が同じ状態になり、その後の ) の数を正しく数えられない', { cls: 't-xs t-b t-x' }, P[3]);
+
+      S.text(40, 318, '( を 4 個読む（状態は 4 個）', { cls: 't-xs t-b' }, P[4]);
+      const four = runFA(parStep, '((((');
+      four.forEach((q, m) => {
+        const cx = 60 + m * 60, rep = four.indexOf(q) !== m || four.indexOf(q, m + 1) > 0;
+        S.text(cx, 348, PAR_NAMES[q], { cls: 't-md t-mono t-c' + (rep ? ' t-x t-b' : '') }, P[4]);
+        S.text(cx, 368, m + ' 個', { cls: 't-xs t-c t-dim' }, P[4]);
+        if (m) S.text(cx - 30, 348, '→', { cls: 't-xs t-dim t-c' }, P[4]);
+      });
+      S.text(360, 348, '読む前を含めて ' + four.length + ' つの時点に、状態は ' + PAR_NAMES.length + ' 個しかない', { cls: 't-xs' }, P[4]);
+      S.text(360, 368, '→ どこかで同じ状態に 2 度いる', { cls: 't-xs t-b t-x' }, P[4]);
+      S.text(40, 410, '「((」の後と「(((」の後は、どちらも ' + PAR_NAMES[runFA(parStep, '((')[2]] + '。同じ続き「))」を読ませると', { cls: 't-xs t-b' }, P[4]);
+      PAR_ROWS[1].forEach((s, j) => {
+        const y = 444 + j * 62;
+        const tr = trace(P[4], 40, y, s, (m, q) => m === s.length - 2), ok = balanced(s), acc = tr[tr.length - 1] === 0;
+        S.text(540, y, (acc ? '受理' : '拒否') + '（' + (ok ? '正しい' : '誤り。閉じが 1 つ足りない') + '）', { cls: 't-sm t-b' + (acc !== ok ? ' t-x' : '') }, P[4]);
+      });
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      S.fade(st.A, i <= 2);
+      S.fade(st.B, i >= 3);
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      // 括弧の機械の入力の行を段階で入れ替える
+      const rows = PAR_ROWS[i >= 4 ? 1 : 0];
+      st.brows.forEach((r, j) => {
+        const s = rows[j], tr = runFA(parStep, s), acc = tr[tr.length - 1] === 0;
+        r.s = s; r.tr = tr;
+        r.cells.forEach((c, m) => { c.t.textContent = s[m] || ''; op(c.r, m < s.length ? 1 : 0); });
+        r.res.textContent = '→ ' + PAR_NAMES[tr[tr.length - 1]] + '：' + (acc ? '受理' : '拒否');
+        r.res.setAttribute('class', 't-sm t-b' + (acc !== balanced(s) ? ' t-x' : ''));
+      });
+      st.va.key = st.vb.key = null;
+    },
+    frame(ctx) {
+      const st = ctx.state, i = ctx.step;
+      faDraw(i <= 2 ? st.va : st.vb, ctx.ts, playing());
+    }
+  };
+
+  /* ================================================================
+     場面2 スタック
+     機械: 状態は 1 つ。開き（<x> と ( ）で名前を積み、閉じ（</x> と ) ）で上と比べて降ろす。読み終えて空なら受理。
+     入力の例は第33章 場面5 段階3 の p.links（<p><a></a><a></a></p>。a の中の文字と属性は除いた）。
+     深さの実測（2026-12-16、この PC）: 入力は "[" を d 個と "]" を d 個。
+       Node.js 24.24.0: JSON.parse は d = 1,000〜10,000,000 で読めた。JSON.stringify（parse した値）は 4,457 まで書け、
+         4,458 で RangeError: Maximum call stack size exceeded（何度走らせても同じ）。
+         仕上げ確認（同じ日、別のスクリプト）では node -e の最上位で 4,458 まで、関数の中から二分探索して 4,459 まで書けた。
+         上限は呼ぶ所までに積んだスタックで数段ずれるので、本文と図は「約 4,460」とした。
+       Python 3.14.4 json.loads: 57,948〜57,978 まで読め（回ごとに違う）、その先は
+         RecursionError: Stack overflow (used 8156 kB) while decoding a JSON array from a unicode string（ulimit -s 8192）。
+       Google Chrome 157 --headless --dump-dom: <div> を 1,000 段入れ子にした HTML。html を 1 段めとして、div は 3〜512 段めに
+         1 個ずつ、513 段めに 490 個（minDepth=3 maxDepth=513 atMax=490）。
+     V8 v7.6 の告知（2019-06-19）: "V8 v7.6 switches to an iterative parser that manages its own stack, which is limited only
+       by available memory."
+     serde_json（src/de.rs）: remaining_depth: 128 から入れ子ごとに 1 引き、0 で ErrorCode::RecursionLimitExceeded。
+       unbounded_depth の機能を入れたときだけ disable_recursion_limit() で外せる。
+     Chomsky "Three models for the description of language", IRE Trans. Information Theory 2(3):113-124, 1956。
+       "On certain formal properties of grammars", Information and Control 2(2):137-167, 1959。
+     "Report on the Algorithmic Language ALGOL 60", Backus ほか（Naur 編）, CACM 3(5):299-314, 1960-05。
+     Floyd "On the nonexistence of a phrase structure grammar for ALGOL 60", CACM 5(9):483-484, 1962-09（題と要旨で確かめた）。
+     ================================================================ */
+  const toks = (s) => s.match(/<\/?[a-z]+>|[()]/g) || [];
+  const pdaRun = (s) => {
+    const ts = toks(s), snaps = [[]], st = [];
+    let bad = -1;
+    ts.forEach((t, k) => {
+      if (bad < 0) {
+        const close = t === ')' || t[1] === '/', name = t === '(' || t === ')' ? '(' : t.replace(/[<\/>]/g, '');
+        if (!close) st.push(name);
+        else if (st.length && st[st.length - 1] === name) st.pop();
+        else bad = k;
+      }
+      snaps.push(st.slice());
+    });
+    return { ts, snaps, bad, ok: bad < 0 && st.length === 0, left: st.length, max: Math.max(...snaps.map((x) => x.length)) };
+  };
+  const TAG_IN = '<p><a></a><a></a></p>';
+  const PDA_TESTS = ['((()))', '((())', '(()))', '<p><a></p></a>'];
+  const PDA_T = 0.8, PDA_H = 2;
+  const DEEP = [
+    ['Node.js 24.24.0 の JSON.parse', '10,000,000', '読めた（試した中で最も深い入力）'],
+    ['Node.js 24.24.0 の JSON.stringify', '約 4,460', 'RangeError（呼び出しのスタックの上限。呼び方で数段ずれる）'],
+    ['Python 3.14.4 の json.loads', '約 58,000', 'RecursionError（C のスタック 8 MB をほぼ使い切った）'],
+    ['Google Chrome 157 の HTML パーサ', '<div> 1,000 段', 'html から数えて 513 段めより深くせず、残り 490 個を同じ段に並べた'],
+    ['serde_json の既定（ソースの値）', '128', '128 段めの入れ子で RecursionLimitExceeded にする']
+  ];
+  const s2 = {
+    steps: [
+      { title: '積んで、降ろして比べる', text: '**プッシュダウン・オートマトン**は、有限の状態に、スタックを 1 本足した機械だ。図の機械は開きタグを読むと名前を積み、閉じタグを読むと上の名前と比べて降ろし、読み終えてスタックが空なら受け入れる。見えるのは上だけだが、積める数に上限は無い。場面1 の機械が間違えた 2 つの入力も正しく分ける。' },
+      { title: '教材の中のスタック', text: 'スタックで入れ子を読む機械は、教材に何度も出た。saba の HTML パーサは開いた要素を積み、終了タグで降ろした（[[33-saba-dom.html#s5|第33章 場面5]]）。rustc は開いた括弧を積み、閉じる括弧と上を比べた（[[28-compiler.html#s1.3|第28章 場面1]]）。再帰下降のパーサでは、呼び出しを積むコールスタックがこのスタックに当たる。' },
+      { title: '文脈自由文法', text: '入れ子の形は**文脈自由文法**で書ける。規則の左辺は名前 1 つで、まわりに何があっても同じ規則で置き換える。ALGOL 60 の報告（1960 年）はこの形の BNF で構文を書き、今の多くの言語も同じだ。文脈自由文法で書ける言語は、プッシュダウン・オートマトンが受理する言語と同じになる。' },
+      { title: '離れた所を照らし合わせられない', text: 'スタックは上しか見えず、降ろすと消える。a・b・c が同じ数だけ並ぶか（aⁿbⁿcⁿ）や、同じ並びが 2 回続くか（ww）は、文脈自由文法では書けないことが知られている。宣言した名前と使う名前の一致も、離れた 2 か所を比べる形だ。だからコンパイラは、構文の後の名前解決で表を引く（[[28-compiler.html#s2.1|第28章 場面2]]）。' },
+      { title: '実物のスタックは有限', text: '理論のスタックはいくらでも積めるが、実物の記憶は有限だ。図はこの PC で深い入れ子を読ませた結果。V8 の JSON.parse は 2019 年から自分のスタックを記憶に置き、深く読めるが、JSON.stringify は入れ子が約 4,460 段で呼び出しのスタックを使い切った。深さの上限で止めるパーサもある。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      const run = st.run = pdaRun(TAG_IN);
+
+      S.text(40, 24, '図の機械：スタックを 1 本持つプッシュダウン・オートマトン（状態は 1 つ）', { cls: 't-md t-b' }, svg);
+      S.text(40, 66, '入力', { cls: 't-xs t-b' }, svg);
+      st.cells = cells(svg, 96, 44, run.ts.length, 64, 34, 't-sm t-mono t-c');
+      st.cells.forEach((c, k) => { c.t.textContent = run.ts[k]; c.cx = 96 + k * 64 + 32; });
+      st.res = S.text(500, 66, '→ 読み終えてスタックは空：' + (run.ok ? '受理' : '拒否'), { cls: 't-sm t-b' }, svg);
+      st.head = headMark(svg);
+
+      S.text(40, 128, '表（読んだものとスタックの上 → スタックへの操作）', { cls: 't-xs t-b' }, svg);
+      st.rule = [['開きタグ <x>', 'x を積む'], ['閉じタグ </x>', '上が x なら降ろす。上が違うか空なら拒否'], ['読み終えた', 'スタックが空なら受理。残っていれば拒否']].map(([a, b], k) => {
+        const y = 140 + k * 32;
+        const r = S.rect(40, y, 600, 26, { rx: 4, cls: 'f-none s-rule w1' }, svg);
+        S.text(52, y + 17, a, { cls: 't-sm t-mono' }, svg);
+        S.text(200, y + 17, b, { cls: 't-sm' }, svg);
+        return r;
+      });
+      S.text(40, 262, '状態は 1 つ。読んだ名前は、全部スタックに積んで覚える', { cls: 't-xs' }, svg);
+
+      // 記憶の欄（場面1 と同じ位置）
+      S.rect(680, 112, 240, 164, { rx: 6, cls: 'f-sf s-rule w1' }, svg);
+      S.text(696, 134, '記憶', { cls: 't-sm t-b' }, svg);
+      S.text(696, 156, 'スタック（上だけが見える）', { cls: 't-xs t-dim' }, svg);
+      S.line(732, 262.5, 868, 262.5, { cls: 's-mid w15' }, svg);
+      st.stk = [0, 1, 2, 3].map((j) => {
+        const g = S.g({}, svg);
+        S.rect(740, 262 - (j + 1) * 24, 120, 24, { cls: 'f-d-soft s-d w1' }, g);
+        const t = S.text(800, 262 - j * 24 - 8, '', { cls: 't-sm t-mono t-c t-b' }, g);
+        return { g, t };
+      });
+      st.top = S.text(872, 0, '← 上', { cls: 't-xs t-x t-b' }, svg);
+      st.empty = S.text(800, 252, '（空）', { cls: 't-xs t-dim t-c' }, svg);
+
+      S.line(30, 292, 930, 292, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: スタックの移り変わりと、ほかの入力
+      S.text(40, 318, 'スタックの移り変わり（入力を 1 つ読むごと。このページの JS で計算）', { cls: 't-xs t-b' }, P[0]);
+      run.snaps.forEach((sn, j) => {
+        const x = 50 + j * 96;
+        miniStack(P[0], x, 380, sn, 56, 18);
+        S.text(x + 28, 398, j ? run.ts[j - 1] : '読む前', { cls: 't-xs t-c' + (j ? ' t-mono' : ' t-dim') }, P[0]);
+      });
+      S.text(40, 428, '同じ機械に、場面1 の括弧と、入れ違いのタグを読ませる', { cls: 't-xs t-b' }, P[0]);
+      [['入力', 40], ['最大の深さ', 230], ['結果', 330]].forEach(([s, x]) => S.text(x, 450, s, { cls: 't-xs t-dim' }, P[0]));
+      PDA_TESTS.forEach((s, j) => {
+        const r = pdaRun(s), y = 472 + j * 22;
+        const sb = r.bad >= 0 ? r.snaps[r.bad] : [];
+        const why = r.ok ? '' : r.bad >= 0 ? '（' + (r.bad + 1) + ' つめの ' + r.ts[r.bad] + ' を読んだ時、' + (sb.length ? '上は ' + sb[sb.length - 1] : 'スタックは空') + '）' : '（読み終えて ' + r.left + ' つ残る）';
+        S.text(40, y, s, { cls: 't-sm t-mono' }, P[0]);
+        S.text(258, y, String(r.max), { cls: 't-sm t-mono t-c' }, P[0]);
+        S.text(330, y, (r.ok ? '受理' : '拒否') + why, { cls: 't-sm' + (r.ok ? ' t-b' : '') }, P[0]);
+      });
+
+      // 段階2: 教材の中のスタック
+      [['saba の HTML パーサ', ['開いた要素のスタックを持ち、', '終了タグで pop_until が降ろす', 'p.links の a の後、[html, body, p] に戻る'], '33-saba-dom.html#s5.3', '第33章 場面5'],
+        ['rustc の構文解析', ['開いた括弧を積み、閉じる括弧と', '上を比べる。x + (1 } は', 'mismatched closing delimiter で止まる'], '28-compiler.html#s1.5', '第28章 場面1'],
+        ['saba の JS パーサ（再帰下降）', ['式を 5 段の関数で組み、', '深い入れ子ほど呼び出しが深い', '戻り先はコールスタックに積む'], '36-saba-js.html#s2.3', '第36章 場面2']
+      ].forEach(([h, ls, href, lab], k) => {
+        const x = 40 + k * 300;
+        S.rect(x, 312, 280, 150, { rx: 6, cls: 'f-sf s-rule w1' }, P[1]);
+        S.text(x + 14, 336, h, { cls: 't-sm t-b' }, P[1]);
+        ls.forEach((l, m) => S.text(x + 14, 362 + m * 20, l, { cls: 't-xs' }, P[1]));
+        xlink(P[1], x + 266, 450, href, lab, true);
+      });
+      xlink(P[1], 40, 500, '27-algorithm.html#s5.5', 'コールスタックも同じ形（第27章 場面5）', false);
+
+      // 段階3: 文脈自由文法と、文法の階層
+      S.text(40, 318, '入れ子の形を文法で書く（文脈自由文法）', { cls: 't-xs t-b' }, P[2]);
+      seg(P[2], 40, 350, [['要素', 't-b'], [' → ', 't-dim'], ['<p>', 't-d'], [' 中身 ', ''], ['</p>', 't-d'], ['  |  ', 't-dim'], ['<a>', 't-d'], [' 中身 ', ''], ['</a>', 't-d']], 't-sm t-mono');
+      seg(P[2], 40, 376, [['中身', 't-b'], [' → ', 't-dim'], ['要素 中身', ''], ['  |  ', 't-dim'], ['空', '']], 't-sm t-mono');
+      seg(P[2], 40, 402, [['並び', 't-b'], [' → ', 't-dim'], ['(', 't-d'], [' 並び ', ''], [')', 't-d'], [' 並び', ''], ['  |  ', 't-dim'], ['空', '']], 't-sm t-mono');
+      S.text(40, 434, '左辺はいつも名前 1 つ。まわりに何があっても同じ規則で置き換える', { cls: 't-xs' }, P[2]);
+      S.text(40, 454, '多くのパーサは、次の手が 1 つに決まる形の文法を選んで読む（LL・LR など）', { cls: 't-xs t-dim' }, P[2]);
+      S.text(500, 318, '文法の階層（Chomsky）と、受理する機械', { cls: 't-xs t-b' }, P[2]);
+      [['正規文法', '有限オートマトン（場面1）'], ['文脈自由文法', 'プッシュダウン・オートマトン（この場面）'], ['文脈依存文法', '線形有界オートマトン（扱わない）'], ['制限の無い文法', 'チューリング機械（場面3）']].forEach(([a, b], k) => {
+        const y = 346 + k * 26, on = k === 1;
+        S.text(500, y, a, { cls: 't-sm' + (on ? ' t-b t-x' : '') }, P[2]);
+        S.text(620, y, b, { cls: 't-sm' + (on ? ' t-b t-x' : '') }, P[2]);
+      });
+      S.text(500, 460, '表の後の行ほど書ける言語が広く、前の行の言語を含む', { cls: 't-xs' }, P[2]);
+      S.text(40, 512, 'Chomsky「Three models for the description of language」（1956 年）・「On certain formal properties of grammars」（1959 年）', { cls: 't-xs t-dim' }, P[2]);
+      S.text(40, 530, 'Backus ほか（Naur 編）「Report on the Algorithmic Language ALGOL 60」Communications of the ACM 3 巻 5 号（1960 年）', { cls: 't-xs t-dim' }, P[2]);
+
+      // 段階4: 照らし合わせられない
+      S.text(40, 318, 'aabbcc を、a を積んで b で降ろす機械で読む', { cls: 't-xs t-b' }, P[3]);
+      const abc = [[], ['a'], ['a', 'a'], ['a'], [], [], []];
+      abc.forEach((sn, j) => {
+        const x = 50 + j * 58;
+        miniStack(P[3], x, 380, sn, 40, 18);
+        S.text(x + 20, 398, j ? 'aabbcc'[j - 1] : '読む前', { cls: 't-xs t-c' + (j ? ' t-mono' : ' t-dim') }, P[3]);
+      });
+      S.text(340, 418, 'c の数と比べる物が残っていない', { cls: 't-xs t-x t-b' }, P[3]);
+      S.text(500, 318, '同じ並びの 2 回（ww）と、逆の順（wwᴿ）', { cls: 't-xs t-b' }, P[3]);
+      seg(P[3], 500, 346, [['abba', 't-mono t-b'], ['　a b を積み、b a の順に降ろして比べる → 確かめられる', '']], 't-xs');
+      seg(P[3], 500, 370, [['abab', 't-mono t-b'], ['　先に降りるのは b。a b の順には取り出せない', 't-x']], 't-xs');
+      S.text(500, 394, 'スタックは、積んだのと逆の順にしか返さない', { cls: 't-xs' }, P[3]);
+      S.text(40, 456, '宣言と使う所（Rust の例）', { cls: 't-xs t-b' }, P[3]);
+      code(P[3], 40, 478, ['let total = 0;', '// …間に何行あってもよい', 'total + 1   // 宣言と同じ名前', 'totl + 1    // E0425：名前が見つからない'], 18, 't-xs t-mono');
+      S.text(500, 456, '名前の一致は、構文を読んだ後に表を引いて確かめる', { cls: 't-xs t-b' }, P[3]);
+      xlink(P[3], 500, 480, '28-compiler.html#s2.1', '名前解決（第28章 場面2）', false);
+      xlink(P[3], 500, 502, '27-algorithm.html#s3.1', 'ハッシュ表（第27章 場面3）', false);
+      S.text(920, 548, 'Floyd「On the nonexistence of a phrase structure grammar for ALGOL 60」（1962 年）', { cls: 't-xs t-dim t-end' }, P[3]);
+
+      // 段階5: 深い入れ子を読ませた結果
+      S.text(40, 318, '深い入れ子を読ませた結果（この PC、2026 年 12 月 16 日）', { cls: 't-xs t-b' }, P[4]);
+      [['読んだもの', 40], ['入れ子の深さ', 300], ['結果', 420]].forEach(([s, x]) => S.text(x, 344, s, { cls: 't-xs t-dim' }, P[4]));
+      DEEP.forEach(([a, b, c], j) => {
+        const y = 372 + j * 30;
+        S.text(40, y, a, { cls: 't-sm' + (j === 4 ? ' t-dim' : '') }, P[4]);
+        S.text(300, y, b, { cls: 't-sm t-mono' }, P[4]);
+        S.text(420, y, c, { cls: 't-xs' + (j === 1 || j === 2 ? ' t-x' : '') }, P[4]);
+      });
+      S.text(40, 530, 'JSON の入力は [ を d 個と ] を d 個並べたもの。serde_json の行だけは走らせず、ソースの値を写した', { cls: 't-xs t-dim' }, P[4]);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      st.key = null;
+    },
+    frame(ctx) {
+      const st = ctx.state, run = st.run, n = run.ts.length, on = playing();
+      const k = on ? Math.min(n, Math.floor(U.mod(ctx.ts, n * PDA_T + PDA_H) / PDA_T)) : n;
+      const key = k + ':' + on;
+      if (st.key === key) return;
+      st.key = key;
+      st.cells.forEach((c, m) => c.r.setAttribute('class', m === k ? 'f-x-soft s-x w2' : m < k && on && k < n ? 'f-in s-rule w1' : 'f-sf s-rule w1'));
+      if (k < n) { op(st.head, 1); moveTo(st.head, st.cells[k].cx, 82); } else op(st.head, 0);
+      op(st.res, k < n ? 0 : 1);
+      const t = run.ts[k], ri = k >= n ? 2 : t[1] === '/' || t === ')' ? 1 : 0;
+      st.rule.forEach((r, m) => r.setAttribute('class', m === ri ? 'f-x-soft s-x w15' : 'f-none s-rule w1'));
+      const sn = run.snaps[k];
+      st.stk.forEach((c, j) => { op(c.g, j < sn.length ? 1 : 0); c.t.textContent = sn[j] || ''; });
+      op(st.empty, sn.length ? 0 : 1);
+      op(st.top, sn.length ? 1 : 0);
+      st.top.setAttribute('y', 262 - (sn.length - 1) * 24 - 8);
+    }
+  };
+
+  /* ================================================================
+     場面3 テープ
+     Turing "On Computable Numbers, with an Application to the Entscheidungsproblem", Proc. London Math. Soc. (2) 42,
+       pp. 230-265。受理 1936-05-28、読み上げ 1936-11-12、1936-11-30 と 1936-12-23 に分けて出版（巻は 1937 年。Hodges の書誌）。
+       訂正は同誌 43 巻（1937）。§9 "Computing is normally done by writing certain symbols on paper."
+       第37章 場面6 段階4 の「Turing は 1937 年」は "Computability and λ-definability", J. Symbolic Logic 2 (1937) 153-163。
+     機械は下の表どおりに章の JS で動かす（_ は空白）。1011 → 1100 は 8 歩、1111 → 10000 は 10 歩、
+       aabbcc は 23 歩で受理、aabbc は 13 歩で q2 のまま止まる（手元の小さなスクリプトで同じ値）。
+     ================================================================ */
+  const BL = '_';
+  const tmRun = (table, input, start, max) => {
+    const tape = new Map();
+    [...input].forEach((c, k) => tape.set(k, c));
+    let q = start, h = 0;
+    const tr = [{ q, h, tape: new Map(tape), row: -1 }];
+    for (let n = 0; n < max; n++) {
+      const ri = table.findIndex((r) => r[0] === q && r[1] === (tape.get(h) ?? BL));
+      if (ri < 0) break;
+      const r = table[ri];
+      tr[tr.length - 1].row = ri;
+      tape.set(h, r[2]);
+      h += r[3] === 'R' ? 1 : -1;
+      q = r[4];
+      tr.push({ q, h, tape: new Map(tape), row: -1 });
+    }
+    return tr;
+  };
+  /* テープの記号の並び（空白でない所の端から端まで） */
+  const tapeStr = (tape) => {
+    const ks = [...tape.keys()].filter((k) => tape.get(k) !== BL);
+    if (!ks.length) return '';
+    let s = '';
+    for (let k = Math.min(...ks); k <= Math.max(...ks); k++) s += tape.get(k) ?? BL;
+    return s;
+  };
+  const visited = (tr) => new Set(tr.map((c) => c.h)).size;
+  const INC = [['R', '0', '0', 'R', 'R'], ['R', '1', '1', 'R', 'R'], ['R', BL, BL, 'L', 'C'], ['C', '1', '0', 'L', 'C'], ['C', '0', '1', 'L', 'H'], ['C', BL, '1', 'L', 'H']];
+  const INC_NOTE = ['右端へ進む', '右端へ進む', '右端の先で折り返す', '1 を 0 にして、桁上がりを左へ', '0 を 1 にして終わり', '左端の先に 1 を書いて終わり'];
+  const LOOP = INC.map((r, k) => (k === 2 ? ['R', BL, BL, 'R', 'R'] : r));
+  const ABC = [
+    ['q0', 'a', 'X', 'R', 'q1'], ['q0', 'Y', 'Y', 'R', 'q4'],
+    ['q1', 'a', 'a', 'R', 'q1'], ['q1', 'Y', 'Y', 'R', 'q1'], ['q1', 'b', 'Y', 'R', 'q2'],
+    ['q2', 'b', 'b', 'R', 'q2'], ['q2', 'Z', 'Z', 'R', 'q2'], ['q2', 'c', 'Z', 'L', 'q3'],
+    ['q3', 'a', 'a', 'L', 'q3'], ['q3', 'b', 'b', 'L', 'q3'], ['q3', 'Y', 'Y', 'L', 'q3'], ['q3', 'Z', 'Z', 'L', 'q3'], ['q3', 'X', 'X', 'R', 'q0'],
+    ['q4', 'Y', 'Y', 'R', 'q4'], ['q4', 'Z', 'Z', 'R', 'q4'], ['q4', BL, BL, 'L', 'ok']
+  ];
+  const ABC_GROUP = [['q0', 'a を X にして右へ、q1。Y を読んだら q4（消し込み終わりを確かめる）'], ['q1', 'a と Y を飛ばして右へ。b を Y にして q2'], ['q2', 'b と Z を飛ばして右へ。c を Z にして、左へ q3'], ['q3', '左へ戻り、X を読んだら右へ 1 つ動いて q0'], ['q4', 'Y と Z を飛ばし、空白に着けば受理（ok）']];
+  const symJ = (c) => (c === BL ? '空白' : c);
+  const dirJ = (d) => (d === 'R' ? '右' : '左');
+  const rowJ = (r) => r[0] + ', ' + symJ(r[1]) + ' → ' + symJ(r[2]) + ', ' + dirJ(r[3]) + ', ' + r[4];
+  const TM_CASE = [['inc', '1011'], ['inc', '1011'], ['inc', '1111'], ['abc', 'aabbcc'], ['loop', '1011']];
+  const TM_SPEED = { inc: 0.5, abc: 0.34, loop: 0.3 };
+  const TM_HOLD = 2, TM_PAUSED_LOOP = 1000, TM_X0 = 96, TM_W = 44, TM_N = 11;
+  const s3 = {
+    steps: [
+      { title: 'テープ・ヘッド・状態・表', text: '**チューリング機械**は、マス目に記号を書いたテープ、1 マスを読み書きして左右に 1 マス動くヘッド、有限個の状態、表からなる。表の 1 行は「いまの状態と読んだ記号 → 書く記号・動く向き・次の状態」で、当てはまる行が無ければ止まる。テープはいくらでも伸び、使っていないマスは空白だ。' },
+      { title: '1011 に 1 を足す', text: '図の表は 2 進数に 1 を足す。状態 R で右端の先の空白まで進み、折り返して状態 C で 1 を 0 に書き換えながら左へ戻り、最初の 0 を 1 にして止まる。1011（11）は 8 歩で 1100（12）になる。第4章の加算器は桁上がりを配線で伝えた（[[04-ronri.html#s6.3|第4章 場面6]]）が、この機械は 1 歩に 1 マスずつ運ぶ。' },
+      { title: '表は有限で、テープだけが伸びる', text: '1111 に 1 を足すと、左の空白を 1 マス使って 10000 になる。入力を長くしても表は同じ 6 行で、増えるのは歩数と使うマスだけだ。第6章の CPU なら、表と状態は有限の回路の制御装置、テープはメモリに当たる（[[06-cpu.html#s1|第6章 場面1]]）。Turing は、紙に記号を書いて計算する人の手順から、この形を組み立てた。' },
+      { title: '行き来して印を付ける', text: 'テープには印を書いて残せ、何度でも行き来して読み直せる。図の機械は a・b・c を 1 つずつ X・Y・Z に書き換えて往復し、全部を消し込んだら受け入れる。`aabbcc` は 23 歩で受理し、c が 1 つ足りない `aabbc` は当てはまる行の無い所で止まって受理しない。スタックではできなかった照らし合わせだ。' },
+      { title: '止まらない表', text: '表の 1 行を「状態 R で空白を読んだら、右へ動いて R のまま」に変えると、ヘッドは空白を右へたどり続け、機械は止まらない。場面1・2 の図の機械は入力を 1 つ読むたびに 1 歩進み、読み終えれば止まった。テープの機械は読み終えても動き続けられるので、止まるかどうかが問題になる。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      const tables = { inc: INC, abc: ABC, loop: LOOP };
+      const starts = { inc: 'R', abc: 'q0', loop: 'R' };
+      st.cases = TM_CASE.map(([m, input]) => ({ m, input, tr: tmRun(tables[m], input, starts[m], m === 'loop' ? TM_PAUSED_LOOP : 500), T: TM_SPEED[m] }));
+
+      // 記憶の欄（場面1・2 と同じ位置。機械ごとの状態の意味より先に描く）
+      S.rect(680, 112, 240, 164, { rx: 6, cls: 'f-sf s-rule w1' }, svg);
+      S.text(696, 134, '記憶', { cls: 't-sm t-b' }, svg);
+      S.text(696, 156, 'テープに読み書きする。状態は有限個', { cls: 't-xs t-dim' }, svg);
+      st.q = S.text(800, 206, '', { cls: 't-xxl t-mono t-c t-x t-b' }, svg);
+
+      // 機械ごとの題・表・状態の意味
+      const G = st.G = {};
+      const tableRows = (g, rows, notes, hot) => rows.map((r, k) => {
+        const y = 150 + k * 22;
+        const bg = S.rect(36, y - 15, 600, 21, { rx: 3, cls: 'f-none s-none' }, g);
+        const hc = k === hot ? ' t-x t-b' : '';
+        S.text(48, y, r[0], { cls: 't-sm t-mono' + hc }, g);
+        S.text(118, y, symJ(r[1]), { cls: 't-sm t-mono' + hc }, g);
+        S.text(196, y, symJ(r[2]), { cls: 't-sm t-mono' + hc }, g);
+        S.text(262, y, dirJ(r[3]), { cls: 't-sm' + hc }, g);
+        S.text(316, y, r[4], { cls: 't-sm t-mono' + hc }, g);
+        S.text(372, y, notes[k], { cls: 't-xs' + hc }, g);
+        return bg;
+      });
+      const header = (g) => [['状態', 48], ['読んだ記号', 118], ['書く', 196], ['動く', 262], ['次', 316], ['意味', 372]].forEach(([t, x]) => S.text(x, 128, t, { cls: 't-xs t-dim' }, g));
+      G.inc = S.g({ cls: 'fade' }, svg);
+      S.text(40, 24, '図の機械：2 進数に 1 を足すチューリング機械（状態 3 つ、表 ' + INC.length + ' 行）', { cls: 't-md t-b' }, G.inc);
+      header(G.inc);
+      G.inc.rows = tableRows(G.inc, INC, INC_NOTE, -1);
+      S.text(696, 238, 'R：右端へ進む　C：桁上がりを運ぶ', { cls: 't-xs' }, G.inc);
+      S.text(696, 256, 'H：止まる（当てはまる行が無い）', { cls: 't-xs' }, G.inc);
+      G.loop = S.g({ cls: 'fade hide' }, svg);
+      S.text(40, 24, '図の機械：表の 1 行だけを変えた機械（3 行め）', { cls: 't-md t-b' }, G.loop);
+      header(G.loop);
+      G.loop.rows = tableRows(G.loop, LOOP, INC_NOTE.map((s, k) => (k === 2 ? '右へ進み、R のまま' : s)), 2);
+      S.text(696, 238, 'R：右へ進み続ける', { cls: 't-xs' }, G.loop);
+      S.text(696, 256, 'C と H には着かない', { cls: 't-xs' }, G.loop);
+      G.abc = S.g({ cls: 'fade hide' }, svg);
+      S.text(40, 24, '図の機械：a・b・c を 1 つずつ消し込むチューリング機械（状態 6 つ、表 ' + ABC.length + ' 行）', { cls: 't-md t-b' }, G.abc);
+      [['状態', 48], ['表の行をまとめると', 118]].forEach(([t, x]) => S.text(x, 128, t, { cls: 't-xs t-dim' }, G.abc));
+      G.abc.rows = ABC_GROUP.map(([q, d], k) => {
+        const y = 150 + k * 22;
+        const bg = S.rect(36, y - 15, 600, 21, { rx: 3, cls: 'f-none s-none' }, G.abc);
+        S.text(48, y, q, { cls: 't-sm t-mono' }, G.abc);
+        S.text(118, y, d, { cls: 't-xs' }, G.abc);
+        return bg;
+      });
+      S.text(696, 238, 'q0〜q4 と ok（受理）', { cls: 't-xs' }, G.abc);
+      S.text(696, 256, '印 X・Y・Z は消し込んだ a・b・c', { cls: 't-xs' }, G.abc);
+
+      // テープ（機械によらず同じ位置）
+      S.text(40, 66, 'テープ', { cls: 't-xs t-b' }, svg);
+      st.cells = cells(svg, TM_X0, 44, TM_N, TM_W, 34);
+      st.idx = st.cells.map((c, j) => S.text(TM_X0 + j * TM_W + TM_W / 2, 38, '', { cls: 't-xs t-dim t-c' }, svg));
+      st.head = headMark(svg);
+      st.count = S.text(604, 56, '', { cls: 't-sm' }, svg);
+      st.res = S.text(604, 78, '', { cls: 't-sm t-b' }, svg);
+
+
+      S.line(30, 292, 930, 292, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: 3 つの機械の読み書き
+      S.text(40, 318, '3 つの機械が 1 歩でできること', { cls: 't-xs t-b' }, P[0]);
+      [['機械', 40], ['入力の読み方', 250], ['記憶', 420], ['止まる時', 700]].forEach(([t, x]) => S.text(x, 344, t, { cls: 't-xs t-dim' }, P[0]));
+      [['有限オートマトン（場面1）', '左から 1 つずつ。戻らない', '状態だけ', '読み終えた時'],
+        ['スタックの機械（場面2）', '左から 1 つずつ。戻らない', 'スタックの上だけを読み書き', '読み終えた時'],
+        ['チューリング機械（この場面）', 'テープに書いてある', 'テープのどのマスも読み書き（1 歩に 1 マス動く）', '当てはまる行が無い時']
+      ].forEach((r, j) => {
+        const y = 372 + j * 30, b = j === 2 ? ' t-b' : '';
+        S.text(40, y, r[0], { cls: 't-sm' + b }, P[0]);
+        S.text(250, y, r[1], { cls: 't-xs' + b }, P[0]);
+        S.text(420, y, r[2], { cls: 't-xs' + b + (j === 2 ? ' t-x' : '') }, P[0]);
+        S.text(700, y, r[3], { cls: 't-xs' + b }, P[0]);
+      });
+      S.text(40, 512, 'Turing「On Computable Numbers, with an Application to the Entscheidungsproblem」', { cls: 't-xs t-dim' }, P[0]);
+      S.text(40, 530, 'Proceedings of the London Mathematical Society 2 集 42 巻（1936 年 5 月に受理、1936 年 11・12 月に出版）', { cls: 't-xs t-dim' }, P[0]);
+
+      // 段階2: 1011 に 1 を足す歩み
+      const c1 = st.cases[1];
+      S.text(40, 318, '1011 に 1 を足す歩み（このページの JS で計算。[ ] がヘッド、_ が空白）', { cls: 't-xs t-b' }, P[1]);
+      [['歩', 40], ['状態', 76], ['テープ', 126], ['次に使う表の行', 260]].forEach(([t, x]) => S.text(x, 340, t, { cls: 't-xs t-dim' }, P[1]));
+      c1.tr.forEach((cf, k) => {
+        const y = 360 + k * 21;
+        let tp = '';
+        for (let x = -1; x <= 4; x++) { const sy = cf.tape.get(x) ?? BL; tp += x === cf.h ? '[' + sy + ']' : ' ' + sy + ' '; }
+        S.text(48, y, String(k), { cls: 't-xs t-mono t-c' }, P[1]);
+        S.text(82, y, cf.q, { cls: 't-xs t-mono' + (cf.q === 'C' ? ' t-x' : '') }, P[1]);
+        S.text(126, y, tp, { cls: 't-xs t-mono pre' }, P[1]);
+        S.text(260, y, cf.row >= 0 ? rowJ(INC[cf.row]) : '当てはまる行が無い → 止まる', { cls: 't-xs t-mono' + (cf.row < 0 ? ' t-b' : '') }, P[1]);
+      });
+      const last1 = c1.tr[c1.tr.length - 1], ans1 = tapeStr(last1.tape);
+      S.rect(560, 310, 360, 150, { rx: 6, cls: 'f-sf s-rule w1' }, P[1]);
+      S.text(576, 334, '答えと、第4章の加算器', { cls: 't-sm t-b' }, P[1]);
+      S.text(576, 358, '1011（11）＋ 1 → ' + ans1 + '（' + parseInt(ans1, 2) + '）、' + (c1.tr.length - 1) + ' 歩', { cls: 't-xs t-b t-d' }, P[1]);
+      S.text(576, 380, '桁上がりを運ぶ状態 C の歩：' + c1.tr.filter((cf) => cf.q === 'C').length, { cls: 't-xs' }, P[1]);
+      S.text(576, 402, '加算器は桁上がりを配線で隣の桁へ伝える', { cls: 't-xs' }, P[1]);
+      S.text(576, 420, '（4 桁で 4 段の遅れ）', { cls: 't-xs' }, P[1]);
+      xlink(P[1], 904, 446, '04-ronri.html#s6.4', 'リップルキャリー（第4章 場面6）', true);
+      xlink(P[1], 904, 490, '04-ronri.html#s4.1', '1011 は 11（第4章 場面4）', true);
+
+      // 段階3: 入力を長くしても表は同じ
+      S.text(40, 318, '入力を長くしても、表は同じ ' + INC.length + ' 行（このページの JS で計算）', { cls: 't-xs t-b' }, P[2]);
+      [['入力', 40], ['止まった時のテープ', 170], ['歩数', 360], ['ヘッドが行ったマス', 420]].forEach(([t, x]) => S.text(x, 344, t, { cls: 't-xs t-dim' }, P[2]));
+      ['1011', '0111', '1111', '11111111'].forEach((x, j) => {
+        const tr = tmRun(INC, x, 'R', 500), out = tapeStr(tr[tr.length - 1].tape), y = 370 + j * 26;
+        S.text(40, y, x, { cls: 't-sm t-mono' }, P[2]);
+        S.text(170, y, out + '（' + parseInt(out, 2) + '）', { cls: 't-sm t-mono' + (out.length > x.length ? ' t-x t-b' : '') }, P[2]);
+        S.text(376, y, String(tr.length - 1), { cls: 't-sm t-mono t-c' }, P[2]);
+        S.text(450, y, String(visited(tr)), { cls: 't-sm t-mono t-c' }, P[2]);
+      });
+      S.text(40, 488, '桁が 1 つ増える入力では、左の空白に 1 を書く', { cls: 't-xs t-x' }, P[2]);
+      S.rect(560, 310, 360, 132, { rx: 6, cls: 'f-sf s-rule w1' }, P[2]);
+      S.text(576, 334, '第6章の CPU に当てはめると', { cls: 't-sm t-b' }, P[2]);
+      S.text(576, 360, '表と状態 → 制御装置と PC（有限の回路）', { cls: 't-xs' }, P[2]);
+      S.text(576, 382, 'テープ → メモリ（番地を選んで読み書き）', { cls: 't-xs' }, P[2]);
+      S.text(576, 404, 'ヘッドの位置 → 読み書きする番地', { cls: 't-xs' }, P[2]);
+      xlink(P[2], 904, 430, '06-cpu.html#s1', 'CPU の中身（第6章 場面1）', true);
+      S.text(560, 476, 'Turing の論文 §9：', { cls: 't-xs t-b' }, P[2]);
+      S.text(560, 494, '"Computing is normally done by writing certain symbols on paper."', { cls: 't-xs t-mono' }, P[2]);
+      S.text(560, 512, '（計算はふつう、紙に記号を書いて行う）', { cls: 't-xs t-dim' }, P[2]);
+
+      // 段階4: 消し込み
+      const snaps = (tr) => {
+        const out = [[tapeStr(tr[0].tape), '始め']];
+        let pass = 0;
+        tr.forEach((cf, k) => { if (k && tr[k - 1].row >= 0 && ABC[tr[k - 1].row][4] === 'q0') out.push([tapeStr(cf.tape), (++pass) + ' 周め']); });
+        return out;
+      };
+      [['aabbcc', 40], ['aabbc', 500]].forEach(([x, gx]) => {
+        const tr = tmRun(ABC, x, 'q0', 500), last = tr[tr.length - 1], ok = last.q === 'ok';
+        S.text(gx, 318, x + ' を読ませる（このページの JS で計算）', { cls: 't-xs t-b' }, P[3]);
+        snaps(tr).forEach(([t, lab], j) => {
+          const y = 348 + j * 28;
+          S.text(gx, y, lab, { cls: 't-xs t-dim' }, P[3]);
+          S.text(gx + 70, y, t, { cls: 't-md t-mono' }, P[3]);
+        });
+        const y = 348 + snaps(tr).length * 28;
+        S.text(gx, y, '止まった', { cls: 't-xs t-dim' }, P[3]);
+        S.text(gx + 70, y, tapeStr(last.tape), { cls: 't-md t-mono' }, P[3]);
+        S.text(gx, y + 30, (ok ? '受理' : '受理しない') + '（' + (tr.length - 1) + ' 歩、状態 ' + last.q + '）', { cls: 't-sm t-b' + (ok ? '' : ' t-x') }, P[3]);
+        if (!ok) S.text(gx, y + 52, '状態 ' + last.q + ' で ' + symJ(last.tape.get(last.h) ?? BL) + ' を読む行が表に無い', { cls: 't-xs' }, P[3]);
+      });
+
+      // 段階5: 止まらない
+      S.text(40, 318, '変えた行', { cls: 't-xs t-b' }, P[4]);
+      seg(P[4], 40, 344, [[rowJ(LOOP[2]), 't-x t-b'], ['　（もとは ' + rowJ(INC[2]) + '）', 't-dim']], 't-sm t-mono');
+      S.text(40, 384, '機械が止まるまでの歩数', { cls: 't-xs t-b' }, P[4]);
+      [['機械', 40], ['1 歩で読むもの', 300], ['歩数の上限', 560]].forEach(([t, x]) => S.text(x, 408, t, { cls: 't-xs t-dim' }, P[4]));
+      [['有限オートマトン（場面1 の図）', '入力の次の 1 文字', '入力の長さ'], ['スタックの機械（場面2 の図）', '入力の次の 1 つ', '入力の長さ'], ['チューリング機械', 'ヘッドの下の 1 マス（同じマスを何度でも）', '無い']].forEach((r, j) => {
+        const y = 434 + j * 26, b = j === 2 ? ' t-b' : '';
+        S.text(40, y, r[0], { cls: 't-sm' + b }, P[4]);
+        S.text(300, y, r[1], { cls: 't-xs' + b }, P[4]);
+        S.text(560, y, r[2], { cls: 't-sm' + b + (j === 2 ? ' t-x' : '') }, P[4]);
+      });
+      /* ヘッドは毎歩右へ 1 マス動くので、止めた姿では位置 TM_PAUSED_LOOP。入力の右端は位置 3（1011 の最後の 1） */
+      S.text(40, 530, '止めたときは、' + fmt(TM_PAUSED_LOOP) + ' 歩めの姿を出す（ヘッドは入力の右端から ' + fmt(TM_PAUSED_LOOP - (TM_CASE[4][1].length - 1)) + ' マス先）', { cls: 't-xs t-dim' }, P[4]);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state, m = st.cases[i].m;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      Object.keys(st.G).forEach((k) => S.fade(st.G[k], k === m));
+      st.key = null;
+    },
+    frame(ctx) {
+      const st = ctx.state, i = ctx.step, c = st.cases[i], on = playing(), n = c.tr.length - 1;
+      const loop = c.m === 'loop';
+      const k = loop ? (on ? Math.min(n, Math.floor(ctx.ts / c.T)) : n) : on ? Math.min(n, Math.floor(U.mod(ctx.ts, n * c.T + TM_HOLD) / c.T)) : n;
+      const key = i + ':' + k + ':' + on;
+      if (st.key === key) return;
+      st.key = key;
+      const cf = c.tr[k], off = Math.max(-2, cf.h - 8), halted = !loop && k === n;
+      st.cells.forEach((cl, j) => {
+        const sy = cf.tape.get(off + j) ?? BL;
+        cl.t.textContent = sy === BL ? '' : sy;
+        cl.r.setAttribute('class', off + j === cf.h ? 'f-x-soft s-x w2' : sy === BL ? 'f-sf s-rule w1' : 'f-d-soft s-d w1');
+        st.idx[j].textContent = String(off + j);
+      });
+      moveTo(st.head, TM_X0 + (cf.h - off) * TM_W + TM_W / 2, 82);
+      st.q.textContent = cf.q;
+      st.count.textContent = '歩数 ' + fmt(k);
+      const g = st.G[c.m];
+      const hot = c.m === 'abc' ? ABC_GROUP.findIndex(([q]) => q === cf.q) : cf.row;
+      g.rows.forEach((r, j) => r.setAttribute('class', j === hot && !halted ? 'f-x-soft s-none' : 'f-none s-none'));
+      if (loop) st.res.textContent = '→ 止まらない（当てはまる行がいつもある）';
+      else if (!halted) st.res.textContent = '';
+      else if (c.m === 'abc') st.res.textContent = '→ 止まった：' + (cf.q === 'ok' ? '受理' : '受理しない');
+      else { const a = tapeStr(cf.tape); st.res.textContent = '→ 止まった：' + a + '（' + parseInt(a, 2) + '）'; }
+    }
+  };
+
+  /* ================================================================
+     場面4 万能
+     Turing 1936 §6 "It is possible to invent a single machine which can be used to compute any computable sequence.
+       If this machine U is supplied with a tape on the beginning of which is written the S.D of some computing machine M,
+       then U will compute the same sequence as M." §7 で表を全部書いた。
+     §5 の書き方: m-configuration qi を "D" と "A" を i 個、記号 Sj を "D" と "C" を j 個（S0 空白・S1 0・S2 1）。
+       行は qi Sj Sk L qm の形で、行ごとに ";" を付ける（§5 の例 DADDCRDAA;DAADDRDAAA;…）。A〜; を 1〜7 にすると D.N。
+       ここでは R・C・H を q1・q2・q3 とした（最初の状態が q1）。
+     図の万能機械は模式: まねる 1 歩ごとに、状態のマスと印のマスを読み、表の行を左から比べ、合った行で書き換える。
+       比べた行の数は、合った行の番号＋1。止まる時は 6 行とも合わない。
+     EDVAC: von Neumann "First Draft of a Report on the EDVAC", 1945-06-30。
+     Rule 110: Cook "Universality in Elementary Cellular Automata", Complex Systems 15 (2004) 1-40。
+     mov: Dolan "mov is Turing-complete", 2013-07-19（"Using just this instruction (and a single unconditional branch at the
+       end of the program to make nontermination possible)…"）。
+     チャーチ＝チューリングの提唱: SEP "The Church-Turing Thesis"（Kleene が "the thesis cannot be proved" と書いた。名も Kleene から）。
+       SEP はこれを通説とし、公理から示す試み（Gandy、Dershowitz と Gurevich など）も挙げるので、図は「証明できないとされる」と書いた。
+     主記憶: /proc/meminfo の MemTotal 31,733,416 kB → 31,733,416 × 1,024 × 8 = 259,960,143,872 ビット（2026-12-16）。
+       MemTotal はカーネルの文書 proc.rst の "Total usable RAM (i.e. physical RAM minus a few reserved bits and the kernel binary code)"。
+     ================================================================ */
+  const TQ = { R: 1, C: 2, H: 3 }, TS = { [BL]: 0, 0: 1, 1: 2 };
+  const sdQ = (q) => 'D' + 'A'.repeat(TQ[q]), sdS = (c) => 'D' + 'C'.repeat(TS[c]);
+  const sdRow = (r) => sdQ(r[0]) + sdS(r[1]) + sdS(r[2]) + r[3] + sdQ(r[4]) + ';';
+  const SD = INC.map(sdRow).join('');
+  const DN = SD.replace(/[ACDLRN;]/g, (ch) => ({ A: 1, C: 2, D: 3, L: 4, R: 5, N: 6, ';': 7 })[ch]);
+  const U_TR = tmRun(INC, '1011', 'R', 500);
+  const U_STEPS = U_TR.length - 1;
+  /* まねる 1 歩ごとの区切り: 読む 0.5 秒、比べる 1 行 0.25 秒、書く 0.6 秒。最後は 6 行とも合わずに止まる */
+  const U_SEG = (() => {
+    const out = [];
+    let t = 0;
+    for (let k = 0; k <= U_STEPS; k++) {
+      const row = k < U_STEPS ? U_TR[k].row : -1, scan = row >= 0 ? row + 1 : INC.length;
+      out.push({ k, row, scan, t0: t, tr: t + 0.5, tw: t + 0.5 + scan * 0.25, t1: t + 0.5 + scan * 0.25 + (row >= 0 ? 0.6 : 2.4) });
+      t = out[out.length - 1].t1;
+    }
+    return out;
+  })();
+  const U_TOTAL = U_SEG[U_SEG.length - 1].t1;
+  const U_SCANNED = U_SEG.reduce((a, g) => a + g.scan, 0);
+  const MEM_KB = 31733416, MEM_BITS = MEM_KB * 1024 * 8;
+  const s4 = {
+    steps: [
+      { title: '表をテープに書く', text: '場面3 の表の 6 行を記号の列にしてテープに書き、その後ろに、まねる機械の状態とテープを置く。**万能チューリング機械**は決まった 1 つの表で、まねる機械の 1 歩ごとに表の行を左から比べ、合った行のとおりに書き換える。Turing は 1936 年の論文の §7 で、この機械の表を全部書いた。' },
+      { title: 'プログラム内蔵', text: '第6章の YT-8 は、命令とデータを同じメモリに置いた（[[06-cpu.html#s2.4|第6章 場面2]]）。CPU の回路は万能機械の決まった表に、メモリに並んだ命令はテープに書いた表に当たる。命令を替えれば、回路を作り直さずに別の計算になる。von Neumann は 1945 年の EDVAC の報告で、この形の計算機を書いた。' },
+      { title: '機械が機械をまねる', text: 'まねる仕組みは教材に何度も出た。saba の JS エンジンは構文木を歩いて JS の文をまね（[[36-saba-js.html#s3.3|第36章 場面3]]）、gb-emu はゲームボーイの機械を Rust でまねる（[[30-gbemu-desktop.html#s1.5|第30章 場面1]]）。この図の機械も、ブラウザの JS がまねている。まねる側は遅くなるが、まねられる計算の範囲は変わらない。' },
+      { title: 'チューリング完全の条件', text: 'どのチューリング機械もまねられる仕組みを**チューリング完全**と呼ぶ。目安は、読み書きできて足りなくならない記憶、読んだ値で次を選ぶ分岐、前へ戻る繰り返しの 3 つがそろうことだ。YT-8 の 6 命令は読み書きと分岐と繰り返しを持ち、足りないのは記憶の量だけだ。これが[[06-cpu.html#s2.2|第6章 場面2]]の「原理上」の中身になる。' },
+      { title: '同じ力を持つもの', text: 'λ計算もチューリング機械と同じ範囲を計算する（[[37-lambda.html#s6.4|第37章 場面6]]）。命令セットも多くの言語も、記憶が足りる限り同じ力を持ち、Rule 110 のセル・オートマトンや mov 命令だけでも届く。手順で計算できるものはこの範囲と同じだ、という主張が**チャーチ＝チューリングの提唱**で、定理ではない。' },
+      { title: '実物の記憶は有限', text: '実物の計算機の記憶は有限で、とれる状態の数も有限だ。厳密には巨大な有限オートマトンだが、状態の数が桁違いに多いので、ふだんはテープのある機械として扱う。チューリング完全は「記憶が足りる限り、どの計算も書ける」という意味で使う。どれだけ速いかは別の話だ（[[27-algorithm.html#s2.3|第27章 場面2]]）。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      S.text(40, 24, '図の機械：表をテープに書いて読む万能機械（まねるのは場面3 の 1 を足す機械）', { cls: 't-md t-b' }, svg);
+      S.text(96, 39, '表（まねる機械の 6 行。1 行を 5 マスに書いた。_ は空白）', { cls: 't-xs t-dim' }, svg);
+      S.text(685, 39, '状態', { cls: 't-xs t-dim t-c' }, svg);
+      S.text(716, 39, 'まねる機械のテープ', { cls: 't-xs t-dim' }, svg);
+      S.text(40, 64, 'テープ', { cls: 't-xs t-b' }, svg);
+      st.blocks = INC.map((r, j) => {
+        const x = 96 + j * 93;
+        const frame = S.rect(x - 2, 42, 89, 34, { rx: 3, cls: 'f-none s-none' }, svg);
+        const cs = cells(svg, x, 44, 5, 17, 30, 't-sm t-mono t-c');
+        [r[0], r[1], r[2], r[3], r[4]].forEach((c, m) => { cs[m].t.textContent = c; cs[m].r.setAttribute('class', 'f-d-soft s-d w1'); });
+        return { frame, x };
+      });
+      st.qcell = cells(svg, 670, 44, 1, 30, 30, 't-md t-mono t-c t-b')[0];
+      st.qcell.r.setAttribute('class', 'f-sf s-mid w15');
+      st.dcells = cells(svg, 716, 44, 5, 30, 30);
+      st.mark = S.rect(0, 68, 22, 3, { cls: 'f-d' }, svg);
+      st.uhead = headMark(svg);
+      st.status = S.text(40, 108, '', { cls: 't-sm' }, svg);
+
+      S.text(40, 136, '万能機械の表がすること（どの機械をまねても同じ）', { cls: 't-xs t-b' }, svg);
+      st.loop = ['1. 状態のマスと、印の付いたマスの記号を読む', '2. 表の行を左から順に、状態と記号が合うまで比べる', '3. 合った行のとおりに印のマスを書き換え、印を動かし、状態のマスを書き換える', '4. 合う行が無ければ止まる。あれば 1. へ戻る'].map((t, k) => {
+        const y = 162 + k * 28;
+        const r = S.rect(36, y - 17, 610, 24, { rx: 3, cls: 'f-none s-none' }, svg);
+        S.text(48, y, t, { cls: 't-sm' }, svg);
+        return r;
+      });
+      S.rect(680, 112, 240, 164, { rx: 6, cls: 'f-sf s-rule w1' }, svg);
+      S.text(696, 134, '記憶', { cls: 't-sm t-b' }, svg);
+      S.text(696, 156, 'テープ（表も入力もここに書く）', { cls: 't-xs t-dim' }, svg);
+      S.text(696, 186, '替えない：万能機械の表', { cls: 't-xs t-b' }, svg);
+      S.text(696, 204, '（4 段の手順。有限の行）', { cls: 't-xs' }, svg);
+      S.text(696, 234, '替える：テープに書く表と入力', { cls: 't-xs t-b t-d' }, svg);
+      S.text(696, 252, '（まねる機械を選ぶ）', { cls: 't-xs' }, svg);
+
+      S.line(30, 292, 930, 292, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4, 5].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: Turing の書き方
+      S.text(40, 318, '表の行を記号の列にする（Turing の書き方。論文の §5）', { cls: 't-xs t-b' }, P[0]);
+      S.text(40, 338, 'R・C・H を q1・q2・q3、空白・0・1 を S0・S1・S2 とし、', { cls: 't-xs' }, P[0]);
+      S.text(40, 356, 'qᵢ は D の後に A を i 個、Sⱼ は D の後に C を j 個書く', { cls: 't-xs' }, P[0]);
+      INC.forEach((r, k) => {
+        const y = 380 + k * 19;
+        S.text(40, y, rowJ(r), { cls: 't-xs t-mono' }, P[0]);
+        S.text(210, y, '→', { cls: 't-xs t-dim' }, P[0]);
+        S.text(232, y, sdRow(r), { cls: 't-xs t-mono t-d' }, P[0]);
+      });
+      S.text(40, 504, '6 行をつなぐと ' + SD.length + ' 文字の列（S.D）。A・C・D・L・R・N・; を 1〜7 の数字に置き換えると、' + DN.length + ' 桁の 1 つの数（D.N）になる', { cls: 't-xs' }, P[0]);
+      S.text(40, 524, 'D.N ' + DN.slice(0, 40) + '…', { cls: 't-xs t-mono t-dim' }, P[0]);
+      S.rect(520, 310, 400, 150, { rx: 6, cls: 'f-sf s-rule w1' }, P[0]);
+      S.text(536, 334, '論文の §6 の書き出し', { cls: 't-sm t-b' }, P[0]);
+      ['"It is possible to invent a single machine which', 'can be used to compute any computable sequence."'].forEach((l, k) => S.text(536, 360 + k * 18, l, { cls: 't-xs t-mono' }, P[0]));
+      S.text(536, 404, '計算できる数列なら、どれでも計算できる', { cls: 't-xs' }, P[0]);
+      S.text(536, 422, '1 台の機械を作れる', { cls: 't-xs' }, P[0]);
+      S.text(536, 446, '§7 で、その表を全部書いた', { cls: 't-xs t-dim' }, P[0]);
+
+      // 段階2: プログラム内蔵
+      S.text(40, 318, '万能機械と、第6章の YT-8', { cls: 't-xs t-b' }, P[1]);
+      [['決まった表（替えない）', 'CPU の回路（命令の解読と実行）', 'f-sf s-mid w15'], ['テープに書いた表', 'メモリの 0〜7 番地の命令', 'f-d-soft s-d w1'], ['まねる機械の状態とテープ', 'メモリの 10〜12 番地のデータ', 'f-d-soft s-d w1']].forEach(([a, b, c], k) => {
+        const y = 336 + k * 48;
+        box(P[1], 40, y, 200, 34, a, c, 't-xs t-b');
+        S.arrow(P[1], 246, y + 17, 286, y + 17, 'mid', { cls: 's-mid w15' });
+        box(P[1], 292, y, 200, 34, b, c, 't-xs');
+      });
+      S.text(40, 500, 'von Neumann「First Draft of a Report on the EDVAC」（1945 年 6 月 30 日）', { cls: 't-xs t-dim' }, P[1]);
+      S.text(560, 318, 'YT-8 のメモリ（第6章 場面2・4 のプログラム）', { cls: 't-xs t-b' }, P[1]);
+      const YT8 = [['0', '0001 1010', 'LOAD 10'], ['1', '0010 1011', 'ADD 11'], ['2', '0100 1010', 'STORE 10'], ['3', '0001 1011', 'LOAD 11'], ['4', '0011 1100', 'SUB 12'], ['5', '0100 1011', 'STORE 11'], ['6', '0101 0000', 'JNZ 0'], ['7', '0000 0000', 'HALT'], ['10', '0000 0000', 'sum'], ['11', '0000 0011', 'n'], ['12', '0000 0001', '定数 1']];
+      YT8.forEach(([a, b, c], k) => {
+        const y = 342 + k * 18, d = k >= 8;
+        S.text(584, y, a, { cls: 't-xs t-mono t-end' + (d ? ' t-d' : '') }, P[1]);
+        S.text(596, y, b, { cls: 't-xs t-mono' + (d ? ' t-d' : '') }, P[1]);
+        S.text(686, y, c, { cls: 't-xs t-mono' + (d ? ' t-d' : '') }, P[1]);
+      });
+      S.text(760, 378, '← 命令（表に当たる）', { cls: 't-xs' }, P[1]);
+      S.text(760, 504, '← データ', { cls: 't-xs t-d' }, P[1]);
+      xlink(P[1], 920, 546, '06-cpu.html#s2.3', 'プログラム ＝ メモリに並んだ命令（第6章 場面2）', true);
+
+      // 段階3: 機械が機械をまねる
+      S.text(40, 318, 'まねる側とまねられる側（上がまねられる機械）', { cls: 't-xs t-b' }, P[2]);
+      [[['この図のチューリング機械（1 を足す表）', 'このページの JS（万能機械の手順）', 'V8（JS を走らせる）', 'この PC の CPU（x86-64）'], null, ''],
+        [['ページの JS（saba が読んだもの）', 'saba の eval（構文木を歩く。Rust）', 'CPU（機械語を実行する）'], '36-saba-js.html#s3.3', '第36章 場面3'],
+        [['ゲームボーイのカートリッジのプログラム', 'gb-emu（ゲームボーイの機械をまねる。Rust）', 'CPU（機械語を実行する）'], '30-gbemu-desktop.html#s1.5', '第30章 場面1']
+      ].forEach(([ls, href, lab], k) => {
+        const x = 40 + k * 300;
+        ls.forEach((l, m) => {
+          const y = 334 + m * 44;
+          box(P[2], x, y, 280, 30, l, m === 0 ? 'f-d-soft s-d w1' : m === ls.length - 1 ? 'f-sf s-mid w15' : 'f-sf s-rule w1', 't-xs' + (m === 0 ? ' t-b' : ''));
+          if (m) S.arrow(P[2], x + 140, y - 2, x + 140, y - 12, 'mid', { cls: 's-mid w15' });
+        });
+        if (href) xlink(P[2], x + 280, 334 + ls.length * 44 + 4, href, lab, true);
+      });
+      S.text(40, 530, 'この図では、まねる ' + U_STEPS + ' 歩のために、表の行を合わせて ' + U_SCANNED + ' 回比べた（止まる時の 6 回を含む）。まねる 1 歩は、まねる側の何歩にもなる', { cls: 't-xs' }, P[2]);
+
+      // 段階4: チューリング完全の条件
+      S.text(40, 318, 'そろえる 3 つ', { cls: 't-xs t-b' }, P[3]);
+      const COND = [['', '読み書きできる記憶（足りなくならない）', '読んだ値で次を選ぶ（分岐）', '前へ戻る（繰り返し・再帰）'],
+        ['チューリング機械', 'テープ', '状態と読んだ記号で表の行を選ぶ', '前の状態へ戻る行'],
+        ['YT-8', 'LOAD・STORE（16 番地）', 'JNZ（Z を見て飛ぶかを決める）', 'JNZ で前の番地へ'],
+        ['JavaScript', '変数・配列・オブジェクト', 'if・switch', 'while・for・再帰']];
+      COND.forEach((r, j) => r.forEach((c, m) => {
+        const x = [40, 170, 430, 680][m], y = 344 + j * 30;
+        S.text(x, y, c, { cls: (j === 0 ? 't-xs t-b' : m === 0 ? 't-sm t-b' : 't-xs') + (j === 2 && m === 1 ? ' t-x' : '') }, P[3]);
+      }));
+      S.text(40, 480, 'YT-8 で足りないのは記憶の量：16 番地 × 8 ビット ＝ ' + 16 * 8 + ' ビット', { cls: 't-sm t-b t-x' }, P[3]);
+      S.text(40, 504, '番地の幅と数の幅を必要なだけ広げられる、という理想の上で「どの計算も書ける」', { cls: 't-xs' }, P[3]);
+      xlink(P[3], 920, 546, '06-cpu.html#s2.2', '6 命令で「原理上はどんな計算も」（第6章 場面2）', true);
+
+      // 段階5: 同じ力を持つもの
+      S.text(40, 318, 'チューリング機械と同じ範囲を計算するもの（記憶が足りる限り）', { cls: 't-xs t-b' }, P[4]);
+      [['λ計算', 'Church が 1936 年に計算できる関数の定めとして提案し、Turing が 1937 年に同じ範囲だと示した'],
+        ['命令セット', 'x86-64・ARM・RISC-V。読み書き・分岐・繰り返しを持つ'],
+        ['言語', 'JavaScript・Rust・Haskell など、汎用の言語の多く'],
+        ['Rule 110', '1 列のマスを規則で書き換えるセル・オートマトン。Cook の 2004 年の論文が万能だと示した'],
+        ['mov 命令だけ', 'x86 の mov と、最後の無条件分岐 1 つで書ける（Dolan、2013 年）']
+      ].forEach(([a, b], k) => {
+        const y = 346 + k * 26;
+        S.text(40, y, a, { cls: 't-sm t-b' }, P[4]);
+        S.text(170, y, b, { cls: 't-xs' }, P[4]);
+      });
+      xlink(P[4], 920, 346, '37-lambda.html#s6.4', '第37章 場面6', true);
+      S.rect(40, 478, 880, 62, { rx: 6, cls: 'f-sf s-rule w1' }, P[4]);
+      S.text(56, 502, 'チャーチ＝チューリングの提唱', { cls: 't-sm t-b' }, P[4]);
+      S.text(56, 524, '「手順で計算できる」という直観の言葉を、チューリング機械で計算できることと同じとみなす。直観の側が数学の言葉でないので、証明できないとされる', { cls: 't-xs' }, P[4]);
+
+      // 段階6: 有限の記憶
+      S.text(40, 318, '記憶の量と、とれる状態の数（このページの JS で計算）', { cls: 't-xs t-b' }, P[5]);
+      [['機械', 40], ['記憶', 260], ['とれる状態の数', 600]].forEach(([t, x]) => S.text(x, 344, t, { cls: 't-xs t-dim' }, P[5]));
+      const e10 = (bits) => bits * Math.log10(2);
+      [['場面1 の動画 ID の機械', '状態 ' + ID_NAMES.length + ' 個', String(ID_NAMES.length)],
+        ['YT-8 のメモリ', '16 番地 × 8 ビット ＝ 128 ビット', '2 の 128 乗（約 ' + (2 ** 128 / 10 ** Math.floor(e10(128))).toFixed(1) + ' × 10 の ' + Math.floor(e10(128)) + ' 乗）'],
+        ['この PC の主記憶', 'MemTotal ' + fmt(MEM_KB) + ' kB ＝ ' + fmt(MEM_BITS) + ' ビット', '2 の ' + fmt(MEM_BITS) + ' 乗（10 の約 ' + Math.round(e10(MEM_BITS) / 1e8) + ' 億乗）']
+      ].forEach((r, j) => {
+        const y = 372 + j * 30;
+        S.text(40, y, r[0], { cls: 't-sm' + (j === 2 ? ' t-b' : '') }, P[5]);
+        const m = S.text(260, y, r[1], { cls: 't-xs t-mono' }, P[5]);
+        if (j === 2) st.memBits = m;
+        S.text(600, y, r[2], { cls: 't-xs t-mono' + (j === 2 ? ' t-b t-x' : '') }, P[5]);
+      });
+      S.text(40, 484, 'レジスタ・キャッシュ・ディスクは数えていない。数えても有限のまま', { cls: 't-xs' }, P[5]);
+      S.text(40, 506, 'どの実物も、記憶が足りなくなる入力がある。チューリング完全は、記憶をいくらでも足せるとした時の話', { cls: 't-xs t-b' }, P[5]);
+      xlink(P[5], 920, 546, '27-algorithm.html#s2.3', '速さは計算量の話（第27章 場面2）', true);
+      YT.drill.mark(st.memBits, { to: '05-kioku.html#s5.1', label: '主記憶のビット', steps: [6], at: [572, 427], bridge: '主記憶の 1 ビットは DRAM のセル 1 個。とれる 2 通りは、コンデンサに電荷があるかないか' });
+    },
+    onStep(ctx, i) {
+      const st = ctx.state;
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      st.key = null;
+    },
+    frame(ctx) {
+      const st = ctx.state, on = playing();
+      const t = on ? U.mod(ctx.ts, U_TOTAL) : U_TOTAL - 0.001;
+      const g = U_SEG.find((x) => t < x.t1) || U_SEG[U_SEG.length - 1];
+      const ph = !on ? 'end' : t < g.tr ? 'read' : t < g.tw ? 'scan' : g.row >= 0 ? 'write' : 'end';
+      const j = ph === 'scan' ? Math.min(g.scan - 1, Math.floor((t - g.tr) / 0.25)) : -1;
+      const key = g.k + ':' + ph + ':' + j;
+      if (st.key === key) return;
+      st.key = key;
+      const cf = U_TR[ph === 'write' || ph === 'end' ? Math.min(U_STEPS, g.k + (ph === 'write' ? 1 : 0)) : g.k];
+      st.dcells.forEach((c, m) => {
+        const sy = cf.tape.get(m) ?? BL;
+        c.t.textContent = sy;
+        c.r.setAttribute('class', sy === BL ? 'f-sf s-rule w1' : 'f-d-soft s-d w1');
+      });
+      st.qcell.t.textContent = cf.q;
+      st.mark.setAttribute('x', 716 + cf.h * 30 + 4);
+      st.blocks.forEach((b, m) => {
+        const hit = (ph === 'scan' && m === j) || (ph === 'write' && m === g.row);
+        const found = (ph === 'scan' && m === j && m === g.row) || (ph === 'write' && m === g.row);
+        b.frame.setAttribute('class', found ? 'f-x-soft s-x w2' : hit ? 'f-none s-x w15' : ph === 'scan' && m < j ? 'f-none s-dim w1 dash2' : 'f-none s-none');
+      });
+      st.loop.forEach((r, m) => r.setAttribute('class', m === { read: 0, scan: 1, write: 2, end: 3 }[ph] ? 'f-x-soft s-none' : 'f-none s-none'));
+      const sym = (c) => (c === BL ? '空白' : c);
+      const read = U_TR[g.k];
+      if (ph === 'end') {
+        const a = tapeStr(U_TR[U_STEPS].tape);
+        st.status.textContent = 'まねた ' + U_STEPS + ' 歩で止まった：' + a + '（' + parseInt(a, 2) + '）。表の行を合わせて ' + U_SCANNED + ' 回比べた';
+        op(st.uhead, 0);
+      } else {
+        op(st.uhead, 1);
+        const pre = g.row >= 0 ? 'まねる ' + (g.k + 1) + ' 歩め：' : '次の行を探す：';
+        if (ph === 'read') { st.status.textContent = pre + '状態 ' + read.q + ' と、印のマスの ' + sym(read.tape.get(read.h) ?? BL) + ' を読む'; moveTo(st.uhead, 685, 78); }
+        else if (ph === 'scan') { st.status.textContent = pre + '表の ' + (j + 1) + ' 行めと比べる' + (j === g.row ? ' → 合った' : g.row < 0 && j === g.scan - 1 ? ' → どの行も合わない' : ''); moveTo(st.uhead, st.blocks[j].x + 42.5, 78); }
+        else { st.status.textContent = pre + '合った行どおりに書き換えた'; moveTo(st.uhead, 716 + read.h * 30 + 15, 78); }
+      }
+    }
+  };
+
+  /* ================================================================
+     場面5 停止
+     コラッツの手順: 2^71 未満のどの数も 1 に着くことを、Barina が計算機で確かめた（2025 年）。
+     Turing 1936 §8 "Application of the diagonal process": 機械が circle-free（数字を書き続ける）かを決める機械 D は無い。
+       D から作った機械 H に自分の D.N を読ませて矛盾を出す。
+     Church 1936: λ の項が正規形を持つかを決める手続きは無い（第37章 場面4）。
+     "halting problem" の名: Davis, Computability and Unsolvability (1958) で広まった。
+     Rice, "Classes of recursively enumerable sets and their decision problems", Trans. AMS 74 (1953) 358-366。
+     Cohen, "Computer viruses: Theory and experiments", Computers & Security 6 (1987) 22-35。
+     The Rust Programming Language 20.1 "Unsafe Rust": "by nature, static analysis is conservative. ... it's better for it to
+       reject some valid programs than to accept some invalid programs."
+     ビジー・ビーバー: Radó, "On non-computable functions" (1962)。最長の歩数 2 は 6（Radó）、3 は 21（Lin と Radó）、
+       4 は 107（Brady、1983 年）、5 は 47,176,870（bbchallenge、2024 年。Coq で証明）、6 は分かっていない。
+       記録の機械は bbchallenge の書式（1RB = 1 を書き右へ動き B へ。Z は止まる）。止まる遷移も 1 歩に数える。
+     手元（2026-12-16、Node.js 24.24.0、自作のスクリプト）: 状態 3 つ・記号 2 つの機械 16,777,216 個を全部 200 歩まで走らせ、
+       止まった 7,571,840 個の最長は 21 歩、止まらなかったのは 9,205,376 個（3.8 秒）。
+       状態 5 つの記録の機械は 47,176,870 歩・1 の数 4,098 で止まった（207 ms）。
+     ================================================================ */
+  const collatzSeq = (n) => { const q = [n]; while (n !== 1) { n = n % 2 === 0 ? n / 2 : 3 * n + 1; q.push(n); } return q; };
+  const CZ = collatzSeq(27), CZ_STEPS = CZ.length - 1, CZ_MAX = Math.max(...CZ);
+  const CZ_T = 0.08, CZ_HOLD = 2.4, CZ_TOTAL = CZ_STEPS * CZ_T + CZ_HOLD;
+  const CZ_ROWS = [6, 7, 27, 97, 871].map((n) => { const q = collatzSeq(n); return [n, q.length - 1, Math.max(...q)]; });
+  const CZ_CODE = ['function collatz(n) {', '  let steps = 0;', '  while (n !== 1) {', '    n = n % 2 === 0 ? n / 2 : 3 * n + 1;', '    steps++;', '  }', '  return steps;', '}', '', 'collatz(27);'];
+  const TWO71 = (2n ** 71n).toLocaleString('en-US');
+
+  const TR_CODE = ['// あったとする関数（中身が書けないことを、これから示す）', 'function halts(f, x) {', '  // どの f・x にも必ず止まり、f(x) が止まるなら true、', '  // 止まらないなら false を返す', '}', '',
+    'function trouble(f) {', '  if (halts(f, f)) {', '    while (true) {}    // 止まると言われたら回り続ける', '  }', "  return '止まった';    // 止まらないと言われたら止まる", '}', '', 'trouble(trouble);      // これは止まるか'];
+  const TR_SRC = TR_CODE.slice(6, 12).join('\n');
+  /* 対角線の表。各プログラムは、入力（ソースの文字の列）を見て止まるかが決まるように書いた。その規則を当てて表を作る */
+  const DG_PROGS = [
+    ['p1', 'x => 0', () => true],
+    ['p2', 'x => { while (true) {} }', () => false],
+    ['p3', 'x => { while (x.length % 2) {} }', (src) => src.length % 2 === 0],
+    ['p4', "x => { if (x.includes('{')) while (true) {} }", (src) => !src.includes('{')]
+  ];
+  const DG_COLS = DG_PROGS.map((p) => p[1]).concat([TR_SRC]);
+  /* true 止まる・false 回り続ける・null 決まらない（trouble の行は対角線の逆） */
+  const dgCell = (i, j) => i < DG_PROGS.length ? DG_PROGS[i][2](DG_COLS[j]) : j < DG_PROGS.length ? !DG_PROGS[j][2](DG_COLS[j]) : null;
+
+  /* ビジー・ビーバーの記録の機械（状態 4 つ）。tape は位置 → 0/1 */
+  const bbParse = (src) => src.split('_').map((q) => [0, 1].map((r) => {
+    const t = q.slice(r * 3, r * 3 + 3);
+    return { w: +t[0], d: t[1] === 'R' ? 1 : -1, n: t[2] === 'Z' ? -1 : t.charCodeAt(2) - 65 };
+  }));
+  const BB4 = bbParse('1RB1LB_1LA0LC_1RZ1LD_1RD0RA');
+  const BB_TR = (() => {
+    const tape = new Map(), out = [];
+    let h = 0, q = 0;
+    for (let k = 0; k < 1000; k++) {
+      const r = tape.get(h) || 0;
+      out.push({ q, h, r, tape: new Map(tape) });
+      if (q < 0) break;
+      const t = BB4[q][r];
+      tape.set(h, t.w); h += t.d; q = t.n;
+    }
+    return out;
+  })();
+  const BB_STEPS = BB_TR.length - 1;
+  const BB_LO = Math.min(...BB_TR.map((c) => c.h)), BB_HI = Math.max(...BB_TR.map((c) => c.h));
+  const BB_N = BB_HI - BB_LO + 3, BB_W = 34, BB_X0 = 96;
+  const BB_T = 0.1, BB_HOLD = 2.4, BB_TOTAL = BB_STEPS * BB_T + BB_HOLD;
+  const bbJ = (t) => t.w + '・' + (t.d > 0 ? '右' : '左') + '・' + (t.n < 0 ? '止まる' : 'ABCD'[t.n]);
+  /* 状態 n 個・記号 2 つの機械を全部 limit 歩まで走らせ、止まった数と最長の歩数を数える */
+  const bbSearch = (n, limit) => {
+    const K = 4 * (n + 1), T = 2 * n, total = K ** T;
+    const tape = new Uint8Array(2 * limit + 3), tr = new Int32Array(T);
+    let halted = 0, best = 0;
+    for (let id = 0; id < total; id++) {
+      let x = id;
+      for (let k = 0; k < T; k++) { tr[k] = x % K; x = Math.floor(x / K); }
+      tape.fill(0);
+      let h = limit + 1, q = 0, k = 0, stop = false;
+      while (k < limit) {
+        const c = tr[q * 2 + tape[h]];
+        tape[h] = c & 1; h += (c >> 1) & 1 ? 1 : -1; k++;
+        if ((c >> 2) === n) { stop = true; break; }
+        q = c >> 2;
+      }
+      if (stop) { halted++; if (k > best) best = k; }
+    }
+    return { total, halted, best };
+  };
+  const BB2 = bbSearch(2, 100);
+  const s5 = {
+    steps: [
+      { title: '走らせても分からない', text: '止まるかを知る素直な方法は、走らせることだ。止まれば分かるが、止まらない間は、まだなのか永遠になのかを区別できない。図の手順は、n が偶数なら半分、奇数なら 3 倍して 1 を足し、1 で止まる。27 は 111 歩で止まった。どの n でも止まるかは、まだ分かっていない。' },
+      { title: '答える関数があったとする', text: 'どの関数 `f` と入力 `x` を渡しても必ず止まり、`f(x)` が止まるなら `true`、止まらないなら `false` を返す関数 `halts` があったとする。それを使って `trouble` を書く。`trouble(f)` は `halts(f, f)` の答えの逆をする。関数のソースも文字の列なので、関数に関数を渡せる。' },
+      { title: '自分を渡すと外れる', text: '`trouble` に `trouble` 自身を渡す。`halts` が止まると答えれば `trouble` は回り続け、止まらないと答えればすぐ止まる。どちらの答えも外れる。`halts` の中身をどう書いても同じなので、どの `f` と `x` にも正しく答える `halts` は書けない。**停止問題**は決定不能だ。' },
+      { title: '対角線の論法', text: '行をプログラム、列を入力にした表で見る。マスは、止まるか回り続けるかだ。`trouble` の行は対角線のマスを全部ひっくり返して作るので、どの行とも対角線の所で違う。`trouble` もプログラムなのに、表のどの行でもない。Turing の論文の §8 の題は「対角線の方法の応用」だ。' },
+      { title: 'ライスの定理と、安全な側', text: 'Rice は 1953 年に、プログラムが計算する関数についての性質は、どれにも当てはまるものと、どれにも当てはまらないものを除き、決められないことを示した（**ライスの定理**）。実際の道具は、分からない時に安全な側へ倒し、正しいプログラムの一部も拒む。' },
+      { title: '遅いのとは違う', text: '決められないことと、遅いことは別だ。並べ替えは入力が大きいと遅いが、必ず止まって答える（[[27-algorithm.html#s2.4|第27章 場面2]]）。停止問題には、時間をいくらかけてよくても、正しく答えて必ず止まる手続きが無い。状態 4 つで止まる機械の最長は図の 107 歩で、6 つでは分かっていない。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state;
+      const G = st.G = { cz: S.g({ cls: 'fade' }, svg), tr: S.g({ cls: 'fade' }, svg), bb: S.g({ cls: 'fade' }, svg) };
+
+      /* --- 段階1: コラッツの手順 --- */
+      S.text(40, 24, '図のプログラム：n が 1 になるまで、偶数なら半分、奇数なら 3 倍して 1 を足す', { cls: 't-md t-b' }, G.cz);
+      S.rect(30, 40, 440, 240, { rx: 6, cls: 'f-sf s-rule w1' }, G.cz);
+      st.czBg = CZ_CODE.map((_, k) => S.rect(34, 50 + k * 22, 432, 20, { rx: 3, cls: 'f-none s-none' }, G.cz));
+      code(G.cz, 46, 64, CZ_CODE, 22);
+      const CX0 = 540, CX1 = 910, CY0 = 262, CY1 = 80;
+      const cx = (k) => CX0 + (CX1 - CX0) * k / CZ_STEPS, cy = (v) => CY0 - (CY0 - CY1) * v / CZ_MAX;
+      S.text(CX0, 52, 'n の値（縦）と歩数（横）', { cls: 't-xs t-dim' }, G.cz);
+      S.line(CX0, CY0, CX1, CY0, { cls: 's-rule w1' }, G.cz);
+      S.line(CX0, CY0, CX0, CY1, { cls: 's-rule w1' }, G.cz);
+      S.line(CX0, CY1, CX1, CY1, { cls: 's-rule w1 dash2' }, G.cz);
+      S.text(CX0 - 6, CY1 + 4, fmt(CZ_MAX), { cls: 't-xs t-mono t-dim t-end' }, G.cz);
+      S.text(CX0 - 6, CY0 + 4, '0', { cls: 't-xs t-mono t-dim t-end' }, G.cz);
+      S.text(CX1, CY0 + 16, String(CZ_STEPS), { cls: 't-xs t-mono t-dim t-c' }, G.cz);
+      st.czPts = CZ.map((v, k) => [cx(k).toFixed(1), cy(v).toFixed(1)]);
+      st.czPoly = S.poly([[CX0, cy(27)]], { cls: 'f-none s-x w15' }, G.cz);
+      st.czDot = S.circle(CX0, cy(27), 4, { cls: 'f-x' }, G.cz);
+      st.czNow = S.text(CX1, 52, '', { cls: 't-sm t-b t-end' }, G.cz);
+
+      /* --- 段階2〜5: halts と trouble --- */
+      S.text(40, 24, '図のプログラム：止まるかを答える halts があったとして、それを使う trouble', { cls: 't-md t-b' }, G.tr);
+      S.rect(30, 34, 540, 250, { rx: 6, cls: 'f-sf s-rule w1' }, G.tr);
+      st.trBg = TR_CODE.map((_, k) => S.rect(34, 40 + k * 17, 532, 16, { rx: 3, cls: 'f-none s-none' }, G.tr));
+      code(G.tr, 46, 52, TR_CODE, 17);
+      st.trHead = S.text(596, 52, '', { cls: 't-sm t-b' }, G.tr);
+      st.trCase = [0, 1].map((m) => {
+        const y = 66 + m * 110;
+        const r = S.rect(590, y, 330, 96, { rx: 6, cls: 'f-sf s-rule w1' }, G.tr);
+        const a = S.text(604, y + 26, '', { cls: 't-sm t-b' }, G.tr);
+        const b = S.text(604, y + 52, '', { cls: 't-sm' }, G.tr);
+        const v = S.text(604, y + 78, '', { cls: 't-sm t-b t-x' }, G.tr);
+        return { r, a, b, v };
+      });
+
+      /* --- 段階6: 状態 4 つで最も長く動く機械 --- */
+      S.text(40, 24, '図の機械：状態 4 つ・記号 0 と 1 で、止まる機械のうち最も長く動くもの', { cls: 't-md t-b' }, G.bb);
+      S.text(40, 64, 'テープ', { cls: 't-xs t-b' }, G.bb);
+      st.bbCells = cells(G.bb, BB_X0, 44, BB_N, BB_W, 30);
+      st.bbHead = headMark(G.bb);
+      st.bbStep = S.text(680, 56, '', { cls: 't-sm' }, G.bb);
+      st.bbOnes = S.text(680, 78, '', { cls: 't-sm' }, G.bb);
+      S.text(40, 128, '状態', { cls: 't-xs t-dim' }, G.bb);
+      S.text(110, 128, '0 を読んだら（書く・動く・次）', { cls: 't-xs t-dim' }, G.bb);
+      S.text(330, 128, '1 を読んだら（書く・動く・次）', { cls: 't-xs t-dim' }, G.bb);
+      st.bbBg = BB4.map((row, q) => row.map((t, r) => {
+        const y = 154 + q * 28;
+        const bg = S.rect(102 + r * 220, y - 18, 200, 26, { rx: 3, cls: 'f-none s-none' }, G.bb);
+        S.text(110 + r * 220, y, bbJ(t), { cls: 't-sm t-mono' + (t.n < 0 ? ' t-b' : '') }, G.bb);
+        return bg;
+      }));
+      'ABCD'.split('').forEach((c, q) => S.text(56, 154 + q * 28, c, { cls: 't-sm t-mono t-b t-c' }, G.bb));
+      S.text(40, 274, '止まる遷移も 1 歩に数える。テープは始め 0 で埋まっている', { cls: 't-xs t-dim' }, G.bb);
+      S.rect(680, 112, 240, 164, { rx: 6, cls: 'f-sf s-rule w1' }, G.bb);
+      S.text(696, 134, '記憶', { cls: 't-sm t-b' }, G.bb);
+      S.text(696, 156, 'テープに読み書きする。状態は 4 つ', { cls: 't-xs t-dim' }, G.bb);
+      st.bbQ = S.text(800, 220, '', { cls: 't-xxl t-mono t-c t-x t-b' }, G.bb);
+
+      S.line(30, 292, 930, 292, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4, 5].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: いくつかの n と、どこまで分かっているか
+      S.text(40, 318, 'いくつかの n で走らせた（このページの JS で計算）', { cls: 't-xs t-b' }, P[0]);
+      [['n', 90], ['1 に着くまでの歩数', 236], ['途中の最大', 356]].forEach(([t, x]) => S.text(x, 342, t, { cls: 't-xs t-dim t-end' }, P[0]));
+      CZ_ROWS.forEach(([n, k, m], j) => {
+        const y = 366 + j * 22, c = 't-sm t-mono t-end' + (n === 27 ? ' t-b t-x' : '');
+        S.text(90, y, fmt(n), { cls: c }, P[0]);
+        S.text(236, y, fmt(k), { cls: c }, P[0]);
+        S.text(356, y, fmt(m), { cls: c }, P[0]);
+      });
+      S.rect(420, 306, 500, 150, { rx: 6, cls: 'f-sf s-rule w1' }, P[0]);
+      S.text(436, 330, 'どこまで分かっているか', { cls: 't-sm t-b' }, P[0]);
+      S.text(436, 356, '2 の 71 乗（' + TWO71 + '）より小さいどの n も、', { cls: 't-xs' }, P[0]);
+      S.text(436, 374, '1 に着くことが計算機で確かめられた（Barina、2025 年）', { cls: 't-xs' }, P[0]);
+      S.text(436, 404, 'どの n でも 1 に着くかは、まだ示されていない', { cls: 't-xs t-b' }, P[0]);
+      S.text(436, 422, '（コラッツの予想）', { cls: 't-xs' }, P[0]);
+      S.text(40, 494, '走らせて分かるのは「止まった」だけだ。止まらない間は、答えがまだ出ていない', { cls: 't-sm t-b' }, P[0]);
+      S.text(40, 518, '止まるまで待つ方法では、止まらない入力に答えられない', { cls: 't-xs' }, P[0]);
+
+      // 段階2: halts の約束
+      S.text(40, 318, 'halts に求める約束', { cls: 't-xs t-b' }, P[1]);
+      [['入力', '関数 f と、f に渡す入力 x'], ['必ず止まる', 'どの f と x でも、有限の時間で答えを返す'], ['外れない', 'f(x) が止まるなら true、止まらないなら false']].forEach(([a, b], k) => {
+        const y = 344 + k * 26;
+        S.text(40, y, a, { cls: 't-sm t-b' }, P[1]);
+        S.text(130, y, b, { cls: 't-sm' }, P[1]);
+      });
+      S.text(40, 438, '走らせて待つ halts では、「必ず止まる」が守れない', { cls: 't-sm t-b' }, P[1]);
+      S.text(40, 460, '止まらない f(x) を渡されると、待ち続けるからだ', { cls: 't-xs' }, P[1]);
+      S.text(40, 494, '歩数で区切る halts は必ず止まるが、外れる', { cls: 't-sm t-b' }, P[1]);
+      S.text(40, 516, '100 歩まで走らせて止まらなければ false と答えると、' + CZ_STEPS + ' 歩で止まる collatz(27) にも false と答える', { cls: 't-xs' }, P[1]);
+      S.rect(540, 306, 380, 110, { rx: 6, cls: 'f-sf s-rule w1' }, P[1]);
+      S.text(556, 330, '関数に関数を渡す', { cls: 't-sm t-b' }, P[1]);
+      S.text(556, 354, '関数のソースも文字の列なので、関数の入力にできる', { cls: 't-xs' }, P[1]);
+      S.text(556, 374, '場面4 の万能機械が、テープの表を読んだのと同じ形', { cls: 't-xs' }, P[1]);
+      S.text(556, 398, 'trouble は、f に f 自身を渡した時の答えを尋ねる', { cls: 't-xs t-b' }, P[1]);
+
+      // 段階3: 2 つの場合
+      S.text(40, 318, 'trouble(trouble) の 2 つの場合', { cls: 't-xs t-b' }, P[2]);
+      [['halts(trouble, trouble) の答え', 'trouble(trouble) がすること', '答えは'], ['true（止まる）', 'while (true) {} で回り続ける', '外れ'], ['false（止まらない）', "return '止まった' で止まる", '外れ']].forEach((r, j) => r.forEach((c, m) => {
+        S.text([40, 300, 560][m], 342 + j * 26, c, { cls: j === 0 ? 't-xs t-dim' : m === 2 ? 't-sm t-b t-x' : 't-sm' }, P[2]);
+      }));
+      S.text(40, 432, 'どちらでも外れる → どの f と x にも正しく答える halts は書けない（停止問題は決定不能）', { cls: 't-sm t-b' }, P[2]);
+      S.text(40, 470, 'Turing（1936 年）§8：機械が数字を書き続けるかを決める機械は無い', { cls: 't-xs' }, P[2]);
+      S.text(40, 490, 'Church（1936 年）：λ の項が正規形を持つかを決める手続きは無い', { cls: 't-xs' }, P[2]);
+      xlink(P[2], 920, 490, '37-lambda.html#s4.5', '止まらない項 Ω（第37章 場面4）', true);
+      S.text(40, 510, '「停止問題」の名は、Davis の 1958 年の本で広まった', { cls: 't-xs t-dim' }, P[2]);
+
+      // 段階4: 対角線の表
+      S.text(40, 318, 'プログラム（行）に、ソースを入力（列）として渡す', { cls: 't-xs t-b' }, P[3]);
+      DG_PROGS.forEach(([nm, src], k) => {
+        const y = 342 + k * 22;
+        S.text(40, y, nm, { cls: 't-sm t-mono t-b' }, P[3]);
+        S.text(80, y, src, { cls: 't-xs t-mono pre' }, P[3]);
+      });
+      S.text(40, 430, 'trouble', { cls: 't-sm t-mono t-b t-x' }, P[3]);
+      S.text(110, 430, '上のコードの trouble（ソースは ' + TR_SRC.length + ' 文字）', { cls: 't-xs' }, P[3]);
+      S.text(40, 466, 'trouble の行は、対角線の逆', { cls: 't-sm t-b t-x' }, P[3]);
+      S.text(40, 488, 'p1〜p4 のどの行とも、対角線のマスで違う', { cls: 't-xs' }, P[3]);
+      S.text(40, 506, 'trouble 自身の列とのマスは、止とも回とも決まらない', { cls: 't-xs' }, P[3]);
+      S.text(40, 536, 'Turing の論文の §8 の題：Application of the diagonal process', { cls: 't-xs t-dim' }, P[3]);
+      const TX = 560, TW = 70, TY = 348, TH = 28, NM = DG_PROGS.map((q) => q[0]).concat(['trouble']);
+      NM.forEach((nm, j) => {
+        S.text(TX + j * TW + TW / 2, TY - 8, nm, { cls: 't-xs t-mono t-c' + (j === 4 ? ' t-b t-x' : '') }, P[3]);
+        S.text(TX - 8, TY + j * TH + TH / 2 + 4, nm, { cls: 't-xs t-mono t-end' + (j === 4 ? ' t-b t-x' : '') }, P[3]);
+      });
+      for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) {
+        const v = dgCell(a, b), x = TX + b * TW, y = TY + a * TH, dg = a === b, tr = a === 4;
+        S.rect(x + 2, y + 2, TW - 4, TH - 4, { rx: 3, cls: tr ? 'f-x-soft ' + (dg ? 's-x w2' : 's-none') : dg ? 'f-sf s-mid w2' : 'f-sf s-rule w1' }, P[3]);
+        S.text(x + TW / 2, y + TH / 2 + 5, v === null ? '？' : v ? '止' : '回', { cls: 't-sm t-c' + (tr ? ' t-b t-x' : dg ? ' t-b' : '') }, P[3]);
+      }
+      S.text(TX, TY + 5 * TH + 20, '止：止まる　回：回り続ける。太い枠が対角線', { cls: 't-xs t-dim' }, P[3]);
+
+      // 段階5: ライスの定理と、安全な側
+      S.text(40, 318, 'ライスの定理（Rice、1953 年）', { cls: 't-xs t-b' }, P[4]);
+      S.text(40, 342, '決められない：プログラムが計算する関数についての性質', { cls: 't-sm t-b' }, P[4]);
+      ['いつか 0 を返すか', '2 つの関数が、どの入力にも同じ答えを返すか', '自分の写しをほかへ広げるか（ウイルスか。Cohen、1987 年）'].forEach((t, k) => S.text(52, 366 + k * 20, '・' + t, { cls: 't-xs' }, P[4]));
+      S.text(40, 444, '決められる：関数の性質ではないもの', { cls: 't-sm t-b' }, P[4]);
+      ['ソースが 100 行以下か', '1,000 歩以内に止まるか（1,000 歩まで走らせれば分かる）'].forEach((t, k) => S.text(52, 468 + k * 20, '・' + t, { cls: 't-xs' }, P[4]));
+      S.text(500, 318, '分からない時は、安全な側へ倒す', { cls: 't-xs t-b' }, P[4]);
+      [['確かに大丈夫', '通す', 'f-d-soft s-d w1'], ['確かに危ない', '拒む', 'f-sf s-rule w1'], ['分からない', '拒むか、実行のたびに確かめる', 'f-x-soft s-x w1']].forEach(([a, b, c], k) => {
+        const y = 328 + k * 34;
+        S.rect(500, y, 420, 28, { rx: 4, cls: c }, P[4]);
+        S.text(512, y + 19, a, { cls: 't-sm t-b' }, P[4]);
+        S.text(620, y + 19, '→ ' + b, { cls: 't-sm' }, P[4]);
+      });
+      S.text(500, 452, 'Rust の型と借用の検査：正しいプログラムの一部も拒む', { cls: 't-xs' }, P[4]);
+      xlink(P[4], 920, 452, '29-imi.html#s6.1', '第29章 場面6', true);
+      S.text(500, 476, '証明支援系：止まると示せない定義は拒む', { cls: 't-xs' }, P[4]);
+      xlink(P[4], 920, 476, '43-curry-howard.html#s6.2', '第43章 場面6', true);
+      S.text(500, 500, '配列の範囲：前もって決められない分は、実行のたびに確かめる', { cls: 't-xs' }, P[4]);
+      S.text(500, 530, '「静的な解析は本来保守的だ」（The Rust Programming Language 20.1 節）', { cls: 't-xs t-dim' }, P[4]);
+
+      // 段階6: 遅いのと、決められないの
+      S.text(40, 318, '決められるが手間のかかる問題と、決められない問題', { cls: 't-xs t-b' }, P[5]);
+      [['問題', 40], ['いつも止まって答えるか', 140], ['手間', 330]].forEach(([t, x]) => S.text(x, 340, t, { cls: 't-xs t-dim' }, P[5]));
+      [['並べ替え', 'いつも止まる', 'O(n log n) 回の比較', ''], ['版の組を選ぶ', 'いつも止まる', '一般には NP 完全', ''], ['停止問題', 'そういう手続きが無い', '手間の問題ではない', ' t-b t-x']].forEach((r, j) => r.slice(0, 3).forEach((c, m) => {
+        S.text([40, 140, 330][m], 364 + j * 24, c, { cls: 't-sm' + r[3] }, P[5]);
+      }));
+      xlink(P[5], 40, 436, '27-algorithm.html#s2.4', '並べる費用（第27章 場面2）');
+      xlink(P[5], 250, 436, '45-build.html#s4.2', '版を選ぶ（第45章 場面4）');
+      S.text(500, 318, '状態 n 個で止まる機械の、最長の歩数（BB(n) と書く）', { cls: 't-xs t-b' }, P[5]);
+      [['n', 516, ' t-end'], ['最長の歩数', 640, ' t-end'], ['示した人・年', 660, '']].forEach(([t, x, c]) => S.text(x, 340, t, { cls: 't-xs t-dim' + c }, P[5]));
+      [['2', '6', 'Radó（1962 年）'], ['3', '21', 'Lin と Radó'], ['4', '107', 'Brady（1983 年）'], ['5', '47,176,870', 'bbchallenge（2024 年）'], ['6', '分かっていない', '']].forEach(([n, v, who], k) => {
+        const y = 360 + k * 19, c = n === '4' ? ' t-b t-x' : '';
+        S.text(516, y, n, { cls: 't-sm t-mono t-end' + c }, P[5]);
+        S.text(640, y, v, { cls: 't-sm t-mono t-end' + c }, P[5]);
+        S.text(660, y, who, { cls: 't-xs' }, P[5]);
+      });
+      S.text(500, 454, '5 の記録の機械は、手元の Node.js でも 47,176,870 歩で止まった（0.2 秒）', { cls: 't-xs t-dim' }, P[5]);
+      S.text(40, 480, '状態 2 つの機械 ' + fmt(BB2.total) + ' 個を 100 歩まで走らせると、止まったのは ' + fmt(BB2.halted) + ' 個で、最長は ' + BB2.best + ' 歩（このページの JS）', { cls: 't-xs' }, P[5]);
+      S.text(40, 498, '状態 3 つの 16,777,216 個を 200 歩まで走らせると、止まった 7,571,840 個の最長は 21 歩で、9,205,376 個は止まらなかった（手元）', { cls: 't-xs' }, P[5]);
+      S.text(40, 516, '止まらなかった機械が、この先も止まらないことは、走らせても分からない。最長と言うには、止まらない証明が要る', { cls: 't-xs' }, P[5]);
+      S.text(40, 542, 'BB は計算できない（Radó、1962 年）。BB(n) が分かれば、その歩数まで走らせて止まるかが決まってしまう', { cls: 't-sm t-b' }, P[5]);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state, cs = i === 0 ? 'cz' : i === 5 ? 'bb' : 'tr';
+      Object.keys(st.G).forEach((k) => S.fade(st.G[k], k === cs));
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      const gen = i === 1;
+      st.trHead.textContent = gen ? 'trouble(f) は、halts の答えの逆をする' : 'trouble(trouble) を走らせると';
+      st.trCase[0].a.textContent = gen ? 'halts(f, f) が true なら' : 'halts(trouble, trouble) が true';
+      st.trCase[0].b.textContent = '→ while (true) {} で回り続ける';
+      st.trCase[0].v.textContent = gen ? '' : '止まると答えたのに、止まらない：外れ';
+      st.trCase[1].a.textContent = gen ? 'halts(f, f) が false なら' : 'halts(trouble, trouble) が false';
+      st.trCase[1].b.textContent = '→ return で、すぐ止まる';
+      st.trCase[1].v.textContent = gen ? '' : '止まらないと答えたのに、止まる：外れ';
+      st.key = null;
+    },
+    frame(ctx) {
+      const st = ctx.state, i = ctx.step, on = playing();
+      if (i === 0) {
+        const t = on ? U.mod(ctx.ts, CZ_TOTAL) : CZ_TOTAL;
+        const k = Math.min(CZ_STEPS, Math.floor(t / CZ_T)), end = k === CZ_STEPS;
+        const key = 'cz' + k;
+        if (st.key === key) return;
+        st.key = key;
+        st.czPoly.setAttribute('points', st.czPts.slice(0, k + 1).map((q) => q.join(',')).join(' '));
+        st.czDot.setAttribute('cx', st.czPts[k][0]);
+        st.czDot.setAttribute('cy', st.czPts[k][1]);
+        st.czNow.textContent = end ? CZ_STEPS + ' 歩で 1 に着いた（途中の最大 ' + fmt(CZ_MAX) + '）' : 'n = ' + fmt(CZ[k]) + '　' + k + ' 歩め';
+        st.czBg.forEach((r, m) => r.setAttribute('class', m === (end ? 6 : 3) ? 'f-x-soft s-none' : 'f-none s-none'));
+      } else if (i === 5) {
+        const t = on ? U.mod(ctx.ts, BB_TOTAL) : BB_TOTAL;
+        const k = Math.min(BB_STEPS, Math.floor(t / BB_T));
+        const key = 'bb' + k;
+        if (st.key === key) return;
+        st.key = key;
+        const cf = BB_TR[k], end = cf.q < 0;
+        let ones = 0;
+        st.bbCells.forEach((c, m) => {
+          const v = cf.tape.get(BB_LO - 1 + m) || 0;
+          c.t.textContent = String(v);
+          c.t.setAttribute('class', 't-md t-mono t-c' + (v ? '' : ' t-dim'));
+          c.r.setAttribute('class', v ? 'f-d-soft s-d w1' : 'f-sf s-rule w1');
+        });
+        cf.tape.forEach((v) => { ones += v; });
+        moveTo(st.bbHead, BB_X0 + (cf.h - BB_LO + 1) * BB_W + BB_W / 2, 80);
+        st.bbQ.textContent = end ? '止' : 'ABCD'[cf.q];
+        st.bbStep.textContent = '歩数 ' + k + (end ? '（止まった）' : '');
+        st.bbOnes.textContent = '1 の数 ' + ones;
+        st.bbBg.forEach((row, q) => row.forEach((bg, r) => bg.setAttribute('class', !end && q === cf.q && r === cf.r ? 'f-x-soft s-x w15' : 'f-none s-none')));
+      } else {
+        const anim = on && (i === 1 || i === 2);
+        const ph = anim ? Math.floor(U.mod(ctx.ts, 6) / 3) : -1;
+        const key = 'tr' + i + ':' + ph;
+        if (st.key === key) return;
+        st.key = key;
+        const hl = ph === 0 ? [7, 8] : ph === 1 ? [7, 10] : i === 3 ? [7, 13] : [];
+        st.trBg.forEach((r, m) => r.setAttribute('class', hl.includes(m) ? 'f-x-soft s-none' : 'f-none s-none'));
+        st.trCase.forEach((c, m) => c.r.setAttribute('class', ph === m ? 'f-x-soft s-x w15' : 'f-sf s-rule w1'));
+      }
+    }
+  };
+
+  /* ================================================================
+     場面6 最小の力
+     W3C TAG "The Rule of Least Power"（TAG Finding、2006-02-23、Berners-Lee と Mendelsohn）:
+       "Use the least powerful language suitable for expressing information, constraints or programs on the World Wide Web."
+       "you typically cannot determine what a program in a Turing-complete language will do without actually running it."
+       天気の例: RDF で公開したデータは表として取り出し、平均し、図にし、組み合わせられる。
+       "At the other end of the scale is the weather information conveyed by an ingeniously written Java applet."
+       "CSS is a declarative styling language that is easily analyzed."
+     後戻りの照合: btTries は自分で書いた照合器で、/^(a+)+$/ を a×n＋b に当て、分かれ道を試した回数（2^n − 1）を数える。
+     手元（2026-12-16、この PC、自分で書いた式と文字列だけ。中央値: n ≤ 20 は 7 回、ほかは 3 回）:
+       Node.js 24.24.0（V8 13.6）: 16 0.264 ms、18 1.12、20 4.45、22 18.2、24 72.7、26 275 ms。
+         新しいプロセスの 1 回めは約 8 倍かかる（仕上げ確認で 16 2.1 ms、26 2,338 ms。2 回めからの中央値は 0.28 ms・277 ms）。
+         V8 は正規表現を 1 回めはバイトコードで解釈し、2 回めから機械語にする（v8.dev "Improving V8 regular expressions"、
+         2019-10-04、v7.9）。表の中央値は機械語になった後の値。1 回めの値は Python の値に近い。
+       Python 3.14.4 の re: 16 2.23 ms、18 8.88、20 35.6、22 142、24 568 ms。
+       --enable-experimental-regexp-engine と l フラグ: n = 26 まで 0.003 ms 未満、1,000,000 で 56.7 ms。
+       GNU grep 3.12 -E -c: n = 26 も 1,000,000 も 0.00 秒（time の分解能 0.01 秒）。
+     GNU grep の手引き: 後方参照の無い式はオートマトンで照合する。後方参照は後戻りで、最悪は指数の時間。
+     RE2（README）: 時間は入力の長さに比例し、後方参照と先読みは持たない。Rust の regex（文書）: 最悪 O(m × n)。
+     V8 のブログ "An additional non-backtracking RegExp engine"（2021-01-11、v8.8。フラグと l フラグ）。
+     Cloudflare（2019-07-02 の障害の報告）: WAF の規則の .*(?:.*=.*) が CPU を使い切った。27 分。
+     Stack Overflow（2016-07-20 の障害の報告）: 約 2 万個の空白を、末尾の空白を消す式が後戻りで読んだ。34 分。
+       手間は長さの 2 乗で、倍々ではない（報告も "not classic catastrophic backtracking" と書く）。
+     古典的な BPF: McCanne と Jacobson "The BSD Packet Filter"（USENIX Winter 1993。流れは戻る道の無いグラフ）。
+       Linux net/core/filter.c "All jumps are forward as they are not signed."、BPF_MAXINSNS は 4,096。
+       図の規則は seccomp の形の模式（実物は先に arch も確かめる）。x86-64 の番号: read 0、write 1、socket 41、execve 59。
+     eBPF の検証器（Linux の Documentation/bpf/verifier.rst）: 読み込む前に全部の道をたどる。回数に上限のある繰り返しは
+       Linux 5.3（2019 年）から。調べる命令は BPF_COMPLEXITY_LIMIT_INSNS（1,000,000）まで。
+     LangSec: Sassaman・Patterson・Bratus・Shubina "The Halting Problems of Network Stack Insecurity"、;login: 36(6)、2011-12。
+       "Principle 1: Starve the Turing Beast—Request and Grant Minimal Computational Power"、
+       "if the input language is context-free, then the parser should be no more powerful than a deterministic pushdown automaton"、
+       "computational power is privilege"、exploit は target の "weird machine" の上で走るプログラム。
+       正規と決定性の文脈自由では 2 つの文法が同じかを決められ、ほかの文法では決められない（同じ記事の囲み）。
+     意図せずチューリング完全（仕組みの名だけ）: TypeScript の issue #14833（2017-03-24）、Dolan "mov is Turing-complete"（2013）、
+       Bangert ら "The Page-Fault Weird Machine"（WOOT '13）、ROP（Shacham、2007 年。第44章 場面3）。
+     ================================================================ */
+  const btTries = (n) => {
+    const str = 'a'.repeat(n) + 'b';
+    let count = 0;
+    /* i から (a+) をもう 1 回か、終わり（$）を試す。長い方から試し、だめなら 1 つ短くする（後戻り） */
+    const rest = (i) => {
+      count++;
+      if (i === str.length) return true;
+      let j = i;
+      while (j < str.length && str[j] === 'a') j++;
+      for (let k = j; k > i; k--) if (rest(k)) return true;
+      return false;
+    };
+    let j = 0;
+    while (j < str.length && str[j] === 'a') j++;
+    for (let k = j; k > 0; k--) if (rest(k)) break;
+    return count;
+  };
+  const BT_N = 20, BT = Array.from({ length: BT_N }, (_, k) => btTries(k + 1));
+  /* n 個の a の分け方を、後戻りする照合器が試す順（長い方から）に並べる */
+  const comps = (n) => n === 0 ? [[]] : [].concat(...Array.from({ length: n }, (_, k) => comps(k).map((r) => [n - k, ...r])));
+  const CMP = comps(4);
+  const RE_T = 0.25, RE_TOTAL = BT_N * RE_T + 2.4, CMP_T = 0.5, CMP_TOTAL = CMP.length * CMP_T + 1.6, DFA_T = 0.6, DFA_TOTAL = 5 * DFA_T + 1.6;
+
+  /* seccomp の形の、古典的な BPF の小さなプログラム（模式）。飛び先は前だけ */
+  const BPF = [
+    { k: 'ld', text: 'ld   [0]', note: 'A ← システムコールの番号' },
+    { k: 'jeq', v: 41, jt: 4, jf: 2, text: 'jeq  #41', note: 'socket なら 4 へ、違えば 2 へ' },
+    { k: 'jeq', v: 0, jt: 5, jf: 3, text: 'jeq  #0', note: 'read なら 5 へ、違えば 3 へ' },
+    { k: 'jeq', v: 1, jt: 5, jf: 6, text: 'jeq  #1', note: 'write なら 5 へ、違えば 6 へ' },
+    { k: 'ret', r: '断る（EPERM）', text: 'ret  ERRNO', note: '断る（EPERM を返す）' },
+    { k: 'ret', r: '許す', text: 'ret  ALLOW', note: '許す' },
+    { k: 'ret', r: 'プロセスを止める', text: 'ret  KILL', note: 'プロセスを止める' }
+  ];
+  /* 読み込む前の検査: 飛び先がどれも前で表の中にあり、最後が ret なら通す */
+  const BPF_OK = BPF.every((ins, k) => ins.k !== 'jeq' || (ins.jt > k && ins.jf > k && ins.jt < BPF.length && ins.jf < BPF.length)) && BPF[BPF.length - 1].k === 'ret';
+  const bpfRun = (nr) => {
+    const path = [];
+    let pc = 0, A = 0;
+    while (pc < BPF.length) {   // pc は増える一方なので、この繰り返しは必ず終わる
+      path.push(pc);
+      const ins = BPF[pc];
+      if (ins.k === 'ret') return { path, r: ins.r };
+      if (ins.k === 'ld') { A = nr; pc += 1; } else pc = A === ins.v ? ins.jt : ins.jf;
+    }
+    return { path, r: '' };
+  };
+  /* 0 番から ret までの最長の道（命令の数）。前へだけ飛ぶので後ろから順に決まる */
+  const BPF_LONGEST = (() => {
+    const L = BPF.map(() => 0);
+    for (let k = BPF.length - 1; k >= 0; k--) {
+      const ins = BPF[k];
+      L[k] = 1 + (ins.k === 'ret' ? 0 : ins.k === 'ld' ? L[k + 1] : Math.max(L[ins.jt], L[ins.jf]));
+    }
+    return L[0];
+  })();
+  const BPF_SAMPLES = [['read', 0], ['write', 1], ['socket', 41], ['execve', 59]].map(([nm, nr]) => Object.assign({ nm, nr }, bpfRun(nr)));
+  const BPF_T = 0.45, BPF_HOLD = 1.2;
+  const BPF_SEG = (() => { let t = 0; return BPF_SAMPLES.map((m) => { const g = { t0: t, t1: t + m.path.length * BPF_T + BPF_HOLD }; t = g.t1; return g; }); })();
+  const BPF_TOTAL = BPF_SEG[BPF_SEG.length - 1].t1;
+
+  const s6 = {
+    steps: [
+      { title: '足りる中で最も弱いものを', text: 'W3C の TAG は 2006 年に、Web で情報やプログラムを表す時は、足りる中で最も力の弱い言語を使え、と書いた（**最小の力の原則**）。チューリング完全な言語で書いたものは、ふつう走らせないと何をするか分からない。弱い言語で書いたデータなら、ほかの道具が読んで調べ、組み合わせられる。' },
+      { title: '正規表現の後戻り', text: '多くの正規表現の実装は、後方参照などを扱うために、候補を 1 つずつ試し、だめなら戻る。`/^(a+)+$/` に a を n 個と b を渡すと、a の分け方を全部試してから「合わない」と答え、試す回数は倍々に増える。こうした入力で照合を長引かせてサービスを止める攻撃を、**ReDoS** と呼ぶ。' },
+      { title: '後戻りしない照合器', text: 'RE2 と Rust の regex は、[[1|状態だけの機械]]の有限オートマトンの形で照合し、時間を入力の長さに比例させる。代わりに後方参照と先読みを持たない。V8 にも 2021 年に、フラグで使う後戻りしないエンジンが入り、手元では n = 1,000,000 でも 56.7 ms だった。力を削って、時間の上限を得た。' },
+      { title: '必ず止まる BPF', text: 'seccomp の BPF のプログラムは、カーネルがシステムコールのたびに走らせる（[[44-security.html#s4.3|第44章 場面4]]）。古典的な BPF は飛び先を前へだけにしたので、どの道も命令の数より多くは進まずに止まる。後ろへも飛べる eBPF では、検証器が読み込む前に全部の道を調べ、止まると示せないものを拒む。' },
+      { title: '入力を読む機械', text: '外から来た入力を読む部分が強い機械だと、入力がその機械へのプログラムになる。LangSec の 2011 年の記事は、入力の書式は要るだけの複雑さに、読む部分は要るだけの力にとどめよ、と書いた。TypeScript の型の検査やページフォールトの扱いのように、意図せずチューリング完全になった仕組みもある。' },
+      { title: 'この章の答え', text: '計算機は、記憶が足りる限り、手順で計算できるものなら何でも計算できる。要るのは読み書きできる記憶と分岐と繰り返しだけだ。ただし、止まるかのように、全部の場合に正しく答える手続きが無い問いがある。万能さの代わりに走らせる前に知る力を失うので、確かめたい所では、わざと弱い機械を選ぶ。' }
+    ],
+    setup(ctx) {
+      const svg = ctx.svg, st = ctx.state, mk = S.markers(svg);
+      const G = st.G = { ld: S.g({ cls: 'fade' }, svg), re: S.g({ cls: 'fade' }, svg), bpf: S.g({ cls: 'fade' }, svg) };
+
+      /* --- 段階1・5・6: 機械の力と、走らせる前に決められること --- */
+      S.text(40, 24, '図：機械の力と、走らせる前に決められること（下へ行くほど書ける計算が増え、決められることが減る）', { cls: 't-md t-b' }, G.ld);
+      const LAD = [
+        ['状態だけ', '有限オートマトン（場面1）', ['受け入れるか：決められる（読み終えれば答えが出る）', '2 つの式が同じ文字列の集まりを表すか：決められる'], ['動画 ID の形', 'RE2・Rust の regex']],
+        ['＋スタック', 'プッシュダウン・オートマトン（場面2）', ['受け入れるか：決められる', '2 つの文法が同じ言語を表すか：一般には決められない'], ['括弧の入れ子、JSON', 'BNF で書いた文法']],
+        ['＋テープ', 'チューリング機械（場面3・4）', ['止まるか：決められない（場面5）', 'どんな関数を計算するか：決められない（ライスの定理）'], ['JavaScript・Rust', '場面4 の万能機械']]
+      ];
+      st.lad = LAD.map(([a, b, cs, es], k) => {
+        const y = 40 + k * 80;
+        const r = S.rect(30, y, 900, 72, { rx: 6, cls: 'f-sf s-rule w1' }, G.ld);
+        S.text(46, y + 30, a, { cls: 't-lg t-b' }, G.ld);
+        S.text(46, y + 54, b, { cls: 't-xs' }, G.ld);
+        cs.forEach((c, m) => S.text(270, y + 30 + m * 24, c, { cls: 't-sm' }, G.ld));
+        S.text(700, y + 20, '例', { cls: 't-xs t-dim' }, G.ld);
+        es.forEach((e, m) => S.text(700, y + 40 + m * 20, e, { cls: 't-sm' }, G.ld));
+        return r;
+      });
+
+      /* --- 段階2・3: 後戻りする照合器と、有限オートマトン --- */
+      S.text(40, 24, '図の照合器：/^(a+)+$/ に「a を n 個と b を 1 個」を渡す。答えはどれも「合わない」', { cls: 't-md t-b' }, G.re);
+      st.reCmp = S.g({ cls: 'fade' }, G.re);
+      st.reDfa = S.g({ cls: 'fade' }, G.re);
+      S.text(40, 50, '後戻りする照合器が、n = 4 で試す a の分け方（試す順）', { cls: 't-xs t-dim' }, st.reCmp);
+      st.cmpBg = CMP.map((parts, k) => {
+        const y = 60 + k * 24;
+        const bg = S.rect(36, y - 2, 420, 24, { rx: 3, cls: 'f-none s-none' }, st.reCmp);
+        let x = 60;
+        parts.forEach((q) => {
+          S.rect(x - 2, y, q * 22 + 4, 20, { rx: 5, cls: 'f-none s-d w15' }, st.reCmp);
+          for (let m = 0; m < q; m++) S.text(x + m * 22 + 11, y + 15, 'a', { cls: 't-sm t-mono t-c' }, st.reCmp);
+          x += q * 22 + 8;
+        });
+        S.rect(x, y, 22, 20, { rx: 3, cls: 'f-x-soft s-x w1' }, st.reCmp);
+        S.text(x + 11, y + 15, 'b', { cls: 't-sm t-mono t-c t-x' }, st.reCmp);
+        S.text(x + 32, y + 15, 'ここで外れる', { cls: 't-xs t-x' }, st.reCmp);
+        return bg;
+      });
+      S.text(40, 270, CMP.length + ' 通り（2 の 3 乗）とも b で外れ、全部を試してから「合わない」と答える', { cls: 't-xs t-b' }, st.reCmp);
+      S.text(40, 50, '有限オートマトンで照合する（n = 4）。どの文字も 1 回ずつ読むだけ', { cls: 't-xs t-dim' }, st.reDfa);
+      S.arrow(st.reDfa, 56, 120, 86, 120, 'mid', { cls: 's-mid w15' });
+      st.dq = [node(st.reDfa, 110, 120, 22, 'q0'), node(st.reDfa, 260, 120, 22, 'q1', true)];
+      S.arrow(st.reDfa, 132, 120, 236, 120, 'mid', { cls: 's-mid w15' });
+      S.text(184, 112, 'a', { cls: 't-sm t-mono t-c' }, st.reDfa);
+      S.path('M 248 101 C 234 64, 286 64, 272 101', { cls: 'f-none s-mid w15', 'marker-end': mk('mid') }, st.reDfa);
+      S.text(260, 66, 'a', { cls: 't-sm t-mono t-c' }, st.reDfa);
+      S.arrow(st.reDfa, 280, 132, 340, 162, 'mid', { cls: 's-mid w15' });
+      S.text(318, 140, 'b', { cls: 't-sm t-mono' }, st.reDfa);
+      S.text(346, 172, '合わない', { cls: 't-sm t-b t-x' }, st.reDfa);
+      st.dCells = cells(st.reDfa, 90, 196, 5, 30, 28);
+      'aaaab'.split('').forEach((c, k) => { st.dCells[k].t.textContent = c; });
+      st.dHead = headMark(st.reDfa);
+      st.dNow = S.text(40, 262, '', { cls: 't-sm' }, st.reDfa);
+      // 試した回数のグラフ（縦は 10 倍ごとの目盛り）
+      const X0 = 520, X1 = 900, Y0 = 262, Y1 = 66;
+      const lx = (n) => X0 + (X1 - X0) * (n - 1) / (BT_N - 1), ly = (v) => Y0 - (Y0 - Y1) * Math.log10(v) / 7;
+      S.text(X0, 48, '試した回数・読んだ文字の数（縦は 10 倍ごとの目盛り）', { cls: 't-xs t-dim' }, G.re);
+      ['1', '10', '100', '1,000', '1 万', '10 万', '100 万', '1,000 万'].forEach((t, k) => {
+        const y = Y0 - (Y0 - Y1) * k / 7;
+        S.line(X0, y, X1, y, { cls: 's-rule w1' + (k ? ' dash2' : '') }, G.re);
+        S.text(X0 - 6, y + 4, t, { cls: 't-xs t-mono t-dim t-end' }, G.re);
+      });
+      [1, 5, 10, 15, 20].forEach((n) => S.text(lx(n), Y0 + 16, n === 1 ? 'n = 1' : String(n), { cls: 't-xs t-mono t-dim t-c' }, G.re));
+      st.reA = BT.map((v, k) => [lx(k + 1).toFixed(1), ly(v).toFixed(1)]);
+      st.reB = BT.map((_, k) => [lx(k + 1).toFixed(1), ly(k + 2).toFixed(1)]);
+      st.reLineA = S.poly([st.reA[0]], { cls: 'f-none s-x w2' }, G.re);
+      st.reLineB = S.poly([st.reB[0]], { cls: 'f-none s-d w2' }, G.re);
+      st.reTxtA = S.text(X0 + 10, 84, '', { cls: 't-sm t-b t-x' }, G.re);
+      st.reTxtB = S.text(X0 + 10, 104, '', { cls: 't-sm t-b t-d' }, G.re);
+
+      /* --- 段階4: 前へだけ飛ぶ BPF --- */
+      S.text(40, 24, '図の機械：システムコールのたびにカーネルが走らせる、古典的な BPF の小さなプログラム（模式）', { cls: 't-md t-b' }, G.bpf);
+      st.bpfBg = BPF.map((ins, k) => {
+        const y = 62 + k * 28;
+        const bg = S.rect(36, y - 17, 360, 24, { rx: 3, cls: 'f-none s-none' }, G.bpf);
+        S.text(56, y, String(k), { cls: 't-sm t-mono t-dim t-end' }, G.bpf);
+        S.text(70, y, ins.text, { cls: 't-sm t-mono' + (ins.k === 'ret' ? ' t-b' : '') }, G.bpf);
+        S.text(170, y, ins.note, { cls: 't-xs' }, G.bpf);
+        return bg;
+      });
+      // 飛び先（次の命令でないもの）を、右側の折れ線で示す。どれも下（前）へ向かう
+      let off = 0;
+      BPF.forEach((ins, k) => {
+        if (ins.k !== 'jeq') return;
+        [ins.jt, ins.jf].filter((t) => t !== k + 1).forEach((t) => {
+          const x = 410 + off * 14, y1 = 58 + k * 28, y2 = 58 + t * 28;
+          S.path('M 398 ' + y1 + ' H ' + x + ' V ' + y2 + ' H 400', { cls: 'f-none s-mid w15', 'marker-end': mk('mid') }, G.bpf);
+          off++;
+        });
+      });
+      S.text(40, 272, '飛び先はどれも下（前）。戻る道が無いので、どの道も ret に着いて止まる', { cls: 't-xs t-b' }, G.bpf);
+      st.pc = headMark(G.bpf);
+      st.pc.querySelector('polygon').setAttribute('transform', 'rotate(90)');
+      S.text(500, 50, 'システムコール（番号）', { cls: 't-xs t-dim' }, G.bpf);
+      S.text(650, 50, '通った命令', { cls: 't-xs t-dim' }, G.bpf);
+      S.text(806, 50, '答え', { cls: 't-xs t-dim' }, G.bpf);
+      st.bpfRows = BPF_SAMPLES.map((m, k) => {
+        const y = 76 + k * 30;
+        const bg = S.rect(492, y - 18, 432, 26, { rx: 3, cls: 'f-none s-none' }, G.bpf);
+        S.text(500, y, m.nm + '（' + m.nr + '）', { cls: 't-sm t-mono' }, G.bpf);
+        const p = S.text(650, y, m.path.join(' → '), { cls: 't-sm t-mono' }, G.bpf);
+        const r = S.text(806, y, m.r, { cls: 't-sm t-b' }, G.bpf);
+        return { bg, p, r };
+      });
+      S.text(500, 214, 'どの道も最長 ' + BPF_LONGEST + ' 命令で ret に着く（命令は全部で ' + BPF.length + ' 個）', { cls: 't-sm t-b' }, G.bpf);
+      S.text(500, 238, '読み込む前の検査：' + (BPF_OK ? '飛び先はどれも前で表の中、最後は ret → 通す' : '通さない'), { cls: 't-xs' }, G.bpf);
+      S.text(500, 258, '（番号は x86-64 のもの。このページの JS で図の規則を検査し、走らせた）', { cls: 't-xs t-dim' }, G.bpf);
+
+      S.line(30, 292, 930, 292, { cls: 's-rule w1' }, svg);
+      const P = st.P = [0, 1, 2, 3, 4, 5].map(() => S.g({ cls: 'fade hide' }, svg));
+
+      // 段階1: 最小の力の原則
+      S.text(40, 318, 'W3C の TAG「The Rule of Least Power」（2006 年 2 月 23 日。Berners-Lee と Mendelsohn）', { cls: 't-xs t-b' }, P[0]);
+      ['"Use the least powerful language suitable for expressing', 'information, constraints or programs on the World Wide Web."'].forEach((l, k) => S.text(40, 342 + k * 18, l, { cls: 't-xs t-mono' }, P[0]));
+      S.text(40, 386, '情報・制約・プログラムを Web で表す時は、それに足りる中で最も力の弱い言語を使う', { cls: 't-sm' }, P[0]);
+      S.text(40, 420, '同じ文書の、天気の例', { cls: 't-xs t-b' }, P[0]);
+      [['天気のデータを RDF で公開する', '表として取り出し、平均し、図にし、ほかの情報と組み合わせられる', 'f-d-soft s-d w1'], ['天気を、見事に書いた Java アプレットで見せる', '何を表すかは、ふつう走らせて見るしかない', 'f-sf s-rule w1']].forEach(([a, b, c], k) => {
+        const x = 40 + k * 450;
+        S.rect(x, 430, 430, 58, { rx: 6, cls: c }, P[0]);
+        S.text(x + 14, 454, a, { cls: 't-sm t-b' }, P[0]);
+        S.text(x + 14, 476, b, { cls: 't-xs' }, P[0]);
+      });
+      S.text(40, 514, '"you typically cannot determine what a program in a Turing-complete language will do without actually running it."', { cls: 't-xs t-mono t-dim' }, P[0]);
+      S.text(40, 538, '同じ文書は、CSS を「宣言の言語で、調べやすい」と書く', { cls: 't-xs' }, P[0]);
+
+      // 段階2: 実物の照合器で測った時間
+      S.text(40, 318, '同じ式と入力を、実物の照合器で測った（2026 年 12 月 16 日、この PC。中央値）', { cls: 't-xs t-b' }, P[1]);
+      [['n', 70], ['Node.js 24（V8）', 230], ['Python 3.14（re）', 390], ['GNU grep 3.12', 540]].forEach(([t, x]) => S.text(x, 342, t, { cls: 't-xs t-dim t-end' }, P[1]));
+      [['16', '0.264 ms', '2.23 ms', '0.01 秒未満'], ['18', '1.12 ms', '8.88 ms', ''], ['20', '4.45 ms', '35.6 ms', ''], ['22', '18.2 ms', '142 ms', ''], ['24', '72.7 ms', '568 ms', ''], ['26', '275 ms', '（測らず）', '0.01 秒未満']].forEach((r, k) => {
+        const y = 364 + k * 20;
+        r.forEach((c, m) => S.text([70, 230, 390, 540][m], y, c, { cls: 't-sm t-mono t-end' + (k === 5 && m === 1 ? ' t-b t-x' : '') }, P[1]));
+      });
+      S.rect(600, 306, 320, 96, { rx: 6, cls: 'f-sf s-rule w1' }, P[1]);
+      S.text(616, 330, 'n が 2 増えるごとに', { cls: 't-sm' }, P[1]);
+      S.text(616, 356, '時間は約 4 倍', { cls: 't-lg t-b t-x' }, P[1]);
+      S.text(616, 382, '上の図の、試した回数と同じ増え方', { cls: 't-xs' }, P[1]);
+      S.text(40, 500, 'GNU grep は、後方参照の無い式をオートマトンで照合するので、n が増えても速い', { cls: 't-xs' }, P[1]);
+      S.text(40, 520, 'Node.js と Python の照合器は後戻りするので、a を 1 個足すごとに時間がほぼ倍になる', { cls: 't-xs' }, P[1]);
+
+      // 段階3: 後戻りしない照合器
+      S.text(40, 318, '後戻りしない照合器', { cls: 't-xs t-b' }, P[2]);
+      [['RE2', '時間は入力の長さに比例する。後方参照と先読みは持たない'], ['Rust の regex', '最悪でも、式の大きさ × 入力の長さに比例する'], ['V8（l フラグ）', '2021 年に入った。手元で n = 26 まで 0.003 ms 未満、1,000,000 で 56.7 ms'], ['GNU grep', '後方参照が無ければ後戻りしない。手元で n = 1,000,000 でも 0.01 秒未満']].forEach(([a, b], k) => {
+        const y = 342 + k * 24;
+        S.text(40, y, a, { cls: 't-sm t-b' }, P[2]);
+        S.text(170, y, b, { cls: 't-sm' }, P[2]);
+      });
+      S.text(40, 456, '後戻りで止まった実例', { cls: 't-xs t-b' }, P[2]);
+      S.text(40, 480, 'Cloudflare（2019 年 7 月 2 日）：WAF の規則の式の .*(?:.*=.*) が CPU を使い切り、27 分止まった', { cls: 't-xs' }, P[2]);
+      S.text(40, 502, 'Stack Overflow（2016 年 7 月 20 日）：約 2 万個の空白を、末尾の空白を消す式が長さの 2 乗の手間で読み、34 分止まった', { cls: 't-xs' }, P[2]);
+      S.text(40, 534, 'どちらも、照合の時間の上限が無い実装で起きた', { cls: 't-sm t-b' }, P[2]);
+
+      // 段階4: BPF と eBPF の検証器
+      S.text(40, 318, '古典的な BPF：前へだけ飛ぶ', { cls: 't-xs t-b' }, P[3]);
+      ['McCanne と Jacobson の BPF（USENIX、1993 年）は、プログラムの流れを、戻る道の無いグラフにした', 'Linux の filter.c の注記：「All jumps are forward as they are not signed.」（飛び先は符号の無い数）', '命令は 4,096 個まで。どのプログラムも、命令の数より多くは進まない'].forEach((t, k) => S.text(40, 342 + k * 20, t, { cls: 't-xs' }, P[3]));
+      S.text(40, 420, 'eBPF：後ろへも飛べるので、検証器が確かめる', { cls: 't-xs t-b' }, P[3]);
+      ['読み込む前に全部の道をたどり、止まることと、範囲の外を読まないことを示せなければ拒む', '繰り返しは、回数に上限があると示せるものだけ（Linux 5.3、2019 年から）', '調べた命令が 100 万個を超えると、安全なプログラムでも拒む（場面5 の、安全な側へ倒す形）'].forEach((t, k) => S.text(40, 444 + k * 20, t, { cls: 't-xs' }, P[3]));
+      xlink(P[3], 920, 540, '44-security.html#s4.3', 'seccomp-bpf（第44章 場面4）', true);
+
+      // 段階5: LangSec と、意図しない機械
+      S.text(40, 318, 'LangSec「The Halting Problems of Network Stack Insecurity」（;login: 36 巻 6 号、2011 年 12 月）', { cls: 't-xs t-b' }, P[4]);
+      ['原則 1「Starve the Turing Beast」：入力の言語は要るだけの複雑さに、読む部分は要るだけの力にとどめる', '入力が文脈自由なら、読む部分は決定性のプッシュダウン・オートマトンより強くしない', '「computational power is privilege」：計算の力も権限で、ほかの権限と同じく少なく渡す'].forEach((t, k) => S.text(40, 342 + k * 20, t, { cls: 't-xs' }, P[4]));
+      xlink(P[4], 920, 382, '44-security.html#s4.1', '最小権限（第44章 場面4）', true);
+      S.text(40, 420, '意図せずチューリング完全になった仕組み（仕組みの名だけ）', { cls: 't-xs t-b' }, P[4]);
+      ['TypeScript の型の検査（2017 年、TypeScript の issue #14833）', 'x86 の mov 命令だけ（Dolan、2013 年。場面4）', 'ページフォールトの扱い：命令を実行せずに計算する（Bangert ら、2013 年）', 'ROP：もとからある命令の列をつないで計算する（Shacham、2007 年）'].forEach((t, k) => S.text(40, 444 + k * 20, t, { cls: 't-xs' }, P[4]));
+      xlink(P[4], 920, 504, '44-security.html#s3.3', 'ROP（第44章 場面3）', true);
+      S.text(40, 538, 'LangSec は、攻撃を、こうした思わぬ機械（weird machine）の上で走るプログラムとみなす', { cls: 't-xs t-b' }, P[4]);
+
+      // 段階6: わざと弱くした実物
+      S.text(40, 318, 'わざと弱くした実物', { cls: 't-xs t-b' }, P[5]);
+      [['実物', 40], ['削ったもの', 230], ['走らせる前に分かること', 450]].forEach(([t, x]) => S.text(x, 340, t, { cls: 't-xs t-dim' }, P[5]));
+      [['JSON', '繰り返しと計算（データだけ）', '読むのは必ず止まる', null],
+        ['古典的な BPF', '後ろへの飛び', '命令の数より多くは進まない', null],
+        ['RE2・Rust の regex', '後方参照・先読み', '時間が入力の長さに比例する', null],
+        ['build.ninja', '込み入った判断を書く構文', '書いた規則と依存のとおりに走らせるだけ', ['45-build.html#s2.6', '第45章 場面2']],
+        ['単純型付きラムダ計算', '再帰', '型の付く項は、どの順で簡約しても止まる', ['41-inference.html#s2.5', '第41章 場面2']],
+        ['証明支援系', '止まると示せない定義', 'どの関数も、どの入力でも止まる', ['43-curry-howard.html#s6.2', '第43章 場面6']]
+      ].forEach(([a, b, c, ln], k) => {
+        const y = 364 + k * 24;
+        S.text(40, y, a, { cls: 't-sm t-b' }, P[5]);
+        S.text(230, y, b, { cls: 't-sm' }, P[5]);
+        S.text(450, y, c, { cls: 't-sm' }, P[5]);
+        if (ln) xlink(P[5], 920, y, ln[0], ln[1], true);
+      });
+      S.text(40, 530, 'どれも、書ける計算を減らした代わりに、走らせる前に確かめられることを増やした', { cls: 't-xs' }, P[5]);
+    },
+    onStep(ctx, i) {
+      const st = ctx.state, cs = i === 1 || i === 2 ? 're' : i === 3 ? 'bpf' : 'ld';
+      Object.keys(st.G).forEach((k) => S.fade(st.G[k], k === cs));
+      st.P.forEach((g, k) => S.fade(g, k === i));
+      S.fade(st.reCmp, i === 1);
+      S.fade(st.reDfa, i === 2);
+      op(st.reLineA, i === 2 ? 0.35 : 1);
+      op(st.reTxtA, i === 2 ? 0.35 : 1);
+      st.key = null;
+    },
+    frame(ctx) {
+      const st = ctx.state, i = ctx.step, on = playing();
+      if (i === 1 || i === 2) {
+        const N = on ? Math.min(BT_N, 1 + Math.floor(U.mod(ctx.ts, RE_TOTAL) / RE_T)) : BT_N;
+        const c = i === 1 ? (on ? Math.floor(U.mod(ctx.ts, CMP_TOTAL) / CMP_T) : -1) : (on ? Math.min(5, Math.floor(U.mod(ctx.ts, DFA_TOTAL) / DFA_T)) : 5);
+        const key = 're' + i + ':' + N + ':' + c;
+        if (st.key === key) return;
+        st.key = key;
+        st.reLineA.setAttribute('points', st.reA.slice(0, N).map((q) => q.join(',')).join(' '));
+        st.reLineB.setAttribute('points', st.reB.slice(0, N).map((q) => q.join(',')).join(' '));
+        st.reTxtA.textContent = 'n = ' + N + '　後戻り：試した回数 ' + fmt(BT[N - 1]);
+        st.reTxtB.textContent = '有限オートマトン：読んだ文字 ' + (N + 1);
+        if (i === 1) st.cmpBg.forEach((r, m) => r.setAttribute('class', m === c ? 'f-x-soft s-none' : 'f-none s-none'));
+        else {
+          // c 文字を読み終えたところ（5 なら全部）。b を読むと外れる
+          const q = c === 0 ? 0 : c <= 4 ? 1 : -1;
+          st.dq.forEach((n, m) => setNode(n, m === q));
+          st.dCells.forEach((cl, m) => cl.r.setAttribute('class', m < c ? 'f-in s-rule w1' : m === c ? 'f-x-soft s-x w2' : 'f-sf s-rule w1'));
+          op(st.dHead, c < 5 ? 1 : 0);
+          if (c < 5) moveTo(st.dHead, 90 + c * 30 + 15, 230);
+          st.dNow.textContent = c < 5 ? '読んだ文字 ' + c + '、いまの状態 ' + (q ? 'q1' : 'q0') : '5 文字を 1 回ずつ読み、b で外れて「合わない」';
+        }
+      } else if (i === 3) {
+        const t = on ? U.mod(ctx.ts, BPF_TOTAL) : BPF_TOTAL;
+        const s = on ? BPF_SEG.findIndex((g) => t < g.t1) : -1;
+        const m = s >= 0 ? BPF_SAMPLES[s] : null;
+        const k = m ? Math.min(m.path.length - 1, Math.floor((t - BPF_SEG[s].t0) / BPF_T)) : -1;
+        const key = 'bpf' + s + ':' + k;
+        if (st.key === key) return;
+        st.key = key;
+        st.bpfBg.forEach((r, j) => r.setAttribute('class', m && j === m.path[k] ? 'f-x-soft s-none' : 'f-none s-none'));
+        st.bpfRows.forEach((row, j) => {
+          const shown = !m || j < s || (j === s && k === m.path.length - 1);
+          row.bg.setAttribute('class', j === s ? 'f-x-soft s-none' : 'f-none s-none');
+          op(row.p, !m || j <= s ? 1 : 0);
+          op(row.r, shown ? 1 : 0);
+        });
+        op(st.pc, m ? 1 : 0);
+        if (m) moveTo(st.pc, 30, 58 + m.path[k] * 28);
+      } else {
+        const hot = i === 0 && on ? Math.floor(U.mod(ctx.ts, 6) / 2) : -1;
+        const key = 'ld' + i + ':' + hot;
+        if (st.key === key) return;
+        st.key = key;
+        st.lad.forEach((r, k) => r.setAttribute('class', k === hot || (i === 4 && k < 2) ? 'f-x-soft s-x w15' : 'f-sf s-rule w1'));
+      }
+    }
+  };
+
+  YT.chapter({
+    meta: {
+      title: 'チューリング完全',
+      home: '../index.html',
+      legend: [
+        { c: 'd', label: '記号・テープの中身' },
+        { c: 'x', label: 'いまの状態・ヘッド・変化' }
+      ]
+    },
+    scenes: { s1, s2, s3, s4, s5, s6 }
+  });
+})();
+</script>
+</body>
+</html>

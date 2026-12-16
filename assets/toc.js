@@ -32,7 +32,7 @@
       { id: 'IV', name: 'つながる', tier: 'main', lead: '家の中の電波と銅線、光ファイバー、ISP、そして世界の骨格。' },
       { id: 'V', name: '約束ごと', tier: 'main', lead: 'どの区間でも同じ手順で包み、宛先を見つけ、確実に届け、暗号化する。' },
       { id: 'VI', name: 'YouTube', tier: 'main', lead: 'サーバー側の仕組み、動画の圧縮、届け方と映し方、そして通し。' },
-      { id: 'VII', name: '横断', tier: 'beyond', lead: 'どの層にも出てくる、ビットの読み方、値の並べ方、機械語にする仕組み、攻撃と守り、分けて作ってつなぐ仕組み。' },
+      { id: 'VII', name: '横断', tier: 'beyond', lead: 'どの層にも出てくる、ビットの読み方、値の並べ方、機械語にする仕組み、攻撃と守り、分けて作ってつなぐ仕組み、計算の力と限り。' },
       { id: 'VIII', name: '実物を読む', short: '実物', tier: 'beyond', card: 'VIII・IX' },
       { id: 'IX', name: 'ブラウザを読む', short: 'ブラウザ', tier: 'beyond', card: 'VIII・IX' },
       { id: 'X', name: '関数型', tier: 'beyond', lead: '書き換えと順序に、式の簡約で向き合う。機械の上の姿と一緒に。' }
@@ -136,6 +136,9 @@
       { n: 45, file: '45-build.html', part: 'VII', title: 'ビルドとモジュール',
         sub: '依存、作り直し、パッケージ、リンク、バンドル',
         lead: '守りの起点のコンパイラが 1 回にコンパイルするのは 1 つの .c で、何千ものファイルからなるカーネルやブラウザは、分けて作ってからつなぐ。' },
+      { n: 46, file: '46-turing.html', part: 'VII', title: 'チューリング完全',
+        sub: '状態・スタック・テープ、万能機械、停止問題、最小の力',
+        lead: '第6章の YT-8 は 6 種類の命令しか持たないが、繰り返しと場合分けが書けるので、原理上はどんな計算も表せると書いた。' },
       { n: 30, file: '30-gbemu-desktop.html', part: 'VIII', title: 'エミュレータの外側',
         sub: 'gb-emu-desktop の 218 行。時計、入力、画面',
         lead: 'Rust で書かれたゲームボーイのエミュレータ gb-emu のうち、PC で動かす側の 218 行（gb-emu-desktop）を読む。' },
