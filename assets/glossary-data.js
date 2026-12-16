@@ -1,6 +1,6 @@
-/* 用語索引のデータ。tools/build-glossary.mjs が全章の用語表から作る（手で直さない）。作成 2026-12-07、用語 443 件 */
+/* 用語索引のデータ。tools/build-glossary.mjs が全章の用語表から作る（手で直さない）。作成 2026-12-16、用語 443 件 */
 window.YT_GLOSSARY = {
- "built": "2026-12-07",
+ "built": "2026-12-16",
  "total": 443,
  "chapters": [
   {
@@ -2548,7 +2548,7 @@ window.YT_GLOSSARY = {
     {
      "t": "再帰下降",
      "k": "再帰下降",
-     "d": "文法の規則ごとに関数を 1 つ書き、互いに呼び合って木を組む解析法。parse_ast → source_element → statement → 式の関数の順に呼ぶ。",
+     "d": "文法の規則ごとの関数が呼び合って木を組む解析法。parse_ast → source_element → statement → 式の順に呼ぶ。",
      "c": ""
     },
     {

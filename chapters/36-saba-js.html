@@ -195,7 +195,7 @@
         <tr><th><i class="sw d"></i>JsLexer と Token</th><td>文字の列を Punctuator(char)・Number(u64)・Identifier・Keyword・StringLiteral の 5 種のトークンに切る反復子（impl Iterator）。test.html の script は 37 個。</td></tr>
         <tr><th>予約語（RESERVED_WORDS）</th><td>var・function・return の 3 語。先頭一致で見る。ECMAScript の ReservedWord は 38 語（2026 年 11 月閲覧）。</td></tr>
         <tr><th>構文木（Node・Program）</th><td>13 種の enum Node を Rc&lt;Node&gt; でつないだ木。Program.body は文の列（例では 3 つ）。作った後で書き換えないので RefCell は無い。</td></tr>
-        <tr><th>再帰下降</th><td>文法の規則ごとに関数を 1 つ書き、互いに呼び合って木を組む解析法。parse_ast → source_element → statement → 式の関数の順に呼ぶ。</td></tr>
+        <tr><th>再帰下降</th><td>文法の規則ごとの関数が呼び合って木を組む解析法。parse_ast → source_element → statement → 式の順に呼ぶ。</td></tr>
         <tr><th>優先順位（呼び出しの深さ）</th><td>assignment → additive → left_hand_side → member → primary の順に呼び、深い関数ほど強く結び付く。右辺が assignment_expression なので右結合、と読める。</td></tr>
         <tr><th><i class="sw d"></i>RuntimeValue</th><td>評価の結果。Number(u64)・StringLiteral(String)・HtmlElement { object, property } の 3 種の札を持つ enum。値が型を持ち歩く動的な型。</td></tr>
         <tr><th>Environment</th><td>variables: Vec&lt;(String, Option&lt;RuntimeValue&gt;)&gt; と outer。get_variable は線形探索し、無ければ outer へ。関数の呼び出しごとに新しく作る。</td></tr>
