@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>射撃王問題（答えで二分探索） — アルゴリズム — 透き通る</title>
+<meta name="description" content="4 個の風船を 1 秒に 1 個ずつ割る例で、割った高さの最大値の最小を、答えの値で二分探索して求める。「全部を高さ x 以下で割れるか」の判定と二分探索を、手の操作と本のコード（code 6.5）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="射撃王問題（答えで二分探索） — アルゴリズム — 透き通る">
+<meta property="og:description" content="割った高さの最大値の最小を、答えで二分探索して求める。判定と二分探索を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">射撃王問題（答えで二分探索）</h1>
+    <p class="standfirst">風船を 1 秒に 1 個ずつ割るとき、割った時の高さの最大値を最小にする問題は、答えの値 x を決めて「全部を高さ x 以下で割れるか」を調べ、その結果で x の範囲を半分にしていくと解ける。このページでは、4 個の風船の例で、判定の中身と二分探索の流れを、手の操作と本のコード（code 6.5）の 1 行ずつの実行で見る。配列から値を探す基本の形は、<a href="binary-search.html">二分探索のページ</a>にある。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>風船の高さと上がる速さを読み、割った高さの最大値の最小を出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>高さ x で割れるかを調べ、結果で x の範囲を絞る。答えは 18。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>入力と上限</a><p>code 6.5 の 6〜18 行め。入力を読み、答えの上限 M を求める。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>二分探索</a><p>18〜41 行め。left・right・mid で、答えの範囲を半分にしていく。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>判定</a><p>19〜38 行め。制限時間を求めて並べ、時刻に間に合うかを調べる。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返し、場面ごとに見せる行を選んだ。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。問題の言い方も説明もこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 風船の組を読み、最大の高さの最小を出す</h2>
+    <p class="sh-meta"><span class="chip">N = 4</span><span class="chip">H・S の組</span><span class="chip">出力は 1 行</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">風船 i は高さ H[i] から 1 秒に S[i] ずつ上がる。1 秒に 1 個ずつ割るとき、割った時の高さの最大値を最小にする。code 6.5 は、この最小値を 1 行出力する。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">割る順は N! 通り（N = 4 なら 24 通り）あるが、このコードは順を直接は探さない。答えの値 x を決め、「全部を x 以下で割れるか」を調べて、x の範囲を半分ずつ絞っていく。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 5 行が、箱 N と H・S の表に移る。時刻と高さのグラフに、4 個の風船の直線が引かれ、割る順ごとの割った高さの点が打たれる。標準出力に 18"></svg></div>
+    <figcaption>図1　標準入力の語は、箱 N と表 H・S に移る。グラフは横軸が時刻（秒）、縦軸が高さで、直線 1 本が風船 1 個（端の丸の数字が風船の番号 i）。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 高さ x で割れるかを調べ、x の範囲を絞る</h2>
+    <p class="sh-meta"><span class="chip">x = 21</span><span class="chip">x = 10</span><span class="chip">答えは 18</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">答えの候補 x を 1 つ決め、「全部を高さ x 以下で割れるか」を調べる。割れれば答えは x 以下、割れなければ x より大きい。この判定で、答えの範囲を半分にしていく。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">x で割れるなら x + 1 でも割れる。この「割れる側と割れない側が 1 か所で切り替わる」性質があるので、答えの範囲を二分探索で絞れる。この性質が成り立たない問題には、二分探索は使えない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="時刻と高さのグラフに 4 個の風船の直線と、答えの範囲の帯、x の横線。横線と交わる風船ごとの制限時間、小さい順に並べた制限時間と割る時刻の比べ、割った点の丸。範囲と結果の表"></svg></div>
+    <figcaption>図2　帯が答えの範囲（left〜right）、実線の横線が今の x。直線は x と交わるまで太くなり、その手前の最後の整数の秒が制限時間で、x の線の上に丸が出たら間に合わない。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 入力と上限 ================= -->
+<section class="scene sc-anim" id="s3" data-tab="入力と上限" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>入力と上限 — code 6.5 の前半（6〜18 行め）</h2>
+    <p class="sh-meta"><span class="chip">code 6.5</span><span class="chip">long long</span><span class="chip">M = max(H + S × N)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 6.5 は main だけでできている。前半で入力を読み、答えの範囲の初め（left = 0、right = M）を決める。M は、割れることがはっきりしている高さである。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">H・S・M は、少なくとも 64 ビットある long long で持つ。H[i] + S[i] × N が大きくなっても、int より桁あふれしにくい。この例の値は 42 以下と小さく、int でも収まる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 6.5 の 6〜18 行めと、実行中の行の照らし。標準入力、H・S・H+S×N の表、時刻と高さのグラフ、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 6.5（1〜5 行めの #include などと、19 行め以降は省いた）と、その行を実行した後の状態。表の 3 行めが N 秒後の高さで、グラフでは直線の端の丸の高さに当たる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 二分探索 ================= -->
+<section class="scene sc-anim" id="s4" data-tab="二分探索" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>二分探索 — mid で割れるかを判定し、範囲を半分にする</h2>
+    <p class="sh-meta"><span class="chip">code 6.5</span><span class="chip">left・right・mid</span><span class="chip">while 文</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">19〜39 行めの while 文が二分探索である。mid で全部を割れるかを判定し、割れれば right を、割れなければ left を mid に動かす。判定の中身は場面5 で見る。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">答えの候補は 1〜42 の 42 通りだが、判定は 6 回で済んだ。小さい x から 1 つずつ判定すると、この例でも 18 回かかる。二分探索の回数は log₂ M ほどである。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="時刻と高さのグラフに、答えの範囲の帯と left・right・mid の横線。判定した mid の記録の表、変数の表、その行でしたことの説明、code 6.5 の 18〜41 行めと、実行中の行の照らし"></svg></div>
+    <figcaption>図4　本の code 6.5（18〜41 行め）と、その行を実行した後の状態（判定の 23〜35 行めは場面5で照らす）。帯が答えの範囲で、記録の表は判定した mid と結果（○ 割れた、× 割れない）。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 判定 ================= -->
+<section class="scene sc-anim" id="s5" data-tab="判定" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>判定 — 制限時間を求めて並べ、間に合うかを調べる</h2>
+    <p class="sh-meta"><span class="chip">code 6.5</span><span class="chip">t[i]</span><span class="chip">sort</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">19〜38 行め。mid で全部を割れるかを、制限時間 t を小さい順に並べて、i 秒めに割る風船の t が i 以上かで調べる。ok は、1 つでも間に合わなければ false になる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">27 行めと 34 行めは ok を false にするだけで、ループは止めない。false になっても最後まで回ってから、37 行めで結果を使う。途中で止める break は、このコードには無い。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="時刻と高さのグラフに、mid の横線と、風船ごとの交点、割った点の丸。H・S の表、制限時間 t の箱の列と ○ × の印、変数の表、その行でしたことの説明、code 6.5 の 19〜38 行めと、実行中の行の照らし"></svg></div>
+    <figcaption>図5　本の code 6.5（19〜38 行め）と、その行を実行した後の状態。グラフの丸は、並べた t の i 番めの風船を i 秒めに割った点で、mid の線の上に出れば t[i] < i である。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 まとめ ================= -->
+<section class="scene sc-wrap" id="s6" data-tab="まとめ" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>まとめ — 答えを決めて、割れるかを調べる</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>「割った高さの最大値の最小」は、答えの候補 x を決めて「全部を x 以下で割れるか」を調べる判定に直せる。割れる x と割れない x の境目が答えになる（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>判定は、風船ごとの制限時間 t[i] = (x − H[i]) / S[i]（切り捨て）を求め、小さい順に並べて、i 秒めに割る風船の t が i 以上かを調べる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>x で割れるなら x + 1 でも割れる。この性質があるので、割れる側と割れない側の境目を二分探索で探せる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>left = 0（割れない）、right = M（割れる）で始め、mid で判定する。割れれば right = mid、割れなければ left = mid。right − left が 1 になったら、答えは right（<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>判定 1 回の手間は並べ替えで決まり、N log N に比例する。判定の回数は log₂ M ほどなので、全体は O(N log N log M) になる（<a class="xref" href="#s4" data-go="4">4</a>・<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>範囲を半分にする形は、配列から値を探す<a href="binary-search.html">二分探索</a>と同じで、絞る対象が「添字」から「答えの値」に変わる。false から true に変わる境目を探す形は、<a href="binary-search-general.html">二分探索の一般形</a>と同じである。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>答えで二分探索</th><td>求めたい最小値を直接探さず、「x 以下で条件を満たせるか」を調べて、答えの範囲を半分にしていく方法。</td></tr>
+        <tr><th>判定</th><td>はい・いいえで答えられる問い。ここでは「全部を高さ x 以下で割れるか」。</td></tr>
+        <tr><th>単調性</th><td>x で割れるなら、x より大きい値でも割れること。二分探索で境目を探せる前提になる。</td></tr>
+        <tr><th>制限時間 t[i]</th><td>風船 i の高さが x 以下である、最後の整数の秒。(x − H[i]) / S[i] を整数に切り捨てた値。</td></tr>
+        <tr><th>left・right</th><td>割れない値の端と、割れる値の端。code 6.5 では left = 0、right = M で始まる。</td></tr>
+        <tr><th>M</th><td>H[i] + S[i] × N の最大。割れることが確かな高さで、right の初めの値になる。</td></tr>
+        <tr><th>整数の割り算</th><td>C++ の整数どうしの割り算は、小数部分を切り捨てる。t[i] の式は分子が 0 以上なので、小さいほうへの切り捨てと同じ。</td></tr>
+        <tr><th>O(N log N log M)</th><td>判定の手間 N log N が、log₂ M 回くり返されることを表す。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-6-5" data-code="6.5">
+#include <iostream>
+#include <algorithm>
+#include <vector>
+using namespace std;
+
+int main() {
+    // 入力
+    int N;
+    cin >> N;
+    vector<long long> H(N), S(N);
+    for (int i = 0; i < N; i++) cin >> H[i] >> S[i];
+
+    // 二分探索の上限値を求める
+    long long M = 0;
+    for (int i = 0; i < N; ++i) M = max(M, H[i] + S[i] * N);
+
+    // 二分探索
+    long long left = 0, right = M;
+    while (right - left > 1) {
+        long long mid = (left + right) / 2;
+        
+        // 判定する
+        bool ok = true;
+        vector<long long> t(N, 0);  // 各風船を割るまでの制限時間
+        for (int i = 0; i < N; ++i) {
+            // そもそも mid が初期高度より低かったら false
+            if (mid < H[i]) ok = false; 
+            else t[i] = (mid - H[i]) / S[i];
+        }
+        // 時間制限がさし迫っている順にソート する
+        sort(t.begin(), t.end()); 
+        for (int i = 0; i < N; ++i) {
+            // 時間切れ発生の場合は false
+            if (t[i] < i) ok = false; 
+        }
+
+        if (ok) right = mid;
+        else left = mid;
+    }
+
+    cout << right << endl;
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "6.5", "code": "6.5", "in": "4\n2 5\n6 5\n10 8\n15 4\n", "out": "18\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-6-5');
+  const CASE = A.caseOf('6.5');
+
+  /* ============================================================
+     追跡: code 6.5 の main（8〜41 行め）を 1 行ずつ写したもの
+     状態: k 読んだ語の数、N・H・S、i（for 文の i）、M、E（風船ごとの H + S N。図のための記録）、calc（M を求めているときの 1 回分）、left・right、
+           mid・ok・t（while の中の変数）、jf（風船ごとの判定の途中経過）、ord（並べ替えた t が、もとのどの風船か。図のためだけの記録）、
+           chk（t[i] < i の結果 'o' か 'x'）、cmp（いまの比べ）、hist（判定の記録。図のためだけ）、out 標準出力
+     ============================================================ */
+  function run(c) {
+    const io = A.cin(c.in);
+    const T = A.trace({ k: 0, N: null, H: [], S: [], i: null, M: null, E: [], calc: null, left: null, right: null, mid: null, ok: null, t: null, jf: null, ord: null, chk: null, cmp: null, hist: [], out: '' });
+    T.ev(8, null, { op: 'decl' });
+    T.ev(9, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    const N = T.s.N;
+    T.ev(10, (s) => { s.H = new Array(N).fill(null); s.S = new Array(N).fill(null); }, { op: 'alloc' });
+    for (let i = 0; i < N; i++) {
+      T.ev(11, (s) => { s.H[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'H', idx: i, tok: io.k });
+      T.ev(11, (s) => { s.S[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'S', idx: i, tok: io.k });
+    }
+    T.tag('read');
+    // 14〜15 行め: 二分探索の上限 M
+    T.ev(14, (s) => { s.M = 0; s.E = new Array(N).fill(null); }, { op: 'minit' }); T.tag('minit');
+    for (let i = 0; i < N; i++) {
+      T.ev(15, (s) => { s.i = i; s.calc = null; }, { op: 'mloop' });
+      const v = T.s.H[i] + T.s.S[i] * N, from = T.s.M;
+      T.ev(15, (s) => { s.calc = { i, v, from }; s.E[i] = v; s.M = Math.max(s.M, v); }, { op: 'mmax' });
+      T.tag('m' + i);
+    }
+    T.ev(15, (s) => { s.i = N; s.calc = null; }, { op: 'mexit' }); T.tag('mend');
+    T.ev(18, (s) => { s.i = null; s.left = 0; s.right = s.M; }, { op: 'init' }); T.tag('init');
+    // 19〜39 行め: 二分探索
+    for (let it = 0; ; it++) {
+      const go = T.s.right - T.s.left > 1, p = 'it' + it + ':';
+      T.ev(19, (s) => { s.mid = s.ok = s.t = s.jf = s.ord = s.chk = s.cmp = s.i = null; }, { op: go ? 'loop' : 'exit' }); T.tag(p + 'loop');
+      if (!go) { T.tag('wexit'); break; }
+      const mid = Math.floor((T.s.left + T.s.right) / 2);
+      T.ev(20, (s) => { s.mid = mid; }, { op: 'mid' }); T.tag(p + 'mid');
+      T.ev(23, (s) => { s.ok = true; }, { op: 'ok0' });
+      T.ev(24, (s) => { s.t = new Array(N).fill(0); s.jf = new Array(N).fill(null); }, { op: 'talloc' }); T.tag(p + 'talloc');
+      for (let i = 0; i < N; i++) {
+        T.ev(25, (s) => { s.i = i; s.cmp = null; }, { op: 'jloop' });
+        const low = mid < T.s.H[i];
+        T.ev(27, (s) => { s.cmp = { kind: 'h', i, val: low }; }, { op: 'hcmp' });
+        if (low) T.ev(27, (s) => { s.ok = false; s.jf[i] = 'hi'; }, { op: 'hset', idx: i });
+        else T.ev(28, (s) => { s.t[i] = Math.floor((mid - s.H[i]) / s.S[i]); s.jf[i] = 'lo'; }, { op: 'tset', idx: i });
+        T.tag(p + 'j' + i);
+      }
+      T.ev(25, (s) => { s.i = N; s.cmp = null; }, { op: 'jexit' }); T.tag(p + 'jend');
+      T.ev(31, (s) => {
+        const t = s.t, idx = t.map((v, b) => b).sort((a, b) => t[a] - t[b] || a - b);
+        s.ord = idx; s.t = idx.map((b) => t[b]); s.chk = new Array(N).fill(''); s.i = null; s.cmp = null;
+      }, { op: 'sort' }); T.tag(p + 'sort');
+      for (let i = 0; i < N; i++) {
+        T.ev(32, (s) => { s.i = i; s.cmp = null; }, { op: 'kloop' });
+        const bad = T.s.t[i] < i;
+        T.ev(34, (s) => { s.cmp = { kind: 't', i, val: bad }; s.chk[i] = bad ? 'x' : 'o'; }, { op: 'tcmp', idx: i });
+        if (bad) T.ev(34, (s) => { s.ok = false; }, { op: 'kset', idx: i });
+        T.tag(p + 'k' + i);
+      }
+      T.ev(32, (s) => { s.i = N; s.cmp = null; }, { op: 'kexit' }); T.tag(p + 'kend');
+      const ok = T.s.ok;
+      T.ev(37, (s) => { s.cmp = { kind: 'ok', val: ok }; }, { op: 'vcmp' }); T.tag(p + 'v');
+      if (ok) T.ev(37, (s) => { s.right = mid; s.hist.push({ mid, ok: true }); }, { op: 'set', side: 'right' });
+      else T.ev(38, (s) => { s.left = mid; s.hist.push({ mid, ok: false }); }, { op: 'set', side: 'left' });
+      T.tag(p + 'set');
+    }
+    T.ev(41, (s) => { s.out += s.right + '\n'; }, { op: 'out' }); T.tag('out');
+    A.check('code 6.5', T.s.out, c.out);
+    return T;
+  }
+  const T = run(CASE);
+  const FIN = T.s, N = FIN.N, HV = FIN.H, SV = FIN.S, M = FIN.M, ANS = FIN.right;
+  const EV = HV.map((h, i) => h + SV[i] * N);   // N 秒後の高さ
+  const ht = (b, k) => HV[b] + SV[b] * k;        // 風船 b を k 秒めに割ったときの高さ
+  // 割る順の最大の高さ
+  const maxOf = (ord) => Math.max(...ord.map((b, k) => ht(b, k)));
+  // 全部の割る順（N! 通り）を試した最小（図のためだけ。コードの出力と一致するはず）
+  function perms(a) { return a.length <= 1 ? [a] : a.flatMap((x, i) => perms(a.filter((_, j) => j !== i)).map((p) => [x].concat(p))); }
+  const ALL = perms(HV.map((_, i) => i)), BRUTE = Math.min(...ALL.map(maxOf));
+  A.check('全部の割る順の最小', String(BRUTE) + '\n', CASE.out);
+  // 答えの x で、制限時間の小さい順に割る順（時間切れになる風船の後回しは無い）
+  const BEST = HV.map((h, b) => b).sort((a, b) => Math.floor((ANS - HV[a]) / SV[a]) - Math.floor((ANS - HV[b]) / SV[b]) || a - b);
+  A.check('制限時間順の最大が答え', String(maxOf(BEST)) + '\n', CASE.out);
+  const EXO = HV.map((_, i) => i);   // 入力の順
+
+  /* ============================================================
+     時刻と高さのグラフ（ページの中の部品）
+     風船 b は (0, H[b]) から (N, H[b] + S[b] N) の直線。set({ shown, band, hl, x, jf, pops }) で全部を描く。
+       shown: 風船ごとの真偽。band: [left, right] の間を薄く塗る。hl: 横線 [{ v, name, cls }]（名前は右端の外に書く）。
+       x: 制限時間を求めている高さ（hl のうち 1 本と同じ）。jf: 風船ごとの 'lo'（x 以下の間を太く、交点に丸）・'hi'（初めから x より高い）。
+       pops: [{ k, b, bad }] 割った点（k 秒めに風船 b）。hot: 端の丸を照らす風船の番号
+     ============================================================ */
+  const YM = M + 2;
+  function mkPlane(parent, bx, by, bw, bh, o) {
+    o = Object.assign({ padL: 38, padR: 88, padT: 14, padB: 34, tcls: 't-sm', dot: 8, nameCls: 't-sm' }, o || {});
+    const g = S.g({}, parent), HALO = { paintOrder: 'stroke', stroke: 'var(--surface)', strokeWidth: '4px', strokeLinejoin: 'round' };
+    const aw = bw - o.padL - o.padR, ah = bh - o.padT - o.padB;
+    const px = (t) => bx + o.padL + aw * t / N, py = (h) => by + bh - o.padB - ah * h / YM;
+    S.rect(bx, by, bw, bh, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+    const band = S.rect(px(0), py(0), aw, 0, { cls: 'f-d-soft' }, g);
+    for (let v = 0; v <= 40; v += 10) {
+      S.line(px(0), py(v), px(N), py(v), { cls: v ? 's-soft w1' : 's-rule w15' }, g);
+      S.text(px(0) - 13, py(v) + 4, String(v), { cls: 't-end t-dim t-mono ' + o.tcls }, g);
+    }
+    for (let t = 0; t <= N; t++) {
+      S.line(px(t), py(0), px(t), py(YM), { cls: t ? 's-soft w1' : 's-rule w15' }, g);
+      S.text(px(t), py(0) + 16, String(t), { cls: 't-c t-dim t-mono ' + o.tcls }, g);
+    }
+    S.text(bx + 8, by + 13, '高さ', { cls: 't-xs t-mid' }, g);
+    S.text(px(N), by + bh - 6, '時刻（秒）', { cls: 't-end t-xs t-mid' }, g);
+    const B = HV.map((h, b) => {
+      const r = {};
+      r.g = S.g({}, g);
+      r.line = S.line(px(0), py(h), px(N), py(EV[b]), { cls: 's-d w2' }, r.g);
+      r.thick = S.line(px(0), py(h), px(0), py(h), { cls: 's-d w4' }, r.g);
+      r.c = S.circle(px(N), py(EV[b]), 9, { cls: 'f-sf s-d w15' }, r.g);
+      r.t = S.text(px(N), py(EV[b]) + 4, String(b), { cls: 't-c t-b t-mono t-sm' }, r.g);
+      r.drop = S.line(0, 0, 0, 0, { cls: 's-x w1 dash' }, r.g);
+      r.cross = S.circle(0, 0, 4.5, { cls: 'f-sf s-x w2' }, r.g);
+      r.hi = S.circle(px(0), py(h), 6, { cls: 'f-x-soft s-x w2' }, r.g);
+      return r;
+    });
+    const HL = [0, 1, 2].map(() => ({
+      line: S.line(px(0), 0, px(N), 0, { cls: 's-x w2' }, g),
+      name: S.text(px(N) + 14, 0, '', { cls: 't-mono t-b ' + o.nameCls, style: HALO }, g)
+    }));
+    const P = HV.map((h, b) => {
+      const r = { g: S.g({}, g) };
+      r.c = S.circle(0, 0, o.dot, { cls: 'f-d-soft s-d w2' }, r.g);
+      r.t = S.text(0, 0, String(b), { cls: 't-c t-b t-mono t-xs' }, r.g);
+      return r;
+    });
+    const api = {
+      g, px, py, aw, ah,
+      set(st) {
+        st = st || {};
+        const sh = st.shown || [];
+        const bd = st.band;
+        band.style.display = bd ? '' : 'none';
+        if (bd) S.attrs(band, { y: py(bd[1]), height: Math.max(0, py(bd[0]) - py(bd[1])) });
+        const x = st.x;
+        B.forEach((r, b) => {
+          const on = sh[b] !== false && (sh[b] != null || sh.length === 0);
+          r.g.style.display = on ? '' : 'none';
+          if (!on) return;
+          r.c.setAttribute('class', st.hot === b ? 'f-x-soft s-x w2' : 'f-sf s-d w15');
+          const f = st.jf ? st.jf[b] : null;
+          const tc = x != null ? (x - HV[b]) / SV[b] : 0;
+          const lo = x != null && f === 'lo';
+          r.thick.style.display = lo ? '' : 'none';
+          r.cross.style.display = r.drop.style.display = lo && tc <= N ? '' : 'none';
+          r.hi.style.display = x != null && f === 'hi' ? '' : 'none';
+          if (lo) {
+            const te = Math.min(N, tc);
+            S.attrs(r.thick, { x2: px(te), y2: py(HV[b] + SV[b] * te) });
+            if (tc <= N) {
+              S.attrs(r.cross, { cx: px(tc), cy: py(x) });
+              S.attrs(r.drop, { x1: px(tc), y1: py(x), x2: px(tc), y2: py(0) });
+            }
+          }
+        });
+        // 横線の名前は、近い線どうしで重ならないように縦にずらす（上から順に 13px 以上あける）
+        const hl = (st.hl || []).map((h, k) => ({ h, k, y: py(h.v) + 4 })).sort((a, b) => a.y - b.y);
+        for (let q = 1; q < hl.length; q++) if (hl[q].y < hl[q - 1].y + 13) hl[q].y = hl[q - 1].y + 13;
+        HL.forEach((r, k) => {
+          const e = hl.find((z) => z.k === k);
+          r.line.style.display = r.name.style.display = e ? '' : 'none';
+          if (!e) return;
+          S.attrs(r.line, { y1: py(e.h.v), y2: py(e.h.v), class: 'f-none ' + e.h.cls });
+          S.attrs(r.name, { y: e.y, text: e.h.name, class: 't-mono t-b ' + o.nameCls + ' ' + (e.h.tcls || 't-x') });
+        });
+        const pops = st.pops || [];
+        P.forEach((r, k) => {
+          const p = pops[k];
+          r.g.style.display = p ? '' : 'none';
+          if (!p) return;
+          S.attrs(r.c, { cx: px(p.k), cy: py(ht(p.b, p.k)), class: p.bad ? 'f-x-soft s-x w2' : 'f-d-soft s-d w2' });
+          S.attrs(r.t, { x: px(p.k), y: py(ht(p.b, p.k)) + 3.5, text: p.b });
+        });
+        return api;
+      }
+    };
+    return api;
+  }
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace({ k: 0, N: null, H: [], S: [], pops: [], mode: '', out: '' });
+  {
+    const io = A.cin(CASE.in);
+    IO.ev(null, (s) => { s.N = io.int(); s.k = io.k; s.H = new Array(s.N).fill(null); s.S = new Array(s.N).fill(null); }, { op: 'read', to: 'N', tok: 0 });
+    for (let i = 0; i < IO.s.N; i++) {
+      IO.ev(null, (s) => { s.H[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'H', idx: i, tok: io.k });
+      IO.ev(null, (s) => { s.S[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'S', idx: i, tok: io.k });
+    }
+    IO.tag('read');
+    EXO.forEach((b, k) => { IO.ev(null, (s) => { if (k === 0) s.pops = []; s.mode = 'ex'; s.pops.push({ k, b }); }, { op: 'pop' }); });
+    IO.tag('ex');
+    BEST.forEach((b, k) => { IO.ev(null, (s) => { if (k === 0) s.pops = []; s.mode = 'best'; s.pops.push({ k, b }); }, { op: 'pop' }); });
+    IO.tag('best');
+    IO.ev(null, (s) => { s.out = CASE.out; }, { op: 'out' }); IO.tag('out');
+  }
+  const TOKNAME = (t) => (t === 0 ? 'N' : (t - 1) % 2 === 0 ? 'H[' + (t - 1) / 2 + ']' : 'S[' + (t - 2) / 2 + ']');
+  const LAY1 = {
+    wide: { w: 960, inp: [30, 40, 170, 264], arrow: [206, 172, 236, 172], N: [292, 40], tbl: [270, 150], pl: [470, 30, 460, 362], out: [470, 412, 200, 82], q: [30, 366, 410, 128] },
+    tall: { w: 500, inp: [10, 14, 170, 264], arrow: [186, 190, 214, 190], N: [292, 14], tbl: [240, 92], pl: [10, 296, 480, 300], out: [10, 748, 200, 82], q: [10, 610, 480, 122] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY1.tall : LAY1.wide;
+    V.inp = A.term(g, ...L.inp, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    V.names = [];
+    for (let t = 0; t < 1 + 2 * N; t++) V.names.push(S.text(0, 0, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    S.arrow(g, ...L.arrow, 'mid');
+    V.N = A.cells(g, L.N[0], L.N[1], 1, { w: 76, h: 44, idx: false, name: 'N', cls: 't-xl', ncls: 't-xl' });
+    V.tbl = A.grid(g, L.tbl[0], L.tbl[1], N, 2, { w: 84, h: 42, gap: 4, rowNames: HV.map((_, i) => i), colNames: ['H[i]', 'S[i]'], rowTitle: 'i', cls: 't-xl', hcls: 't-md t-mid t-mono' });
+    V.pl = mkPlane(g, ...L.pl, { padR: 30 });
+    V.out = A.term(g, ...L.out, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    const [qx, qy, qw, qh] = L.q;
+    V.q = S.g({}, g);
+    S.rect(qx, qy, qw, qh, { rx: 6, cls: 'f-sf s-rule w1' }, V.q);
+    S.text(qx + 16, qy + 20, '問い', { cls: 't-xs t-dim' }, V.q);
+    S.text(qx + 16, qy + 46, '割った時の高さの最大を、できるだけ小さくする', { cls: 't-lg' }, V.q);
+    S.line(qx + 16, qy + 62, qx + qw - 16, qy + 62, { cls: 's-rule w1' }, V.q);
+    V.r1 = S.text(qx + 16, qy + 88, '', { cls: 't-lg t-mono' }, V.q);
+    V.r2 = S.text(qx + 16, qy + 114, '', { cls: 't-lg t-mono' }, V.q);
+    V.fly = A.flyer(g, { cls: 't-xl', arc: 40 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + (L.out[1] + L.out[3] + 12));
+    return V;
+  }
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'read', s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(CASE.in).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t < V.names.length; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + 17, text: TOKNAME(t) });
+    }
+    V.N.val(0, s.N).mark(0, moving && f < 1 && cur.to === 'N' ? 'cur' : '');
+    for (let i = 0; i < N; i++) {
+      V.tbl.val(i, 0, s.H[i]).val(i, 1, s.S[i]);
+      V.tbl.mark(i, 0, moving && f < 1 && cur.to === 'H' && cur.idx === i ? 'cur' : '').mark(i, 1, moving && f < 1 && cur.to === 'S' && cur.idx === i ? 'cur' : '');
+    }
+    const pops = s.pops.map((p) => Object.assign({}, p));
+    const full = pops.length === N, mx = full ? Math.max(...pops.map((p) => ht(p.b, p.k))) : null;
+    pops.forEach((p) => { p.bad = full && ht(p.b, p.k) === mx; });
+    V.pl.set({ shown: s.S.map((v) => v != null), pops });
+    V.out.set(s.out);
+    V.q.style.display = info.st.q ? '' : 'none';
+    const ord = pops.map((p) => p.b);
+    V.r1.textContent = ord.length ? '順 ' + ord.join(', ') + '  → 高さ ' + ord.map((b, k) => ht(b, k)).join(', ') : '';
+    V.r2.textContent = full ? '最大 ' + mx : '';
+    V.r2.setAttribute('class', 't-lg t-mono t-b' + (s.out ? ' t-x' : ''));
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'N' ? [V.N.cx(0), V.N.y + V.N.h / 2] : [V.tbl.cx(cur.to === 'H' ? 0 : 1), V.tbl.cy(cur.idx)];
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box[0], box[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.7, tall: true,
+    steps: [
+      { where: '入力', title: '風船の組を読む', to: 'read',
+        text: '1 行めの 4 が風船の数 N。続く 4 行は、風船 0〜3 の初めの高さ H と、1 秒に上がる高さ S の組である。グラフの直線は風船の高さの移り変わりで、H から始まり、傾きが S になる。' },
+      { where: '問い', title: '割る順で最大が変わる', to: 'ex', q: true, per: 0.9,
+        text: '風船は 0 秒めに 1 個、1 秒めに 1 個と、1 秒に 1 個ずつ割る。入力の順 0, 1, 2, 3 に割ると、割った時の高さは 2, 11, 26, 27 で、最大は 27 になる。' },
+      { where: '出力', title: '最大が 18 になる順がある', to: 'out', q: true, per: 0.9,
+        text: '順を 3, 2, 1, 0 にすると、高さは 15, 18, 16, 17 で、最大は {x|18}。24 通りの割る順を全部試しても、最大が 18 より小さい順は無い。出力はこの 18 になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+
+  /* ============================================================
+     グラフの横線（left・right・mid）。前の事象から今の事象へ、位置をなめらかに動かす
+     ============================================================ */
+  const lerpV = (a, b, q) => (b == null ? null : a == null ? b : U.lerp(a, b, q));
+  function lineSet(cur, prev, f, s, xname) {
+    const q = U.clamp(f / 0.6, 0, 1), c = cur.s, p = prev.s, hl = [];
+    const pos = (key) => { const a = p[key], b = c[key]; return s[key] == null ? null : a != null && b != null ? U.lerp(a, b, q) : s[key]; };
+    if (s.right != null) hl.push({ v: pos('right'), name: 'right = ' + s.right, cls: 's-d w15 dash', tcls: 't-d' });
+    if (s.left != null) hl.push({ v: pos('left'), name: 'left = ' + s.left, cls: 's-d w15 dash', tcls: 't-d' });
+    if (s.mid != null) hl.push({ v: pos('mid'), name: xname + ' = ' + s.mid, cls: 's-x w2', tcls: 't-x' });
+    return hl;
+  }
+  const bandOf = (prev, cur, f, s) => { if (s.left == null) return null; const q = U.clamp(f / 0.6, 0, 1); return [lerpV(prev.s.left, cur.s.left, q), lerpV(prev.s.right, cur.s.right, q)]; };
+  const dec = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+
+  /* ============================================================
+     場面2 手で解く（x を決める → 風船ごとの制限時間 → 並べて割る時刻と比べる → 範囲を絞る）
+     ============================================================ */
+  const HOPS = new Set(['mid', 'tset', 'hset', 'sort', 'tcmp', 'vcmp', 'set']);
+  const handOnly = (e) => HOPS.has(e.op);
+  const LAY2 = {
+    wide: { w: 960, pl: [30, 30, 560, 450], say: [310, 516], tA: [630, 60], cA: [668, 70], tB: [630, 196], cB: [668, 208], vars: [630, 392, 150, 56] },
+    tall: { w: 500, pl: [10, 10, 480, 300], say: [250, 346], tA: [20, 376], cA: [68, 386], tB: [20, 494], cB: [68, 504], vars: [10, 628, 238, 56] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY2.tall : LAY2.wide;
+    V.pl = mkPlane(g, ...L.pl, tall ? { padR: 84, nameCls: 't-xs' } : {});
+    V.say = S.text(L.say[0], L.say[1], '', { cls: 't-c t-lg' }, g);
+    // 風船ごとの制限時間（並べる前）
+    S.text(L.tA[0], L.tA[1], '風船ごとの制限時間 t', { cls: 't-sm t-mid' }, g);
+    const [ax, ay] = L.cA;
+    V.A = A.cells(g, ax, ay, N, { w: 58, h: 42, gap: 8, name: 't', cls: 't-xl', ncls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    S.text(ax - 10, ay + 42 + 15, '風船', { cls: 't-end t-xs t-dim' }, g);
+    // 小さい順に並べた制限時間と、割る時刻との比べ
+    V.B = S.g({}, g);
+    S.text(L.tB[0], L.tB[1], '小さい順に並べて、割る時刻と比べる', { cls: 't-sm t-mid' }, V.B);
+    const [bx, by] = L.cB;
+    V.Bc = A.cells(V.B, bx, by, N, { w: 58, h: 42, gap: 8, name: 't', cls: 't-xl', ncls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    S.text(bx - 10, by + 42 + 15, '割る時刻', { cls: 't-end t-xs t-dim' }, V.B);
+    S.text(bx - 10, by + 42 + 33, '風船', { cls: 't-end t-xs t-dim' }, V.B);
+    S.text(bx - 10, by + 42 + 53, 't ≥ 時刻', { cls: 't-end t-xs t-dim' }, V.B);
+    V.bb = []; V.mk = [];
+    for (let k = 0; k < N; k++) {
+      V.bb.push(S.text(V.Bc.cx(k), by + 42 + 33, '', { cls: 't-c t-sm t-mono t-d t-b' }, V.B));
+      V.mk.push(S.text(V.Bc.cx(k), by + 42 + 55, '', { cls: 't-c t-xl' }, V.B));
+    }
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['left', 'right', ['mid', 'x'], ['res', '結果']], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: 10, h: 28, cls: 't-lg', ncls: 't-md' });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.vars[1] + 2 * 34 + 8));
+    return V;
+  }
+  // 並べる前の t（風船の順）。ord があれば、並べた t から戻す
+  const t0Of = (s) => { if (!s.t) return null; if (!s.ord) return s.t; const r = []; s.ord.forEach((b, k) => { r[b] = s.t[k]; }); return r; };
+  function sayHand(ev, done) {
+    const s = ev.s, x = s.mid;
+    switch (ev.op) {
+      case 'mid': return 'x = ' + x + ' で、全部を割れるか調べる';
+      case 'tset': return '風船 ' + ev.idx + ': (' + x + ' − ' + s.H[ev.idx] + ') ÷ ' + s.S[ev.idx] + ' = ' + dec((x - s.H[ev.idx]) / s.S[ev.idx]) + ' → 制限時間 ' + s.t[ev.idx];
+      case 'hset': return '風船 ' + ev.idx + ' は初めの ' + s.H[ev.idx] + ' が x より高く、割れない';
+      case 'sort': return '制限時間を小さい順に並べる';
+      case 'tcmp': { const k = ev.idx, b = s.ord[k], bad = s.chk[k] === 'x'; return '時刻 ' + k + ' に風船 ' + b + ': t = ' + s.t[k] + (bad ? ' < ' : ' ≥ ') + k + (done ? (bad ? ' → 間に合わない' : ' → 間に合う') : ''); }
+      case 'vcmp': return s.ok ? '全部間に合うので、x = ' + x + ' で割れる' : '間に合わない風船があり、x = ' + x + ' では割れない';
+      case 'set': return ev.side === 'right' ? '割れた → 答えは ' + x + ' 以下（right = ' + x + '）' : '割れない → 答えは ' + x + ' より大きい（left = ' + x + '）';
+    }
+    return '';
+  }
+  const handVals = (s, cur) => ({ left: s.left, right: s.right, mid: s.mid, res: cur.cmp && cur.cmp.kind === 'ok' ? (cur.cmp.val ? '割れる' : '割れない') : '' });
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.6, s = done ? cur.s : prev.s, c = cur.s;
+    const pops = [];
+    if (s.chk && s.ord) s.chk.forEach((v, k) => { if (v) pops.push({ k, b: s.ord[k], bad: v === 'x' }); });
+    V.pl.set({ shown: [], band: bandOf(prev, cur, f, s), hl: lineSet(cur, prev, f, s, 'x'), x: s.mid, jf: s.jf, pops });
+    // 風船ごとの制限時間（並べる前）
+    const ta = t0Of(s);
+    for (let b = 0; b < N; b++) {
+      const j = s.jf ? s.jf[b] : null, now = cur.op === 'tset' || cur.op === 'hset' ? cur.idx === b && !done : false;
+      V.A.val(b, ta && j ? ta[b] : '').mark(b, now ? 'cur' : j === 'hi' ? 'cur' : j === 'lo' ? 'done' : '');
+    }
+    // 並べた後
+    const sorted = !!s.ord;
+    V.B.style.display = sorted ? '' : 'none';
+    if (sorted) {
+      for (let k = 0; k < N; k++) {
+        const ch = s.chk[k], now = cur.op === 'tcmp' && cur.idx === k && !done;
+        V.Bc.val(k, s.t[k]).mark(k, now ? 'cur' : ch === 'o' ? 'hit' : ch === 'x' ? 'cur' : '');
+        V.bb[k].textContent = s.ord[k];
+        V.mk[k].textContent = ch === 'o' ? '○' : ch === 'x' ? '×' : '';
+        V.mk[k].setAttribute('class', 't-c t-xl t-b ' + (ch === 'o' ? 't-d' : 't-x'));
+      }
+    }
+    V.say.textContent = sayHand(cur, done);
+    const vals = handVals(s, s === c ? c : prev.s);
+    V.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s, prev.s), vals, ['left', 'right', 'mid', 'res']) : []);
+  }
+  const s2 = A.scene({
+    trace: T, per: 0.8, only: handOnly, tall: true,
+    steps: [
+      { where: 'x = 21', title: '21 以下で割れるか', from: 'it0:mid', to: 'it0:j3', per: 0.9,
+        text: '答えの候補 x を決める（コードでは mid）。風船 i の高さが 21 を超えるのは (21 − H[i]) ÷ S[i] 秒より後で、切り捨てた秒数がその風船の制限時間 t。この秒までに割れば 21 以下になる。' },
+      { where: '並べて比べる', title: '小さい順に並べ、時刻と比べる', to: 'it0:kend', per: 0.9,
+        text: '1 秒に 1 個ずつ割るので、制限時間が短い風船から割る。小さい順に並べ、時刻 0 に割る風船の t は 0 以上、時刻 1 は 1 以上、…と比べる。4 つとも間に合い、丸は 21 以下に収まる。' },
+      { where: '結果', title: '割れたので範囲を縮める', to: 'it0:set',
+        text: '全部が間に合うので、21 で割れる。答えは 21 以下と分かり、範囲の上端 right を 21 にする。21 より大きい x は、もう調べなくてよい。下端 left は割れない側の値で、初めは 0 である。' },
+      { where: 'x = 10', title: '10 は割れない', from: 'it1:mid', to: 'it1:set', per: 0.7,
+        text: '次は 0 と 21 の真ん中の x = 10。風船 3 は初めの高さ 15 が 10 より高く、いつ割っても超える。並べて比べても、時刻 1 以降の 3 つが間に合わない。割れないので、left を 10 にする。' },
+      { where: 'x = 15', title: '15 も割れない', from: 'it2:mid', to: 'it2:set', per: 0.7,
+        text: 'x = 15 では、制限時間を並べると 0, 0, 1, 2。時刻 1 以降の 3 つで t が時刻に足りず、丸が線の上に出る。1 つでも間に合わなければ割れない。left を 15 にする。' },
+      { where: '残り', title: '18 で割れ、17 で割れない', from: 'it3:mid', to: 'it5:set', per: 0.3,
+        text: '18 は割れて right = 18。16 と 17 は割れず left = 17。right − left が 1 になり、これ以上は絞れない。割れる最小の x は right の {x|18} で、出力はこの値になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     コードの場面に共通: 「この行でしたこと」と、場面ごとの板の置き方
+     ============================================================ */
+  const tf = (v) => (v ? 'true' : 'false');
+  function sayCode(ev) {
+    const s = ev.s, i = ev.idx;
+    switch (ev.op) {
+      case 'decl': return 'int N;  → 整数の箱 N を用意する';
+      case 'read': return ev.to === 'N' ? 'cin >> N  → ' + s.N + ' を読む' : 'cin >> ' + ev.to + '[' + i + ']  → ' + s[ev.to][i] + ' を読む';
+      case 'alloc': return 'vector H(N), S(N)  → ' + s.N + ' 個ずつの箱を作る';
+      case 'minit': return 'M = 0';
+      case 'mloop': return s.i === 0 ? 'int i = 0  → 0 < N（0 < ' + s.N + '）は true' : '++i で i = ' + s.i + '  → ' + s.i + ' < N は true';
+      case 'mmax': { const c = s.calc; return 'M = max(' + c.from + ', ' + s.H[c.i] + ' + ' + s.S[c.i] + ' * ' + s.N + ')  → ' + s.M; }
+      case 'mexit': return '++i で i = ' + s.N + '  → ' + s.N + ' < N は false、for 文を出る';
+      case 'init': return 'left = 0, right = M  → 0 と ' + s.right;
+      case 'loop': return 'right - left > 1  → ' + s.right + ' - ' + s.left + ' > 1 は true';
+      case 'exit': return 'right - left > 1  → ' + s.right + ' - ' + s.left + ' > 1 は false、ループを出る';
+      case 'mid': return 'mid = (left + right) / 2  → (' + s.left + ' + ' + s.right + ') / 2 = ' + s.mid;
+      case 'ok0': return 'ok = true';
+      case 'talloc': return 'vector t(N, 0)  → 0 が ' + s.H.length + ' 個の箱 t を作る';
+      case 'jloop': case 'kloop': return s.i === 0 ? 'int i = 0  → 0 < N は true' : '++i で i = ' + s.i + '  → ' + s.i + ' < N は true';
+      case 'jexit': case 'kexit': return '++i で i = ' + s.i + '  → ' + s.i + ' < N は false、for 文を出る';
+      case 'hcmp': return 'mid < H[' + s.cmp.i + ']  → ' + s.mid + ' < ' + s.H[s.cmp.i] + ' は ' + tf(s.cmp.val);
+      case 'hset': return 'ok = false  → t[' + i + '] は 0 のまま';
+      case 'tset': return 't[i] = (mid - H[i]) / S[i]  → (' + s.mid + ' - ' + s.H[i] + ') / ' + s.S[i] + ' = ' + s.t[i];
+      case 'sort': return 'sort(t)  → t は ' + s.t.join(', ') + ' になる';
+      case 'tcmp': return 't[i] < i  → ' + s.t[i] + ' < ' + i + ' は ' + tf(s.cmp.val);
+      case 'kset': return 'ok = false';
+      case 'vcmp': return 'if (ok)  → ok は ' + tf(s.ok) + (s.ok ? '' : '、else の行へ');
+      case 'set': return ev.side === 'right' ? 'right = mid  → ' + s.right : 'left = mid  → ' + s.left;
+      case 'out': return 'cout << right  → ' + s.right + ' を出す';
+    }
+    return '';
+  }
+  const popsOf = (s) => { const r = []; if (s.chk && s.ord) s.chk.forEach((v, k) => { if (v) r.push({ k, b: s.ord[k], bad: v === 'x' }); }); return r; };
+  const codeBoard = (g, L, show, lh, tail) => A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('6.5'), cls: 't-lg', lh, show, tailGap: tail });
+
+  /* ============================================================
+     場面3 入力と上限（7〜18 行め）
+     ============================================================ */
+  const LAY3 = {
+    wide: { w: 960, term: [14, 14, 150, 128], grid: [244, 46], pl: [14, 156, 442, 238], vars: [14, 404, 142, 44, 8, 3], say: [14, 484, 442, 56], code: [466, 14, 488] },
+    tall: { w: 500, term: [10, 10, 150, 128], grid: [244, 46], pl: [10, 156, 480, 250], vars: [10, 418, 236, 56, 8, 2], say: [10, 534, 480, 56], code: [6, 602, 488] }
+  };
+  function setupS3(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY3.tall : LAY3.wide;
+    V.inp = A.term(g, ...L.term, '標準入力', { cls: 't-lg', fs: 15, lh: 19 });
+    V.grid = A.grid(g, L.grid[0], L.grid[1], 3, N, { w: 44, h: 32, gap: 4, rowNames: ['H', 'S', 'H+S×N'], colNames: HV.map((_, i) => i), rowTitle: 'i', cls: 't-lg', hcls: 't-xs t-mid t-mono' });
+    V.pl = mkPlane(g, ...L.pl, tall ? { padR: 84, nameCls: 't-xs' } : {});
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['N', 'M', 'i', 'left', 'right'], { cols: L.vars[5], cw: L.vars[2], nw: L.vars[3], gx: L.vars[4], h: 28, cls: 't-lg', ncls: 't-md' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = codeBoard(g, L, [[6, 18]], 21, true);
+    V.fly = A.flyer(g, { cls: 't-lg' });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  const s3Vals = (s) => ({ N: s.N, M: s.M, i: s.i, left: s.left, right: s.right });
+  function drawS3(V, cur, prev, f) {
+    const read = cur.op === 'read', s = (read ? f >= 1 : f >= 0.5) ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    V.inp.set(CASE.in).read(s.k, read && f < 1 ? cur.tok : -1);
+    for (let i = 0; i < N; i++) {
+      V.grid.val(0, i, s.H[i]).val(1, i, s.S[i]).val(2, i, s.E[i]);
+      const mm = cur.op === 'mmax' && c.calc.i === i;
+      const fly = read && f < 1 && cur.idx === i;
+      V.grid.mark(0, i, mm || (fly && cur.to === 'H') ? 'cur' : '').mark(1, i, mm || (fly && cur.to === 'S') ? 'cur' : '')
+        .mark(2, i, mm ? 'cur' : s.E[i] == null ? '' : s.E[i] === s.M ? 'hit' : 'done');
+    }
+    const q = U.clamp(f / 0.6, 0, 1), mv = s.M == null ? null : (prev.s.M != null && c.M != null ? U.lerp(prev.s.M, c.M, q) : s.M);
+    const hl = s.left != null ? lineSet(cur, prev, f, s, 'mid') : mv == null ? [] : [{ v: mv, name: 'M = ' + s.M, cls: 's-d w15 dash', tcls: 't-d' }];
+    V.pl.set({ shown: s.S.map((v) => v != null), band: bandOf(prev, cur, f, s), hl, hot: cur.op === 'mmax' ? c.calc.i : -1 });
+    V.say.set(sayCode(cur));
+    const vals = s3Vals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(s3Vals(prev.s), vals, Object.keys(vals)) : []);
+    if (read) {
+      const tk = V.inp.tok(cur.tok);
+      const to = cur.to === 'N' ? V.vars.center('N') : [V.grid.cx(cur.idx), V.grid.cy(cur.to === 'H' ? 0 : 1)];
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    steps: [
+      { where: '8〜11 行め', title: '入力を読む', to: 'read',
+        text: '`cin >> N` が 1 行めの 4 を読み、`vector` が H と S の箱を N 個ずつ作る。11 行めの for 文が、風船ごとに H[i] と S[i] を 1 語ずつ読む。グラフの直線は、読み終えた風船から現れる。' },
+      { where: '14〜15 行め', title: '上限 M を求める', to: 'mend',
+        text: 'M は 0 で始め、15 行めの for 文で風船ごとの H[i] + S[i] * N（N 秒後の高さ）と比べ、大きければ書き換える。最大は風船 2 の 42 で、M = 42。どの風船も N 秒より前に割るので、高さが M を超えることはない。' },
+      { where: '18 行め', title: '答えの範囲の初め', to: 'init',
+        text: 'left = 0、right = M = 42 で始める。right は割れる高さ、left は割れない高さで、答えは left より大きく right 以下にある。この例では H がどれも 1 以上なので、高さ 0 では割れない。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupS3(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawS3(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 二分探索（外側の while 文。判定の 23〜35 行めは次の場面）
+     ============================================================ */
+  const OPS4 = new Set(['init', 'loop', 'exit', 'mid', 'vcmp', 'set', 'out']);
+  const only4 = (e) => OPS4.has(e.op);
+  const LAY4 = {
+    wide: { w: 960, pl: [14, 14, 442, 306], hist: [14, 356, 64, 6], vars: [14, 412, 214, 56, 14], say: [14, 484, 442, 56], code: [466, 14, 488] },
+    tall: { w: 500, pl: [10, 10, 480, 300], hist: [10, 346, 72, 6], vars: [10, 404, 236, 56, 8], say: [10, 476, 480, 56], code: [6, 544, 488] }
+  };
+  function setupS4(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY4.tall : LAY4.wide;
+    V.pl = mkPlane(g, ...L.pl, tall ? { padR: 84, nameCls: 't-xs' } : {});
+    S.text(L.hist[0] + 2, L.hist[1] - 8, '判定した mid（○ 割れた、× 割れない）', { cls: 't-sm t-mid' }, g);
+    V.hist = A.cells(g, L.hist[0], L.hist[1], 6, { w: L.hist[2], h: 36, gap: L.hist[3], idx: false, cls: 't-lg' });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['left', 'right', 'mid', 'ok'], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4], h: 28, cls: 't-lg', ncls: 't-md' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = codeBoard(g, L, [[18, 41]], 18, false);
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  const s4Vals = (s) => ({ left: s.left, right: s.right, mid: s.mid, ok: s.ok == null ? '' : tf(s.ok) });
+  function drawS4(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    V.pl.set({ shown: [], band: bandOf(prev, cur, f, s), hl: lineSet(cur, prev, f, s, 'mid') });
+    for (let k = 0; k < 6; k++) {
+      const h = s.hist[k];
+      V.hist.val(k, h ? h.mid + (h.ok ? ' ○' : ' ×') : '').mark(k, !h ? '' : h.ok ? 'hit' : 'done');
+    }
+    V.say.set(sayCode(cur));
+    const vals = s4Vals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(s4Vals(prev.s), vals, Object.keys(vals)) : []);
+  }
+  const s4 = A.scene({
+    trace: T, per: 0.8, only: only4, tall: true,
+    steps: [
+      { where: '18〜20 行め', title: '範囲の真ん中を取る', from: 'init', to: 'it0:mid',
+        text: '範囲は left = 0 と right = 42 で表す。19 行めの条件 right − left > 1 が真の間、20 行めで範囲の真ん中 mid = (left + right) / 2 を答えの候補にする。初めの mid は 21 である。' },
+      { where: '37〜38 行め', title: '判定の結果で片側を捨てる', to: 'it0:set', per: 0.9,
+        text: '23〜35 行めの判定（場面5）が、mid = 21 で全部割れると答え、ok が true になる。ok が true なら 37 行めで right = mid、false なら 38 行めで left = mid にする。ここは true なので right は 21 になる。' },
+      { where: '2・3 回め', title: '割れないと left が上がる', from: 'it1:loop', to: 'it2:set', per: 0.6,
+        text: 'mid = 10 と 15 は割れず、ok が false なので 38 行めで left = mid にする。範囲は 0〜21 から 10〜21、15〜21 と縮み、そのたびに幅がほぼ半分になる。' },
+      { where: '4〜6 回め', title: '18 は割れ、16・17 は割れない', from: 'it3:loop', to: 'it5:set', per: 0.35,
+        text: 'mid = 18 は割れて right = 18。続く 16 と 17 は割れず left = 17。範囲は 15〜18、16〜18、17〜18 と縮み、判定は全部で 6 回になった。17 は割れず 18 は割れる、と分かった。' },
+      { where: '19・41 行め', title: '差が 1 になって終わる', from: 'wexit', to: 'out',
+        text: 'right − left が 18 − 17 = 1 になると、while の条件が偽になって抜ける。left は割れない最大の値、right は割れる最小の値なので、答えは right。41 行めがその {x|18} を出す。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupS4(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawS4(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面5 判定（19〜38 行め。1 回ぶんを細かく、残りは速く）
+     ============================================================ */
+  const OPS5 = new Set(['loop', 'mid', 'ok0', 'talloc', 'jloop', 'hcmp', 'hset', 'tset', 'jexit', 'sort', 'kloop', 'tcmp', 'kset', 'kexit', 'vcmp', 'set']);
+  const only5 = (e) => OPS5.has(e.op);
+  const LAY5 = {
+    wide: { w: 960, pl: [14, 14, 442, 250], hs: [66, 306], tc: [282, 306], vars: [14, 408, 142, 44, 8, 3], say: [14, 484, 442, 56], code: [466, 14, 488] },
+    tall: { w: 500, pl: [10, 10, 480, 250], hs: [62, 302], tc: [290, 302], vars: [10, 400, 236, 56, 8, 2], say: [10, 512, 480, 56], code: [6, 580, 488] }
+  };
+  function setupS5(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY5.tall : LAY5.wide;
+    V.pl = mkPlane(g, ...L.pl, tall ? { padR: 84, nameCls: 't-xs' } : {});
+    V.hs = A.grid(g, L.hs[0], L.hs[1], 2, N, { w: 40, h: 28, gap: 4, rowNames: ['H', 'S'], colNames: HV.map((_, i) => i), rowTitle: 'i', cls: 't-lg', hcls: 't-xs t-mid t-mono' });
+    V.hs.vals([HV, SV]);
+    V.t = A.cells(g, L.tc[0], L.tc[1], N, { w: 40, h: 40, gap: 4, name: 't', cls: 't-lg', ncls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    V.mk = [];
+    for (let k = 0; k < N; k++) V.mk.push(S.text(V.t.cx(k), L.tc[1] + 40 + 36, '', { cls: 't-c t-lg t-b' }, g));
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['left', 'right', 'mid', 'ok', 'i'], { cols: L.vars[5], cw: L.vars[2], nw: L.vars[3], gx: L.vars[4], h: 28, cls: 't-lg', ncls: 't-md' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = codeBoard(g, L, [[19, 38]], 22, false);
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  const s5Vals = (s) => ({ left: s.left, right: s.right, mid: s.mid, ok: s.ok == null ? '' : tf(s.ok), i: s.i });
+  function drawS5(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    V.pl.set({ shown: [], band: bandOf(prev, cur, f, s), hl: lineSet(cur, prev, f, s, 'mid'), x: s.mid, jf: s.jf, pops: popsOf(s) });
+    // H・S の表: 今の風船の列を照らす
+    const jb = ['jloop', 'hcmp', 'hset', 'tset'].indexOf(cur.op) >= 0 ? c.i : -1;
+    for (let i = 0; i < N; i++) V.hs.mark(0, i, i === jb ? 'cur' : '').mark(1, i, i === jb ? 'cur' : '');
+    // t の箱
+    V.t.g.style.display = s.t ? '' : 'none';
+    for (let i = 0; i < N; i++) {
+      V.mk[i].style.display = s.t ? '' : 'none';
+      if (!s.t) continue;
+      const ch = s.chk ? s.chk[i] : '', now = (cur.op === 'tset' || cur.op === 'hset') ? c.i === i : (cur.op === 'tcmp' || cur.op === 'kloop') ? c.i === i : false;
+      V.t.val(i, s.t[i]).mark(i, now && f < 1 ? 'cur' : ch === 'o' ? 'hit' : ch === 'x' ? 'done' : !s.ord && s.jf && s.jf[i] === 'hi' ? 'cur' : !s.ord && s.jf && s.jf[i] === 'lo' ? 'done' : '');
+      V.mk[i].textContent = ch === 'o' ? '○' : ch === 'x' ? '×' : '';
+      V.mk[i].setAttribute('class', 't-c t-lg t-b ' + (ch === 'o' ? 't-d' : 't-x'));
+    }
+    V.say.set(sayCode(cur));
+    const vals = s5Vals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(s5Vals(prev.s), vals, Object.keys(vals)) : []);
+  }
+  const s5 = A.scene({
+    trace: T, per: 0.45, only: only5, tall: true,
+    steps: [
+      { where: '19〜24 行め', title: '判定の準備', from: 'it0:loop', to: 'it0:talloc', per: 0.7,
+        text: 'mid = 21 の判定に入る。23 行めで ok を true にし、24 行めで風船ごとの制限時間 t を 0 で作る。t[i] は、風船 i を何秒めまでに割れば、高さが mid 以下で済むかを表す。' },
+      { where: '25〜28 行め', title: '制限時間 t[i] を求める', to: 'it0:jend',
+        text: 'for 文が風船ごとに、27 行めで mid < H[i] を調べ、偽なら 28 行めで t[i] = (mid − H[i]) / S[i] とする。整数の割り算なので切り捨てで、風船 3 は (21 − 15) / 4 = 1.5 の 1 になる。' },
+      { where: '31 行め', title: '小さい順に並べる', to: 'it0:sort', per: 0.9,
+        text: '制限時間が短い風船ほど早く割る必要があるので、sort が t を小さい順に並べる。並べた後の t[i] は、風船 i の値ではなく、i 番めに短い制限時間になる。同じ値どうしは、どちらから先でもよい。' },
+      { where: '32〜35 行め', title: '時刻 i に間に合うか', to: 'it0:kend',
+        text: '34 行めが、i 秒めに割る風船の制限時間 t[i] が i 以上かを 0 秒めから順に調べ、t[i] < i なら ok を false にする。ここでは 4 つとも間に合い、ok は true のまま。' },
+      { where: '37 行め', title: 'ok を見て right を動かす', to: 'it0:set', per: 0.9,
+        text: '37 行めが ok を見る。true なので right = mid（21）にする。ここまでが 1 回の判定で、19 行めの while に戻り、新しい範囲で mid を取り直す。' },
+      { where: 'mid = 10', title: '27 行め: 初めから高い風船', from: 'it1:loop', to: 'it1:set', per: 0.25,
+        text: 'mid = 10 では、風船 3 の H = 15 が mid より大きく、27 行めが ok を false にする。t[3] は 0 のままで、28 行めは実行しない。並べても間に合わず、38 行めで left = 10 になる。' },
+      { where: 'mid = 15', title: '34 行め: 時刻に間に合わない', from: 'it2:loop', to: 'it2:set', per: 0.25,
+        text: 'mid = 15 では t が 2, 1, 0, 0 で、並べると 0, 0, 1, 2。t[1] = 0 < 1 で ok が false になる。i = 2・3 も t[i] < i で、ループは止まらずに最後まで調べる。' },
+      { where: '残りの 3 回', title: '18 は割れ、16・17 は割れない', from: 'it3:loop', to: 'it5:set', per: 0.12,
+        text: 'mid = 18 は並べると 0, 1, 2, 3 で、どの i も t[i] = i とちょうど間に合い、ok は true。16 と 17 は t[i] < i が出て false。結果は順に right = 18、left = 16、left = 17 になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupS5(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawS5(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

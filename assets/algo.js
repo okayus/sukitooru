@@ -573,7 +573,9 @@
     }
     if (o.colNames) o.colNames.forEach((s, j) => S.text(left(j) + o.w / 2, y - 7, String(s), { cls: 't-c ' + o.hcls }, g));
     if (o.rowNames) o.rowNames.forEach((s, i) => S.text(x - 8, top(i) + o.h / 2 + 4, String(s), { cls: 't-end ' + o.hcls }, g));
-    if (o.colTitle) S.text(x + (cols * (o.w + o.gap) - o.gap) / 2, y - 24, o.colTitle, { cls: 't-c t-sm t-mid' }, g);
+    /* 列の見出しは、列の名前の字の大きさの分だけ上に置く（hcls が t-xs なら y − 24。t-lg で 24 のままだと字が重なった） */
+    const hfs = Math.max(0, ...o.hcls.split(/\s+/).map((c) => FS[c] || 0)) || FS['t-xs'];
+    if (o.colTitle) S.text(x + (cols * (o.w + o.gap) - o.gap) / 2, y - 14 - hfs, o.colTitle, { cls: 't-c t-sm t-mid' }, g);
     if (o.rowTitle) S.text(x - 8, y - 7, o.rowTitle, { cls: 't-end t-sm t-mid' }, g);
     const api = {
       g, rows, cols, x, y, w: o.w, h: o.h, R, T,

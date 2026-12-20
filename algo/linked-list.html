@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>連結リスト（挿入） — アルゴリズム — 透き通る</title>
+<meta name="description" content="6 つの名前を先頭へ 1 つずつ入れて連結リストを作る例で、next の付け替えによる挿入を、配列との比べと本のコード（code 8.1〜8.4）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="連結リスト（挿入） — アルゴリズム — 透き通る">
+<meta property="og:description" content="ノードを next の矢印でつなぐ連結リストへの挿入を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">連結リスト（挿入）</h1>
+    <p class="standfirst">連結リストは、ノードを next の矢印でつないだ列である。途中へ 1 つ入れるとき、配列のように後ろの要素をずらさず、next を 2 つ書き換えるだけで済む。このページでは、6 つの名前を先頭へ 1 つずつ入れて連結リストを作る本の code 8.4 を、手の操作と 1 行ずつの実行で見る。先に、配列の読み書き（8.1）、ノード（8.2）、挿入の関数 insert（8.3）を見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>6 つの名前を先頭へ入れ、入れるたびにリストを 1 行で出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で挿入</a><p>配列は要素をずらし、連結リストは next を 2 つ付け替える。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>配列</a><p>code 8.1。添字で読み書きする vector。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>insert</a><p>code 8.2・8.3。ノードの構造体と、直後へ入れる関数。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>構築</a><p>code 8.4。番兵 nil を作り、先頭へ 6 回入れる。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>printList</a><p>code 8.4。nil から next をたどって名前を出す。</p></li>
+      <li><a href="#s7" data-go="7"><span class="n">7</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 6 つの名前を先頭へ入れ、リストを出す</h2>
+    <p class="sh-meta"><span class="chip">名前 6 個</span><span class="chip">先頭へ 1 つずつ</span><span class="chip">6 行を出す</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 8.4 は、標準入力を読まない。main に書いた 6 つの名前を、順に連結リストの先頭へ入れ、1 つ入れるたびにリストの全体を 1 行で出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">各行の末尾は <code>-&gt; </code>（矢印のあとに空白 1 つ）で終わる。printList が名前のたびに <code> -&gt; </code> を出すので、最後のノードの後ろにも付く。step の後ろの数は、入れた回数を 0 から数えた番号である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="main の 6 つの名前の箱と、標準出力の 6 行"></svg></div>
+    <figcaption>図1　names は main の 46〜51 行め。標準出力には、names の先頭から 1 つ入れるたびに 1 行が加わる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で挿入 ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で挿入" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で挿入 — 配列はずらし、連結リストは next を付け替える</h2>
+    <p class="sh-meta"><span class="chip">先頭へ sato</span><span class="chip">配列 O(N)</span><span class="chip">連結リスト O(1)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">5 つの名前が並ぶ列の先頭に、sato を 1 つ入れる。同じ並びになるまでに何を動かすかを、配列と連結リストで比べる。nil は、先頭の前に置く目印の箱である。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">O(1) になるのは、入れる場所のノード p が分かっているときの付け替えだけである。N 番めのノードまでたどって p を探すなら、そのぶんの手間が別にかかる。一方、配列は添字で 1 回で読めるが、連結リストの i 番めは先頭から i 回たどる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="6 つの箱の配列と、nil から続く連結リスト、別の場所に作る新しい箱 sato。箱の中の黒丸が next の出どころ、矢印が指す先"></svg></div>
+    <figcaption>図2　配列では動かした要素の数を、連結リストでは書き換えた next の数を数える。黒丸が next の出どころ、斜線が NULL で、p は入れる場所の直前のノード、v は入れる箱に付く印である。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 配列 ================= -->
+<section class="scene sc-anim" id="s3" data-tab="配列" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>配列 — code 8.1 は添字で読み書きする</h2>
+    <p class="sh-meta"><span class="chip">code 8.1</span><span class="chip">vector&lt;int&gt;</span><span class="chip">a[2] = 5</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">本のコードは、先に配列（std::vector）の使い方を見せる。添字を書けば、どの要素も 1 回で読み書きできる。連結リストと比べる側の姿である。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">添字で直接読み書きできるのは、要素が隣り合って並ぶからである。途中へ 1 つ入れるときは、場面2 のように後ろの要素をずらす必要があり、その手間は要素の数に比例する。末尾へ足すだけなら、ずらす要素は無い。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 8.1 の 5 行め以降と、実行中の行の照らし。標準出力、10 個の箱の配列 a と読み書きしている添字、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 8.1（1〜4 行めの #include などは省いた）と、その行を実行した後の配列。「この行でしたこと」は、その行の式を具体的な値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 insert ================= -->
+<section class="scene sc-anim" id="s4" data-tab="insert" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>insert — code 8.2・8.3 のノードと挿入</h2>
+    <p class="sh-meta"><span class="chip">code 8.2</span><span class="chip">code 8.3</span><span class="chip">v->next = p->next</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">連結リストの 1 つぶんが、構造体 Node（8.2）である。直後へ別のノードを入れる関数が insert（8.3）で、中身は代入 2 行。例として、takahashi の直後に ito を入れる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note"><code>p-&gt;next</code> は、ポインタ p が指す Node の next を読み書きする書き方で、<code>(*p).next</code> と同じ意味になる。insert の p と v は、どちらも実在するノードを指す必要があり、NULL に対しては使えない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 8.2 と code 8.3 の全行と、実行中の行の照らし。takahashi・watanabe・yamamoto の 3 つの箱の連結リストと、その間に入れる新しい箱 ito、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 8.2 と code 8.3（どちらも全行）と、その行を実行した後の箱と矢印。p と v は insert の引数で、指すノードに印が付く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 構築 ================= -->
+<section class="scene sc-anim" id="s5" data-tab="構築" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>構築 — code 8.4 は番兵 nil を作り、先頭へ 6 回入れる</h2>
+    <p class="sh-meta"><span class="chip">code 8.4</span><span class="chip">番兵 nil</span><span class="chip">insert(node)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 8.4 は番兵 nil を 1 つ作り、6 つの名前を先頭へ入れる。nil は先頭の前と末尾の後ろを兼ねる箱で、空のリストも nil だけで表せる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">62〜63 行めは、入れるたびに step i: とリストの全体を出す。この場面では飛ばし、printList の中身は次の場面で 6 回めの呼び出しを見る。nil の name は空文字列だが、図では nil と書いた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 8.4 の nil の初期化・insert・main のループと、実行中の行の照らし。上から nil と 6 つの名前の箱を縦に並べた連結リスト、変数 i と names[i]、その行でしたことの説明"></svg></div>
+    <figcaption>図5　本の code 8.4（Node の定義、printList、names の宣言などは省いた）と、その行を実行した後の連結リスト。箱は入れ終えたときの順に縦に並べ、まだ作っていない箱の場所は空けてある。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 printList ================= -->
+<section class="scene sc-anim" id="s6" data-tab="printList" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>printList — nil から next をたどって名前を出す</h2>
+    <p class="sh-meta"><span class="chip">code 8.4</span><span class="chip">cur = cur->next</span><span class="chip">nil に戻って終わり</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">printList は、nil の次の先頭から next をたどって名前を出し、cur が nil に戻ったら終わる。ここでは、6 つ入れ終えた i = 5 の呼び出しを見る。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">for 文は、cur が NULL かでなく nil かで終わる。番兵があるので、空のリスト（nil の next が nil）でも、ループは 1 回も回らずに終わる。末尾の next が nil なので、NULL を調べる分岐も要らない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 8.4 の printList と呼び出しの行、実行中の行の照らし。6 つ入れ終えた連結リストの上を動く cur の印、変数、標準出力、その行でしたことの説明"></svg></div>
+    <figcaption>図6　本の code 8.4 の printList と、その呼び出しの 62〜63 行め。出力の長い行は、図の幅に合わせて折り返した。出し終えた箱は薄くなる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 7 まとめ ================= -->
+<section class="scene sc-wrap" id="s7" data-tab="まとめ" aria-labelledby="h-s7">
+  <header class="sh a-sh">
+    <h2 id="h-s7"><span class="n">7</span>まとめ — 動かさずに、next を付け替える</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>配列は、添字を書けばどの要素も 1 回で読み書きできる。途中へ入れるには後ろの要素をすべてずらすので、手間は O(N) になる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>連結リストは、name と next を持つノードを、next の矢印でつなぐ。挿入は、新しいノードの next と直前のノードの next の 2 つを書き換えるだけで、ほかのノードは動かない（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>insert は、<code>v-&gt;next = p-&gt;next</code> を先に、<code>p-&gt;next = v</code> を後に書く。逆にすると v の next が v 自身を指し、元の後ろへの矢印が残らない（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>番兵 nil は先頭の前と末尾の後ろを兼ねるので、空のリストは nil だけで表せる。先頭への挿入も、p を nil にした同じ insert で済む（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>出力は、nil の next から <code>cur = cur-&gt;next</code> でたどり、cur が nil に戻ったら終わる。空のリストでもループは回らずに終わる（<a class="xref" href="#s6" data-go="6">6</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>連結リスト</th><td>ノードを next の矢印でつないだ並び。先頭から順にたどる。途中への挿入は付け替えで済むが、i 番めを読むには先頭から i 回たどる。</td></tr>
+        <tr><th>ノード</th><td>連結リストの 1 つぶん。code 8.2 の構造体 Node で、名前を入れる name と、次のノードを指す next を持つ。</td></tr>
+        <tr><th>ポインタ</th><td>別のノードの場所を指す値。Node* 型で、図では next から出る矢印で描く。何も指さないときは NULL。</td></tr>
+        <tr><th>p-&gt;next</th><td>ポインタ p が指すノードの next を、読み書きする書き方。<code>(*p).next</code> と同じ意味。</td></tr>
+        <tr><th>番兵（nil）</th><td>先頭の前と末尾の後ろを兼ねる、name が空のノード。nil の next が先頭を指し、末尾の next が nil を指す。</td></tr>
+        <tr><th>O(1)</th><td>手間が要素の数 N によらず一定であること。insert の付け替えは、next への代入 2 回。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-8-1" data-code="8.1">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    vector<int> a = {4, 3, 12, 7, 11, 1, 9, 8, 14, 6};
+
+    // 0 番目の要素を出力 (4)
+    cout << a[0] << endl;
+
+    // 2 番目の要素を出力 (12)
+    cout << a[2] << endl;
+
+    // 2 番目の要素を 5 に書き換える
+    a[2] = 5;
+
+    // 2 番目の要素を出力 (5)
+    cout << a[2] << endl;
+}
+</script>
+<script type="text/plain" id="src-8-2" data-code="8.2">
+struct Node {
+    Node* next; // 次がどのノードを指すか
+    string name; // ノードに付随している値
+
+    Node(string name_ = "") : next(NULL), name(name_) { }
+};
+</script>
+<script type="text/plain" id="src-8-3" data-code="8.3">
+// ノード p の直後にノード v を挿入する
+void insert(Node* v, Node* p) {
+    v->next = p->next;
+    p->next = v;
+}
+</script>
+<script type="text/plain" id="src-8-4" data-code="8.4">
+#include <iostream>
+#include <string>
+#include <vector>
+using namespace std;
+
+// 連結リストの各ノードを表す構造体
+struct Node {
+    Node* next; // 次がどのノードを指すか
+    string name; // ノードに付随している値
+
+    Node(string name_ = "") : next(NULL), name(name_) { }
+};
+
+// 番兵を表すノードをグローバル領域に置いておく
+Node* nil;
+
+// 初期化
+void init() {
+    nil = new Node();
+    nil->next = nil; // 初期状態では nil が nil を指すようにする
+}
+
+// 連結リストを出力する
+void printList() {
+    Node* cur = nil->next; // 先頭から出発
+    for (; cur != nil; cur = cur->next) {
+        cout << cur->name << " -> ";
+    }
+    cout << endl;
+}
+
+// ノード p の直後にノード v を挿入する
+// ノード p のデフォルト引数を nil としておく
+// そのため insert(v) を呼び出す操作は，リストの先頭への挿入を表す
+void insert(Node* v, Node* p = nil) {
+    v->next = p->next;
+    p->next = v;
+}
+
+int main() {
+    // 初期化
+    init();
+
+    // 作りたいノードの名前の一覧
+    // 最後尾のノード (「山本」) から順に挿入することに注意
+    vector<string> names = {"yamamoto",
+                            "watanabe",
+                            "ito",
+                            "takahashi",
+                            "suzuki",
+                            "sato"};
+
+    // 各ノードを生成して，連結リストの先頭に挿入していく
+    for (int i = 0; i < (int)names.size(); ++i) {
+        // ノードを作成する
+        Node* node = new Node(names[i]);
+
+        // 作成したノードを連結リストの先頭に挿入する
+        insert(node);
+
+        // 各ステップの連結リストの様子を出力する
+        cout << "step " << i << ": ";
+        printList();
+    }
+}
+</script>
+<!-- 例（code 8.1・8.4 は入力を読まない。out は本のコードの標準出力そのまま。8.2・8.3 は main が無いので、pre・post を足して動かす） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "8.1", "code": "8.1", "in": "", "out": "4\n12\n5\n" },
+  { "id": "8.2", "code": "8.2", "pre": "#include <string>\nusing namespace std;\n", "compileOnly": true },
+  { "id": "8.2-run", "code": "8.2", "pre": "#include <iostream>\n#include <string>\nusing namespace std;\n", "post": "int main() { Node a(\"ito\"); Node b; cout << a.name << ' ' << (a.next == NULL) << ' ' << '[' << b.name << ']' << endl; }\n", "in": "", "out": "ito 1 []\n" },
+  { "id": "8.3", "code": "8.3", "pre": "#include <string>\nusing namespace std;\nstruct Node {\n    Node* next;\n    string name;\n\n    Node(string name_ = \"\") : next(NULL), name(name_) { }\n};\n", "compileOnly": true },
+  { "id": "8.3-run", "code": "8.3", "pre": "#include <iostream>\n#include <string>\nusing namespace std;\nstruct Node {\n    Node* next;\n    string name;\n\n    Node(string name_ = \"\") : next(NULL), name(name_) { }\n};\n", "post": "int main() {\n    Node* c = new Node(\"yamamoto\");\n    Node* b = new Node(\"watanabe\");\n    Node* a = new Node(\"takahashi\");\n    Node* v = new Node(\"ito\");\n    b->next = c;\n    a->next = b;\n    insert(v, a);\n    for (Node* p = a; p != NULL; p = p->next) cout << p->name << \" -> \";\n    cout << endl;\n}\n", "in": "", "out": "takahashi -> ito -> watanabe -> yamamoto -> \n" },
+  { "id": "8.4", "code": "8.4", "in": "", "out": "step 0: yamamoto -> \nstep 1: watanabe -> yamamoto -> \nstep 2: ito -> watanabe -> yamamoto -> \nstep 3: takahashi -> ito -> watanabe -> yamamoto -> \nstep 4: suzuki -> takahashi -> ito -> watanabe -> yamamoto -> \nstep 5: sato -> suzuki -> takahashi -> ito -> watanabe -> yamamoto -> \n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = { '8.1': A.src('src-8-1'), '8.2': A.src('src-8-2'), '8.3': A.src('src-8-3'), '8.4': A.src('src-8-4') };
+  const FS = A.FS;
+  // 本のコードの n 行めが想定どおりかを確かめて、行番号を返す（コードが変わったら、図とずれる前に例外で気づく）
+  const LN = (k, n, re) => { if (!re.test(SRC[k].lines[n - 1] || '')) throw new Error('code ' + k + ' の ' + n + ' 行めが ' + re + ' に合わない'); return n; };
+  // 値は載せたコードから読む（配列と名前の一覧）
+  const ARR = JSON.parse('[' + /vector<int> a = \{([^}]*)\}/.exec(SRC['8.1'].text)[1] + ']');
+  const NAMES = (/vector<string> names = \{([^}]*)\}/.exec(SRC['8.4'].text)[1].match(/"[^"]*"/g) || []).map((s) => s.slice(1, -1));
+  const NN = NAMES.length;
+
+  /* ============================================================
+     追跡 code 8.4（main の 42〜64 行め、init・insert・printList を含む）
+     状態: nodes 作ったノード（id は name。番兵は 'nil'）、nx 各ノードの next（null は NULL、無いのは作っていない）、
+           i・node・v・p・cur 変数（ノードの id）、out 標準出力
+     ============================================================ */
+  function run84() {
+    const T = A.trace({ nodes: [], nx: {}, i: null, node: null, v: null, p: null, cur: null, out: '' });
+    T.ev(LN('8.4', 42, /init\(\);/), null, { op: 'initcall' });
+    T.ev(LN('8.4', 19, /nil = new Node\(\)/), (s) => { s.nodes.push('nil'); s.nx.nil = null; }, { op: 'nilnew' });
+    T.ev(LN('8.4', 20, /nil->next = nil;/), (s) => { s.nx.nil = 'nil'; }, { op: 'nilself' }); T.tag('init');
+    T.ev(LN('8.4', 46, /vector<string> names/), null, { op: 'names' });
+    for (let i = 0; ; i++) {
+      const go = i < NN, k = 'i' + i;
+      T.ev(LN('8.4', 54, /for \(int i = 0; i < \(int\)names\.size\(\); \+\+i\)/), (s) => { s.i = i; s.node = s.v = s.p = s.cur = null; }, { op: go ? 'loop' : 'exit', it: i });
+      if (!go) { T.tag('end'); break; }
+      const id = NAMES[i];
+      T.ev(LN('8.4', 56, /Node\* node = new Node\(names\[i\]\)/), (s) => { s.nodes.push(id); s.nx[id] = null; s.node = id; }, { op: 'new', it: i }); T.tag(k + ':new');
+      T.ev(LN('8.4', 59, /insert\(node\);/), (s) => { s.v = s.node; s.p = 'nil'; }, { op: 'call', it: i }); T.tag(k + ':call');
+      T.ev(LN('8.4', 36, /v->next = p->next;/), (s) => { s.nx[s.v] = s.nx[s.p]; }, { op: 'link1', it: i }); T.tag(k + ':link1');
+      T.ev(LN('8.4', 37, /p->next = v;/), (s) => { s.nx[s.p] = s.v; }, { op: 'link2', it: i }); T.tag(k + ':link2');
+      T.ev(LN('8.4', 62, /cout << "step " << i/), (s) => { s.v = s.p = null; s.out += 'step ' + i + ': '; }, { op: 'cout', it: i }); T.tag(k + ':cout');
+      T.ev(LN('8.4', 63, /printList\(\);/), null, { op: 'plcall', it: i }); T.tag(k + ':plcall');
+      T.ev(LN('8.4', 25, /Node\* cur = nil->next;/), (s) => { s.cur = s.nx.nil; }, { op: 'plinit', it: i }); T.tag(k + ':init');
+      for (let first = true, n = 0; ; first = false, n++) {
+        const nxt = first ? T.s.cur : T.s.nx[T.s.cur], more = nxt !== 'nil';
+        T.ev(LN('8.4', 26, /for \(; cur != nil; cur = cur->next\)/), (s) => { s.cur = nxt; }, { op: more ? 'plloop' : 'plexit', first, it: i }); T.tag(k + ':h' + n);
+        if (!more) break;
+        T.ev(LN('8.4', 27, /cout << cur->name << " -> ";/), (s) => { s.out += s.cur + ' -> '; }, { op: 'plprint', it: i }); T.tag(k + ':p' + n);
+      }
+      T.ev(LN('8.4', 29, /cout << endl;/), (s) => { s.out += '\n'; }, { op: 'plend', it: i }); T.tag(k + ':end');
+    }
+    A.check('code 8.4', T.s.out, A.caseOf('8.4').out);
+    return T;
+  }
+  const T84 = run84();
+  const OUTL = A.caseOf('8.4').out.replace(/\n$/, '').split('\n');
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace({ q: 0 });
+  OUTL.forEach((ln, k) => { IO.ev(null, (s) => { s.q = k + 1; }, { op: 'q', k }); IO.tag('q' + k); });
+  IO.tag('all');
+  /* 縦長（スマートフォン）は、箱を小さくして 6 つを幅 500 に収め、標準出力は長い行を折り返す */
+  const LAY1 = {
+    wide: { w: 960, ttl: [150, 40], cells: [150, 58, { w: 118, h: 56, gap: 10, name: 'names', cls: 't-lg', ncls: 't-md', idxCls: 't-sm t-dim t-mono' }], out: [150, 210, 760, 290, 38], card: [118, 40, 't-lg', 82], wrap: 0 },
+    tall: { w: 500, ttl: [14, 22], cells: [14, 36, { w: 76, h: 48, gap: 3, cls: 't-md', idxCls: 't-sm t-dim t-mono' }], out: [10, 124, 480, 232, 22], card: [84, 30, 't-md', 126], wrap: 46 }
+  };
+  const IOW = (L, k) => OUTL.slice(0, k).map((ln) => (L.wrap ? wrapOut(ln, L.wrap) : ln));
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY1.tall : LAY1.wide;
+    S.text(L.ttl[0], L.ttl[1], 'names（main の 46〜51 行め。この順に入れる）', { cls: 't-md t-mid' }, g);
+    V.a = A.cells(g, L.cells[0], L.cells[1], NN, L.cells[2]);
+    V.a.vals(NAMES);
+    V.out = A.term(g, ...L.out.slice(0, 4), '標準出力', { cls: 't-lg', lh: L.out[4] });
+    V.card = A.card(g, L.card[0], L.card[1], '', { cls: L.card[2] });
+    V.L = L;
+    // k 行めが標準出力の何行めから始まるか（折り返した行を数える）
+    V.row = [];
+    let r = 0;
+    OUTL.forEach((ln, k) => { V.row.push(r); r += IOW(L, k + 1)[k].split('\n').length; });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.out[1] + L.out[3] + 8));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const L = V.L, moving = cur.op === 'q', s = moving && f < 1 ? prev.s : cur.s;
+    V.out.set(IOW(L, s.q).join('\n'));
+    for (let i = 0; i < NN; i++) V.a.mark(i, moving && cur.k === i ? 'cur' : i < s.q ? 'done' : '');
+    // 札: 入れる名前の箱から、出力の新しい行の頭へ
+    const k = moving ? cur.k : -1;
+    V.card.show(moving && f > 0 && f < 1);
+    if (moving && f > 0 && f < 1) V.card.at(U.lerp(V.a.cx(k), L.out[0] + L.card[3], f), U.lerp(V.a.y + V.a.h / 2, L.out[1] + 22 + V.row[k] * L.out[4] + 8, f)).val(NAMES[k]).box('f-sf s-x w2');
+  }
+  const s1 = A.scene({
+    trace: IO, per: 1.2, tall: true,
+    steps: [
+      { where: 'names', title: '入れる名前は 6 つ', to: 'start',
+        text: '入力は標準入力ではなく、main の 46〜51 行めの vector に書かれた 6 つの名前である。{d|yamamoto} から {d|sato} の順に、連結リストの先頭へ 1 つずつ入れる。' },
+      { where: 'step 0', title: '1 つ入れて 1 行出す', to: 'q0',
+        text: '最初に入れた {d|yamamoto} だけのリストを、先頭から順に出す。名前の後ろの `->` は、次のノードへ進むことを表す。ノードが 1 つなので、step 0 の行に名前は 1 つしか並ばない。' },
+      { where: 'step 2', title: '新しい名前は先頭に入る', to: 'q2',
+        text: 'step 2 の行は ito -> watanabe -> yamamoto で、入れた順と逆に並ぶ。新しい名前は、いつもリストの先頭に入るからである。末尾へ入れるなら入れた順に並ぶが、code 8.4 は先頭にしか入れない。' },
+      { where: 'step 5', title: '6 行を出して終わり', to: 'all',
+        text: '6 つ入れ終えると、出力は 6 行になる。最後の行は、最後に入れた {d|sato} から最初に入れた {d|yamamoto} まで、6 つの名前が並ぶ。毎回リストの全体を出すので、行が進むほど長くなる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     連結リストの箱（ページの中で描く）。箱は 2 つの欄: 名前（name）と、次の箱を指す next（黒丸が矢印の出どころ、斜線は NULL）。
+     矢印は A.links。幾何（geom）が箱の位置と矢印の道すじを決める
+     ============================================================ */
+  const KIND = { '': 'f-sf s-rule w15', cur: 'f-x-soft s-x w2', hit: 'f-d-soft s-d w2', done: 'f-in s-rule w15', dim: 'f-in s-soft w1' };
+  const KTXT = { '': '', cur: ' t-b', hit: ' t-b', done: ' t-dim', dim: ' t-dim' };
+  function listView(parent, G, o) {
+    o = Object.assign({ ncls: 't-lg' }, o || {});
+    const g = S.g({}, parent), NG = S.g({}, g), V = {}, TG = {}, fs = FS[o.ncls] || 15;
+    G.ids.forEach((id) => {
+      const b = G.box(id), n = S.g({}, NG);
+      const r = S.rect(b.x, b.y, b.w, b.h, { rx: 4, cls: KIND[''] }, n);
+      S.line(b.x + G.nw, b.y + 3, b.x + G.nw, b.y + b.h - 3, { cls: 's-rule w1' }, n);
+      const t = S.text(b.x + G.nw / 2, b.y + b.h / 2 + fs * 0.36, '', { cls: 't-c t-mono ' + o.ncls }, n);
+      const dot = S.circle(b.x + b.w - G.pw / 2, b.y + b.h / 2, 3.5, { cls: 'f-fg' }, n);
+      const nul = S.line(b.x + b.w - G.pw + 6, b.y + b.h - 6, b.x + b.w - 6, b.y + 6, { cls: 's-mid w15' }, n);
+      const ovN = S.rect(b.x, b.y, G.nw, b.h, { rx: 4, cls: 'f-x-soft s-x w2' }, n), ovP = S.rect(b.x + G.nw, b.y, G.pw, b.h, { rx: 4, cls: 'f-x-soft s-x w2' }, n);
+      ovN.style.display = ovP.style.display = 'none';
+      const fl = S.g({}, n);
+      S.text(b.x + G.nw / 2, b.y - 7, 'name', { cls: 't-c t-mono t-sm t-mid' }, fl);
+      S.text(b.x + b.w - G.pw / 2, b.y - 7, 'next', { cls: 't-c t-mono t-sm t-mid' }, fl);
+      fl.style.display = 'none';
+      n.style.display = 'none';
+      V[id] = { n, r, t, dot, nul, ovN, ovP, fl, name: id };
+    });
+    const links = A.links(g), TGG = S.g({}, g);
+    G.ids.forEach((id) => {
+      const b = G.box(id), side = G.tagSide(id), tg = S.g({}, TGG);
+      let tx;
+      if (side === 'left') { S.path('M' + (b.x - 3) + ',' + (b.y + b.h / 2) + ' l-9,-5 l0,10 z', { cls: 'f-x' }, tg); tx = S.text(b.x - 16, b.y + b.h / 2 + 4, '', { cls: 't-end t-mono t-sm t-x t-b' }, tg); }
+      else if (side === 'top') { S.path('M' + (b.x + G.nw / 2) + ',' + (b.y - 3) + ' l-5,-9 l10,0 z', { cls: 'f-x' }, tg); tx = S.text(b.x + G.nw / 2, b.y - 17, '', { cls: 't-c t-mono t-sm t-x t-b' }, tg); }
+      else { S.path('M' + (b.x + G.nw / 2) + ',' + (b.y + b.h + 3) + ' l-5,9 l10,0 z', { cls: 'f-x' }, tg); tx = S.text(b.x + G.nw / 2, b.y + b.h + 25, '', { cls: 't-c t-mono t-sm t-x t-b' }, tg); }
+      tg.style.display = 'none';
+      TG[id] = { g: tg, tx };
+    });
+    const api = {
+      g, links, G,
+      /* st: { show: 見せる id の列, nx: { id: 行き先 | null }, kind: { id: 印 }, label: { id: 名前を書き換える }, tags: { id: 変数名 }, field: { id: 'n' | 'p' | 'np'（欄を強調） }, flabel: 欄の名前（name・next）を箱の上に書く id の列 } */
+      set(st) {
+        G.ids.forEach((id) => {
+          const v = V[id], on = st.show.indexOf(id) >= 0;
+          v.n.style.display = on ? '' : 'none';
+          const tg = TG[id], tt = st.tags && st.tags[id];
+          tg.g.style.display = on && tt ? '' : 'none';
+          if (tt) tg.tx.textContent = tt;
+          if (!on) return;
+          const k = (st.kind && st.kind[id]) || '', nx = st.nx[id];
+          v.r.setAttribute('class', KIND[k]);
+          v.t.setAttribute('class', 't-c t-mono ' + o.ncls + KTXT[k]);
+          v.t.textContent = st.label && st.label[id] != null ? st.label[id] : v.name;
+          v.dot.style.display = nx ? '' : 'none';
+          v.nul.style.display = nx === null ? '' : 'none';
+          const fd = (st.field && st.field[id]) || '';
+          v.ovN.style.display = fd.indexOf('n') >= 0 ? '' : 'none';
+          v.ovP.style.display = fd.indexOf('p') >= 0 ? '' : 'none';
+          v.fl.style.display = st.flabel && st.flabel.indexOf(id) >= 0 ? '' : 'none';
+        });
+        return api;
+      },
+      arrow(a, b, c, ex) { return Object.assign({ c: c || 'mid' }, G.route(a, b), ex || {}); },
+      /* a の next が b0 から b1 へ付け替わる途中（f: 0→1）。どちらも直線なら矢の先がすべる */
+      slide(a, b0, b1, f, c) {
+        const r0 = G.route(a, b0), r1 = G.route(a, b1);
+        if (r0.bend || r1.bend) return Object.assign({ c }, f < 0.5 ? r0 : r1);
+        return Object.assign({ c }, r1, { x2: U.lerp(r0.x2, r1.x2, f), y2: U.lerp(r0.y2, r1.y2, f) });
+      }
+    };
+    return api;
+  }
+  /* 横に並べる配置。pos: { id: [x, y] }。同じ行の右へは真横、別の行へは斜め、左へ戻るのは上の弧 */
+  function hGeom(pos, o) {
+    const box = (id) => ({ x: pos[id][0], y: pos[id][1], w: o.nw + o.pw, h: o.h });
+    return {
+      ids: Object.keys(pos), nw: o.nw, pw: o.pw, h: o.h, box,
+      tagSide: (id) => (o.tags && o.tags[id]) || 'top',
+      route(a, b) {
+        const P = box(a), Q = box(b), dx = P.x + P.w - o.pw / 2, dy = P.y + P.h / 2;
+        if (a === b) return { x1: dx, y1: P.y + P.h, x2: P.x + o.nw / 2, y2: P.y + P.h, bend: 46, p1: 0, p2: 0 };   // 自分を指す（箱の下の輪）
+        if (Math.abs(Q.y - P.y) < 4) {
+          if (Q.x > P.x) return { x1: dx, y1: dy, x2: Q.x - 3, y2: Q.y + Q.h / 2, bend: 0, p1: 4, p2: 0 };
+          return { x1: dx, y1: dy, x2: Q.x + o.nw / 2, y2: Q.y - 3, bend: -96, p1: 4, p2: 0 };   // 左へ戻る（上の弧）
+        }
+        const ex = Q.x + o.nw / 2;
+        return Q.y > P.y ? { x1: dx, y1: dy, x2: ex, y2: Q.y - 3, bend: 0, p1: 4, p2: 0 } : { x1: dx, y1: dy, x2: ex, y2: Q.y + Q.h + 3, bend: 0, p1: 4, p2: 0 };
+      }
+    };
+  }
+  /* 縦に並べる配置。ids の順が上から下の場所（slot）。下へは真っすぐ、先頭（上）へ戻るのは右側の弧、自分を指すのは箱の上の輪 */
+  function vGeom(ids, X, Y0, pitch, o) {
+    const slot = {};
+    ids.forEach((id, k) => { slot[id] = k; });
+    const box = (id) => ({ x: X, y: Y0 + slot[id] * pitch, w: o.nw + o.pw, h: o.h });
+    return {
+      ids, nw: o.nw, pw: o.pw, h: o.h, box, tagSide: () => 'left',
+      route(a, b) {
+        const P = box(a), Q = box(b), dx = P.x + P.w - o.pw / 2, dy = P.y + P.h / 2;
+        if (a === b) return { x1: dx, y1: P.y, x2: dx - 52, y2: P.y, bend: -56, p1: 0, p2: 0 };
+        if (slot[b] < slot[a]) return { x1: dx, y1: dy, x2: Q.x + Q.w + 3, y2: Q.y + Q.h / 2, bend: -80, p1: 4, p2: 0 };
+        return { x1: dx, y1: dy, x2: dx, y2: Q.y - 3, bend: 0, p1: 4, p2: 0 };
+      }
+    };
+  }
+  /* 縦長用の配置。列（ids）は pos の場所に縦に並べ、下へは真っすぐ、先頭へ戻るのは右の弧。
+     o.side の箱だけは列の外に置き、列から出る矢印は上を回って箱の上へ、箱から出る矢印は列の左の縁へ、自分を指すのは箱の下の輪 */
+  function colGeom(ids, pos, o) {
+    const box = (id) => ({ x: pos[id][0], y: pos[id][1], w: o.nw + o.pw, h: o.h });
+    return {
+      ids, nw: o.nw, pw: o.pw, h: o.h, box, tagSide: () => 'left',
+      route(a, b) {
+        const P = box(a), Q = box(b), dx = P.x + P.w - o.pw / 2, dy = P.y + P.h / 2;
+        if (a === b) return { x1: dx, y1: P.y + P.h, x2: P.x + o.nw / 2, y2: P.y + P.h, bend: 46, p1: 0, p2: 0 };
+        if (b === o.side) return { x1: dx, y1: dy, x2: Q.x + o.nw / 2, y2: Q.y - 3, bend: -90, p1: 4, p2: 0 };
+        if (a === o.side) return { x1: dx, y1: dy, x2: Q.x - 3, y2: Q.y + Q.h / 2, bend: 0, p1: 4, p2: 0 };
+        if (Q.y < P.y) return { x1: dx, y1: dy, x2: Q.x + Q.w + 3, y2: Q.y + Q.h / 2, bend: -80, p1: 4, p2: 0 };
+        return { x1: dx, y1: dy, x2: dx, y2: Q.y - 3, bend: 0, p1: 4, p2: 0 };
+      }
+    };
+  }
+  /* 状態の nx から矢印の仕様の列を作る。この事象で next が書き換わった矢印は x の色にし、付け替えの途中は矢の先をすべらせる。
+     lost: 先頭からたどれなくなった id の集合（薄くする）。hot(id, 行き先): 追加で x にする矢印 */
+  function listArrows(lv, cur, prev, f, o) {
+    o = o || {};
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s, p = prev.s, out = [];
+    s.nodes.forEach((id) => {
+      const t = s.nx[id];
+      if (!t) return;
+      const chg = cur !== prev && c.nx[id] !== p.nx[id];
+      if (chg && p.nx[id] && c.nx[id] && f > 0 && f < 1) { out.push(lv.slide(id, p.nx[id], c.nx[id], f, 'x')); return; }
+      const hot = (chg && f >= 0.5) || (o.hot && o.hot(id, t) && f >= 0.5);
+      const gone = !hot && o.lost && o.lost.has(id);
+      out.push(lv.arrow(id, t, hot ? 'x' : gone ? 'dim' : 'mid', gone ? { dash: true } : null));
+    });
+    return out;
+  }
+  /* nil から next をたどってたどり着ける id（new で作りかけの v は数えない側で扱う） */
+  function reach(s) {
+    const seen = new Set();
+    let k = 'nil';
+    while (k != null && !seen.has(k) && s.nodes.indexOf(k) >= 0) { seen.add(k); k = s.nx[k]; }
+    return seen;
+  }
+  /* その行でしたことの欄（1〜2 行。\n で改行） */
+  function say2(parent, x, y, w, h, title) {
+    const g = S.g({}, parent);
+    S.rect(x, y, w, h, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+    S.text(x + 10, y + 16, title, { cls: 't-xs t-dim' }, g);
+    const t = S.text(x + 12, y + 36, '', { cls: 't-mono pre t-md' }, g);
+    let key = null;
+    return {
+      g,
+      set(s) {
+        s = s || '';
+        if (s === key) return;
+        key = s;
+        S.clear(t);
+        s.split('\n').forEach((ln, i) => S.el('tspan', { x: x + 12, dy: i ? 19 : 0, text: ln }, t));
+      }
+    };
+  }
+  /* 標準出力の長い行を、 -> の切れ目で折り返す（2 行めからは「step 5: 」の幅だけ字下げ） */
+  function wrapOut(out, max) {
+    return out.split('\n').map((ln) => {
+      if (ln.length <= max) return ln;
+      const parts = ln.split(' -> '), rows = [''];
+      parts.forEach((pt, k) => {
+        const piece = pt + (k < parts.length - 1 ? ' -> ' : '');
+        if (!piece) return;
+        const last = rows[rows.length - 1];
+        if (last.length + piece.length > max + 1 && last.trim()) rows.push('        ' + piece); else rows[rows.length - 1] = last + piece;
+      });
+      return rows.join('\n');
+    }).join('\n');
+  }
+
+  /* ============================================================
+     場面2 手で挿入（先頭に sato を入れる。配列はずらし、連結リストは next を 2 つ付け替える）
+     状態: arr 配列（空きが 1 つ）、mv ずらした要素の数、nodes・nx 連結リスト、v 新しいノード、p 入れる場所（nil）、nw 書き換えた next の数
+     ============================================================ */
+  const L5 = NAMES.slice(0, NN - 1).reverse();   // 入れる前に持っている名前（suzuki … yamamoto）
+  const NEW = NAMES[NN - 1];                     // 先頭へ入れる名前（sato）
+  const H_IDS = ['nil'].concat(L5);
+  const hBase = () => {
+    const nx = { nil: L5[0] };
+    L5.forEach((id, k) => { nx[id] = k + 1 < L5.length ? L5[k + 1] : 'nil'; });
+    return { arr: L5.concat([null]), mv: 0, nodes: H_IDS.slice(), nx, v: null, p: null, nw: 0 };
+  };
+  const T2 = A.trace(hBase());
+  for (let k = L5.length - 1; k >= 0; k--) T2.ev(null, (s) => { s.arr[k + 1] = s.arr[k]; s.mv++; }, { op: 'ashift', from: k, to: k + 1 });
+  T2.ev(null, (s) => { s.arr[0] = NEW; }, { op: 'awrite' }); T2.tag('a-end');
+  T2.ev(null, (s) => { s.nodes.push(NEW); s.nx[NEW] = null; s.v = NEW; s.p = 'nil'; }, { op: 'lnew' }); T2.tag('l-new');
+  T2.ev(null, (s) => { s.nx[NEW] = s.nx.nil; s.nw = 1; }, { op: 'link1' }); T2.tag('l-v');
+  T2.ev(null, (s) => { s.nx.nil = NEW; s.nw = 2; }, { op: 'link2' }); T2.tag('l-p');
+  // 順を逆にしたとき（p->next = v を先に書く）
+  const T2w = A.trace(Object.assign(hBase(), { arr: [NEW].concat(L5), mv: L5.length }));
+  T2w.ev(null, (s) => { s.nodes.push(NEW); s.nx[NEW] = null; s.v = NEW; s.p = 'nil'; }, { op: 'lnew' });
+  T2w.ev(null, (s) => { s.nx.nil = NEW; s.nw = 1; }, { op: 'link2' }); T2w.tag('w-p');
+  T2w.ev(null, (s) => { s.nx[NEW] = s.nx.nil; s.nw = 2; }, { op: 'link1' }); T2w.tag('w-v');
+
+  const HX0 = 48, HDX = 150, HY = 280, HNW = 96, HPW = 26;
+  /* 縦長: 配列は幅 500 に収まる小さい箱、連結リストは nil から縦に並べ、新しい箱 sato だけ列の左に置く */
+  function setupHandTall(ctx) {
+    const g = ctx.svg, V = {}, X = 250, Y = 232, pos = {};
+    H_IDS.forEach((id, k) => { pos[id] = [X, Y + (k ? 100 + (k - 1) * 54 : 0)]; });
+    pos[NEW] = [40, Y + 50];
+    S.text(14, 22, '配列 a（名前を隣り合わせに並べる。空きが 1 つ）', { cls: 't-md t-mid' }, g);
+    V.a = A.cells(g, 14, 34, NN, { w: 76, h: 44, gap: 3, cls: 't-md', idxCls: 't-sm t-dim t-mono' });
+    V.cA = A.vars(g, 10, 106, [['mv', '動かした要素']], { cols: 1, cw: 226, nw: 110, h: 28, cls: 't-md', ncls: 't-sm' });
+    S.text(14, 170, '連結リスト（ノードを next の矢印でつなぐ）', { cls: 't-md t-mid' }, g);
+    V.lv = listView(g, colGeom(H_IDS.concat([NEW]), pos, { nw: 100, pw: 28, h: 36, side: NEW }), { ncls: 't-lg' });
+    V.cL = A.vars(g, 10, Y + 136, [['nw', '書き換えた next']], { cols: 1, cw: 226, nw: 110, h: 28, cls: 't-md', ncls: 't-sm' });
+    V.fly = A.flyer(g, { cls: 't-md', arc: 20 });
+    g.setAttribute('viewBox', '0 0 500 ' + (pos[L5[L5.length - 1]][1] + 36 + 8));
+    return V;
+  }
+  function setupHand(ctx, tall) {
+    if (tall) return setupHandTall(ctx);
+    const g = ctx.svg, V = {}, pos = {}, tags = { [NEW]: 'left' };
+    H_IDS.forEach((id, k) => { pos[id] = [HX0 + HDX * k, HY]; tags[id] = 'bottom'; });
+    pos[NEW] = [(pos.nil[0] + pos[L5[0]][0]) / 2 + 2, HY + 122];
+    S.text(HX0, 34, '配列 a（名前を隣り合わせに並べる。空きが 1 つ）', { cls: 't-md t-mid' }, g);
+    V.a = A.cells(g, 130, 52, NN, { w: 112, h: 48, gap: 10, name: 'a', cls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    V.cA = A.vars(g, 130, 130, [['mv', '動かした要素']], { cols: 1, cw: 250, nw: 110, h: 28, cls: 't-md', ncls: 't-sm' });
+    S.text(HX0, 196, '連結リスト（ノードを next の矢印でつなぐ）', { cls: 't-md t-mid' }, g);
+    V.lv = listView(g, hGeom(pos, { nw: HNW, pw: HPW, h: 40, tags }), { ncls: 't-lg' });
+    V.cL = A.vars(g, 130, 492, [['nw', '書き換えた next']], { cols: 1, cw: 250, nw: 110, h: 28, cls: 't-md', ncls: 't-sm' });
+    V.fly = A.flyer(g, { cls: 't-lg', arc: 26 });
+    return V;
+  }
+  const handVals = (s) => ({ mv: s.mv + ' 個', nw: s.nw + ' 個' });
+  function drawHand(V, cur, prev, f) {
+    const sw = cur.op === 'ashift' ? 1 : 0.5, s = f >= sw ? cur.s : prev.s, c = cur.s;
+    for (let i = 0; i < NN; i++) {
+      V.a.val(i, s.arr[i]);
+      let m = '';
+      if (cur.op === 'ashift') m = i === cur.from ? (f < 1 ? 'cur' : 'done') : i === cur.to && f >= 1 ? 'cur' : '';
+      if (cur.op === 'awrite' && i === 0 && f >= 0.5) m = 'cur';
+      V.a.mark(i, m);
+    }
+    V.fly.at(cur.op === 'ashift' ? c.arr[cur.to] : null, V.a.cx(cur.from || 0), V.a.y + V.a.h / 2, V.a.cx(cur.to || 0), V.a.y + V.a.h / 2, f);
+    // 連結リスト
+    const reached = reach(s), lost = new Set(s.nodes.filter((id) => !reached.has(id) && id !== s.v)), kind = {}, tags = {};
+    lost.forEach((id) => { kind[id] = 'dim'; });
+    if (s === c) {
+      if (cur.op === 'lnew' || cur.op === 'link1') kind[c.v] = 'cur';
+      if (cur.op === 'link2') kind.nil = 'cur';
+    }
+    if (s.v) tags[s.v] = 'v';
+    if (s.p) tags[s.p] = 'p';
+    V.lv.set({ show: s.nodes, nx: s.nx, kind, tags });
+    V.lv.links.set(listArrows(V.lv, cur, prev, f, { lost }));
+    const vals = handVals(s), hot = cur !== prev && f >= sw ? A.changed(handVals(prev.s), vals, ['mv', 'nw']) : [];
+    V.cA.set(vals, hot); V.cL.set(vals, hot);
+  }
+  const s2 = A.scene({
+    trace: T2, per: 0.9, tall: true,
+    steps: [
+      { where: '配列', title: '配列は 5 個ずらす', to: 'a-end', per: 0.8,
+        text: '配列は要素が隣り合って並ぶので、先頭へ入れるには、後ろの {d|yamamoto} から順に 1 つずつ後ろへ移して空きを作り、a[0] に {x|sato} を書く。動かす要素は N 個で、O(N)。' },
+      { where: '連結リスト', title: '新しい箱を別に作る', to: 'l-new', per: 1.2,
+        text: 'nil の next が先頭の {d|suzuki} を指し、末尾の {d|yamamoto} の next は nil に戻る。sato は、このリストとつながっていない新しい箱を別に作る。他の箱は動かさない。' },
+      { where: '1 つめ', title: 'sato の next を決める', to: 'l-v', per: 1.2,
+        text: 'sato の next を、nil の next と同じ {d|suzuki} に向ける。これで sato から先は、元の列と同じ順にたどれる。nil の矢印は、まだ変えない。この時点で、suzuki には nil と sato の 2 本の矢印が向く。' },
+      { where: '2 つめ', title: 'nil の next を sato に', to: 'l-p', per: 1.2,
+        text: 'nil の next を sato に向け直す。nil → sato → suzuki → … となり、書き換えた next は {x|2 つ}。N が増えても 2 つのままで、O(1) である。' },
+      { where: '順を逆に', title: '逆の順だと後ろが切れる', trace: T2w, to: 'w-v', per: 1.2,
+        text: '先に nil の next を sato にすると、suzuki への矢印が残らない。次に sato の next へ入れる nil の next は、もう sato 自身で、suzuki 以降へは戻れない。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 配列（code 8.1。6・9・12・15・18 行めを写した追跡）
+     状態: a 配列、idx 今読み書きしている添字、old 書き換える前の値、out 標準出力
+     ============================================================ */
+  function run81() {
+    const T = A.trace({ a: null, idx: null, old: null, out: '' });
+    const rd = (n) => +/a\[(\d+)\]/.exec(SRC['8.1'].lines[n - 1])[1];
+    const i9 = rd(LN('8.1', 9, /cout << a\[\d+\]/)), i12 = rd(LN('8.1', 12, /cout << a\[\d+\]/)), i15 = rd(LN('8.1', 15, /a\[\d+\] = \d+;/)), v15 = +/= (\d+);/.exec(SRC['8.1'].lines[14])[1], i18 = rd(LN('8.1', 18, /cout << a\[\d+\]/));
+    T.ev(LN('8.1', 6, /vector<int> a = /), (s) => { s.a = ARR.slice(); }, { op: 'init' }); T.tag('init');
+    T.ev(9, (s) => { s.idx = i9; s.out += s.a[i9] + '\n'; }, { op: 'read' }); T.tag('r0');
+    T.ev(12, (s) => { s.idx = i12; s.out += s.a[i12] + '\n'; }, { op: 'read' }); T.tag('r2');
+    T.ev(15, (s) => { s.idx = i15; s.old = s.a[i15]; s.a[i15] = v15; }, { op: 'write' }); T.tag('write');
+    T.ev(18, (s) => { s.idx = i18; s.out += s.a[i18] + '\n'; }, { op: 'read' }); T.tag('out');
+    A.check('code 8.1', T.s.out, A.caseOf('8.1').out);
+    return T;
+  }
+  const T81 = run81();
+  const LAY3 = {
+    wide: { w: 960, out: [14, 14, 210, 118], cells: [34, 200], ptrY: 270, say: [14, 330, 442, 64], code: [466, 14, 488] },
+    tall: { w: 500, out: [10, 10, 190, 118], cells: [40, 168], ptrY: 238, say: [10, 296, 480, 64], code: [6, 376, 488] }
+  };
+  function setupArr(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY3.tall : LAY3.wide;
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg', lh: 24 });
+    V.a = A.cells(g, ...L.cells, ARR.length, { w: 38, h: 44, gap: 4, name: 'a', cls: 't-md', ncls: 't-md' });
+    V.a.vals(ARR);
+    V.ptr = A.pointer(g, '');
+    V.say = say2(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC['8.1'], { title: 'codes/' + LIST.file('8.1'), cls: 't-lg', lh: 18, show: [[5, SRC['8.1'].lines.length]] });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayArr(ev) {
+    const s = ev.s;
+    if (ev.op === 'init') return 'vector<int> a = {…}\n  → 10 個の整数の配列を作る';
+    if (ev.op === 'read') return 'cout << a[' + s.idx + ']\n  → a[' + s.idx + '] の ' + s.a[s.idx] + ' を出す';
+    if (ev.op === 'write') return 'a[' + s.idx + '] = ' + s.a[s.idx] + '\n  → a[' + s.idx + '] の ' + s.old + ' を ' + s.a[s.idx] + ' に書き換える';
+    return '';
+  }
+  function drawArr(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    V.out.set(s.out);
+    V.a.vals(s.a || new Array(ARR.length).fill(null));
+    for (let i = 0; i < ARR.length; i++) V.a.mark(i, s === c && c.idx === i && cur.op !== 'init' ? 'cur' : '');
+    const on = s === c && c.idx != null && cur.op !== 'init';
+    V.ptr.show(on);
+    if (on) V.ptr.g.lastChild.textContent = 'a[' + c.idx + ']', V.ptr.at(V.a.cx(c.idx), V.L.ptrY);
+    V.say.set(sayArr(cur));
+  }
+  const s3 = A.scene({
+    trace: T81, per: 0.9, tall: true,
+    steps: [
+      { where: '6 行め', title: '10 個の配列', to: 'init',
+        text: '6 行めが 10 個の整数の vector を作る。値は波かっこに書いた順に入る。要素は隣り合って並び、0 から 9 までの添字で呼び分ける。先頭の添字は 0 で、N 個なら最後は N - 1 になる。' },
+      { where: '9・12 行め', title: '添字で読む', to: 'r2',
+        text: '9 行めが a[0] の {d|4}、12 行めが a[2] の {d|12} を読んで出す。先頭から数えなおす必要は無く、どの添字でも 1 回で読める。a[2] は、0 から数えて 3 つめの要素である。' },
+      { where: '15 行め', title: '添字で書く', to: 'write',
+        text: '15 行めは a[2] に 5 を書く。12 だった要素が {x|5} に変わり、ほかの要素は動かない。左辺の a[2] が書く場所を決める。読むのも書くのも、要素が 10 個でも 100 万個でも 1 回で済む。' },
+      { where: '18 行め', title: '書いた後を読む', to: 'out',
+        text: '18 行めがもう一度 a[2] を出すと、書き換えた {d|5} が出る。書き換える前の 12 は、もう a の中に無い。出力は 4・12・5 の 3 行で、9 行め・12 行め・18 行めがそれぞれ 1 行ずつ出した値である。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupArr(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawArr(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 insert（code 8.2 の Node と code 8.3 の insert。takahashi の直後に ito を入れる例）
+     状態: nodes・nx 連結リスト（nx[id] が無い間は、その箱はまだ欄だけ）、vst 新しい箱の作りかけの段（1 next の欄、2 name の欄、3 値が入った）、p・v insert の引数
+     ============================================================ */
+  const P4 = NAMES[3], V4 = NAMES[2], R4 = [NAMES[1], NAMES[0]];   // takahashi の直後に ito（作る箱）を入れる。後ろは watanabe・yamamoto
+  function run83() {
+    const T = A.trace({ nodes: [P4].concat(R4), nx: { [P4]: R4[0], [R4[0]]: R4[1], [R4[1]]: null }, vst: 0, p: null, v: null });
+    T.ev(LN('8.2', 2, /Node\* next;/), (s) => { s.nodes.push(V4); s.vst = 1; }, { op: 'fnext', src: '82' });
+    T.ev(LN('8.2', 3, /string name;/), (s) => { s.vst = 2; }, { op: 'fname', src: '82' }); T.tag('f-name');
+    T.ev(LN('8.2', 5, /Node\(string name_ = ""\) : next\(NULL\), name\(name_\)/), (s) => { s.vst = 3; s.nx[V4] = null; }, { op: 'ctor', src: '82' }); T.tag('ctor');
+    T.ev(LN('8.3', 2, /void insert\(Node\* v, Node\* p\)/), (s) => { s.p = P4; s.v = V4; }, { op: 'call', src: '83' }); T.tag('call');
+    T.ev(LN('8.3', 3, /v->next = p->next;/), (s) => { s.nx[s.v] = s.nx[s.p]; }, { op: 'link1', src: '83' }); T.tag('link1');
+    T.ev(LN('8.3', 4, /p->next = v;/), (s) => { s.nx[s.p] = s.v; }, { op: 'link2', src: '83' }); T.tag('link2');
+    // insert の後のリスト（p から next をたどる）を、本のコードを動かした出力と比べる
+    let txt = '';
+    for (let k = P4; k != null; k = T.s.nx[k]) txt += k + ' -> ';
+    A.check('code 8.3', txt + '\n', A.caseOf('8.3-run').out);
+    return T;
+  }
+  const T83 = run83();
+  const LAY4 = {
+    wide: { w: 960, x0: 24, row: 150, vy: 296, say: [14, 410, 442, 64], A: [466, 14, 488], B: [466, 0, 488] },
+    tall: { w: 500, x0: 40, row: 70, vy: 214, say: [10, 306, 480, 64], A: [6, 390, 488], B: [6, 0, 488] }
+  };
+  function setupIns(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY4.tall : LAY4.wide, ids = [P4].concat(R4, [V4]), pos = {}, tags = { [V4]: 'left' };
+    [P4].concat(R4).forEach((id, k) => { pos[id] = [L.x0 + (tall ? 150 : 146) * k, L.row]; tags[id] = 'top'; });
+    pos[V4] = [(pos[P4][0] + pos[R4[0]][0]) / 2, L.vy];
+    V.lv = listView(g, hGeom(pos, { nw: 92, pw: 28, h: 44, tags }), { ncls: 't-lg' });
+    V.say = say2(g, ...L.say, 'この行でしたこと');
+    V.cA = A.code(g, ...L.A, SRC['8.2'], { title: 'codes/' + LIST.file('8.2'), cls: 't-lg', lh: 18 });
+    const by = L.A[1] + V.cA.h + 14;   // code 8.3 の板は、8.2 の板（折り返しで高さが決まる）の下に置く
+    V.cB = A.code(g, L.B[0], by, L.B[2], SRC['8.3'], { title: 'codes/' + LIST.file('8.3'), cls: 't-lg', lh: 18 });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(by + V.cB.h + 8));
+    return V;
+  }
+  function sayIns(ev) {
+    const s = ev.s, nx = (id) => (s.nx[id] == null ? 'NULL' : s.nx[id]);
+    switch (ev.op) {
+      case 'fnext': return 'Node* next;\n  → 次の Node を指す欄 next';
+      case 'fname': return 'string name;\n  → 名前を入れる欄 name';
+      case 'ctor': return 'Node("' + V4 + '")\n  → name は ' + V4 + '、next は NULL';
+      case 'call': return 'insert(v, p)\n  → v は ' + s.v + '、p は ' + s.p;
+      case 'link1': return 'v->next = p->next\n  → ' + s.v + ' の next を ' + nx(s.v) + ' にする';
+      case 'link2': return 'p->next = v\n  → ' + s.p + ' の next を ' + s.v + ' にする';
+    }
+    return '';
+  }
+  function drawIns(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s, now = s === c, kind = {}, tags = {}, field = {}, label = {};
+    V.cA.at(cur.src === '82' ? cur.line : null);
+    V.cB.at(cur.src === '83' ? cur.line : null);
+    if (now) {
+      if (cur.src === '82') { kind[V4] = 'cur'; field[V4] = cur.op === 'fnext' ? 'p' : cur.op === 'fname' ? 'n' : 'np'; }
+      if (cur.op === 'call' || cur.op === 'link1') kind[V4] = 'cur';
+      if (cur.op === 'link2') kind[P4] = 'cur';
+    }
+    if (s.vst < 3) label[V4] = '';
+    if (s.v) tags[s.v] = 'v';
+    if (s.p) tags[s.p] = 'p';
+    V.lv.set({ show: s.nodes, nx: s.nx, kind, tags, field, label, flabel: s.vst >= 1 && !s.v ? [V4] : [] });
+    V.lv.links.set(listArrows(V.lv, cur, prev, f));
+    V.say.set(sayIns(cur));
+  }
+  const s4 = A.scene({
+    trace: T83, per: 0.9, tall: true,
+    steps: [
+      { where: '8.2 の 2〜3 行め', title: 'Node の 2 つの欄', to: 'f-name', per: 1.1,
+        text: 'Node は欄を 2 つ持つ。2 行めの {x|next} は、次の Node の場所を指すポインタ（図では矢印）の欄、3 行めの {x|name} は、名前の文字列を入れる欄である。連結リストは、この Node を next でつないだものである。' },
+      { where: '8.2 の 5 行め', title: '作った直後の箱', to: 'ctor',
+        text: '5 行めのコンストラクタは、引数を name に入れ、next を NULL（どこも指さない）にする。作った直後の箱は、まだどのノードともつながっていない。`new Node("ito")` のように、名前を渡して作る。' },
+      { where: '8.3 の 2 行め', title: 'insert を呼ぶ', to: 'call',
+        text: '`insert(v, p)` は、ノード p の直後にノード v を入れる関数である。ここでは p が {d|takahashi}、v が {d|ito}。takahashi の次は watanabe で、その間に入れる。' },
+      { where: '8.3 の 3 行め', title: 'v の next を決める', to: 'link1',
+        text: '3 行めの `v->next = p->next` は、v の next を p の next と同じ {d|watanabe} にする。takahashi の矢印はそのままなので、watanabe には 2 本の矢印が向く。' },
+      { where: '8.3 の 4 行め', title: 'p の next を v に', to: 'link2',
+        text: '4 行めの `p->next = v` で、takahashi の next を ito に向ける。takahashi → ito → watanabe の順になり、ほかのノードは動かない。この 2 行の順を逆にすると、場面2 の最後のように後ろが切れる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIns(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIns(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面5・6 code 8.4（箱は入れ終えたときの順に縦に並べ、まだ作っていない箱の場所は空けておく。
+     新しい箱は、いつも今の先頭の 1 つ上に現れる）
+     ============================================================ */
+  const IDS84 = ['nil'].concat(NAMES.slice().reverse());
+  const LAY5 = {
+    wide: { w: 960, X: 84, Y0: 44, pitch: 54, h: 36, nw: 124, pw: 30, vars: [292, 44, 164, 70], say: [14, 424, 442, 64], code: [466, 14, 488] },
+    tall: { w: 500, X: 100, Y0: 44, pitch: 54, h: 36, nw: 124, pw: 30, vars: [322, 44, 168, 72], say: [10, 424, 480, 64], code: [6, 504, 488] }
+  };
+  function setupList84(ctx, tall, which) {
+    const g = ctx.svg, V = {}, L = tall ? LAY5.tall : LAY5.wide, six = which === 6;
+    V.lv = listView(g, vGeom(IDS84, L.X, L.Y0, L.pitch, L), { ncls: 't-lg' });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], six ? ['i', 'cur'] : ['i', ['ni', 'names[i]']], { cols: 1, cw: L.vars[2], nw: L.vars[3], h: 28, cls: 't-md', ncls: 't-sm' });
+    V.say = say2(g, ...L.say, 'この行でしたこと');
+    const show = six ? [[24, 30], [62, 63]] : [[18, 21], [35, 38], [42, 42], [54, SRC['8.4'].lines.length]];
+    const mk = (y) => A.code(g, L.code[0], y, L.code[2], SRC['8.4'], { title: 'codes/' + LIST.file('8.4'), cls: 't-lg', lh: 18, show, tailGap: false });
+    if (six && tall) {
+      V.out = A.term(g, 10, 500, 480, 236, '標準出力', { cls: 't-lg', lh: 21 });
+      V.code = mk(748);
+    } else {
+      V.code = mk(L.code[1]);
+      if (six) V.out = A.term(g, L.code[0], L.code[1] + V.code.h + 16, L.code[2], 244, '標準出力', { cls: 't-lg', lh: 21 });
+    }
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil((six ? 748 : L.code[1]) + V.code.h + 8));
+    return V;
+  }
+  const nm = (id) => (id == null ? 'NULL' : id);
+  function sayBuild(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'initcall': return 'init()\n  → 初期化の関数を呼ぶ';
+      case 'nilnew': return 'nil = new Node()\n  → name が空の Node を作り、nil に入れる';
+      case 'nilself': return 'nil->next = nil\n  → nil の next を nil 自身にする';
+      case 'loop': return 'i < names.size()\n  → ' + s.i + ' < ' + NN + ' は true';
+      case 'exit': return 'i < names.size()\n  → ' + s.i + ' < ' + NN + ' は false、ループを出る';
+      case 'new': return 'node = new Node(names[' + s.i + '])\n  → ' + s.node + ' の Node を作る';
+      case 'call': return 'insert(node)\n  → v は ' + s.v + '、p は省いた引数で nil';
+      case 'link1': return 'v->next = p->next\n  → ' + s.v + ' の next を ' + nm(s.nx[s.v]) + ' にする';
+      case 'link2': return 'p->next = v\n  → nil の next を ' + s.v + ' にする';
+    }
+    return '';
+  }
+  const buildVals = (s) => ({ i: s.i, ni: s.i != null && s.i < NN ? NAMES[s.i] : '' });
+  function drawBuild(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s, kind = {}, tags = {};
+    V.code.at(cur.line);
+    if (s === c) {
+      if (cur.op === 'nilnew' || cur.op === 'nilself') kind.nil = 'cur';
+      if (cur.op === 'new') kind[c.node] = 'cur';
+      if (cur.op === 'call' || cur.op === 'link1') kind[c.v] = 'cur';
+      if (cur.op === 'link2') kind[c.p] = 'cur';
+      if (cur.op === 'exit') s.nodes.forEach((id) => { kind[id] = 'hit'; });
+    }
+    if (s.node) tags[s.node] = 'node';
+    if (s.v) tags[s.v] = 'v';
+    if (s.p) tags[s.p] = 'p';
+    V.lv.set({ show: s.nodes, nx: s.nx, kind, tags });
+    V.lv.links.set(listArrows(V.lv, cur, prev, f));
+    const vals = buildVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(buildVals(prev.s), vals, ['i', 'ni']) : []);
+    V.say.set(sayBuild(cur));
+  }
+  const BUILD = new Set(['initcall', 'nilnew', 'nilself', 'loop', 'exit', 'new', 'call', 'link1', 'link2']);
+  const s5 = A.scene({
+    trace: T84, per: 0.8, tall: true,
+    only: (e) => BUILD.has(e.op),
+    steps: [
+      { where: '42・19〜20 行め', title: '空のリストは nil だけ', to: 'init', per: 1.1,
+        text: '42 行めの init() が、19 行めで nil を作り、20 行めで nil の next を nil 自身に向ける。先頭の前も末尾の後ろも nil なので、空のリストは nil 1 つの箱で表せる。' },
+      { where: '54〜59・36〜37 行め', title: '1 つめ: yamamoto', to: 'i0:link2', per: 1,
+        text: '56 行めが yamamoto の箱を作る。59 行めの insert(node) は、p を省いたので nil になる。36 行めで yamamoto の next を nil の next（nil）に、37 行めで nil の next を yamamoto にする。' },
+      { where: '36〜37 行め', title: '2 つめ: watanabe', to: 'i1:link2', per: 1,
+        text: '今度は nil の next が yamamoto を指している。36 行めで watanabe の next を yamamoto に、37 行めで nil の next を watanabe にする。新しい名前が先頭に入り、元の先頭は 1 つ後ろになる。' },
+      { where: 'i = 2〜4', title: '同じ 2 行のくり返し', to: 'i4:link2', per: 0.4,
+        text: 'ito、takahashi、suzuki と入れるたびに、同じ 36〜37 行めが働く。どの箱も動かず、書き換わるのは新しい箱の next と nil の next の 2 つだけである。' },
+      { where: 'i = 5・54 行め', title: '最後の sato と終わり', to: 'end', per: 0.8,
+        text: 'sato が入ると、リストは nil → sato → … → yamamoto → nil と 1 周する。i が 6 になって 54 行めの条件が false になり、ループを終える。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupList84(ctx, tall, 5); },
+    draw(ctx, cur, prev, f) { drawBuild(ctx.state.V, cur, prev, f); }
+  });
+
+  const PRINT = new Set(['cout', 'plcall', 'plinit', 'plloop', 'plprint', 'plexit', 'plend']);
+  const visited = (s) => { const r = []; let k = s.nx.nil; while (s.cur != null && k && k !== 'nil' && k !== s.cur) { r.push(k); k = s.nx[k]; } return r; };
+  function sayPrint(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'cout': return 'cout << "step " << i << ": "\n  → "step ' + (NN - 1) + ': " を出す';
+      case 'plcall': return 'printList()\n  → リストを出す関数を呼ぶ';
+      case 'plinit': return 'cur = nil->next\n  → cur は先頭の ' + s.cur;
+      case 'plloop': return ev.first ? 'cur != nil\n  → ' + s.cur + ' != nil は true' : 'cur = cur->next; cur != nil\n  → cur は ' + s.cur + '。' + s.cur + ' != nil は true';
+      case 'plexit': return 'cur = cur->next; cur != nil\n  → cur は nil。nil != nil は false';
+      case 'plprint': return 'cout << cur->name << " -> "\n  → ' + s.cur + ' -> を出す';
+      case 'plend': return 'cout << endl\n  → 改行して、1 行を終える';
+    }
+    return '';
+  }
+  const printVals = (s) => ({ i: s.i, cur: s.cur });
+  function drawPrint(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s, p = prev.s, kind = {}, tags = {};
+    V.code.at(cur.line);
+    visited(s).forEach((id) => { kind[id] = 'done'; });
+    if (s.cur) { kind[s.cur] = 'cur'; tags[s.cur] = 'cur'; }
+    const hot = (id, t) => (cur.op === 'plinit' && id === 'nil' && t === c.cur) || ((cur.op === 'plexit' || (cur.op === 'plloop' && !cur.first)) && id === p.cur && t === c.cur);
+    V.lv.set({ show: s.nodes, nx: s.nx, kind, tags });
+    V.lv.links.set(listArrows(V.lv, cur, prev, f, { hot }));
+    V.out.set(wrapOut(s.out, 46));
+    const vals = printVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(printVals(prev.s), vals, ['i', 'cur']) : []);
+    V.say.set(sayPrint(cur));
+  }
+  const s6 = A.scene({
+    trace: T84, per: 0.5, tall: true,
+    only: (e) => e.it === NN - 1 && PRINT.has(e.op),
+    steps: [
+      { where: '62・63・25 行め', title: '先頭から始める', to: 'i5:init', per: 0.9,
+        text: '62 行めが step 5: を出し、63 行めが printList を呼ぶ。25 行めで cur を nil の next、つまり先頭の {d|sato} にする。nil 自身の name は出さない。' },
+      { where: '26〜27 行め', title: '名前を出す', to: 'i5:p0', per: 0.9,
+        text: 'cur が nil でないので 27 行めに入り、cur の name の {d|sato} と -> を出す。cur->name は、cur が指すノードの name を読む書き方である。' },
+      { where: '26 行め', title: '次へ進む', to: 'i5:p4', per: 0.45,
+        text: 'くり返すたびに、26 行めの cur = cur->next で cur が次の箱へ進み、27 行めがその名前を出す。suzuki、takahashi、ito、watanabe の順に進む。' },
+      { where: '26・29 行め', title: 'nil に戻って終わる', to: 'i5:end', per: 0.7,
+        text: '最後の yamamoto を出したあと、その next は nil なので cur が nil に戻る。cur != nil が false になって 26 行めのループを出て、29 行めの endl が 1 行を終える。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupList84(ctx, tall, 6); },
+    draw(ctx, cur, prev, f) { drawPrint(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5, s6 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

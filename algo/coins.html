@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>コイン問題（貪欲法） — アルゴリズム — 透き通る</title>
+<meta name="description" content="500・100・50・10・5・1 円の硬貨を、枚数の上限の中で大きい順に使って 651 円を払う例で、貪欲法を、手の操作と本のコード（code 7.1）の 1 行ずつの実行で見る。貪欲法が最小にならない額面の例も添える。">
+<meta property="og:title" content="コイン問題（貪欲法） — アルゴリズム — 透き通る">
+<meta property="og:description" content="大きい硬貨から使えるだけ使う貪欲法を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">コイン問題（貪欲法）</h1>
+    <p class="standfirst">硬貨で X 円を払うとき、大きい硬貨から使えるだけ使っていくと、使う枚数が最小になることがある。この選び方が貪欲法である。このページでは、本の code 7.1 が 6 種類の硬貨で 651 円を払う様子を、手で払う手順と、コードの 1 行ずつの実行で見る。最後に、貪欲法では最小にならない額面も見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>払う金額 X と硬貨ごとの上限を読み、使う枚数を 1 つ出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で払う</a><p>大きい硬貨から、上限の中で使えるだけ使う。651 円で試す。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 7.1 を 1 行ずつ実行する。上限で止まる 50 円玉と 10 円玉に注目。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>外れる例</a><p>4・3・1 円の硬貨で 6 円を払うと、貪欲法は最小にならない。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰めた。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 金額と上限から、枚数を 1 つ出す</h2>
+    <p class="sh-meta"><span class="chip">X = 651</span><span class="chip">硬貨 6 種類</span><span class="chip">枚数の最小</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">硬貨は 500・100・50・10・5・1 円の 6 種類で、金額はコードの 6 行めに書いてある。入力は払う金額 X と、硬貨ごとに使える枚数の上限 a。code 7.1 は、X 円を払う枚数を 1 つ出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note"><code>cin</code> は空白と改行をどちらも語の区切りとして読むので、7 個の整数が並んでいれば改行の位置は問われない。例では 1 行めに X、2 行めに a を書いた。value は入力に含まれない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 2 行と標準出力。読んだ語が、払う金額 X の箱と、枚数の上限 a の 6 つの箱に移る。硬貨の金額 value の 6 つの箱と、答えの内訳の 6 つの箱が並ぶ"></svg></div>
+    <figcaption>図1　標準入力の語は、X と a の箱へ移る。value は入力ではなく、コードの 6 行めに書いてある値。答えの 9 は、硬貨ごとに使う枚数の合計である。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で払う ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で払う" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で払う — 大きい硬貨から使えるだけ使う</h2>
+    <p class="sh-meta"><span class="chip">X = 651</span><span class="chip">上限で止まる</span><span class="chip">貪欲法</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ入力を手で払う。いちばん大きい 500 円玉から順に、入るだけ使い、上限を超えるぶんは諦める。残りの金額を次の硬貨に回し、1 円玉まで 6 種類を 1 回ずつ見る。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">上限が無ければ、651 円は 500・100・50・1 円の 4 枚で払える。この入力では 50 円玉が使えず、10 円玉も 4 枚までなので、10 円玉 4 枚・5 円玉 2 枚・1 円玉 1 枚で 51 円を払い、全部で 9 枚かかる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="表の列が 6 種類の硬貨、行が上限・入る枚数・使う枚数・払う金額。大きい硬貨の列から順に埋まる。残りの金額、使った枚数、答えの欄が並ぶ"></svg></div>
+    <figcaption>図2　表の列が硬貨で、行が上限・入る枚数・使う枚数・払う金額。残りの金額と使った枚数は、変数の欄に出る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 7.1 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 7.1</span><span class="chip">for 文</span><span class="chip">X / value[i]</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手で払う操作を C++ にしたのが code 7.1 である。硬貨の金額は配列 value、上限は a で、for 文が大きい硬貨から順に回る。入る枚数を割り算で求め、if 文で上限に抑える。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">22 行めの if は、add が上限を超えたときだけ add を書き換える。このコードは最後に X が 0 かを確かめないので、上限が足りず払えない入力でも、使った枚数を出す。払えたかどうかは、最後の X が 0 かで分かる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 7.1 の 6 行め以降と、実行中の行の照らし。標準入力と標準出力、硬貨の金額 value と上限 a の 6 つの箱の列、残りの金額 X の札、添字 i、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 7.1（1〜5 行めの #include などは省いた）と、その行を実行した後の硬貨の列と変数。「この行でしたこと」は、その行の式を具体的な値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 外れる例 ================= -->
+<section class="scene sc-anim" id="s4" data-tab="外れる例" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>外れる例 — 貪欲法が最小にならない額面</h2>
+    <p class="sh-meta"><span class="chip">硬貨 4・3・1 円</span><span class="chip">X = 6</span><span class="chip">3 枚と 2 枚</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">貪欲法は、どの額面でも最小になるわけではない。硬貨が 4・3・1 円のとき、6 円を大きい硬貨から払うと、3 円玉を 2 枚使う払い方を選べない。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">500・100・50・10・5・1 円は、どの硬貨も 1 つ大きい硬貨の約数である。小さい硬貨を大きい硬貨 1 枚ぶん以上使っているなら、その中から 1 枚ぶんちょうどを選んで 1 枚に替えられ、枚数が減る。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="6 円を表す目盛りつきの帯が 2 本。1 本めは貪欲法の払い方で、4 円玉 1 枚と 1 円玉 2 枚の 3 枚。2 本めは最小の払い方で、3 円玉 2 枚の 2 枚。残りの金額と枚数の欄が並ぶ"></svg></div>
+    <figcaption>図4　帯の全体が払う 6 円で、区切りが硬貨 1 枚ずつ。貪欲法の払い方と、最小の払い方を並べる。この図はコードを動かしたものではなく、同じ手順を 4・3・1 円に当てはめたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 大きい硬貨から使えるだけ使う</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>貪欲法は、大きい硬貨から順に、入るだけ使う。残りの金額を次の硬貨へ回し、6 種類を 1 回ずつ見て終わる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>使う枚数は、X / value[i]（切り捨て）と上限 a[i] の小さいほうである。コードでは 19 行めで割り、22 行めの if で上限に抑える（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>25 行めで残りの金額から払ったぶんを引き、26 行めで使った枚数を足す。この 2 行が「払う」操作に当たる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>for 文は硬貨の種類数の 6 回で終わる。X が大きくても、回る回数は変わらない（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>貪欲法が最小になるかは額面による。500〜1 円では最小になるが、4・3・1 円で 6 円を払うと最小にならない（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>code 7.1 は最後に X が 0 かを確かめない。上限が足りず払えない入力でも、使った枚数を出す（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>貪欲法</th><td>そのときいちばん良いと見える選び方（ここでは、入る最も大きい硬貨）を、後で取り消さずにくり返す方法。<a href="interval-scheduling.html">区間スケジューリング</a>と <a href="multiple-array.html">Multiple Array</a> も貪欲法で解く。</td></tr>
+        <tr><th>整数の割り算</th><td>C++ の int どうしの <code>/</code> は、商の小数部分を切り捨てる。<code>X / value[i]</code> は、その硬貨が入る最大の枚数になる。</td></tr>
+        <tr><th>枚数の上限</th><td>硬貨 i を使える最大の枚数 a[i]。0 なら、その硬貨は 1 枚も使えない。</td></tr>
+        <tr><th>残りの金額</th><td>まだ払っていない金額。code 7.1 では、入力の X を書き換えて持つ。</td></tr>
+        <tr><th>反例</th><td>主張が成り立たないことを示す 1 つの例。4・3・1 円で 6 円を払う例は、「貪欲法はいつも最小」の反例になる。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-7-1" data-code="7.1">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+// コインの金額
+const vector<int> value = {500, 100, 50, 10, 5, 1};
+
+int main() {
+    // 入力
+    int X;
+    vector<int> a(6);
+    cin >> X;
+    for (int i = 0; i < 6; ++i) cin >> a[i];
+
+    // 貪欲法
+    int result = 0;
+    for (int i = 0; i < 6; ++i) {
+        // 枚数制限がない場合の枚数
+        int add = X / value[i];
+
+        // 枚数制限を考慮
+        if (add > a[i]) add = a[i];
+
+        // 残り金額を求めて，答えに枚数を加算する
+        X -= value[i] * add;
+        result += add;
+    }
+    cout << result << endl;
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま。7.1-free は上限を使い切らない入力で、追跡の確かめにだけ使う） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "7.1", "code": "7.1", "in": "651\n1 2 0 4 3 8\n", "out": "9\n" },
+  { "id": "7.1-free", "code": "7.1", "in": "651\n9 9 9 9 9 9\n", "out": "4\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-7-1');
+  // 硬貨の金額（6 行め）は、載せたコードから読む
+  const VALUE = JSON.parse('[' + /vector<int> value = \{([^}]*)\}/.exec(SRC.text)[1] + ']');
+  const K = VALUE.length;
+
+  /* ============================================================
+     追跡: code 7.1 の main（8〜29 行め）を 1 行ずつ写したもの
+     状態: k 読んだ語の数、X（残りの金額）、a 上限、i、add、result、
+           raw・use・pay 硬貨ごとの「入る枚数」「使う枚数」「払う金額」（手の場面の表）、out 標準出力
+     ============================================================ */
+  const blank = () => ({ k: 0, X: null, a: [], i: null, add: null, result: null, raw: new Array(K).fill(null), use: new Array(K).fill(null), pay: new Array(K).fill(null), out: '' });
+  function runCoins(c) {
+    const io = A.cin(c.in), T = A.trace(blank());
+    T.ev(10, null, { op: 'decl' });
+    T.ev(11, (s) => { s.a = new Array(K).fill(null); }, { op: 'alloc' });
+    T.ev(12, (s) => { s.X = io.int(); s.k = io.k; }, { op: 'read', to: 'X', tok: 0 });
+    for (let i = 0; i < K; i++) T.ev(13, (s) => { s.a[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'a', idx: i, tok: io.k });
+    T.tag('read');
+    T.ev(16, (s) => { s.result = 0; }, { op: 'init' }); T.tag('init');
+    for (let i = 0; ; ++i) {
+      const go = i < K;
+      T.ev(17, (s) => { s.i = i; s.add = null; }, { op: go ? 'loop' : 'exit' });   // add はループの中の変数なので、条件を見る時点では無い
+      if (!go) break;
+      T.ev(19, (s) => { s.add = Math.trunc(s.X / VALUE[i]); s.raw[i] = s.add; }, { op: 'calc' }); T.tag('i' + i + ':calc');
+      const bind = T.s.add > T.s.a[i];
+      T.ev(22, (s) => { if (!bind) s.use[i] = s.add; }, { op: 'cmp', bind });
+      if (bind) T.ev(22, (s) => { s.add = s.a[i]; s.use[i] = s.add; }, { op: 'cap' });
+      T.tag('i' + i + ':cmp');
+      T.ev(25, (s) => { s.pay[i] = VALUE[i] * s.add; s.X -= s.pay[i]; }, { op: 'sub' });
+      T.ev(26, (s) => { s.result += s.add; }, { op: 'plus' });
+      T.tag('i' + i);
+    }
+    T.tag('end');
+    T.ev(28, (s) => { s.out += s.result + '\n'; s.i = null; s.add = null; }, { op: 'out' }); T.tag('out');
+    A.check('code 7.1（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+  const CASE = A.caseOf('7.1');
+  const T = runCoins(CASE);
+  runCoins(A.caseOf('7.1-free'));   // 図には出さない（出力の確かめだけ）
+  const FIN = T.s;                  // 最後の状態（使う枚数の内訳）
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace(Object.assign(blank(), { text: CASE.in }));
+  {
+    const io = A.cin(CASE.in);
+    IO.ev(null, (s) => { s.X = io.int(); s.k = io.k; }, { op: 'read', to: 'X', tok: 0 });
+    for (let i = 0; i < K; i++) IO.ev(null, (s) => { s.a[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'a', idx: i, tok: io.k });
+    IO.tag('read');
+    IO.ev(null, (s) => { s.out = CASE.out; s.use = FIN.use.slice(); }, { op: 'out' }); IO.tag('out');
+  }
+  // 広い画面は横長。スマートフォンは縦長（図が画面の幅に収まるように、箱を積み直す）
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {};
+    const cw = tall ? { w: 56, h: 44, gap: 6, cls: 't-xl', ncls: 't-lg' } : { w: 76, h: 46, gap: 10, cls: 't-xl', ncls: 't-lg' };
+    const x0 = tall ? 100 : 190;
+    if (tall) {
+      V.inp = A.term(g, 10, 10, 220, 118, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 46 });
+      S.arrow(g, 234, 69, 266, 69, 'mid');
+      V.out = A.term(g, 270, 10, 220, 118, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    } else {
+      V.inp = A.term(g, 40, 36, 330, 146, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 46 });
+      S.arrow(g, 374, 109, 398, 109, 'mid');
+      S.rect(402, 79, 160, 60, { rx: 8, cls: 'f-in s-mid w15' }, g);
+      S.text(482, 106, 'プログラム', { cls: 't-c t-md t-b' }, g);
+      S.text(482, 125, 'code 7.1', { cls: 't-c t-xs t-dim t-mono' }, g);
+      S.arrow(g, 566, 109, 594, 109, 'mid');
+      V.out = A.term(g, 598, 36, 322, 146, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    }
+    V.names = [];
+    for (let t = 0; t < K + 1; t++) V.names.push(S.text(0, 0, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    V.X = A.cells(g, x0, tall ? 150 : 214, 1, { w: 84, h: tall ? 52 : 56, idx: false, name: 'X', cls: 't-xxl', ncls: 't-xl' });
+    // 行の出どころの説明（広い画面は行の末尾、縦長は行の上）
+    const cap = (y, s, h) => (tall ? S.text(x0, y - 8, s, { cls: 't-sm t-dim' }, g) : S.text(718, y + h / 2 + 4, s, { cls: 't-sm t-dim' }, g));
+    const yv = tall ? 244 : 314, ya = tall ? 324 : 374, yu = tall ? 418 : 456;
+    cap(yv, 'コードの 6 行め', cw.h);
+    V.value = A.cells(g, x0, yv, K, Object.assign({ idx: false, name: 'value' }, cw));
+    V.value.vals(VALUE);
+    cap(ya, '入力の 2 行め', cw.h);
+    V.a = A.cells(g, x0, ya, K, Object.assign({ idx: true, name: 'a', idxCls: 't-sm t-dim t-mono' }, cw));
+    S.text(x0 - 10, ya + cw.h + 21, '添字', { cls: 't-end t-xs t-dim' }, g);
+    cap(yu, '答えの内訳（合計が出力）', cw.h);
+    V.use = A.cells(g, x0, yu, K, Object.assign({ idx: false, name: '使う枚数' }, cw));
+    // 問いの札（段階 2 から）
+    V.q = S.g({}, g);
+    if (tall) {
+      S.rect(10, 486, 480, 86, { rx: 6, cls: 'f-sf s-rule w1' }, V.q);
+      S.text(26, 506, '問い', { cls: 't-xs t-dim' }, V.q);
+      S.text(26, 534, '各硬貨を上限の枚数まで使って X 円を払うとき、', { cls: 't-lg' }, V.q);
+      S.text(26, 558, '使う枚数は最小で何枚か', { cls: 't-lg' }, V.q);
+    } else {
+      S.rect(330, 206, 590, 72, { rx: 6, cls: 'f-sf s-rule w1' }, V.q);
+      S.text(346, 226, '問い', { cls: 't-xs t-dim' }, V.q);
+      S.text(346, 258, '各硬貨を上限の枚数まで使って X 円を払うとき、使う枚数は最小で何枚か', { cls: 't-lg' }, V.q);
+    }
+    V.fly = A.flyer(g, { cls: 't-xxl', arc: 40 });
+    if (tall) g.setAttribute('viewBox', '0 0 500 582');
+    return V;
+  }
+  const TOKNAME = (t) => (t === 0 ? 'X' : 'a[' + (t - 1) + ']');
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'read', s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(CASE.in).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t < V.names.length; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + 17, text: TOKNAME(t) });
+    }
+    V.out.set(s.out);
+    V.X.val(0, s.X);
+    for (let i = 0; i < K; i++) {
+      V.a.val(i, s.a[i]).mark(i, moving && cur.to === 'a' && cur.idx === i && f < 1 ? 'cur' : '');
+      const u = s.out ? s.use[i] : null;
+      V.use.val(i, u).mark(i, u == null ? '' : u > 0 ? 'hit' : 'done');
+    }
+    V.q.style.display = info.st.q ? '' : 'none';
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'a' ? V.a : V.X, j = cur.to === 'a' ? cur.idx : 0;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.75, tall: true,
+    steps: [
+      { where: '入力', title: '2 行の文字を読む', to: 'read',
+        text: '1 行めの {d|651} は払う金額 X。2 行めの 6 個は、500・100・50・10・5・1 円の順に、その硬貨を使える枚数の上限 a[0]〜a[5] である。硬貨の金額は入力ではなく、コードの 6 行めに書いてある。' },
+      { where: '問い', title: '上限の中で最小の枚数', to: 'read', q: true,
+        text: '問いは「各硬貨を a[i] 枚まで使って X 円をちょうど払うとき、使う枚数は最小でいくつか」。a[2] = 0 は、50 円玉が 1 枚も使えないことを表す。出力はその枚数 1 つだけである。' },
+      { where: '出力', title: '9 を 1 行出す', to: 'out', q: true,
+        text: '出力は {x|9}。651 円を 500 円玉 1 枚、100 円玉 1 枚、10 円玉 4 枚、5 円玉 2 枚、1 円玉 1 枚で払った枚数である。この払い方をどう決めるかを、次の場面で手で行う。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面2 手で払う（追跡のうち、入る枚数・使う枚数・払う金額・答えだけを見せる）
+     ============================================================ */
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {};
+    V.say = tall ? S.text(250, 40, '', { cls: 't-c t-lg' }, g) : S.text(480, 84, '', { cls: 't-c t-xl' }, g);
+    const rowNames = ['上限 a[i]', '入る枚数', '使う枚数', '払う金額'], colNames = VALUE.map((v) => v + ' 円');
+    if (tall) {
+      V.g = A.grid(g, 100, 108, 4, K, { w: 62, h: 40, gap: 4, cls: 't-lg', hcls: 't-md t-mid', rowNames, colNames });
+      V.vars = A.vars(g, 4, 308, [['rest', '残りの金額'], ['count', '使った枚数'], ['ans', '答え']], { cols: 3, cw: 160, nw: 80, gx: 6, h: 44, cls: 't-lg', ncls: 't-md' });
+      g.setAttribute('viewBox', '0 0 500 372');
+    } else {
+      V.g = A.grid(g, 190, 164, 4, K, { w: 110, h: 46, gap: 6, cls: 't-xl', hcls: 't-lg t-mid', rowNames, colNames });
+      V.vars = A.vars(g, 40, 424, [['rest', '残りの金額'], ['count', '使った枚数'], ['ans', '答え']], { cols: 3, cw: 280, nw: 104, gx: 16, h: 44, cls: 't-xl', ncls: 't-md' });
+    }
+    return V;
+  }
+  function sayHand(ev) {
+    const s = ev.s, i = s.i, v = VALUE[i];
+    switch (ev.op) {
+      case 'init': return '払う金額は ' + s.X + ' 円。大きい硬貨から順に見る';
+      case 'calc': return s.X + ' 円には ' + v + ' 円玉が ' + s.raw[i] + ' 枚入る（' + s.X + ' ÷ ' + v + ' の切り捨て）';
+      case 'cmp': return '入る ' + s.raw[i] + ' 枚は、上限の ' + s.a[i] + ' 枚以内 → ' + s.use[i] + ' 枚使う';
+      case 'cap': return s.a[i] === 0 ? '上限が 0 枚なので、' + v + ' 円玉は 1 枚も使えない' : '入る ' + s.raw[i] + ' 枚だが、上限は ' + s.a[i] + ' 枚 → ' + s.use[i] + ' 枚だけ使う';
+      case 'sub': return v + ' × ' + s.use[i] + ' = ' + s.pay[i] + ' 円を払って、残りは ' + s.X + ' 円';
+      case 'out': return '6 種類を見終えた。使った枚数は合わせて ' + s.result + ' 枚、残りは ' + s.X + ' 円';
+    }
+    return '';
+  }
+  const sum = (arr) => arr.reduce((p, v) => p + (v || 0), 0);
+  const handVals = (s) => ({ rest: s.X + ' 円', count: sum(s.use) + ' 枚', ans: s.out ? s.out.trim() : '' });
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.6, s = done ? cur.s : prev.s, c = cur.s, ci = c.i, op = cur.op;
+    for (let j = 0; j < K; j++) {
+      V.g.val(0, j, c.a[j]).val(1, j, s.raw[j]).val(2, j, s.use[j]).val(3, j, s.pay[j]);
+      const used = c.use[j] > 0 ? 'hit' : 'done';
+      let m;
+      if (ci == null || j < ci) m = ['done', 'done', used, 'done'];
+      else if (j > ci) m = ['', '', '', ''];
+      else if (op === 'calc') m = ['', 'cur', '', ''];
+      else if (op === 'cmp' || op === 'cap') m = ['cur', 'done', 'cur', ''];
+      else m = ['done', 'done', used, 'cur'];   // sub
+      m.forEach((k, r) => V.g.mark(r, j, k));
+    }
+    V.say.textContent = sayHand(cur);
+    const vals = handVals(s);
+    V.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['rest', 'count', 'ans']) : []);
+  }
+  const s2 = A.scene({
+    trace: T, per: 1.2, tall: true,
+    only: (e) => e.op === 'init' || e.op === 'calc' || e.op === 'cap' || (e.op === 'cmp' && !e.bind) || e.op === 'sub' || e.op === 'out',
+    steps: [
+      { where: '500 円玉', title: '500 円玉を 1 枚使う', to: 'i0',
+        text: '払う金額は 651 円。まず 500 円玉が入る枚数を、割り算の切り捨てで求めると 1 枚で、上限の 1 枚以内なので 1 枚使う。500 円を払うので、残りは {x|151} 円になる。' },
+      { where: '100 円玉', title: '100 円玉も 1 枚使う', to: 'i1',
+        text: '残り 151 円には 100 円玉が 1 枚入る。上限は 2 枚で足りるので、入るだけの 1 枚を使い、残りは {x|51} 円になる。ここまでは、入る枚数がそのまま使う枚数になっている。' },
+      { where: '50 円玉', title: '50 円玉は上限が 0 枚', to: 'i2',
+        text: '51 円には 50 円玉が 1 枚入る。しかし上限が {x|0} 枚なので、1 枚も使えない。使う枚数は 0 枚で、払う金額も 0 円。残りの 51 円は減らず、そのまま次の硬貨へ回る。上限は、入る枚数を減らす向きにだけ働く。' },
+      { where: '10 円玉', title: '10 円玉は上限の 4 枚まで', to: 'i3',
+        text: '51 円には 10 円玉が 5 枚入るが、上限は {x|4} 枚。上限で止まり、4 枚使って 40 円を払う。残りの 11 円は、5 円玉と 1 円玉で払うことになる。50 円玉が使えなかったので、小さい硬貨が増えた。' },
+      { where: '5 円玉・1 円玉', title: '5 円玉 2 枚と 1 円玉 1 枚', to: 'i5',
+        text: '11 円には 5 円玉が 2 枚入り、上限の 3 枚以内なので 2 枚使う。残り 1 円には 1 円玉を 1 枚使い、残りは {x|0} 円になる。これで 6 種類を 1 回ずつ見終えた。' },
+      { where: '答え', title: '合わせて 9 枚', to: 'out',
+        text: '使った枚数は 1 + 1 + 0 + 4 + 2 + 1 で {x|9} 枚。残りが 0 円なので、651 円をちょうど払えた。出力は、この枚数の 9 である。上限で止まったのは 50 円玉と 10 円玉で、ほかは入る枚数をそのまま使った。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 コードにする（左に箱と変数、右にコード。スマートフォンでは上に箱と変数、下にコード）
+     ============================================================ */
+  const LAY = {
+    wide: { w: 960, inp: [14, 14, 250, 78], out: [276, 14, 178, 78], cardY: 150, cells: [84, 176], cw: 54, ptrY: 284, vars: [14, 334, 214, 78, 12], say: [14, 438, 440, 56], code: [466, 14, 488] },
+    tall: { w: 500, inp: [10, 10, 236, 78], out: [256, 10, 234, 78], cardY: 150, cells: [80, 176], cw: 58, ptrY: 284, vars: [10, 334, 236, 78, 8], say: [10, 438, 480, 56], code: [6, 506, 488] }
+  };
+  function setupCode(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY.tall : LAY.wide;
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    V.value = A.cells(g, L.cells[0], L.cells[1], K, { w: L.cw, h: 40, gap: 8, idx: false, name: 'value', cls: 't-lg', ncls: 't-lg' });
+    V.value.vals(VALUE);
+    V.a = A.cells(g, L.cells[0], L.cells[1] + 46, K, { w: L.cw, h: 40, gap: 8, name: 'a', cls: 't-lg', ncls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    V.card = A.card(g, 56, 36, 'X', { cls: 't-lg', lcls: 't-sm t-mid' });
+    V.ptr = A.pointer(g, 'i');
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['X', 'result', 'i', 'add', ['vi', 'value[i]'], ['ai', 'a[i]']], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('7.1'), cls: 't-lg', lh: 19, show: [[6, SRC.lines.length]] });
+    V.fly = A.flyer(g, { cls: 't-lg' });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayCode(ev) {
+    const s = ev.s, i = s.i, v = VALUE[i];
+    switch (ev.op) {
+      case 'decl': return 'int X;  → 整数の箱 X を用意する';
+      case 'alloc': return 'vector<int> a(6)  → 6 個の箱を作る';
+      case 'read': return ev.to === 'X' ? 'cin >> X  → ' + s.X + ' を読む' : 'cin >> a[' + ev.idx + ']  → ' + s.a[ev.idx] + ' を読む';
+      case 'init': return 'result = 0';
+      case 'loop': return i === 0 ? 'int i = 0  → i < 6 は 0 < 6 で true' : '++i で i = ' + i + '  → ' + i + ' < 6 で true';
+      case 'exit': return '++i で i = ' + i + '  → ' + i + ' < 6 で false、ループを出る';
+      case 'calc': return 'add = X / value[' + i + ']  → ' + s.X + ' / ' + v + ' = ' + s.add + '（切り捨て）';
+      case 'cmp': return 'add > a[' + i + ']  → ' + s.add + ' > ' + s.a[i] + ' は ' + ev.bind;
+      case 'cap': return 'add = a[' + i + ']  → add は ' + s.add;
+      case 'sub': return 'X -= value[i] * add  → ' + (s.X + s.pay[i]) + ' - ' + v + ' * ' + s.add + ' で X は ' + s.X;
+      case 'plus': return 'result += add  → ' + (s.result - s.add) + ' + ' + s.add + ' で result は ' + s.result;
+      case 'out': return 'cout << result  → ' + s.result + ' を出す';
+    }
+    return '';
+  }
+  const codeVals = (s) => {
+    const live = s.i != null && s.i < K;
+    return { X: s.X, result: s.result, i: s.i, add: s.add, vi: live ? VALUE[s.i] : '', ai: live ? s.a[s.i] : '' };
+  };
+  function drawCode(V, cur, prev, f) {
+    const read = cur.op === 'read', op = cur.op;
+    const s = (read ? f >= 1 : f >= 0.5) ? cur.s : prev.s, c = cur.s, ci = c.i;
+    const live = ci != null && ci < K;   // for 文の中（i が 0〜5）
+    V.code.at(cur.line);
+    V.inp.set(CASE.in).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.out.set(s.out);
+    V.a.g.style.display = s.a.length ? '' : 'none';
+    for (let j = 0; j < K; j++) {
+      let mv = '', ma = '';
+      if (read && cur.to === 'a' && cur.idx === j && f < 1) ma = 'cur';
+      else if (op === 'exit' || op === 'out' || (live && j < ci)) mv = ma = 'done';
+      else if (live && j === ci) mv = ma = 'cur';
+      V.value.mark(j, mv);
+      V.a.val(j, s.a[j]).mark(j, ma);
+    }
+    // 残りの金額の札と添字 i は、for 文の中だけ
+    V.card.show(live);
+    V.ptr.show(live);
+    if (live) {
+      const i0 = prev.s.i == null || prev.s.i >= K ? ci : prev.s.i;
+      const x = U.lerp(V.value.cx(i0), V.value.cx(ci), U.clamp(f / 0.5, 0, 1));
+      V.card.at(x, V.L.cardY).val(s.X).box(op === 'sub' && f >= 0.5 ? 'f-x-soft s-x w2' : 'f-sf s-mid w15');
+      V.ptr.at(x, V.L.ptrY);
+    }
+    V.say.set(sayCode(cur));
+    const vals = codeVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)) : []);
+    if (read) {
+      const tk = V.inp.tok(cur.tok);
+      const to = cur.to === 'a' ? [V.a.cx(cur.idx), V.a.y + V.a.h / 2] : V.vars.center('X');
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.55, tall: true,
+    steps: [
+      { where: '10〜13 行め', title: '入力を読む', to: 'read', per: 0.6,
+        text: '`cin >> X` が 1 行めの 651 を X に読み、13 行めの for 文が `cin >> a[i]` を 6 回くり返して、2 行めの 6 個を a[0] から順に入れる。value は 6 行めで、初めから決まっている。' },
+      { where: '16 行め', title: 'result を 0 にする', to: 'init',
+        text: '`result` は、使った枚数の合計を入れる変数で、初めは 0 にする。続く for 文が、手で払ったのと同じ 6 種類の硬貨を、大きい順に 1 つずつ見る。value は大きい順に並んでいるので、添字の順に回せばよい。' },
+      { where: '17・19 行め', title: 'i = 0 で、入る枚数を求める', to: 'i0:calc',
+        text: 'for 文が i を 0 にして、`i < 6` が成り立つ間くり返す。19 行めが `add = X / value[i]`。651 / 500 は切り捨てて {x|1} になり、これが 500 円玉の入る枚数である。' },
+      { where: '22 行め', title: '上限を超えたら抑える', to: 'i0:cmp',
+        text: '22 行めの if は `add > a[i]` を確かめる。1 > 1 は false なので、add は 1 のまま。add が上限を超えたときだけ true になり、そのとき add を a[i] に書き換える。' },
+      { where: '25〜26 行め', title: '残りと枚数を更新する', to: 'i0',
+        text: '25 行めの `X -= value[i] * add` が、500 × 1 を X から引いて {x|151} にする。26 行めの `result += add` が、使った枚数を足して 1 にする。手で払う操作の「払う」は、この 2 行である。' },
+      { where: '17〜26 行め', title: '100 円玉は同じ流れ', to: 'i1',
+        text: 'i = 1 でも同じ 4 行が動く。151 / 100 は 1、1 > 2 は false で add は 1 のまま、X は 51、result は 2 になる。入る枚数が上限以内なら、if の中は実行されない。' },
+      { where: '22 行め', title: '50 円玉は上限 0 で止まる', to: 'i2',
+        text: 'i = 2 は 51 / 50 で add が 1。1 > 0 が true になり、22 行めが `add = a[i]` で add を {x|0} にする。25 行めは 50 × 0 を引くので X は 51 のまま、result も 2 のまま変わらない。' },
+      { where: '22 行め', title: '10 円玉は上限の 4 枚', to: 'i3',
+        text: 'i = 3 は 51 / 10 で add が 5 だが、5 > 4 が true なので、add は {x|4} に抑えられる。X は 51 − 10 × 4 で 11 に、result は 6 になる。' },
+      { where: '17〜26 行め', title: '5 円玉と 1 円玉', to: 'end',
+        text: 'i = 4 は 11 / 5 で add が 2、上限の 3 以内で X は 1。i = 5 は 1 / 1 で add が 1、X は 0、result は 9。`++i` で i が 6 になり、`i < 6` が false でループを出る。' },
+      { where: '28 行め', title: '9 を出す', to: 'out',
+        text: 'ループを出た後の 28 行めが、result の {x|9} を出す。手で払ったときの 1 + 1 + 0 + 4 + 2 + 1 を、add が 1 回ごとに足していった結果である。標準出力には 9 の 1 行が出て、例の出力と一致する。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 外れる例（コードを動かしたものではなく、同じ手順を 4・3・1 円に当てはめる）
+     ============================================================ */
+  const V4 = [4, 3, 1], X4 = 6;
+  const E = A.trace({ X: X4, g: [], o: [] });
+  E.ev(null, null, { op: 'init' });
+  {
+    let rest = X4;
+    V4.forEach((v) => {
+      const n = Math.trunc(rest / v);
+      if (n > 0) { E.ev(null, (s) => { s.X -= v * n; for (let k = 0; k < n; k++) s.g.push(v); }, { op: 'take', coin: v, n }); }
+      else E.ev(null, null, { op: 'skip', coin: v });
+      rest -= v * n;
+    });
+    E.tag('g');
+    E.ev(null, (s) => { s.o = [3, 3]; }, { op: 'opt' }); E.tag('opt');
+    if (E.s.g.length !== 3 || E.s.X !== 0) console.error('[algo] 4・3・1 円の貪欲法の追跡が 3 枚・残り 0 円になっていない');
+  }
+  function setupEx(ctx, tall) {
+    const g = ctx.svg, V = {}, x0 = tall ? 30 : 230, u = tall ? 64 : 100;
+    V.say = tall ? S.text(250, 36, '', { cls: 't-c t-lg' }, g) : S.text(480, 84, '', { cls: 't-c t-xl' }, g);
+    S.text(tall ? 250 : 480, tall ? 74 : 128, '硬貨は 4 円・3 円・1 円。払う金額は 6 円', { cls: 't-c ' + (tall ? 't-md' : 't-lg') + ' t-mid' }, g);
+    const ry = tall ? 112 : 160;
+    for (let k = 0; k <= X4; k++) S.text(x0 + k * u, ry, String(k), { cls: 't-c t-sm t-dim t-mono' }, g);
+    V.x0 = x0; V.u = u;
+    V.bands = [{ y: tall ? 148 : 172, name: '貪欲法' }, { y: tall ? 292 : 312, name: '最小の払い方' }].map((b) => {
+      if (tall) S.text(x0, b.y - 10, b.name, { cls: 't-lg' }, g);
+      else S.text(x0 - 16, b.y + 38, b.name, { cls: 't-end t-lg' }, g);
+      S.rect(x0, b.y, X4 * u, 64, { rx: 5, cls: 'f-in s-rule w1' }, g);
+      b.seg = S.g({}, g);
+      b.cnt = S.text(x0, b.y + 96, '', { cls: 't-xl t-b' }, g);
+      return b;
+    });
+    V.ghost = S.g({}, g);
+    S.rect(x0 + 4 * u + 2, V.bands[0].y - 6, 3 * u - 4, 76, { rx: 5, cls: 'f-none s-x w2 dash' }, V.ghost);
+    S.text(x0 + 5.5 * u, V.bands[0].y + 38, '3 円玉は入らない', { cls: 't-c ' + (tall ? 't-md' : 't-lg') + ' t-x t-b' }, V.ghost);
+    if (tall) {
+      V.vars = A.vars(g, 4, 424, [['rest', '残りの金額'], ['gc', '貪欲法の枚数'], ['oc', '最小の枚数']], { cols: 3, cw: 160, nw: 84, gx: 6, h: 44, cls: 't-lg', ncls: 't-md' });
+      g.setAttribute('viewBox', '0 0 500 486');
+    } else V.vars = A.vars(g, 40, 452, [['rest', '残りの金額'], ['gc', '貪欲法の枚数'], ['oc', '最小の枚数']], { cols: 3, cw: 280, nw: 124, gx: 16, h: 44, cls: 't-xl', ncls: 't-md' });
+    return V;
+  }
+  function sayEx(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'init': return '硬貨が 4・3・1 円のとき、貪欲法で 6 円を払う';
+      case 'take': return '残り ' + (s.X + ev.coin * ev.n) + ' 円には ' + ev.coin + ' 円玉が ' + ev.n + ' 枚入る → ' + ev.n + ' 枚使う';
+      case 'skip': return '残り ' + s.X + ' 円には ' + ev.coin + ' 円玉が入らない（' + s.X + ' ÷ ' + ev.coin + ' は 0 枚）';
+      case 'opt': return '3 円玉 2 枚なら 2 枚で払える。貪欲法の 3 枚より少ない';
+    }
+    return '';
+  }
+  const exVals = (s) => ({ rest: s.X + ' 円', gc: s.g.length ? s.g.length + ' 枚' : '', oc: s.o.length ? s.o.length + ' 枚' : '' });
+  function drawEx(V, cur, prev, f) {
+    const done = f >= 0.5, s = done ? cur.s : prev.s;
+    [s.g, s.o].forEach((list, b) => {
+      const B = V.bands[b];
+      S.clear(B.seg);
+      let at = 0;
+      list.forEach((v) => {
+        S.rect(V.x0 + at * V.u + 2, B.y + 2, v * V.u - 4, 60, { rx: 4, cls: 'f-d-soft s-d w2' }, B.seg);
+        S.text(V.x0 + (at + v / 2) * V.u, B.y + 41, v + ' 円', { cls: 't-c t-xl t-mono t-b' }, B.seg);
+        at += v;
+      });
+      B.cnt.textContent = list.length ? list.length + ' 枚' : '';
+    });
+    V.ghost.style.display = cur.op === 'skip' ? '' : 'none';
+    V.say.textContent = sayEx(cur);
+    const vals = exVals(s);
+    V.vars.set(vals, done && cur !== prev ? A.changed(exVals(prev.s), vals, ['rest', 'gc', 'oc']) : []);
+  }
+  const s4 = A.scene({
+    trace: E, per: 1.3, tall: true,
+    steps: [
+      { where: '貪欲法', title: '4 円玉を 1 枚、1 円玉を 2 枚', to: 'g',
+        text: '硬貨が 4・3・1 円で X = 6 のとき、code 7.1 と同じく、大きい順に使えるだけ使う。4 円玉を 1 枚使うと残りは 2 円で、3 円玉は入らず、1 円玉を 2 枚使って {x|3} 枚で払う。' },
+      { where: '最小の払い方', title: '3 円玉 2 枚なら 2 枚', to: 'opt',
+        text: '3 円玉を 2 枚使えば、6 円を {x|2} 枚で払える。貪欲法は先に 4 円玉を使い、使った硬貨を後から取り消さないので、3 + 3 の払い方を選べない。この額面では、答えが最小にならない。' },
+      { where: '額面による', title: '500〜1 円なら最小', to: 'opt',
+        text: '貪欲法が最小になるかは、額面しだいである。500・100・50・10・5・1 円では最小になる。貪欲法を使う前に、その額面で最小になることを確かめる必要がある。最小にならない額面では、動的計画法など別の方法で求める。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupEx(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawEx(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

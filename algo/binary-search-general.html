@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>二分探索の一般形と年齢当て — アルゴリズム — 透き通る</title>
+<meta name="description" content="年齢当てゲームを手と標準入出力で解き、「false から true に変わる境目」を区間の半分ずつの縮小で探す一般形（code 6.2）と、6.3 のコードの 1 行ずつの実行で見る。">
+<meta property="og:title" content="二分探索の一般形と年齢当て — アルゴリズム — 透き通る">
+<meta property="og:description" content="false から true に変わる境目を、区間を半分ずつ狭めて探す二分探索の一般形を、年齢当てゲームで見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">二分探索の一般形と年齢当て</h1>
+    <p class="standfirst">二分探索は、並んだ配列から値を探す以外にも使える。「ここまでは false、ここからは true」と変わる境目を、区間を半分ずつ狭めて探す形に一般化できる。このページでは、年齢当てゲーム（code 6.3）を手で解き、その考え方を条件 P(x) として取り出した形（code 6.2）を見てから、6.3 のコードを 1 行ずつ動かす。配列から値を探す形は<a href="binary-search.html">二分探索</a>のページにある。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>A さんの年齢を、yes か no の答えだけで当てる。入力は答えの 4 行。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で絞る</a><p>29 歳を、真ん中で区切る質問 4 回で当てる。区間 [left, right) を半分にする。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>一般形</a><p>code 6.2。P(left) が false、P(right) が true のまま区間を縮め、最小の x を返す。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>年齢当て</a><p>code 6.3 を 1 行ずつ実行する。標準入力から yes・no を読む。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰めた。code 6.2 は main も P の中身も無く動かせないので、g++ 15.2 では、コンパイルが通ることだけを確かめた。場面3 で動かす P（x * x &gt;= 120）と left・right の初めの値は、このページで決めたもので、本のコードではない。code 6.3 の出力は g++ 15.2 でコンパイルした本のコードで確かめ、例の入力（yes・no の 4 行）はこのページで選んだ。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 質問を出して、yes か no を読む</h2>
+    <p class="sh-meta"><span class="chip">候補 20〜35</span><span class="chip">質問 4 回</span><span class="chip">yes か no</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">年齢当てゲーム（code 6.3）は、A さんの年齢を、yes か no で答えられる質問だけで当てる。プログラムは質問を標準出力に出し、A さんの答えを標準入力から読む。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">入力の 4 行は、29 歳の人が各質問に答えた値である。別の年齢なら yes と no の並びは変わるが、候補が 16 通りなので、質問の数はどの年齢でも 4 回になる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準出力の 6 行と、標準入力の yes か no が並ぶ 4 行。A さんの年齢の箱と、20 から 35 までの 16 個の候補の箱"></svg></div>
+    <figcaption>図1　質問の行（標準出力）と、その答え（標準入力）を、同じ行にそろえた。年齢の箱の列は候補で、最後に残った 1 つが答えになる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で絞る ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で絞る" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で絞る — 真ん中で区切って、残る側を選ぶ</h2>
+    <p class="sh-meta"><span class="chip">A さん = 29 歳</span><span class="chip">区間 [left, right)</span><span class="chip">質問 4 回</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">同じゲームを手で解く。A さんは 29 歳だが、質問する側はそれを知らない。候補の真ん中で区切り、「それより小さいか」の答えで、残す側を選んでいく。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">区間 [left, right) は、left を含み right を含まない。right − left が候補の数なので、これが 1 になれば 1 つに絞れている。質問ごとに 16・8・4・2・1 と半分になる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="20 から 35 までの 16 個の年齢の箱。箱の境目の目盛りに left・right・mid の印が付き、区間の外の箱は薄くなる。mid で区切った 2 つの側に、yes のとき残る側と no のとき残る側の札。その下に質問した回数、区間、候補の数"></svg></div>
+    <figcaption>図2　箱は年齢の候補。箱の境目の目盛りに left・right・mid の印が付き、区間 [left, right) の外の箱は薄くなる。答えが yes か no かで、残る側が決まる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 一般形 ================= -->
+<section class="scene sc-anim" id="s3" data-tab="一般形" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>一般形 — P の false と true の境目を探す</h2>
+    <p class="sh-meta"><span class="chip">code 6.2</span><span class="chip">P(left) = false</span><span class="chip">P(right) = true</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">年齢当ては、「年齢 &lt; x」が false から true に変わる所を探していた。この条件を P(x) として取り出した形が code 6.2 で、P が true になる最小の x を返す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">6.2 には main が無く、P の中身も left・right の初めの値も空なので、本のコードだけでは動かせない。g++ で確かめたのは、コンパイルが通ることまでである。動かすには、これらを自分で書く。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="このページで決めた P と初めの範囲、0 から 16 までの 17 個の箱と P(x) の値の行、left・right・mid の印、変数の表、その行でしたことの説明、code 6.2 の 4 行め以降と実行中の行の照らし"></svg></div>
+    <figcaption>図3　本の code 6.2（1〜3 行めの #include などは省いた）と、その行を実行した後の箱と変数。箱は x の値で、P(x) の行の F・T は、left 以下が false、right 以上が true と分かっていることを表す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 年齢当て ================= -->
+<section class="scene sc-anim" id="s4" data-tab="年齢当て" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>年齢当て — code 6.3 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 6.3</span><span class="chip">cout と cin</span><span class="chip">while 文</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 6.3 は、6.2 の P を「年齢 &lt; mid」という質問にして、答えを標準入力の yes・no から読む。main の 1 回の実行で、質問は 4 回、出力は 6 行になる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">14 行めのコメントは「mid 以上か」だが、15 行めが出す質問は「mid 未満か」で、yes なら 20 行めで right = mid になる。このページは 15・20・21 行めの動きで説明する。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準出力と標準入力、年齢の候補の 16 個の箱と left・right・mid の印、変数の表、その行でしたことの説明、code 6.3 の 4 行め以降と実行中の行の照らし"></svg></div>
+    <figcaption>図4　本の code 6.3（1〜3 行めの #include などは省いた）と、その行を実行した後の標準入出力・年齢の箱・変数。「この行でしたこと」は、その行の式を具体的な値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 境目を挟んだまま、半分ずつ狭める</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>二分探索は、配列から値を探すほかに、条件 P(x) が false から true に変わる境目を探すのにも使える。P(left) = false、P(right) = true を保ったまま、区間を狭める（<a class="xref" href="#s3" data-go="3">3</a>）。答えの値を x にして境目を探す例は、<a href="shooting-king.html">射撃王問題</a>にある。</li>
+      <li>mid = left + (right − left) / 2 で P を試し、true なら right = mid、false なら left = mid にする。区間の幅は 1 回ごとに、多くても半分の切り上げになり、幅 16 なら 4 回で 1 になる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>幅が 1 になったら、返すのは right で、P が true になる最小の x になる。P が false から true へ 1 回だけ切り替わることが前提になる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>年齢当ては P(x) を「年齢 &lt; x」にしたもので、yes なら right = mid、no なら left = mid になる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>候補は left 以上 right 未満の整数。年齢当てで出すのは、P が true になる最小の x（right）より 1 小さい left である（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>二分探索（一般形）</th><td>条件が false から true に変わる境目を、区間を半分ずつ狭めて探す方法。</td></tr>
+        <tr><th>P(x)</th><td>x が条件を満たすかを返す関数。code 6.2 では中身が空で、false と true が 1 回だけ切り替わるものを入れる。</td></tr>
+        <tr><th>区間 [left, right)</th><td>left 以上 right 未満。[ は端を含み、) は含まない。code 6.3 では年齢の候補。</td></tr>
+        <tr><th>left と right の約束</th><td>P(left) = false、P(right) = true。ループの間、ずっと成り立つ。</td></tr>
+        <tr><th>mid</th><td>区間の真ん中。left + (right − left) / 2 で、割り算の余りは切り捨てる。</td></tr>
+        <tr><th>質問の回数</th><td>区間の幅が 1 回ごとに、多くても半分の切り上げになる。幅が 16 なら 4 回、1 回めの幅が N なら多くても ⌈log₂ N⌉ 回。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-6-2" data-code="6.2">
+#include <iostream>
+using namespace std;
+
+// x が条件を満たすかどうか
+bool P(int x) {
+
+}
+
+// P(x) = true となる最小の整数 x を返す
+int binary_search() {
+    // P(left) = False, P(right) = True となるように
+    int left, right; 
+    
+    while (right - left > 1) {
+        int mid = left + (right - left) / 2;
+        if (P(mid)) right = mid;
+        else left = mid;
+    }
+    return right;
+}
+</script>
+<script type="text/plain" id="src-6-3" data-code="6.3">
+#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "Start Game!" << endl;
+
+    // A さんの数の候補を表す区間を、[left, right) と表す
+    int left = 20, right = 36;
+
+    // A さんの数を 1 つに絞れないうちは繰り返す
+    while (right - left > 1) {
+        int mid = left + (right - left) / 2; // 区間の真ん中
+
+        // mid 以上かを聞いて、回答を yes/no で受け取る
+        cout << "Is the age less than " << mid << " ? (yes / no)" << endl;
+        string ans;
+        cin >> ans;
+
+        // 回答の応じて、あるうる数の範囲を絞る
+        if (ans == "yes") right = mid;
+        else left = mid;
+    }
+
+    // ズバリ当てる！
+    cout << "The age is " << left << "!" << endl;
+}
+</script>
+<!-- 例（code 6.2 は動かせないのでコンパイルだけ確かめる。code 6.3 の out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "6.2", "code": "6.2", "compileOnly": true },
+  { "id": "6.3", "code": "6.3", "in": "no\nyes\nyes\nno\n", "out": "Start Game!\nIs the age less than 28 ? (yes / no)\nIs the age less than 32 ? (yes / no)\nIs the age less than 30 ? (yes / no)\nIs the age less than 29 ? (yes / no)\nThe age is 29!\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC62 = A.src('src-6-2'), SRC63 = A.src('src-6-3');
+  // この例で A さんが決めた年齢（このページで決めた。コードは知らない。例の入力 yes・no は、この年齢の人の答え）
+  const AGE = 29;
+  // 本のコード 6.3 から読む値（8 行めの区間、5・15・25 行めの文面）。値の出どころを 1 つにする
+  const m8 = /int left = (\d+), right = (\d+);/.exec(SRC63.text);
+  const L0 = Number(m8[1]), R0 = Number(m8[2]), N = R0 - L0;   // 区間 [20, 36) と候補の数 16
+  const AGES = Array.from({ length: N }, (_, i) => L0 + i);
+  const START = /"([^"]*)"/.exec(SRC63.lines[4])[1];
+  const qm = /"([^"]*)" << mid << "([^"]*)"/.exec(SRC63.text);
+  const qLine = (mid) => qm[1] + mid + qm[2];
+  const gm = /"([^"]*)" << left << "([^"]*)"/.exec(SRC63.text);
+  const goal = (left) => gm[1] + left + gm[2];
+
+  // 左右の印（left・right は目盛りの上に ▲、mid は ▼）。right の名札は 1 段下げて、left と隣り合っても重ならないようにする
+  function marks(g, o) {
+    const mk = (down) => {
+      const e = S.g({}, g);
+      S.path(down ? 'M0,0 L-6,-10 L6,-10 Z' : 'M0,0 L-6,10 L6,10 Z', { cls: 'f-x' }, e);
+      return e;
+    };
+    const gm_ = mk(true), gl = mk(false), gr = mk(false);
+    S.text(0, -15, 'mid', { cls: 't-c t-mono t-sm t-x t-b' }, gm_);
+    S.text(0, 24, 'left', { cls: 't-c t-mono t-sm t-x t-b' }, gl);
+    S.line(0, 10, 0, 27, { cls: 's-x w1' }, gr);
+    S.text(0, 38, 'right', { cls: 't-c t-mono t-sm t-x t-b' }, gr);
+    const put = (e, x, y) => {
+      e.style.display = x == null ? 'none' : '';
+      if (x != null) e.setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + y + ')');
+    };
+    return { set(xl, xr, xm) { put(gl, xl, o.bot); put(gr, xr, o.bot); put(gm_, xm, o.top); } };
+  }
+  // 2 つの事象の間の位置（動く印）。a が無ければ b に現れ、b が無ければ消える
+  const slide = (a, b, f) => (b == null ? null : a == null ? b : U.lerp(a, b, U.clamp(f / 0.6, 0, 1)));
+
+  /* ============================================================
+     追跡 1: code 6.3 を 1 行ずつ写したもの（5〜25 行め）
+     状態: k 読んだ語の数、left・right・mid、ans 読んだ答え、asked 質問した回数、out 標準出力、cmp ans == "yes" の結果
+     ============================================================ */
+  function run63(c) {
+    const io = A.cin(c.in);
+    const T = A.trace({ k: 0, left: null, right: null, mid: null, ans: null, cmp: null, asked: 0, out: '' });
+    T.ev(5, (s) => { s.out += START + '\n'; }, { op: 'start' }); T.tag('hello');
+    T.ev(8, (s) => { s.left = L0; s.right = R0; }, { op: 'init' }); T.tag('init');
+    for (let q = 0; ; q++) {
+      const go = T.s.right - T.s.left > 1;
+      T.ev(11, (s) => { s.mid = null; s.ans = null; s.cmp = null; }, { op: go ? 'loop' : 'exit' });   // mid・ans はループの中の変数
+      if (!go) break;
+      T.tag('q' + q + ':loop');
+      const mid = T.s.left + Math.trunc((T.s.right - T.s.left) / 2);
+      T.ev(12, (s) => { s.mid = mid; }, { op: 'mid' }); T.tag('q' + q + ':mid');
+      T.ev(15, (s) => { s.out += qLine(mid) + '\n'; s.asked++; }, { op: 'ask' }); T.tag('q' + q + ':ask');
+      T.ev(16, (s) => { s.ans = ''; }, { op: 'decl' });
+      let ans;
+      T.ev(17, (s) => { ans = io.str(); s.ans = ans; s.k = io.k; }, { op: 'read', tok: io.k }); T.tag('q' + q + ':read');
+      A.check('A さん（' + AGE + ' 歳）の答え（例 ' + c.id + ' の ' + (q + 1) + ' 問め）', ans, AGE < mid ? 'yes' : 'no');
+      const yes = ans === 'yes';
+      T.ev(20, (s) => { s.cmp = yes; }, { op: 'cmp' });
+      if (yes) T.ev(20, (s) => { s.right = mid; }, { op: 'set', side: 'right' });
+      else T.ev(21, (s) => { s.left = mid; }, { op: 'set', side: 'left' });
+      T.tag('q' + q + ':set');
+    }
+    T.tag('exit');
+    T.ev(25, (s) => { s.out += goal(s.left) + '\n'; }, { op: 'out' }); T.tag('out');
+    A.check('code 6.3（例 ' + c.id + '）', T.s.out, c.out);
+    A.check('code 6.3 が出した年齢', T.s.left, AGE);
+    return T;
+  }
+  const C63 = A.caseOf('6.3');
+  const T3 = run63(C63);
+
+  /* ============================================================
+     場面1 入力と出力（質問と答えを、追跡 1 の結果から並べる）
+     ============================================================ */
+  const QA = [];
+  T3.evs.forEach((e) => {
+    if (e.op === 'ask') QA.push({ mid: e.s.mid });
+    if (e.op === 'read') QA[QA.length - 1].ans = e.s.ans;
+  });
+  const IO = A.trace({ out: '', inp: '', done: false });
+  IO.ev(null, (s) => { s.out = START + '\n'; }, { op: 'start' }); IO.tag('hello');
+  QA.forEach((qa, k) => {
+    IO.ev(null, (s) => { s.out += qLine(qa.mid) + '\n'; }, { op: 'ask', k }); IO.tag('ask' + k);
+    IO.ev(null, (s) => { s.inp += qa.ans + '\n'; }, { op: 'ans', k }); IO.tag('ans' + k);
+  });
+  IO.ev(null, (s) => { s.out += goal(T3.s.left) + '\n'; s.done = true; }, { op: 'end' }); IO.tag('end');
+  A.check('場面1 の標準出力', IO.s.out, C63.out);
+  A.check('場面1 の標準入力', IO.s.inp, C63.in);
+
+  // A さんの年齢の札（質問する側には見えない値）
+  function secretBox(g, [x, y, w, h]) {
+    S.rect(x, y, w, h, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+    S.text(x + 12, y + 18, 'A さんの年齢', { cls: 't-xs t-dim' }, g);
+    S.text(x + 12, y + h - 10, '質問する側には見えない', { cls: 't-xs t-dim' }, g);
+    S.text(x + w - 14, y + h / 2 + 9, String(AGE), { cls: 't-end t-xxl t-mono t-d t-b' }, g);
+  }
+  const LI = {
+    wide: { out: [40, 36, 480, 262], inp: [540, 36, 150, 262], term: { cls: 't-xl', fs: 19, lh: 40 }, secret: [716, 36, 204, 66], label: [40, 346, 't-md t-mid'], cells: { x: 38, y: 362, w: 50, h: 64, gap: 6, cls: 't-xl' }, res: [40, 486, 't-xl'] },
+    tall: { w: 500, out: [10, 10, 350, 190], inp: [368, 10, 122, 190], term: { cls: 't-lg', fs: 15, lh: 26 }, secret: [10, 216, 200, 62], label: [10, 308, 't-sm t-mid'], cells: { x: 20, y: 320, w: 25, h: 40, gap: 4, cls: 't-lg' }, res: [10, 396, 't-md'] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LI.tall : LI.wide;
+    V.out = A.term(g, ...L.out, '標準出力（プログラムが書く）', L.term);
+    V.inp = A.term(g, ...L.inp, '標準入力', L.term);
+    secretBox(g, L.secret);
+    S.text(L.label[0], L.label[1], '年齢の候補（' + L0 + '〜' + (R0 - 1) + ' の ' + N + ' 通り）', { cls: L.label[2] }, g);
+    V.C = A.cells(g, L.cells.x, L.cells.y, N, Object.assign({ idx: false }, L.cells));
+    V.C.vals(AGES);
+    V.res = S.text(L.res[0], L.res[1], '', { cls: L.res[2] }, g);
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + (L.res[1] + 14));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.out.set(s.out);
+    V.inp.set('\n' + s.inp);   // 先頭の空行で、答えを質問の行にそろえる
+    const n = s.inp.split('\n').filter(Boolean).length;
+    V.inp.read(n - 1, n - 1);
+    for (let i = 0; i < N; i++) V.C.mark(i, s.done && AGES[i] === AGE ? 'hit' : '');
+    V.res.textContent = s.done ? '残った 1 つが答え → 年齢は ' + AGE : '';
+  }
+  const s1 = A.scene({
+    trace: IO, per: 1.2, tall: true,
+    steps: [
+      { where: '問い', title: '16 通りから 1 つ', to: 'hello',
+        text: 'A さんは、20〜35 の整数の年齢を 1 つ決めている（この例では 29）。プログラムは年齢を知らないまま、まず {x|Start Game!} を出し、yes か no で答えられる質問を出して当てる。' },
+      { where: '質問と答え', title: '質問を出し、答えを読む', to: 'ans0',
+        text: '質問は {x|Is the age less than 28 ? (yes / no)}。29 歳の A さんにとって「28 より小さい」は成り立たないので、標準入力に打つ答えは {d|no}。質問と答えが 1 組ずつ並ぶ。' },
+      { where: '4 回', title: '質問は 4 回', to: 'ans3',
+        text: '質問の数字は前の答えで決まり、28・32・30・29 の順になる。答えは no・yes・yes・no。候補が 16 通りで、1 回ごとに半分になるので、どの年齢でも質問は 4 回で足りる。' },
+      { where: '出力', title: '年齢を出して終わる', to: 'end',
+        text: '候補が 1 つに絞れたら、最後に {x|The age is 29!} を出して終わる。出力は 6 行、入力は 4 行である。29 という数は入力のどこにも無く、プログラムが答えの並びから求めている。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     年齢の箱の列（場面2・4 で使う）。箱の境目の目盛りに left・right・mid の印を付ける
+     ============================================================ */
+  function makeAge(g, o) {
+    const C = A.cells(g, o.x, o.y, N, { w: o.w, h: o.h, gap: o.gap, idx: false, cls: o.cls });
+    C.vals(AGES);
+    const pitch = o.w + o.gap, yb = o.y + o.h;
+    const tx = (v) => o.x + (v - L0) * pitch - o.gap / 2;   // 年齢 v の箱の手前の境目の x（v = R0 なら最後の箱の後ろ）
+    for (let v = L0; v <= R0; v++) {
+      S.line(tx(v), yb + 2, tx(v), yb + 9, { cls: 's-mid w15' }, g);
+      S.text(tx(v), yb + 22, String(v), { cls: 't-c t-mono t-mid ' + o.tcls }, g);
+    }
+    const guide = S.rect(0, o.y - 14, 2, o.h + 23, { cls: 'f-x' }, g);   // mid の目盛りに立てる細い線
+    const M = marks(g, { top: o.y - 6, bot: yb + 30 });
+    return {
+      C, tx,
+      // s: 今の状態（箱の色を決める）。p: 印の位置 { l, r, m }（年齢の値。動く間は小数）。hit: 答えの年齢
+      set(s, p, hit) {
+        for (let i = 0; i < N; i++) {
+          const a = AGES[i];
+          C.mark(i, hit === a ? 'hit' : s.left != null && (a < s.left || a >= s.right) ? 'dim' : '');
+        }
+        M.set(p.l == null ? null : tx(p.l), p.r == null ? null : tx(p.r), p.m == null ? null : tx(p.m));
+        guide.style.display = p.m == null ? 'none' : '';
+        if (p.m != null) guide.setAttribute('x', (tx(p.m) - 1).toFixed(1));
+      }
+    };
+  }
+  const posOf = (cur, prev, f) => ({ l: slide(prev.s.left, cur.s.left, f), r: slide(prev.s.right, cur.s.right, f), m: slide(prev.s.mid, cur.s.mid, f) });
+
+  /* ============================================================
+     場面2 手で絞る（追跡 1 のうち、区間・真ん中・答えと絞り込み・答えだけ）
+     ============================================================ */
+  const LH = {
+    wide: { w: 960, secret: [40, 22, 204, 66], say: [480, 128, 't-c t-xl'], side: [214, 't-md'], age: { x: 38, y: 256, w: 50, h: 64, gap: 6, cls: 't-xxl', tcls: 't-sm' }, vars: [40, 456, 3, 280, 100, 44, 't-xl', 't-md'] },
+    tall: { w: 500, secret: [10, 10, 184, 58], say: [250, 98, 't-c t-md'], side: [140, 't-sm'], age: { x: 20, y: 176, w: 25, h: 40, gap: 4, cls: 't-lg', tcls: 't-xs' }, vars: [10, 304, 1, 480, 120, 30, 't-lg', 't-md'] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LH.tall : LH.wide;
+    secretBox(g, L.secret);
+    V.say = S.text(L.say[0], L.say[1], '', { cls: L.say[2] }, g);
+    V.age = makeAge(g, L.age);
+    V.sl = S.text(0, L.side[0], '← yes なら残る', { cls: 't-end t-x t-b ' + L.side[1] }, g);
+    V.sr = S.text(0, L.side[0], 'no なら残る →', { cls: 't-x t-b ' + L.side[1] }, g);
+    const [vx, vy, vcols, cw, nw, vh, vcls, ncls] = L.vars;   // 変数の表: 位置、列の数、1 列の幅、名前の幅、行の高さ
+    V.vars = A.vars(g, vx, vy, [['asked', '質問した回数'], ['range', '区間'], ['cnt', '候補の数']], { cols: vcols, cw, nw, gx: 16, h: vh, cls: vcls, ncls });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + (vy + Math.ceil(3 / vcols) * vh + (Math.ceil(3 / vcols) - 1) * 6 + 12));
+    V.L = L;
+    return V;
+  }
+  function sayHand(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'init': return '区間は [' + s.left + ', ' + s.right + ')。候補は ' + (s.right - s.left) + ' 通り';
+      case 'mid': return '真ん中の ' + s.mid + ' で区切り、「' + s.mid + ' より小さいか」と聞く';
+      case 'set': return AGE + ' は ' + s.mid + ' より小さ' + (ev.side === 'right' ? 'いので yes → right = ' : 'くないので no → left = ') + s.mid;
+      case 'out': return '区間に残った ' + s.left + ' が、A さんの年齢';
+    }
+    return '';
+  }
+  const handVals = (s) => ({ asked: s.asked + ' 回', range: s.left == null ? '' : '[' + s.left + ', ' + s.right + ')', cnt: s.left == null ? '' : (s.right - s.left) + ' 通り' });
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.6, s = done ? cur.s : prev.s, c = cur.s;
+    V.age.set(s, posOf(cur, prev, f), cur.op === 'out' && done ? c.left : null);
+    const side = c.mid != null && (cur.op === 'mid' || (cur.op === 'set' && !done));
+    V.sl.style.display = V.sr.style.display = side ? '' : 'none';
+    if (side) { const x = V.age.tx(c.mid); V.sl.setAttribute('x', (x - 8).toFixed(1)); V.sr.setAttribute('x', (x + 8).toFixed(1)); }
+    V.say.textContent = sayHand(done || cur.op !== 'set' ? cur : prev);
+    const vals = handVals(s);
+    V.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['asked', 'range', 'cnt']) : []);
+  }
+  const s2 = A.scene({
+    trace: T3, per: 1.3, tall: true,
+    only: (e) => e.op === 'init' || e.op === 'mid' || e.op === 'set' || e.op === 'out',
+    steps: [
+      { where: '区間', title: '候補は 16 通り', to: 'init',
+        text: 'A さんの年齢は 20〜35 のどれかなので、候補を区間 [left, right) で表すと、初めは {x|left = 20、right = 36}。right の 36 は候補に入らない。質問する側には、年齢が 29 であることは見えない。' },
+      { where: '1 回め', title: '28 で区切って聞く', to: 'q0:set',
+        text: '真ん中の {x|28} で区切り、「28 より小さいか」と聞く。29 は小さくないので答えは no で、28 未満の 8 通りが外れる。left が 28 に動き、区間は [28, 36) で、候補は 8 通りになる。' },
+      { where: '2・3 回め', title: 'yes なら right を動かす', to: 'q2:set',
+        text: '次の mid は 32。29 は小さいので yes で、32 以上が外れ、right が 32 に動く。続く mid = 30 でも yes になり、区間は [28, 30)。yes のときは right を、no のときは left を mid にする。' },
+      { where: '4 回め', title: '29 で区切って 1 つに', to: 'q3:set',
+        text: 'mid = 29 で「29 より小さいか」と聞くと、29 は小さくないので no。29 未満が外れて left が 29 になり、区間は [29, 30)。候補は 29 の 1 通りだけなので、もう聞かなくてよい。' },
+      { where: '答え', title: '残った 1 つが年齢', to: 'out',
+        text: '区間に残った整数は 1 つなので、答えは left の {d|29}。質問は 28・32・30・29 の 4 回で、候補は 16 → 8 → 4 → 2 → 1 と半分ずつ減った。right − left が 1 になれば終わりである。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     追跡 2: code 6.2 を 1 行ずつ写したもの（10〜19 行め）
+     本のコードは P の中身（5〜7 行め）と left・right の初めの値（12 行め）が空なので、このページで決めた値で動かす
+     状態: left・right・mid、pv P(mid) の値、ret 返す値
+     ============================================================ */
+  const K = 120;                                  // P(x) = x * x >= K（このページで決めた P）
+  const P = (x) => x * x >= K;
+  const G = { left: 0, right: 16 };               // P(left) = false、P(right) = true を満たす初めの値（このページで決めた値）
+  function run62() {
+    const T = A.trace({ left: null, right: null, mid: null, pv: null, ret: null });
+    T.ev(10, null, { op: 'call' }); T.tag('call');
+    T.ev(12, (s) => { s.left = G.left; s.right = G.right; }, { op: 'init' }); T.tag('init');
+    for (let q = 0; ; q++) {
+      const go = T.s.right - T.s.left > 1;
+      T.ev(14, (s) => { s.mid = null; s.pv = null; }, { op: go ? 'loop' : 'exit' });   // mid はループの中の変数
+      if (!go) break;
+      const mid = T.s.left + Math.trunc((T.s.right - T.s.left) / 2), v = P(mid);
+      T.ev(15, (s) => { s.mid = mid; }, { op: 'mid' }); T.tag('q' + q + ':mid');
+      T.ev(6, (s) => { s.pv = v; }, { op: 'P' }); T.tag('q' + q + ':P');                // P の中（5〜7 行め。中身は空なので、空の 6 行めを照らす）
+      T.ev(16, null, { op: 'test' });
+      if (v) T.ev(16, (s) => { s.right = mid; }, { op: 'set', side: 'right' });
+      else T.ev(17, (s) => { s.left = mid; }, { op: 'set', side: 'left' });
+      T.tag('q' + q + ':set');
+    }
+    T.tag('exit');
+    T.ev(19, (s) => { s.ret = s.right; }, { op: 'ret' }); T.tag('ret');
+    return T;
+  }
+  const T2 = run62();
+  A.check('code 6.2 の約束 P(left) = false', P(G.left), false);
+  A.check('code 6.2 の約束 P(right) = true', P(G.right), true);
+  A.check('code 6.2（P(x) = x * x >= ' + K + '）', T2.s.ret, Array.from({ length: G.right + 1 }, (_, x) => x).find(P));
+
+  /* ============================================================
+     場面3 一般形（code 6.2 を、このページで決めた P で動かす）
+     ============================================================ */
+  const LG = {
+    wide: { w: 960, box: [14, 14, 442, 66], cells: { x: 50, y: 166, w: 20, h: 36, gap: 4 }, vars: [14, 322, 214, 70, 12], say: [14, 406, 440, 56], code: [466, 14, 488] },
+    tall: { w: 500, box: [10, 10, 480, 66], cells: { x: 52, y: 150, w: 21, h: 36, gap: 4 }, vars: [10, 298, 236, 70, 8], say: [10, 382, 480, 56], code: [6, 456, 488] }
+  };
+  function setupGen(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LG.tall : LG.wide, c = L.cells, nx = G.right + 1;
+    const [bx, by, bw, bh] = L.box;
+    S.rect(bx, by, bw, bh, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+    S.text(bx + 10, by + 16, 'ここで決めた値（本のコードには無い）', { cls: 't-xs t-dim' }, g);
+    S.text(bx + 12, by + 38, 'P(x) = x * x >= ' + K, { cls: 't-mono t-md' }, g);
+    S.text(bx + 12, by + 56, 'left = ' + G.left + ', right = ' + G.right, { cls: 't-mono t-md' }, g);
+    V.C = A.cells(g, c.x, c.y, nx, { w: c.w, h: c.h, gap: c.gap, idx: false, name: 'x', cls: 't-md', ncls: 't-md' });
+    V.C.vals(Array.from({ length: nx }, (_, x) => x));
+    S.text(c.x - 8, c.y + c.h + 24, 'P(x)', { cls: 't-end t-sm t-mono t-mid' }, g);
+    V.pr = Array.from({ length: nx }, (_, x) => S.text(V.C.cx(x), c.y + c.h + 24, '', { cls: 't-c t-mono t-md' }, g));
+    V.px = (v) => V.C.cx(0) + v * (c.w + c.gap);
+    V.M = marks(g, { top: c.y - 6, bot: c.y + c.h + 38 });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['left', 'right', 'mid', ['pm', 'P(mid)']], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC62, { title: 'codes/' + LIST.file('6.2'), cls: 't-lg', lh: 21, show: [[4, SRC62.lines.length]] });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayGen(ev) {
+    const s = ev.s, w = s.right == null ? '' : s.right + ' - ' + s.left + ' = ' + (s.right - s.left);
+    switch (ev.op) {
+      case 'call': return 'binary_search() を呼ぶ（呼ぶ側は本のコードに無い）';
+      case 'init': return 'left = ' + s.left + ', right = ' + s.right + '（このページで決めた値）';
+      case 'loop': return 'right - left > 1  → ' + w + ' > 1 は true';
+      case 'exit': return 'right - left > 1  → ' + w + ' > 1 は false、ループを出る';
+      case 'mid': return 'mid = ' + s.left + ' + (' + s.right + ' - ' + s.left + ') / 2  → ' + s.mid;
+      case 'P': return 'P(' + s.mid + ')  → ' + s.mid + ' * ' + s.mid + ' = ' + s.mid * s.mid + ' >= ' + K + ' は ' + s.pv;
+      case 'test': return 'if (P(mid))  → P(' + s.mid + ') は ' + s.pv;
+      case 'set': return ev.side === 'right' ? 'right = mid  → right は ' + s.right : 'else left = mid  → left は ' + s.left;
+      case 'ret': return 'return right  → ' + s.ret + ' を返す';
+    }
+    return '';
+  }
+  const genVals = (s) => ({ left: s.left, right: s.right, mid: s.mid, pm: s.pv == null ? '' : String(s.pv) });
+  function drawGen(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s, live = s.left != null;
+    V.code.at(cur.line);
+    const landed = cur.op === 'set' && f >= 0.5;     // left・right が mid に動き終えた
+    for (let x = 0; x <= G.right; x++) {
+      const outside = live && (x <= s.left || x > s.right), tested = live && s.mid === x && s.pv != null && !outside;
+      V.C.mark(x, s.ret === x ? 'hit' : live && s.mid === x && !landed && !outside ? 'cur' : outside ? 'dim' : '');
+      const t = V.pr[x];
+      t.textContent = !live ? '' : x <= s.left ? 'F' : x >= s.right ? 'T' : tested ? (s.pv ? 'T' : 'F') : '?';
+      t.setAttribute('class', 't-c t-mono t-md ' + (tested ? 't-x t-b' : !live || (x > s.left && x < s.right) ? 't-mid' : 't-dim'));
+    }
+    const p = posOf(cur, prev, f);
+    V.M.set(p.l == null ? null : V.px(p.l), p.r == null ? null : V.px(p.r), p.m == null ? null : V.px(p.m));
+    V.say.set(sayGen(cur));
+    const vals = genVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(genVals(prev.s), vals, Object.keys(vals)) : []);
+  }
+  const s3 = A.scene({
+    trace: T2, per: 0.5, tall: true,
+    steps: [
+      { where: '5〜7・12 行め', title: '空の所を決めて動かす', to: 'init',
+        text: '本のコードでは、P の中身（5〜7 行め）も、12 行めの left・right の値も空である。ここでは P(x) を {x|x * x >= 120}、left を 0、right を 16 と決めて動かす。P(0) は false、P(16) は true で、約束を満たす。' },
+      { where: '14〜17 行め', title: '8 で試して left を動かす', to: 'q0:set', per: 0.6,
+        text: 'right − left は 16 で、14 行めの条件は true。15 行めで mid = 8、16 行めの P(8) は 64 ≥ 120 で false になる。false なら 17 行めの left = mid で、left が 8 に動く。P(left) = false の約束は保たれる。' },
+      { where: '16 行め', title: '12 は true で right を動かす', to: 'q1:set', per: 0.6,
+        text: '次の mid は 12。P(12) は 144 ≥ 120 で true なので、16 行めの right = mid で right が 12 に動く。P(right) = true も保たれ、区間の幅は 16 → 8 → 4 と半分になる。' },
+      { where: '15〜17 行め', title: '10 は false、11 は true', to: 'q3:set', per: 0.45,
+        text: 'mid = 10 は 100 ≥ 120 で false なので left = 10。mid = 11 は 121 ≥ 120 で true なので right = 11。P の結果が false なら left、true なら right が、mid に動く。' },
+      { where: '14・19 行め', title: 'right を返す', to: 'ret',
+        text: 'right − left が 1 になり、14 行めの条件が false でループを出る。P(10) は false、P(11) は true なので、true になる最小の x は right の {x|11}。19 行めが right を返す。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupGen(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawGen(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 年齢当て（code 6.3 を 1 行ずつ）
+     ============================================================ */
+  const LA = {
+    wide: { w: 960, out: [14, 14, 344, 150], inp: [366, 14, 90, 150], age: { x: 22, y: 236, w: 22, h: 40, gap: 4, cls: 't-md', tcls: 't-xs' }, vars: [14, 374, 214, 56, 12], say: [14, 458, 440, 56], code: [466, 14, 488] },
+    tall: { w: 500, out: [10, 10, 350, 150], inp: [368, 10, 122, 150], age: { x: 20, y: 236, w: 25, h: 40, gap: 4, cls: 't-md', tcls: 't-xs' }, vars: [10, 374, 236, 56, 8], say: [10, 458, 480, 56], code: [6, 530, 488] }
+  };
+  function setupAge(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LA.tall : LA.wide;
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg', lh: 20 });
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg', lh: 20 });
+    V.age = makeAge(g, L.age);
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['left', 'right', 'mid', 'ans'], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC63, { title: 'codes/' + LIST.file('6.3'), cls: 't-lg', lh: 18, show: [[4, SRC63.lines.length]] });
+    V.fly = A.flyer(g, { cls: 't-lg' });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayAge(ev) {
+    const s = ev.s, w = s.right == null ? '' : s.right + ' - ' + s.left + ' = ' + (s.right - s.left);
+    switch (ev.op) {
+      case 'start': return 'cout << "' + START + '"  → ' + START + ' を出す';
+      case 'init': return 'left = ' + s.left + ', right = ' + s.right + '  → 区間は [' + s.left + ', ' + s.right + ')';
+      case 'loop': return 'right - left > 1  → ' + w + ' > 1 は true';
+      case 'exit': return 'right - left > 1  → ' + w + ' > 1 は false、ループを出る';
+      case 'mid': return 'mid = ' + s.left + ' + (' + s.right + ' - ' + s.left + ') / 2  → ' + s.mid;
+      case 'ask': return '質問を出す  → ' + qLine(s.mid);
+      case 'decl': return 'string ans  → 文字列の箱 ans を用意する（中身は空）';
+      case 'read': return 'cin >> ans  → ' + s.ans + ' を読む';
+      case 'cmp': return 'ans == "yes"  → "' + s.ans + '" == "yes" は ' + s.cmp;
+      case 'set': return ev.side === 'right' ? 'right = mid  → right は ' + s.right : 'else left = mid  → left は ' + s.left;
+      case 'out': return 'cout << left  → ' + goal(s.left) + ' を出す';
+    }
+    return '';
+  }
+  const ageVals = (s) => ({ left: s.left, right: s.right, mid: s.mid, ans: s.ans === '' ? '""' : s.ans });
+  function drawAge(V, cur, prev, f) {
+    const read = cur.op === 'read';
+    const s = (read ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.code.at(cur.line);
+    V.out.set(s.out);
+    V.inp.set('\n' + C63.in).read(s.k, read && f < 1 ? cur.tok : -1);   // 先頭の空行で、答えを質問の行にそろえる
+    V.age.set(s, posOf(cur, prev, f), cur.op === 'out' && f >= 0.5 ? cur.s.left : null);
+    V.say.set(sayAge(cur));
+    const vals = ageVals(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(ageVals(prev.s), vals, Object.keys(vals)) : []);
+    if (read) {
+      const tk = V.inp.tok(cur.tok), to = V.vars.center('ans');
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s4 = A.scene({
+    trace: T3, per: 0.6, tall: true,
+    steps: [
+      { where: '5・8 行め', title: '最初の出力と区間', to: 'init', per: 0.9,
+        text: '5 行めが {x|Start Game!} を出し、8 行めが区間 [left, right) を [20, 36) にする。候補は 20 以上 36 未満の整数で、right の 36 自身は候補に入らない。' },
+      { where: '11〜17 行め', title: '28 を聞いて no を読む', to: 'q0:read', per: 0.8,
+        text: '11 行めの条件は 36 − 20 = 16 > 1 で true。12 行めで mid = 28 を求め、15 行めが「28 未満か」を出力し、17 行めの `cin` が標準入力から {d|no} を読んで ans に入れる。' },
+      { where: '20〜21 行め', title: 'no なら left = mid', to: 'q0:set', per: 0.8,
+        text: '`ans == "yes"` は false なので、21 行めの `left = mid` を実行する。28 未満が候補から外れ、区間は [28, 36) になる。yes のときは 20 行めの `right = mid` になる。' },
+      { where: '11〜21 行め', title: '2・3 回め — yes は right', to: 'q2:set', per: 0.4,
+        text: '2 回めは mid = 32 で yes なので、20 行めで right = 32 になる。3 回めは mid = 30 でも yes で、区間は [28, 30)。くり返しの中身は 1 回めと同じで、mid と答えだけが変わる。' },
+      { where: '4 回め', title: '29 で聞いて 1 つに', to: 'exit', per: 0.4,
+        text: 'mid = 29 に no と答えて left = 29。区間は [29, 30) になり、11 行めの 30 − 29 = 1 > 1 が false でループを出る。質問は 4 回で、候補は 16 通りから 1 通りになった。' },
+      { where: '25 行め', title: 'left を出す', to: 'out', per: 0.9,
+        text: '25 行めが left の {x|29} を使って The age is 29! を出す。P を「年齢 < x」と読むと、true になる最小の x は right の 30 で、年齢はその 1 つ前の left になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupAge(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawAge(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

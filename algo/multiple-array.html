@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>Multiple Array（後ろから貪欲に） — アルゴリズム — 透き通る</title>
+<meta name="description" content="全部の A[i] を B[i] の倍数にする、ボタンを押す回数の最小値を求める例で、後ろの要素から決めていく手順を、手の操作と本のコード（code 7.3）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="Multiple Array（後ろから貪欲に） — アルゴリズム — 透き通る">
+<meta property="og:description" content="後ろの要素から、B の倍数にするのに要る最小の回数ずつ押していく貪欲法を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">Multiple Array（後ろから貪欲に）</h1>
+    <p class="standfirst">2 つの数列 A・B があり、ボタン i を押すと A[0]〜A[i] が 1 ずつ増える。全部の A[i] を B[i] の倍数にするには、ボタンを最小で何回押せばよいか。後ろの要素から決めれば、各ボタンの回数をその場で最小に決められる。このページでは、長さ 4 の例で、手で解く手順と、それを書いた本のコード（code 7.3）の 1 行ずつの実行を見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>数列 A・B と、ボタンの効き方。出力は、押す回数の合計の最小値。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>後ろの要素から、B の倍数になる最小の回数だけ押していく。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 7.3 を 1 行ずつ実行する。sum と余りの 5 行を 4 回くり返す。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明と問題の言い換えはこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 数列 A・B から、押す回数の最小値を出す</h2>
+    <p class="sh-meta"><span class="chip">N = 4</span><span class="chip">A・B</span><span class="chip">合計の最小値</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">長さ N の数列 A・B が与えられる。ボタンを押して A を増やし、全部の A[i] を B[i] の倍数にする。押す回数の合計の最小値を出すのが、本の code 7.3 である。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">入力の形は、本のコードの 7〜10 行めの <code>cin</code> の並びから読み取れる（<a href="linear-search.html">線形探索</a>と同じく、語を順に読む）。例の値はこのページで選び、出力は g++ 15.2 で動かして確かめた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 5 行と標準出力、N の箱、A と B の 4 個ずつの箱、ボタンを押す回数の段と、押した後の A の段"></svg></div>
+    <figcaption>図1　標準入力の語は、N・A・B の箱へ移る。押す回数の段は各ボタンを押した回数、押した後の A の段は、その押し方で増えた後の値。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 後ろの要素から、最小の回数ずつ押す</h2>
+    <p class="sh-meta"><span class="chip">後ろから</span><span class="chip">余り</span><span class="chip">O(N)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">いちばん後ろの A[3] に効くボタンは、ボタン 3 だけである。後ろの要素から順に、B[i] の倍数にするのに要る最小の回数だけ、ボタンを押していく。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">決めた後ろの要素は、これから押す前のボタンでは変わらない（前の要素から決めると、後で押すたびに変わり、決め直しになる）。最小より多く押すと、前の要素の回数は減りうるが、合計は減らない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="A と B の 4 個ずつの箱。添字の札が後ろから前へ動き、余りと押す回数の段が埋まる。ボタンを押すと、A の先頭からその添字までが増える。下に押した合計と答え"></svg></div>
+    <figcaption>図2　▼ の印が、今決めている添字 i。ボタン i を押すと、A の先頭から i までを括弧で囲んで、押した回数が足される。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 7.3 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 7.3</span><span class="chip">sum・amari・D</span><span class="chip">long long</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 7.3 である。後ろから進む for 文の中で、A[i] に sum を足し、余りから押す回数 D を決め、sum に足す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">D は B[i] 未満の値だが、N 回足した sum は、B[i] が大きければ int の上限（約 21 億）を超えうる。本のコードは A・B・sum を、少なくとも 64 ビットある long long で持つ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 7.3 の 5 行め以降と、実行中の行の照らし。標準入力と標準出力、A と B の箱と添字 i、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 7.3（1〜4 行めの #include などは省いた）と、その行を実行した後の A・B・変数。「この行でしたこと」は、その行の式を具体的な値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 まとめ ================= -->
+<section class="scene sc-wrap" id="s4" data-tab="まとめ" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>まとめ — 後ろから、余りの分だけ押す</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>ボタン i は A[0]〜A[i] に効く。A[N-1] に効くのはボタン N-1 だけなので、後ろの要素から決めれば、決めた要素は、その後に回数を決めるボタンでは変わらない（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>A[i] に効く後ろのボタンの回数は、決め済みの合計 sum に入っている。A[i] に sum を足した値を B[i] で割った余りを見る（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>余りが 0 なら押さない。余りが r なら B[i] − r 回押す。これが B[i] の倍数にする最小の回数で、sum に足す（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>各要素で最小の回数を選べば、合計も最小になる（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>A[0]〜A[i] を毎回増やさず、足す値を sum 1 つで持つので、N 回のくり返しで終わる。手間は O(N) と書く（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>貪欲法</th><td>その時点で最もよい選び方を決めて、後で変えない方法。ここでは後ろの要素から、必要な最小の回数を押す。<a href="coins.html">コイン問題</a>と<a href="interval-scheduling.html">区間スケジューリング</a>も貪欲法で解く。</td></tr>
+        <tr><th>倍数と余り</th><td><code>A[i] % B[i]</code> が 0 なら B[i] の倍数。余りが r（0 でない）なら、あと B[i] − r 増やすと次の倍数になる。</td></tr>
+        <tr><th>sum</th><td>決め済みの、後ろのボタンを押した回数の合計。A[i] に効いている回数でもあり、最後には答えになる。</td></tr>
+        <tr><th>amari・D</th><td>amari は A[i] を B[i] で割った余り（「余り」のローマ字）。D は、ボタン i を押す回数。</td></tr>
+        <tr><th>long long</th><td>ふつう 64 ビットの整数型。int（ふつう 32 ビットで、約 21 億まで）より大きな値を持てる。</td></tr>
+        <tr><th>O(N)</th><td>手間が入力の大きさ N に比例して増えること。定数倍は省いて書く。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-7-3" data-code="7.3">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    // 入力
+    int N;
+    cin >> N;
+    vector<long long> A(N), B(N);
+    for (int i = 0; i < N; ++i) cin >> A[i] >> B[i];
+
+    // 答え
+    long long sum = 0;
+    for (int i = N - 1; i >= 0; --i) {
+        A[i] += sum; // 前回までの操作回数を足す
+        long long amari = A[i] % B[i];
+        long long D = 0;
+        if (amari != 0) D = B[i] - amari;
+        sum += D; 
+    }
+    cout << sum << endl;
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま。7.3-b は図に出さず、追跡の確かめだけに使う） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "7.3", "code": "7.3", "in": "4\n4 6\n2 5\n7 4\n5 3\n", "out": "8\n" },
+  { "id": "7.3-b", "code": "7.3", "in": "3\n3 5\n6 3\n9 4\n", "out": "7\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-7-3');
+  const MAIN = A.caseOf('7.3');
+
+  /* ============================================================
+     追跡: code 7.3 の 7〜21 行めを 1 行ずつ写したもの
+     状態: k 読んだ語の数、N・A・B（A はコードの配列そのもの）、i・sum・amari・D、cmp 18 行めの比べの結果、out 標準出力
+           手の場面と場面1 の図のための状態: real 手で実際にボタンを押したときの A、x 各ボタンを押した回数、am 各 i の余り
+     ============================================================ */
+  function run(c) {
+    const io = A.cin(c.in);
+    const T = A.trace({ k: 0, N: null, A: [], B: [], i: null, sum: null, amari: null, D: null, cmp: null, out: '', real: [], x: [], am: [] });
+    T.ev(7, null, { op: 'decl' });
+    T.ev(8, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    T.ev(9, (s) => { s.A = new Array(s.N).fill(null); s.B = new Array(s.N).fill(null); }, { op: 'alloc' });
+    for (let i = 0; i < T.s.N; i++) {
+      T.ev(10, (s) => { s.A[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'A', idx: i, tok: io.k });
+      T.ev(10, (s) => { s.B[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'B', idx: i, tok: io.k });
+    }
+    T.tag('read');
+    T.ev(13, (s) => { s.sum = 0; s.real = s.A.slice(); s.x = new Array(s.N).fill(null); s.am = new Array(s.N).fill(null); }, { op: 'init' }); T.tag('init');
+    for (let i = T.s.N - 1; ; i--) {
+      const go = i >= 0;
+      T.ev(14, (s) => { s.i = i; s.amari = null; s.D = null; s.cmp = null; }, { op: go ? 'loop' : 'exit' });   // amari・D はループの中の変数なので、条件を見る時点では無い
+      if (i === T.s.N - 1) T.tag('first');
+      if (!go) break;
+      T.ev(15, (s) => { s.A[i] += s.sum; }, { op: 'add' });
+      // 手で実際にボタンを押した A[i] は、コードの A[i] += sum の後の値と同じになる
+      A.check('手の A[' + i + '] とコードの A[' + i + ']（例 ' + c.id + '）', T.s.real[i], T.s.A[i]);
+      T.ev(16, (s) => { s.amari = s.A[i] % s.B[i]; s.am[i] = s.amari; }, { op: 'amari' });
+      T.ev(17, (s) => { s.D = 0; }, { op: 'dzero' });
+      const nz = T.s.amari !== 0;
+      T.ev(18, (s) => { s.cmp = nz; }, { op: 'cmp' });
+      if (nz) T.ev(18, (s) => { s.D = s.B[i] - s.amari; }, { op: 'dset' });
+      T.ev(19, (s) => { s.sum += s.D; s.x[i] = s.D; for (let j = 0; j <= i; j++) s.real[j] += s.D; }, { op: 'sum' });
+      T.tag('i' + i);
+    }
+    T.tag('exit');
+    T.ev(21, (s) => { s.out += s.sum + '\n'; s.i = null; }, { op: 'out' }); T.tag('out');
+    A.check('code 7.3（例 ' + c.id + '）', T.s.out, c.out);
+    // 押し終わった A は、どれも B の倍数で、押した回数の合計が sum になる
+    T.s.real.forEach((v, j) => A.check('押した後の A[' + j + '] % B[' + j + ']（例 ' + c.id + '）', v % T.s.B[j], 0));
+    A.check('押した回数の合計（例 ' + c.id + '）', T.s.x.reduce((p, q) => p + q, 0), T.s.sum);
+    return T;
+  }
+  const T = run(MAIN);
+  run(A.caseOf('7.3-b'));   // 図には出さない（出力の確かめだけ）
+
+  const N = T.s.N;
+  const EV0 = T.evs[T.tags.read].s;                  // 読み終えた後の状態
+  const A0 = EV0.A.slice(), B0 = EV0.B.slice();      // 入力の A・B
+  const XS = T.s.x.slice(), AFTER = T.s.real.slice(); // 最終の押し方と、押した後の A
+  const DEMO = 1;                                    // 場面1 で試しに押すボタン
+
+  // 列の位置（広い画面と縦長）。場面1・場面2 の箱の列
+  const COL = {
+    wide: { w: 960, x0: 240, cw: 120, gap: 24, ncls: 't-md' },
+    tall: { w: 500, x0: 98, cw: 84, gap: 10, ncls: 't-sm' }
+  };
+  const rowName = (g, L, y, h, text) => S.text(L.x0 - 12, y + h / 2 + 4, text, { cls: 't-end t-mid ' + L.ncls }, g);
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace({ k: 0, N: null, A: new Array(N).fill(null), B: new Array(N).fill(null), x: null, after: null, mult: false, out: '' });
+  T.evs.filter((e) => e.op === 'read').forEach((e) => {
+    IO.ev(null, (s) => {
+      if (e.to === 'N') s.N = e.s.N; else s[e.to][e.idx] = e.s[e.to][e.idx];
+      s.k = e.s.k;
+    }, { op: 'read', to: e.to, idx: e.idx, tok: e.tok });
+  });
+  IO.tag('read');
+  IO.ev(null, (s) => { s.x = A0.map((v, j) => (j === DEMO ? 1 : 0)); s.after = A0.map((v, j) => v + (j <= DEMO ? 1 : 0)); }, { op: 'demo' }); IO.tag('demo');
+  IO.ev(null, (s) => { s.x = XS.slice(); s.after = AFTER.slice(); s.mult = true; s.out = MAIN.out; }, { op: 'ans' }); IO.tag('ans');
+
+  const IOL = {
+    wide: { inp: [40, 24, 250, 196], prog: [322, 91, 128, 60], out: [482, 24, 200, 84], Ncell: [770, 38] },
+    tall: { inp: [10, 10, 236, 196], out: [256, 10, 234, 84], Ncell: [396, 126] }
+  };
+  const IOY = { idx: 262, A: 270, B: 330, cap: 408, X: 418, R: 478, H: 48 };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, P = tall ? IOL.tall : IOL.wide, L = tall ? COL.tall : COL.wide;
+    V.L = L;
+    V.inp = A.term(g, ...P.inp, '入力（標準入力）', { cls: 't-xl', fs: 22, lh: 34 });
+    if (!tall) {
+      S.arrow(g, 294, 121, 318, 121, 'mid');
+      S.rect(...P.prog, { rx: 8, cls: 'f-in s-mid w15' }, g);
+      S.text(P.prog[0] + P.prog[2] / 2, P.prog[1] + 28, 'プログラム', { cls: 't-c t-md t-b' }, g);
+      S.text(P.prog[0] + P.prog[2] / 2, P.prog[1] + 47, 'code 7.3', { cls: 't-c t-xs t-dim t-mono' }, g);
+      S.arrow(g, 454, 121, 478, 121, 'mid');
+    }
+    V.out = A.term(g, ...P.out, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    V.N = A.cells(g, P.Ncell[0], P.Ncell[1], 1, { w: 84, h: 56, idx: false, name: 'N', cls: 't-xxl', ncls: 't-xl' });
+    const cw = { w: L.cw, h: IOY.H, gap: L.gap, cls: 't-xl', idx: false };
+    for (let j = 0; j < N; j++) S.text(L.x0 + j * (L.cw + L.gap) + L.cw / 2, IOY.idx, String(j), { cls: 't-c t-xs t-dim t-mono' }, g);
+    rowName(g, L, IOY.idx - 8, 10, '添字');
+    V.A = A.cells(g, L.x0, IOY.A, N, cw);
+    V.B = A.cells(g, L.x0, IOY.B, N, cw);
+    rowName(g, L, IOY.A, IOY.H, 'A');
+    rowName(g, L, IOY.B, IOY.H, 'B');
+    // ボタンを押した結果（場面の途中から出る）
+    V.res = S.g({}, g);
+    S.text(L.x0, IOY.cap, 'ボタン j を押した回数と、押した後の A', { cls: 't-xs t-dim' }, V.res);
+    V.X = A.cells(V.res, L.x0, IOY.X, N, cw);
+    V.R = A.cells(V.res, L.x0, IOY.R, N, cw);
+    rowName(V.res, L, IOY.X, IOY.H, '押す回数');
+    rowName(V.res, L, IOY.R, IOY.H, '押した後の A');
+    V.mt = [];
+    for (let j = 0; j < N; j++) V.mt.push(S.text(V.R.cx(j), IOY.R + IOY.H + 17, '', { cls: 't-c t-sm t-mono t-dim' }, V.res));
+    V.fly = A.flyer(g, { cls: 't-xl', arc: 40 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + (IOY.R + IOY.H + 30));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const moving = cur.op === 'read';
+    const s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(MAIN.in).read(s.k, moving && f < 1 ? cur.tok : -1);
+    V.out.set(s.out);
+    V.N.val(0, s.N);
+    for (let j = 0; j < N; j++) {
+      const now = (to) => (moving && f < 1 && cur.to === to && cur.idx === j ? 'cur' : '');
+      V.A.val(j, s.A[j]).mark(j, now('A'));
+      V.B.val(j, s.B[j]).mark(j, now('B'));
+    }
+    V.res.style.display = s.x ? '' : 'none';
+    if (s.x) {
+      const demo = cur.op === 'demo' && f >= 0.5;
+      for (let j = 0; j < N; j++) {
+        V.X.val(j, s.x[j]).mark(j, demo && j === DEMO ? 'cur' : '');
+        V.R.val(j, s.after[j]).mark(j, s.mult ? 'hit' : demo && j <= DEMO ? 'cur' : '');
+        V.mt[j].textContent = s.mult ? s.after[j] + ' = ' + B0[j] + ' × ' + s.after[j] / B0[j] : '';
+      }
+    }
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'N' ? V.N : cur.to === 'A' ? V.A : V.B, j = cur.to === 'N' ? 0 : cur.idx;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 8, box.cx(j), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.5, tall: true,
+    steps: [
+      { where: '入力', title: '5 行の文字を読む', to: 'read', per: 0.5,
+        text: '1 行めの {d|4} は数列の長さ N。2 行め以降は 1 行に 2 語で、i 行め（0 から数える）の 2 語が A[i] と B[i] になる。例では A が {d|4, 2, 7, 5}、B が {d|6, 5, 4, 3} である。' },
+      { where: 'ボタン', title: 'ボタン i は A[0]〜A[i] を増やす', to: 'demo',
+        text: 'ボタンは N 個あり、ボタン i を 1 回押すと A[0] から A[i] までが 1 ずつ増える。ボタン 1 を 1 回押すと、A[0] と A[1] だけが {x|5} と {x|3} になり、A[2]・A[3] は変わらない。' },
+      { where: '出力', title: '押す回数の合計の最小値', to: 'ans',
+        text: '押した後の A が全部 B の倍数になる押し方のうち、回数の合計が最小のものを探す。ボタン 0〜3 を 5・2・0・1 回押すと A は 12・5・8・6 で、合計は {x|8}。8 より少ない押し方は無い。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で解く（追跡のうち、余りを出す・ボタンを押す・答えだけ。A は実際にボタンを押した後の値）
+     ============================================================ */
+  const HY = { ptr: 104, br: 112, A: 122, H: 48, B: 198, btn: 268, am: 282, X: 342, vars: 404, say: 458 };
+  const HP = {
+    wide: { vars: [210, HY.vars, 270, 100, 12], say: [110, HY.say, 752, 56] },
+    tall: { vars: [10, HY.vars, 236, 88, 8], say: [10, HY.say, 480, 56] }
+  };
+  const btnText = (j) => (j === N - 1 ? String(j) : j + '〜' + (N - 1));
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = Object.assign({}, tall ? COL.tall : COL.wide), P = tall ? HP.tall : HP.wide;
+    if (!tall) L.x0 = 210;
+    V.L = L;
+    const cw = { w: L.cw, h: HY.H, gap: L.gap, cls: 't-xl', idx: false };
+    V.ptr = A.pointer(g, 'i', { up: false });
+    V.br = S.g({}, g);
+    V.brp = S.path('', { cls: 'f-none w15 s-x' }, V.br);
+    V.brt = S.text(0, HY.br - 6, '', { cls: 't-sm t-mono t-x t-b' }, V.br);
+    V.A = A.cells(g, L.x0, HY.A, N, Object.assign({}, cw, { idx: true, idxCls: 't-sm t-dim t-mono' }));
+    V.B = A.cells(g, L.x0, HY.B, N, cw);
+    V.am = A.cells(g, L.x0, HY.am, N, cw);
+    V.X = A.cells(g, L.x0, HY.X, N, cw);
+    rowName(g, L, HY.A, HY.H, 'いまの A');
+    rowName(g, L, HY.B, HY.H, 'B');
+    rowName(g, L, HY.btn - 10, 10, '効くボタン');
+    rowName(g, L, HY.am, HY.H, '余り');
+    rowName(g, L, HY.X, HY.H, '押す回数');
+    V.btn = [];
+    for (let j = 0; j < N; j++) V.btn.push(S.text(V.A.cx(j), HY.btn, btnText(j), { cls: 't-c t-sm t-mono t-dim' }, g));
+    V.vars = A.vars(g, P.vars[0], P.vars[1], [['sum', '押した合計'], ['ans', '答え']], { cols: 2, cw: P.vars[2], nw: P.vars[3], gx: P.vars[4], h: 40, cls: 't-xl', ncls: 't-md' });
+    V.say = A.say(g, ...P.say, '操作', { cls: 't-md' });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + (HY.say + 56 + 10));
+    return V;
+  }
+  function sayHand(ev, done) {
+    const s = ev.s, i = s.i;
+    switch (ev.op) {
+      case 'init': return 'いちばん後ろの A[' + (N - 1) + '] から決める';
+      case 'amari': return 'A[' + i + ']  ' + s.real[i] + ' ÷ ' + s.B[i] + (done ? ' = ' + Math.floor(s.real[i] / s.B[i]) + ' あまり ' + s.am[i] : '');
+      case 'sum': return s.D > 0 ? 'ボタン ' + i + ' を ' + s.B[i] + ' − ' + s.am[i] + ' = ' + s.D + ' 回押す' : '余りが 0 なので、ボタン ' + i + ' は押さない';
+      case 'out': return 'どの A[i] も B[i] の倍数。押した合計 ' + s.sum + ' 回が答え';
+    }
+    return '';
+  }
+  const handVals = (s) => ({ sum: s.sum + ' 回', ans: s.out.trim() });
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.6, s = done ? cur.s : prev.s, c = cur.s, op = cur.op;
+    const act = c.i, out = op === 'out', press = op === 'sum';
+    const proc = (j) => out || (act != null && (j > act || (j === act && press && done)));
+    for (let j = 0; j < N; j++) {
+      const here = !out && j === act;
+      const rose = press && done && c.D > 0 && j < act;   // この押しで増えた手前の要素
+      V.A.val(j, s.real[j]).mark(j, here ? (press && done ? 'hit' : 'cur') : proc(j) ? 'hit' : rose ? 'cur' : '');
+      V.B.val(j, c.B[j]).mark(j, here ? 'cur' : proc(j) ? 'done' : '');
+      const am = s.am[j], x = s.x[j];
+      V.am.val(j, am).mark(j, am == null ? 'empty' : here && op === 'amari' ? 'cur' : 'done');
+      V.X.val(j, x).mark(j, x == null ? 'empty' : x > 0 ? 'hit' : 'done');
+      V.btn[j].setAttribute('class', 't-c t-sm t-mono ' + (here ? 't-x t-b' : 't-dim'));
+    }
+    const showPtr = act != null && !out;
+    V.ptr.show(showPtr);
+    if (showPtr) {
+      const p0 = prev.s.i == null ? act : prev.s.i;
+      V.ptr.at(U.lerp(V.A.cx(p0), V.A.cx(act), U.clamp(f / 0.6, 0, 1)), HY.ptr);
+    }
+    const br = press && c.D > 0;
+    V.br.style.display = br ? '' : 'none';
+    if (br) {
+      const x1 = V.A.cx(0) - V.L.cw / 2, x2 = V.A.cx(act) + V.L.cw / 2;
+      V.brp.setAttribute('d', 'M' + x1 + ',' + (HY.br + 6) + ' L' + x1 + ',' + HY.br + ' L' + x2 + ',' + HY.br + ' L' + x2 + ',' + (HY.br + 6));
+      S.attrs(V.brt, { x: x1 + 4, text: '+' + c.D });
+    }
+    V.say.set(sayHand(cur, done));
+    const vals = handVals(s);
+    V.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['sum', 'ans']) : []);
+  }
+  const s2 = A.scene({
+    trace: T, per: 1.2, tall: true,
+    only: (e) => e.op === 'init' || e.op === 'amari' || e.op === 'sum' || e.op === 'out',
+    steps: [
+      { where: 'A[3]', title: '後ろの A[3] から決める', to: 'i3',
+        text: 'A[3] に効くのはボタン 3 だけ。{d|5} を {d|3} で割った余りは 2 なので、あと 1 増やせば倍数になる。ボタン 3 を 1 回押すと A[0]〜A[3] が 1 ずつ増え、A[3] はこの後変わらない。押した合計は {x|1}。' },
+      { where: 'A[2]', title: '押さなくてよい要素', to: 'i2',
+        text: 'A[2] はボタン 3 の 1 回で {d|8} になっていて、{d|4} の倍数である。余りが 0 なので、ボタン 2 は押さない。後ろで押した分が、前の要素にも効いている。合計は 1 のまま。' },
+      { where: 'A[1]', title: '余りの分だけ足りない', to: 'i1',
+        text: 'A[1] は 2 + 1 = 3 になっていて、{d|5} で割った余りは 3。5 − 3 = 2 回押すと倍数になる。ボタン 1 を 2 回押し、A[0] と A[1] が 2 ずつ増えて、合計は {x|3} になる。' },
+      { where: 'A[0]', title: 'いちばん前の A[0]', to: 'i0',
+        text: 'A[0] は 4 + 1 + 2 = 7 で、{d|6} で割った余りは 1。6 − 1 = 5 回押せば倍数になるので、ボタン 0 を 5 回押す。A[0] は 12 になり、合計は {x|8} になる。' },
+      { where: '答え', title: '合計 8 が答え', to: 'out',
+        text: '全部の要素を決め終えた。押した回数は、ボタン 0 から順に 5・2・0・1 回で、合計 {x|8}。A は 12・5・8・6 になり、どれも対応する B の倍数になっている。出力は 8 になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 コードにする（左に入力・出力・A・B・変数、右にコード）
+     ============================================================ */
+  const CY = { A: 198, B: 250, H: 44, ptr: 318 };
+  const CL = {
+    wide: { w: 960, inp: [14, 14, 200, 156], out: [226, 14, 228, 62], x0: 60, cw: 72, gap: 10, vars: [14, 366, 214, 70, 12], say: [14, 466, 440, 56], code: [466, 14, 488] },
+    tall: { w: 500, inp: [10, 10, 236, 156], out: [256, 10, 234, 62], x0: 70, cw: 90, gap: 8, vars: [10, 366, 236, 70, 8], say: [10, 466, 480, 56], code: [6, 542, 488] }
+  };
+  function setupCode(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? CL.tall : CL.wide;
+    V.L = L;
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    const cw = { w: L.cw, h: CY.H, gap: L.gap, cls: 't-lg', ncls: 't-lg' };
+    V.A = A.cells(g, L.x0, CY.A, N, Object.assign({ name: 'A', idx: false }, cw));
+    V.B = A.cells(g, L.x0, CY.B, N, Object.assign({ name: 'B', idxCls: 't-sm t-dim t-mono' }, cw));
+    V.ptr = A.pointer(g, 'i');
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['N', 'i', 'sum', 'amari', 'D'], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('7.3'), cls: 't-lg', lh: 21, show: [[5, SRC.lines.length]] });
+    V.fly = A.flyer(g, { cls: 't-lg' });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayCode(ev) {
+    const s = ev.s, i = s.i;
+    switch (ev.op) {
+      case 'decl': return 'int N;  → 整数の箱 N を用意する';
+      case 'read': return 'cin >> ' + (ev.to === 'N' ? 'N  → ' + s.N : ev.to + '[' + ev.idx + ']  → ' + s[ev.to][ev.idx]) + ' を読む';
+      case 'alloc': return 'A(N), B(N)  → ' + s.N + ' 個ずつの箱を作る';
+      case 'init': return 'sum = 0';
+      case 'loop': return (i === N - 1 ? 'i = N - 1  → ' + i : '--i  → ' + i) + '。i >= 0 は true';
+      case 'exit': return '--i  → ' + i + '。i >= 0 は false、ループを出る';
+      case 'add': return 'A[' + i + '] += sum  → ' + A0[i] + ' + ' + s.sum + ' = ' + s.A[i];
+      case 'amari': return 'amari = A[i] % B[i]  → ' + s.A[i] + ' % ' + s.B[i] + ' = ' + s.amari;
+      case 'dzero': return 'long long D = 0  → D は 0';
+      case 'cmp': return 'amari != 0  → ' + s.amari + ' != 0 は ' + s.cmp;
+      case 'dset': return 'D = B[i] - amari  → ' + s.B[i] + ' - ' + s.amari + ' = ' + s.D;
+      case 'sum': return 'sum += D  → ' + (s.sum - s.D) + ' + ' + s.D + ' = ' + s.sum;
+      case 'out': return 'cout << sum  → ' + s.sum + ' を出す';
+    }
+    return '';
+  }
+  const codeVals = (s) => ({ N: s.N, i: s.i, sum: s.sum, amari: s.amari, D: s.D });
+  function drawCode(V, cur, prev, f) {
+    const read = cur.op === 'read';
+    const s = (read ? f >= 1 : f >= 0.5) ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    V.inp.set(MAIN.in).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.out.set(s.out);
+    const has = s.A.length > 0;
+    V.A.g.style.display = V.B.g.style.display = has ? '' : 'none';
+    const act = c.i, inLoop = act != null && act >= 0;
+    for (let j = 0; j < N; j++) {
+      const now = (to) => (read && f < 1 && cur.to === to && cur.idx === j ? 'cur' : '');
+      V.A.val(j, s.A[j]).mark(j, now('A') || (inLoop && j === act ? 'cur' : (act != null && j > act) || cur.op === 'out' ? 'done' : ''));
+      V.B.val(j, s.B[j]).mark(j, now('B') || (inLoop && j === act ? 'cur' : ''));
+    }
+    V.ptr.show(inLoop);
+    if (inLoop) {
+      const p0 = prev.s.i != null && prev.s.i >= 0 ? prev.s.i : act;
+      V.ptr.at(U.lerp(V.B.cx(p0), V.B.cx(act), U.clamp(f / 0.5, 0, 1)), CY.ptr);
+    }
+    V.say.set(sayCode(cur));
+    const vals = codeVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)) : []);
+    if (read) {
+      const tk = V.inp.tok(cur.tok);
+      const to = cur.to === 'N' ? V.vars.center('N') : [(cur.to === 'A' ? V.A : V.B).cx(cur.idx), (cur.to === 'A' ? V.A : V.B).y + CY.H / 2];
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.6, tall: true,
+    steps: [
+      { where: '7〜10 行め', title: '入力を読む', to: 'read', per: 0.4,
+        text: '`cin >> N` が 1 語めを N に入れ、9 行めが A と B に N 個ずつの箱を作る。10 行めの for 文が、1 行 2 語の `A[i]` と `B[i]` を、i = 0 から順に読んで入れる。' },
+      { where: '13〜14 行め', title: 'sum を 0 にして、後ろから', to: 'first', per: 0.9,
+        text: '13 行めが、押した回数の合計 `sum` を 0 にする。14 行めの for 文は、i を N − 1 から 0 まで 1 ずつ減らす。手で後ろの A[3] から決めた順が、この for 文になる。最初の i は 3。' },
+      { where: '15〜19 行め', title: 'i = 3: 余りから D を決める', to: 'i3', per: 0.7,
+        text: '15 行めで A[3] に sum（まだ 0）を足し、16 行めで余り amari = 5 % 3 = 2 を求める。0 でないので、18 行めの if が `D = B[i] - amari` で D を 1 にし、19 行めで sum を 1 にする。' },
+      { where: '18 行め', title: 'i = 2: if を通らない', to: 'i2', per: 0.6,
+        text: 'A[2] は sum の 1 を足して 8 になり、8 % 4 の余りは 0。18 行めの if が false なので、D は 17 行めの 0 のまま、sum も 1 のまま。余りが 0 なら押さない、という手の判断が if になっている。' },
+      { where: '14〜19 行め', title: 'i = 1, 0: 同じ 5 行', to: 'i0', per: 0.45,
+        text: 'i = 1 は A[1] = 2 + 1 = 3、余り 3 から D = 2 で、sum は 3。i = 0 は A[0] = 4 + 3 = 7、余り 1 から D = 5 で、sum は 8。手では A[0]〜A[i] を増やしていたが、コードは sum を足すだけで済ませている。' },
+      { where: '14・21 行め', title: 'ループを出て sum を出す', to: 'out', per: 0.9,
+        text: '`--i` で i が -1 になり、`i >= 0` が false になってループを出る。21 行めが sum の {x|8} を出す。ループは N 回で、中は決まった数の計算だけなので、手間は N に比例する。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

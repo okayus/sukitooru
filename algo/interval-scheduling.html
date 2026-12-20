@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>区間スケジューリング — アルゴリズム — 透き通る</title>
+<meta name="description" content="6 個の区間から、重ならないように選べる最大の個数を求める。終わる時刻の早い順に並べて先頭から選ぶ貪欲法を、手の操作と本のコード（code 7.2）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="区間スケジューリング — アルゴリズム — 透き通る">
+<meta property="og:description" content="終わる時刻の早い順に並べて先頭から選ぶ貪欲法を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">区間スケジューリング</h1>
+    <p class="standfirst">N 個の区間 [s, t) から、重ならないように選べる最大の個数を求める問題である。終わる時刻の早い順に並べ、最後に選んだ区間の終わり以降に始まる区間を先頭から選んでいくと、最大になる。このページでは、6 個の区間の例で、手で選ぶ手順と、本の code 7.2 が 1 行ずつ何をするかを見る。始まりの早い順に選ぶ方法がなぜ駄目かも、同じ例で確かめる。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>区間の個数 N と、始まり・終わりの組。選べる最大の個数を出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>始まりの早い順と終わりの早い順を、同じ入力で手で試す。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>並べる</a><p>code 7.2 の入力を読む部分と、sort で並べ替える 24 行め。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>選ぶ</a><p>先頭から順に選ぶ 27〜36 行め。31 行めの &lt; の意味を見る。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、場面ごとに見せる範囲を選んだ。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 区間の組を読み、個数を出す</h2>
+    <p class="sh-meta"><span class="chip">N = 6</span><span class="chip">区間 [s, t)</span><span class="chip">最大の個数</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">入力は、区間の個数 N と、N 個の区間の始まり s・終わり t である。本の code 7.2 はこれを標準入力から読み、重ならないように選べる区間の最大の個数を 1 行出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">入力の形（1 行めに N、続く N 行に s と t）は、本のコードの <code>cin</code> の並びから読み取れる。例の区間はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 7 行。読んだ語が、時刻の軸の上の位置へ移り、6 個の区間の帯になる。標準出力に選べる最大の個数が出る"></svg></div>
+    <figcaption>図1　標準入力の語が、時刻の軸の上の位置へ移り、区間の帯になる。帯の行は、入力の行と同じ順に並ぶ。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 終わりの早い順に選ぶ</h2>
+    <p class="sh-meta"><span class="chip">始まりの早い順 → 1 個</span><span class="chip">終わりの早い順 → 3 個</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ入力を手で解く。区間を並べる順で、貪欲に選んだ結果が変わる。まず始まりの早い順に選んで、最大にならないことを確かめる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">終わりの早い順で最大になる理由は、先頭の選び方にある。どんな最適な選び方でも、先頭を終わりが最も早い区間に替えて、個数を減らさずにできる。残りも同じ問題になる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="時刻の軸の上に 6 個の区間の帯。並べ替えで帯の行が入れ替わり、選んだ帯は濃く、捨てた帯は薄くなる。縦の線が最後に選んだ区間の終わりを示す。下の段に選んだ個数、最後に選んだ終わり、答え"></svg></div>
+    <figcaption>図2　帯が区間。縦の線は、最後に選んだ区間の終わり。濃い帯が選んだ区間、薄い帯が捨てた区間で、いま比べている区間は照らして示す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 並べる ================= -->
+<section class="scene sc-anim" id="s3" data-tab="並べる" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>並べる — code 7.2 の入力と sort</h2>
+    <p class="sh-meta"><span class="chip">code 7.2</span><span class="chip">Interval</span><span class="chip">sort と cmp</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 7.2 である。区間は pair 型の Interval で持つ。入力を読んでから、sort が cmp を使って、終わりの早い順に並べる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">pair の <code>first</code> が始まり、<code>second</code> が終わりである。<code>cmp(a, b)</code> は a の終わりが b より早いときだけ true を返し、sort はこれで前後を決める。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 7.2 の 7〜25 行めと、実行中の行の照らし。標準入力と標準出力、時刻の軸の上に並ぶ区間の帯と添字 i の印、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 7.2 の 7〜25 行め（1〜6 行めの #include などと 26 行め以降は省いた）と、その行を実行した後の区間と変数。帯の行は inter の添字で、並べ替えで帯が動く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 選ぶ ================= -->
+<section class="scene sc-anim" id="s4" data-tab="選ぶ" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>選ぶ — code 7.2 の貪欲な選び方</h2>
+    <p class="sh-meta"><span class="chip">code 7.2</span><span class="chip">res</span><span class="chip">current_end_time</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">並べ終えたら、先頭から順に、最後に選んだ区間の終わり current_end_time 以降に始まる区間だけを選ぶ。選んだ個数は res に数える。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">31 行めの比べ方は <code>&lt;</code> である。始まりが current_end_time と同じ区間は重ならないので選ぶ。<code>&lt;=</code> に書き換えると、[1, 3) の次に [3, 6) を選べなくなり、この例の答えは 2 になる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 7.2 の 15 行めと 26〜37 行めと、実行中の行の照らし。標準出力、時刻の軸の上に並ぶ区間の帯と縦の線 current_end_time、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 7.2 の 15 行めと 26〜37 行め（1〜14 行めと 16〜25 行めは省いた）と、その行を実行した後の区間と変数。縦の線が current_end_time で、選んだ区間は濃い帯、飛ばした区間は薄い帯になる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 終わりの早い順に並べて、先頭から選ぶ</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>区間スケジューリングは、N 個の区間 [s, t) から、重ならないように選べる最大の個数を求める問題である。区間は s 以上 t 未満なので、終わりと始まりが同じ時刻の 2 つは重ならない（<a class="xref" href="#s1" data-go="1">1</a>）。</li>
+      <li>始まりの早い順に選ぶと、長い区間に時間を取られて、最大にならないことがある。例では 1 個で終わり、最大は 3 個だった（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>終わる時刻の早い順に並べ、最後に選んだ区間の終わり以降に始まる区間を先頭から選ぶと、最大になる（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>コードでは、24 行めの sort と cmp が second（終わり）の小さい順に並べる。31 行めの <code>&lt;</code> が重なる区間を continue で飛ばし、選んだら res を増やして current_end_time を更新する（<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>手間は、並べ替えが O(N log N)、選ぶ走査が O(N) で、全体で O(N log N) になる（<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>区間 [s, t)</th><td>始まり s を含み、終わり t を含まない時間の範囲。code 7.2 では pair の <code>first</code> が s、<code>second</code> が t。</td></tr>
+        <tr><th>重なる</th><td>2 つの区間が共通の時間を持つこと。[s1, t1) と [s2, t2) は、s1 &lt; t2 かつ s2 &lt; t1 のとき重なる。</td></tr>
+        <tr><th>貪欲法</th><td>その時点で最も良く見える選択を、あとで取り消さずに重ねていく方法。ここでは、終わりが最も早い区間を選ぶ。<a href="coins.html">コイン問題</a>と <a href="multiple-array.html">Multiple Array</a> も貪欲法で解く。</td></tr>
+        <tr><th>current_end_time</th><td>最後に選んだ区間の終わり。次に選べる区間の始まりは、これ以上でなければならない。</td></tr>
+        <tr><th>sort と cmp</th><td>sort は範囲を並べ替える標準関数。第 3 引数の cmp(a, b) が true を返す組は、a を前に置く。</td></tr>
+        <tr><th>pair&lt;int,int&gt;</th><td>int を 2 つ組にした型。<code>first</code> と <code>second</code> で取り出す。code 7.2 は typedef で Interval と呼ぶ。</td></tr>
+        <tr><th>O(N log N)</th><td>手間が N log N に比例して増えること。N 個の並べ替えがこれに当たる。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-7-2" data-code="7.2">
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <functional>
+using namespace std;
+
+// 区間を pair<int,int> で表す
+typedef pair<int,int> Interval;
+
+// 区間を終端時刻で大小比較する関数
+bool cmp(const Interval &a, const Interval &b) {
+    return a.second < b.second;
+}
+
+int main() {
+    // 入力
+    int N;
+    cin >> N;
+    vector<Interval> inter(N);
+    for (int i = 0; i < N; ++i)
+        cin >> inter[i].first >> inter[i].second;
+
+    // 終端時刻が早い順にソートする
+    sort(inter.begin(), inter.end(), cmp);
+
+    // 貪欲に選ぶ
+    int res = 0;
+    int current_end_time = 0;
+    for (int i = 0; i < N; ++i) {
+        // 最後に選んだ区間と被るのは除く
+        if (inter[i].first < current_end_time) continue;
+
+        ++res;
+        current_end_time = inter[i].second;
+    }
+    cout << res << endl;
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま。7.2-b は図に出さず、追跡の確かめだけに使う） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "7.2", "code": "7.2", "in": "6\n3 6\n0 9\n6 10\n1 3\n5 8\n2 5\n", "out": "3\n" },
+  { "id": "7.2-b", "code": "7.2", "in": "5\n4 7\n1 4\n6 9\n0 3\n8 11\n", "out": "3\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-7-2');
+  const C = A.caseOf('7.2');
+
+  /* ============================================================
+     例の入力（図に出す区間）。値の出どころは例の in の 1 つだけ
+     ============================================================ */
+  function parse(inp) {
+    const io = A.cin(inp), n = io.int(), L = [];
+    for (let i = 0; i < n; i++) { const s = io.int(), t = io.int(); L.push({ id: i, s, t }); }
+    return L;
+  }
+  const PAIRS = parse(C.in), N = PAIRS.length, TMAX = Math.max(...PAIRS.map((p) => p.t));
+  // 終わりがどれも違えば、sort の並びは 1 通りに決まる（同じ終わりの並びは処理系しだいなので、例には入れない）
+  [C, A.caseOf('7.2-b')].forEach((c) => {
+    const P = parse(c.in);
+    if (new Set(P.map((p) => p.t)).size !== P.length) console.error('[algo] 例 ' + c.id + ' に、終わりが同じ区間がある');
+  });
+  // 本のコードの行番号（行の中身を確かめて、ずれたら気づく）
+  const LN = { decl: 17, cinN: 18, vec: 19, for1: 20, cinI: 21, sort: 24, res: 27, cur: 28, for2: 29, if: 31, take: 33, set: 34, out: 36 };
+  [[LN.decl, 'int N;'], [LN.cinN, 'cin >> N;'], [LN.vec, 'vector<Interval> inter(N);'], [LN.for1, 'for (int i = 0; i < N; ++i)'], [LN.cinI, 'cin >> inter[i].first >> inter[i].second;'],
+    [LN.sort, 'sort(inter.begin(), inter.end(), cmp);'], [LN.res, 'int res = 0;'], [LN.cur, 'int current_end_time = 0;'], [LN.for2, 'for (int i = 0; i < N; ++i) {'],
+    [LN.if, 'if (inter[i].first < current_end_time) continue;'], [LN.take, '++res;'], [LN.set, 'current_end_time = inter[i].second;'], [LN.out, 'cout << res << endl;']]
+    .forEach(([ln, text]) => A.check('コードの ' + ln + ' 行め', (SRC.lines[ln - 1] || '').trim(), text));
+
+  /* ============================================================
+     追跡: code 7.2 の main（17〜36 行め）を 1 行ずつ写したもの
+     状態: k 読んだ語の数、N、inter 区間の並び（id は入力の何番めか。読む前の s・t は null）、mark 区間ごとの印（'take' 選んだ・'skip' 捨てた）、
+           i、res、cur（current_end_time）、cmp いまの比べ、out 標準出力
+     ============================================================ */
+  const blank = (more) => Object.assign({ k: 0, N: null, inter: [], mark: [], i: null, res: null, cur: null, cmp: null, out: '' }, more);
+  // for (int i = 0; i < N; ++i) の 1 回ぶん。続けるなら true
+  function loopHead(T, line, i) {
+    const go = i < T.s.N;
+    T.ev(line, (s) => { s.i = i; s.cmp = null; }, { op: go ? 'loop' : 'exit' });
+    return go;
+  }
+  // 17〜21 行め: N を読み、区間の箱を作り、N 個の区間を読む
+  function readInput(T, io) {
+    T.ev(LN.decl, null, { op: 'decl' });
+    T.ev(LN.cinN, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    T.ev(LN.vec, (s) => { s.inter = Array.from({ length: s.N }, (_, id) => ({ id, s: null, t: null })); s.mark = new Array(s.N).fill(''); }, { op: 'alloc' }); T.tag('alloc');
+    for (let i = 0; loopHead(T, LN.for1, i); ++i) {
+      T.ev(LN.cinI, (s) => { s.inter[i].s = io.int(); s.k = io.k; }, { op: 'read', to: 's', idx: i, tok: io.k });
+      T.ev(LN.cinI, (s) => { s.inter[i].t = io.int(); s.k = io.k; }, { op: 'read', to: 't', idx: i, tok: io.k });
+    }
+    T.tag('end');
+  }
+  // 27〜36 行め: 先頭から選ぶ。L は行番号の表（手の例では null）、by は並べた順（手の例の出力の文に使う）
+  function greedy(T, L, by) {
+    const ln = (k) => (L ? L[k] : null);
+    T.ev(ln('res'), (s) => { s.res = 0; }, { op: 'init1' });
+    T.ev(ln('cur'), (s) => { s.cur = 0; }, { op: 'init2' }); T.tag('init');
+    for (let i = 0; loopHead(T, ln('for2'), i); ++i) {
+      const b = T.s.inter[i], skip = b.s < T.s.cur;
+      T.ev(ln('if'), (s) => { s.cmp = { ok: skip }; }, { op: 'cmp' });
+      if (skip) { T.ev(ln('if'), (s) => { s.mark[b.id] = 'skip'; }, { op: 'skip' }); T.tag('i' + i); continue; }
+      T.ev(ln('take'), (s) => { s.res++; s.mark[b.id] = 'take'; }, { op: 'take' });
+      T.ev(ln('set'), (s) => { s.cur = b.t; }, { op: 'set' });
+      T.tag('i' + i);
+    }
+    T.tag('exit');
+    T.ev(ln('out'), (s) => { s.i = null; s.out += s.res + '\n'; }, { op: 'out', by }); T.tag('out');
+  }
+  // 本のコード全体
+  function runCode(c) {
+    const io = A.cin(c.in), T = A.trace(blank());
+    readInput(T, io);
+    T.ev(LN.sort, (s) => { s.i = null; s.inter.sort((a, b) => a.t - b.t); }, { op: 'sort', by: 't' }); T.tag('sort');
+    greedy(T, LN, 't');
+    A.check('code 7.2（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+  // 手で解く場面: 入力を読み終えた姿から、by（'s' 始まり・'t' 終わり）の小さい順に並べて、同じ選び方をする
+  function runHand(c, by) {
+    const P = parse(c.in), T = A.trace(blank());
+    T.ev(null, (s) => { s.N = P.length; s.inter = P.map((p) => ({ id: p.id, s: p.s, t: p.t })); s.mark = new Array(P.length).fill(''); s.res = 0; s.cur = 0; }, { op: 'start' }); T.tag('start');
+    T.ev(null, (s) => { s.inter.sort((a, b) => a[by] - b[by]); }, { op: 'sort', by }); T.tag('sort');
+    greedy(T, null, by);
+    return T;
+  }
+  // 図の確かめ（追跡とは別の書き方で数える）: 全部の選び方の最大と、並べ方ごとの貪欲の個数
+  function bestCount(P) {
+    let best = 0;
+    for (let m = 0; m < (1 << P.length); m++) {
+      const L = P.filter((_, k) => (m >> k) & 1);
+      if (L.every((a, x) => L.every((b, y) => x >= y || !(a.s < b.t && b.s < a.t)))) best = Math.max(best, L.length);
+    }
+    return best;
+  }
+  function greedyCount(P, by) {
+    let n = 0, end = 0;
+    P.slice().sort((a, b) => a[by] - b[by]).forEach((p) => { if (!(p.s < end)) { n++; end = p.t; } });
+    return n;
+  }
+
+  const T = runCode(C);                 // 場面3・4
+  runCode(A.caseOf('7.2-b'));           // 図には出さない（出力の確かめだけ）
+  const HE = runHand(C, 't'), HS = runHand(C, 's');   // 場面2（終わりの早い順・始まりの早い順）
+  A.check('全部の選び方の最大（図の確かめ）', bestCount(PAIRS), Number(C.out));
+  A.check('終わりの早い順の個数（図の確かめ）', greedyCount(PAIRS, 't'), HE.s.res);
+  A.check('始まりの早い順の個数（図の確かめ）', greedyCount(PAIRS, 's'), HS.s.res);
+  A.check('手の例（終わりの早い順）の出力', HE.s.out, C.out);
+
+  /* ============================================================
+     時刻の軸の上の帯（ページの中だけで使う図）
+     G: { x0（時刻 0 の x）, u（時刻 1 の幅）, y0（先頭の行の上端）, pitch（行の間隔）, h（帯の高さ）, axisY（軸の y）, tmax,
+          ln（行の名前の右端の x。label と一緒に）, label(行) → 名前, ptrX（今の行の印の x）, tcls（帯の字）, ncls（目盛の字）, axisLabel }
+     set({ rows: 名前を出す, items: [{ id, pos（行。小数なら移る途中）, s, t, kind }], line: { t, text }, ptr: 行, tick: { pos, t } })
+     ============================================================ */
+  function mkBands(parent, G) {
+    G = Object.assign({ inset: 2, tcls: 't-md', ncls: 't-sm' }, G);
+    const g = S.g({}, parent), X = (t) => G.x0 + t * G.u, Y = (pos) => G.y0 + pos * G.pitch, fs = A.FS[G.ncls] || 11;
+    for (let t = 0; t <= G.tmax; t++) {
+      S.line(X(t), G.y0 - 8, X(t), G.axisY, { cls: 's-soft w1' }, g);
+      S.text(X(t), G.axisY + fs + 9, String(t), { cls: 't-c t-mono t-mid ' + G.ncls }, g);
+    }
+    S.line(X(0) - 10, G.axisY, X(G.tmax) + 10, G.axisY, { cls: 's-mid w15' }, g);
+    if (G.axisLabel) S.text(X(G.tmax) + 18, G.axisY + fs * 0.36, G.axisLabel, { cls: 't-xs t-dim' }, g);
+    const names = [];
+    if (G.label) for (let r = 0; r < G.n; r++) names.push(S.text(G.ln, Y(r) + G.h / 2 + fs * 0.36, G.label(r), { cls: 't-end t-mono t-dim ' + G.ncls }, g));
+    if (G.title) S.text(G.ln, G.y0 - 12, G.title, { cls: 't-end t-mono t-xs t-dim' }, g);
+    const ptr = S.g({}, g);
+    if (G.ptrX != null) {
+      S.path('M0,-6 L10,0 L0,6 Z', { cls: 'f-x' }, ptr);
+      S.text(-5, 4, 'i', { cls: 't-end t-mono t-sm t-x t-b' }, ptr);
+    }
+    // 重ねる順: 帯の枠、縦線と印、帯の字（縦線が字を横切っても、字が上に出る）
+    const gb = S.g({}, g), gl = S.g({}, g), gt = S.g({}, g);
+    const R = [], TX = [], tfs = A.FS[G.tcls] || 12.5;
+    for (let id = 0; id < G.n; id++) {
+      R.push(S.rect(0, 0, 0, G.h, { rx: 4, cls: 'f-sf s-mid w15' }, gb));
+      TX.push(S.text(0, 0, '', { cls: 't-c t-mono ' + G.tcls }, gt));
+    }
+    const tick = S.line(0, 0, 0, 0, { cls: 's-x w2 dash' }, gl);
+    const line = S.g({}, gl), lineL = S.line(0, G.y0 - 10, 0, G.axisY, { cls: 's-x w2' }, line);
+    const lineT = S.text(0, G.y0 - 16, '', { cls: 't-mono t-sm t-x t-b' }, line);
+    const BC = { '': 'f-sf s-mid w15', cur: 'f-x-soft s-x w2', hit: 'f-d-soft s-d w2', dim: 'f-in s-soft w1' };
+    const TC = { '': '', cur: ' t-b', hit: ' t-b', dim: ' t-dim' };
+    const api = {
+      g, X, Y, cy: (pos) => Y(pos) + G.h / 2,
+      set(d) {
+        names.forEach((e) => { e.style.display = d.rows ? '' : 'none'; });
+        R.forEach((e, k) => { e.style.display = 'none'; TX[k].style.display = 'none'; });
+        (d.items || []).forEach((it) => {
+          const r = R[it.id], t = TX[it.id], y = Y(it.pos), part = it.t == null;   // 始まりだけ読んだときは、始まりの印だけ
+          r.style.display = ''; t.style.display = part ? 'none' : '';
+          if (part) { S.attrs(r, { x: X(it.s) - 1.5, y, width: 3, height: G.h }); r.setAttribute('class', 'f-d s-none'); return; }
+          S.attrs(r, { x: X(it.s) + G.inset, y, width: Math.max(1, X(it.t) - X(it.s) - 2 * G.inset), height: G.h });
+          r.setAttribute('class', BC[it.kind || '']);
+          S.attrs(t, { x: (X(it.s) + X(it.t)) / 2, y: y + G.h / 2 + tfs * 0.36 });
+          t.textContent = '(' + it.s + ', ' + it.t + ')';
+          t.setAttribute('class', 't-c t-mono ' + G.tcls + TC[it.kind || '']);
+        });
+        if (G.ptrX != null) {
+          ptr.style.display = d.ptr == null ? 'none' : '';
+          if (d.ptr != null) ptr.setAttribute('transform', 'translate(' + G.ptrX + ',' + (Y(d.ptr) + G.h / 2) + ')');
+        }
+        tick.style.display = d.tick ? '' : 'none';
+        if (d.tick) S.attrs(tick, { x1: X(d.tick.t), x2: X(d.tick.t), y1: Y(d.tick.pos) - 4, y2: Y(d.tick.pos) + G.h + 4 });
+        line.style.display = d.line ? '' : 'none';
+        if (d.line) {
+          const x = X(d.line.t), w = A.mw(d.line.text, A.FS['t-sm'] || 11), lo = (G.lineMin != null ? G.lineMin : G.x0 - 30) + w / 2, hi = (G.lineMax != null ? G.lineMax : X(G.tmax) + 14) - w / 2;
+          S.attrs(lineL, { x1: x, x2: x });
+          S.attrs(lineT, { x: Math.max(lo, Math.min(hi, x)), text: d.line.text, class: 't-c t-mono t-sm t-x t-b' });
+        }
+        return api;
+      }
+    };
+    return api;
+  }
+  // 状態 st で id の区間が何行めか（無ければ -1）
+  const posOf = (st, id) => st.inter.findIndex((x) => x.id === id);
+  // 帯の一覧。s は見せる状態、sort の事象では、前の姿から今の姿へ f だけ移る。hl は照らす帯の id、curId は今見ている帯の id
+  function itemsOf(s, cur, prev, f, hl, curId) {
+    const items = [], moving = cur.op === 'sort';
+    for (let id = 0; id < s.inter.length; id++) {
+      const b = s.inter.find((x) => x.id === id);
+      if (!b || b.s == null) continue;
+      const pc = posOf(cur.s, id), pp = posOf(prev.s, id);
+      const pos = moving && pp >= 0 && pc >= 0 ? U.lerp(pp, pc, f) : posOf(s, id);
+      const m = s.mark[id];
+      const kind = m === 'take' ? 'hit' : m === 'skip' ? 'dim' : (hl && hl.indexOf(id) >= 0) || id === curId ? 'cur' : '';
+      items.push({ id, pos, s: b.s, t: b.t, kind });
+    }
+    return items;
+  }
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace(blank({ text: C.in }));
+  (function () {
+    const io = A.cin(C.in);
+    IO.ev(null, (s) => { s.N = io.int(); s.k = io.k; s.inter = PAIRS.map((p) => ({ id: p.id, s: null, t: null })); s.mark = new Array(PAIRS.length).fill(''); }, { op: 'read', to: 'N', tok: 0 });
+    PAIRS.forEach((p, i) => {
+      IO.ev(null, (s) => { s.inter[i].s = io.int(); s.k = io.k; }, { op: 'read', to: 's', idx: i, tok: io.k });
+      IO.ev(null, (s) => { s.inter[i].t = io.int(); s.k = io.k; }, { op: 'read', to: 't', idx: i, tok: io.k });
+    });
+    IO.tag('read');
+    IO.ev(null, (s) => { s.out = C.out; s.mark = HE.s.mark.map((m) => (m === 'take' ? 'take' : 'skip')); }, { op: 'out' }); IO.tag('out');
+  })();
+  const TOKNAME = (t) => (t === 0 ? 'N' : t % 2 === 1 ? 's' : 't');
+  const LAYIO = {
+    wide: { w: 960, H: 560, inp: [40, 36, 150, 318, 't-xl', 19, 42], out: [40, 372, 150, 80, 't-xxl', 26, 46], N: [330, 14, 64, 40, 't-xl'], nameDy: 15, fly: 't-xl',
+      b: { x0: 330, u: 56, y0: 82, pitch: 64, h: 46, axisY: 466, ln: 312, tcls: 't-lg', ncls: 't-md', axisLabel: '時刻', lineMin: 300 } },
+    tall: { w: 500, H: 410, inp: [10, 34, 104, 244, 't-lg', 15, 31], out: [10, 292, 104, 62, 't-xl', 19, 30], N: [196, 8, 56, 34, 't-lg'], nameDy: 13, fly: 't-lg',
+      b: { x0: 196, u: 29, y0: 66, pitch: 50, h: 38, axisY: 372, ln: 178, tcls: 't-md', ncls: 't-sm', lineMin: 120 } }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAYIO.tall : LAYIO.wide;
+    V.L = L;
+    V.inp = A.term(g, L.inp[0], L.inp[1], L.inp[2], L.inp[3], '入力（標準入力）', { cls: L.inp[4], fs: L.inp[5], lh: L.inp[6] });
+    V.out = A.term(g, L.out[0], L.out[1], L.out[2], L.out[3], '出力（標準出力）', { cls: L.out[4], fs: L.out[5], lh: L.out[6] });
+    V.names = [];
+    for (let t = 0; t < 2 * N + 1; t++) V.names.push(S.text(0, 0, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    V.N = A.cells(g, L.N[0], L.N[1], 1, { w: L.N[2], h: L.N[3], idx: false, name: 'N', cls: L.N[4], ncls: L.N[4] });
+    V.b = mkBands(g, Object.assign({ n: N, tmax: TMAX, label: (r) => (r + 2) + ' 行め' }, L.b));
+    V.fly = A.flyer(g, { cls: L.fly, arc: 40 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.H);
+    return V;
+  }
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'read', s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s, st = info.st;
+    V.inp.set(cur.s.text).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t < V.names.length; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + V.L.nameDy, text: TOKNAME(t) });
+    }
+    V.out.set(s.out);
+    V.N.val(0, s.N);
+    V.b.set({ rows: s.inter.length > 0, items: itemsOf(s, cur, prev, f, st.hl, null).map((it) => Object.assign(it, { pos: it.id })),
+      line: st.line != null ? { t: st.line, text: '時刻 ' + st.line } : null });
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), c = cur.s;
+      const to = cur.to === 'N' ? [V.N.cx(0), V.N.y + V.N.h / 2] : [V.b.X(cur.to === 's' ? c.inter[cur.idx].s : c.inter[cur.idx].t), V.b.cy(cur.idx)];
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 7, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.5, tall: true,
+    steps: [
+      { where: '入力', title: '1 行に 2 語ずつ読む', to: 'read',
+        text: '1 行めの {d|6} は区間の個数 N。続く N 行は、区間の始まり s と終わり t の組で、s 以上 t 未満の時間を表す。この入力は、終わる時刻の順には並んでいない。' },
+      { where: '重なり', title: '接するだけなら重ならない', to: 'read', hl: [3, 0], line: 3,
+        text: '[1, 3) と [3, 6) は時刻 3 で接するが、3 は後ろの区間にだけ含まれるので、重ならない。問いは、どの 2 つも重ならないように選べる区間の、最大の個数である。' },
+      { where: '出力', title: '3 個選べる', to: 'out',
+        text: 'この入力では、[1, 3)・[3, 6)・[6, 10) の 3 個を選べて、4 個以上は選べない。出力は {x|3} になる。どう選べば最大になるかは、次の場面で手で試す。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面2 手で解く（比べる・捨てる・選ぶ・線を動かす・答える だけを見せる）
+     ============================================================ */
+  const LAYH = {
+    wide: { w: 960, H: 560, say: [480, 56, 't-xl'], b: { x0: 110, u: 74, y0: 104, pitch: 56, h: 42, axisY: 444, tcls: 't-xl', ncls: 't-md', axisLabel: '時刻', lineMin: 60, lineMax: 920 },
+      vars: [30, 490, { cols: 3, cw: 296, nw: 160, gx: 10, h: 44, cls: 't-xl', ncls: 't-md' }] },
+    tall: { w: 500, H: 548, say: [250, 38, 't-md'], b: { x0: 26, u: 44, y0: 84, pitch: 46, h: 36, axisY: 366, tcls: 't-lg', ncls: 't-sm', lineMin: 10, lineMax: 490 },
+      vars: [10, 414, { cols: 1, cw: 480, nw: 170, gy: 8, h: 36, cls: 't-xl', ncls: 't-md' }] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAYH.tall : LAYH.wide;
+    V.say = S.text(L.say[0], L.say[1], '', { cls: 't-c ' + L.say[2] }, g);
+    V.b = mkBands(g, Object.assign({ n: N, tmax: TMAX }, L.b));
+    V.vars = A.vars(g, L.vars[0], L.vars[1], [['count', '選んだ個数'], ['last', '最後に選んだ終わり'], ['ans', '答え']], L.vars[2]);
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.H);
+    return V;
+  }
+  const ivText = (b) => '[' + b.s + ', ' + b.t + ')';
+  function sayHand(ev, done) {
+    const s = ev.s, b = s.i != null && s.i < s.N ? s.inter[s.i] : null;
+    switch (ev.op) {
+      case 'start': return N + ' 個の区間（入力の順）';
+      case 'sort': return ev.by === 's' ? '始まりの早い順に並べる' : '終わりの早い順に並べる';
+      case 'cmp': return s.res === 0 ? ivText(b) + ' は、まだ何も選んでいないので選べる' : ivText(b) + ' の始まり ' + b.s + ' と、最後に選んだ終わり ' + s.cur + ' を比べる' + (done ? (s.cmp.ok ? ' → 重なる' : ' → 重ならない') : '');
+      case 'skip': return ivText(b) + ' は重なるので捨てる';
+      case 'take': return ivText(b) + ' を選ぶ';
+      case 'set': return '最後に選んだ区間の終わりを ' + s.cur + ' にする';
+      case 'out': return ev.by === 't' ? '選んだのは ' + s.res + ' 個。答えは ' + s.res : 'この選び方では ' + s.res + ' 個';
+    }
+    return '';
+  }
+  const handVals = (s) => ({ count: s.res + ' 個', last: s.cur > 0 ? s.cur : 'なし', ans: s.out ? s.out.trim() : '' });
+  const handOn = (e) => ['start', 'sort', 'cmp', 'skip', 'take', 'set', 'out'].indexOf(e.op) >= 0;
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.6, s = done ? cur.s : prev.s, c = cur.s;
+    const look = (cur.op === 'cmp' || cur.op === 'skip' || cur.op === 'take') && c.i != null;
+    const lt = cur.op === 'set' ? U.lerp(prev.s.cur, c.cur, f) : s.cur;
+    V.b.set({ rows: false, items: itemsOf(s, cur, prev, f, null, look ? c.inter[c.i].id : null),
+      line: lt > 0 ? { t: lt, text: '最後に選んだ区間の終わり' } : null,
+      tick: look ? { pos: c.i, t: c.inter[c.i].s } : null });
+    V.say.textContent = sayHand(cur, done);
+    const vals = handVals(s);
+    V.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['count', 'last', 'ans']) : []);
+  }
+  const s2 = A.scene({
+    trace: HE, per: 1.1, only: handOn, tall: true,
+    steps: [
+      { where: '問い', title: '重ならないように選ぶ', to: 'start',
+        text: '入力の 6 個の区間を、時刻の軸の上に帯で並べた。重ならない区間だけを選び、個数をできるだけ多くしたい。選んだ区間は濃い色に、捨てた区間は薄い色になる。' },
+      { where: '始まりの早い順', title: '始まりの早い順に並べて選ぶ', trace: HS, from: 'sort', to: 'i0',
+        text: '始まりの早い順に並べると、先頭は [0, 9)。まだ何も選んでいないので選べる。選ぶと、縦の線（最後に選んだ区間の終わり）が 9 に動く。' },
+      { where: '1 個で終わる', title: '残りはすべて重なる', trace: HS, to: 'out', per: 0.8,
+        text: '残る 5 個はどれも、始まりが 9 より前なので [0, 9) と重なり、選べない。選べたのは {x|1} 個。長い区間を先に選んだために、時間が残らなかった。' },
+      { where: '終わりの早い順', title: '終わりの早い順に並べ直す', to: 'sort', per: 1.6,
+        text: '今度は終わる時刻の早い順に並べ直す。先頭から [1, 3)、[2, 5)、[3, 6)、[5, 8)、[0, 9)、[6, 10) になる。早く終わる区間を先に選ぶほど、あとに残る時間が長い。' },
+      { where: '[1, 3)', title: '先頭の [1, 3) を選ぶ', to: 'i0',
+        text: '先頭の [1, 3) は、まだ何も選んでいないので選べる。選ぶと、縦の線が 3 に動く。次からは、この線より前に始まる区間を捨て、線以降に始まる区間を選ぶ。' },
+      { where: '[2, 5)', title: '[2, 5) は重なるので捨てる', to: 'i1',
+        text: '[2, 5) の始まり 2 は、縦の線の 3 より前なので、[1, 3) と重なる。終わりの早い順に並べてあるので、線より前に始まる区間は、選んだ区間と必ず重なる。' },
+      { where: '[3, 6)', title: '[3, 6) は選べる', to: 'i2',
+        text: '[3, 6) の始まり 3 は、縦の線の 3 と同じ時刻で、線より前ではない。[1, 3) は 3 を含まないので、重ならず選べる。選ぶと、線は 6 に動く。' },
+      { where: '[5, 8)・[0, 9)', title: '始まりが線より前の 2 個は捨てる', to: 'i4',
+        text: '[5, 8) の始まり 5 も [0, 9) の始まり 0 も、縦の線の 6 より前なので捨てる。[0, 9) は始まりが最も早いが、終わりが遅いので、この順では後ろになる。' },
+      { where: '[6, 10)', title: '[6, 10) を選んで 3 個', to: 'out',
+        text: '[6, 10) の始まり 6 は線の 6 と同じなので選べて、線は 10 に動く。最後まで見て、選んだのは {x|3} 個。始まりの早い順に選んだ 1 個より多い。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3・4 コードにする（同じ図で、3 は 7〜25 行め、4 は 15 行めと 26〜37 行め）
+     ============================================================ */
+  const LAYC = {
+    wide: { w: 960, H: 560, inp: [14, 14, 86, 168], out: [14, 190, 86, 54], vars: [14, 330, 214, 122, 12], say: [14, 440, 440, 56], code: [466, 14, 488],
+      b: { x0: 164, u: 28, y0: 44, pitch: 38, h: 30, axisY: 280, ln: 150, ptrX: 118, lineMin: 156 } },
+    tall: { w: 500, H: 0, inp: [10, 10, 86, 168], out: [10, 190, 86, 54], vars: [10, 330, 236, 122, 8], say: [10, 440, 480, 56], code: [6, 514, 488],
+      b: { x0: 154, u: 33, y0: 44, pitch: 38, h: 30, axisY: 280, ln: 140, ptrX: 108, lineMin: 146 } }
+  };
+  function setupCode(ctx, o, tall) {
+    const g = ctx.svg, V = { o }, L = tall ? LAYC.tall : LAYC.wide;
+    V.L = L;
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg', lh: 20 });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    V.b = mkBands(g, Object.assign({ n: N, tmax: TMAX, label: (r) => '[' + r + ']', title: 'inter', tcls: 't-md', ncls: 't-sm' }, L.b));
+    V.vars = A.vars(g, L.vars[0], L.vars[1], o.vars, { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('7.2'), cls: 't-lg', lh: 21, show: o.show, tailGap: o.tailGap });
+    V.fly = A.flyer(g, { cls: 't-lg' });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  const curIv = (s) => (s.i != null && s.i < s.N && s.inter[s.i] ? s.inter[s.i] : null);
+  function sayCode(ev) {
+    const s = ev.s, b = curIv(s);
+    switch (ev.op) {
+      case 'decl': return 'int N;  → 整数の箱 N を用意する';
+      case 'read': return ev.to === 'N' ? 'cin >> N  → ' + s.N + ' を読む' : 'cin >> inter[' + ev.idx + '].' + (ev.to === 's' ? 'first  → ' + b.s : 'second  → ' + b.t) + ' を読む';
+      case 'alloc': return 'vector<Interval> inter(N)  → 区間の箱を ' + s.N + ' 個作る';
+      case 'loop': return s.i === 0 ? 'int i = 0  → i < N は 0 < ' + s.N + ' で true' : '++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.N + ' で true';
+      case 'exit': return '++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.N + ' で false、ループを出る';
+      case 'sort': return 'sort(…, cmp)  → second の小さい順に並べ替える';
+      case 'init1': return 'int res = 0  → 選んだ個数 res は 0';
+      case 'init2': return 'current_end_time = 0';
+      case 'cmp': return 'inter[i].first < current_end_time  → ' + b.s + ' < ' + s.cur + ' は ' + s.cmp.ok;
+      case 'skip': return 'continue  → 33〜34 行めを飛ばして次へ';
+      case 'take': return '++res  → res は ' + s.res;
+      case 'set': return 'current_end_time = inter[i].second  → ' + s.cur;
+      case 'out': return 'cout << res  → ' + s.res + ' を出す';
+    }
+    return '';
+  }
+  const codeVals = (s) => { const b = curIv(s); return { N: s.N, i: s.i, first: b && b.s != null ? b.s : '', second: b && b.t != null ? b.t : '', res: s.res, cur: s.cur }; };
+  function drawCode(V, cur, prev, f) {
+    const read = cur.op === 'read';
+    const s = (read ? f >= 1 : f >= 0.5) ? cur.s : prev.s, c = cur.s, ci = curIv(c);
+    V.code.at(cur.line);
+    V.inp.set(C.in).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.out.set(s.out);
+    // 今見ている区間（選ぶ前に比べている間）の帯を照らし、比べる始まりに印を付ける
+    const look = (cur.op === 'loop' || cur.op === 'cmp' || cur.op === 'skip' || cur.op === 'take') && ci != null && ci.t != null;
+    const lt = cur.op === 'set' ? U.lerp(prev.s.cur, c.cur, f) : s.cur;
+    V.b.set({ rows: s.inter.length > 0, items: itemsOf(s, cur, prev, f, null, look ? ci.id : null),
+      ptr: curIv(s) ? s.i : null,
+      line: lt != null ? { t: lt, text: 'current_end_time' } : null,
+      tick: look && cur.op !== 'loop' ? { pos: c.i, t: ci.s } : null });
+    V.say.set(sayCode(cur));
+    const vals = codeVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)) : []);
+    if (read) {
+      const tk = V.inp.tok(cur.tok);
+      const to = cur.to === 'N' ? V.vars.center('N') : [V.b.X(cur.to === 's' ? ci.s : ci.t), V.b.cy(cur.idx)];
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const codeScene = (o, def) => A.scene(Object.assign({
+    trace: T, tall: true,
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, o, tall); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  }, def));
+
+  const s3 = codeScene({ show: [[7, 25]], vars: ['N', 'i', ['first', 'inter[i].first'], ['second', 'inter[i].second']] }, {
+    per: 0.45,
+    steps: [
+      { where: '17〜19 行め', title: 'N を読んで、区間の箱を作る', to: 'alloc', per: 0.9,
+        text: '`int N` で整数の箱 N を用意し、`cin >> N` が 1 行めの {d|6} を読む。`vector<Interval> inter(N)` が、区間 1 つぶんの箱を 6 個作る。Interval は 8 行めで決めた、pair<int,int> の別名である。' },
+      { where: '20〜21 行め', title: '区間を 6 個読む', to: 'end', only: (e) => e.op !== 'loop', per: 0.4,
+        text: 'for 文が 6 回まわり、21 行めの `cin` が 2 語ずつ読む。1 語めは `inter[i].first`（始まり）、2 語めは `inter[i].second`（終わり）に入り、帯が現れる。入力の順のままで、終わりは並んでいない。' },
+      { where: '24 行め', title: '終わりの早い順に並べる', to: 'sort', per: 1.8,
+        text: '`sort` が `cmp` で比べながら inter を並べ替える。`cmp(a, b)` は a の終わりが b より早いときだけ true を返すので、終わりの早い順になる。どの組を比べるかは処理系に任されるので、図は結果だけを動かす。' }
+    ]
+  });
+
+  const s4 = codeScene({ show: [[15, 15], [26, 37]], tailGap: false, vars: ['N', 'i', ['first', 'inter[i].first'], ['second', 'inter[i].second'], 'res', ['cur', 'current_end_time']] }, {
+    per: 0.7,
+    steps: [
+      { where: '27〜28 行め', title: 'res と current_end_time を 0 で始める', from: T.tags.sort + 1, to: 'init', per: 0.9,
+        text: '`res` は選んだ個数、`current_end_time` は最後に選んだ区間の終わりである。まだ何も選んでいないので、どちらも 0 で始める。縦の線が current_end_time の位置を表す。' },
+      { where: '29〜34 行め', title: 'inter[0] は選ぶ', to: 'i0',
+        text: 'i = 0 の [1, 3) は、始まり 1 が current_end_time の 0 より小さくないので、31 行めの `continue` を通らない。33 行めで res が 1 に、34 行めで current_end_time が 3 になる。' },
+      { where: '31 行め', title: 'inter[1] は continue で飛ばす', to: 'i1',
+        text: '[2, 5) は、始まり 2 が current_end_time の 3 より小さい。31 行めの条件が true なので、`continue` が 33〜34 行めを飛ばし、res と current_end_time は変わらない。' },
+      { where: '31 行め', title: 'inter[2] は始まりが 3 と同じ', to: 'i2',
+        text: '[3, 6) は、始まり 3 が current_end_time の 3 と等しい。`<` は等しいとき false なので、continue せず選ぶ。res は 2、current_end_time は 6 になる。' },
+      { where: '31 行め', title: 'inter[3]・inter[4] は飛ばす', to: 'i4', per: 0.5,
+        text: '[5, 8) の始まり 5 も、[0, 9) の始まり 0 も、current_end_time の 6 より小さいので、どちらも飛ばす。始まりが最も早い [0, 9) は、並べ替えで後ろに回り、選ぶ前に飛ばされる。' },
+      { where: '31〜34 行め', title: 'inter[5] は選ぶ', to: 'i5',
+        text: '[6, 10) は、始まり 6 が current_end_time の 6 と等しいので選ぶ。res は 3、current_end_time は 10 になる。' },
+      { where: '29・36 行め', title: 'ループを出て 3 を出す', to: 'out',
+        text: 'i が 6 になり、`i < N` が false でループを出る。36 行めが res の {x|3} を出す。並べ替えのあとは先頭から 1 回走査しただけで、選べる最大の個数が出た。' }
+    ]
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>
