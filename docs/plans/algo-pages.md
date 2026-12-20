@@ -23,7 +23,7 @@
 | 波 | ページ |
 |---|---|
 | 1（済み 2026-12-20） | loop-count、closest-pair、pair-sum、subset-sum-bit、recursion-sum、gcd |
-| 2 | fibonacci、subset-sum-rec、frog、knapsack、edit-distance、interval-partition |
+| 2（済み 2026-12-20） | fibonacci、subset-sum-rec、frog、knapsack、edit-distance、interval-partition |
 | 3 | binary-search-general、shooting-king、coins、interval-scheduling、multiple-array、linked-list |
 | 4 | doubly-linked-list、stack、queue、graph-input、heap、union-find |
 | 5 | insertion-sort、merge-sort、quick-sort、heap-sort、bucket-sort、dfs |
@@ -32,16 +32,29 @@
 
 第1波は、6 人が並列に約 20〜25 分で作り終え、利用上限にはかからなかった（1 人あたり 27〜35 万トークン）。調整役が直したのは、gcd のまとめの言い過ぎ 1 文、loop-count の段階の本文の <code> 1 か所、pair-sum のタブ名（1280×688 で凡例が畳まれるのを減らす）だけだった。
 
-### 部品に足す候補（第1波の担当の報告。まだ足していない）
+第2波は約 19〜33 分で作り終え、利用上限にはかからなかった（1 人あたり 9〜35 万トークン）。指示書には第1波で分かったこと（同じ部品を使う公開済みのページ、短いタブ名、確かめた範囲の事実、縦長の A.frames の高さ）を足した。調整役が直したのは次の 4 つ。
+- interval-partition の場面1・3 で、使わないマスの印が逆だった。入力を読む c[i][j] は行が i、DP の c[j][i] は行が j で、担当が DP の名前のまま j ≥ i を薄くしていた。写真で使うマスと使わないマスを見比べて気づいた（検査はどれも通っていた）。
+- 図の説明の「…行めは省いた」が、板に出している範囲と違っていた（frog の 4 場面、subset-sum-rec・edit-distance・interval-partition の各 1 場面）。`show` と突き合わせて直した。
+- 同じ波のページへのリンク（edit-distance のまとめから knapsack.html）を、受け取るときに張った。
+- fibonacci の場面4 の最後の段階が「8 は出力に出ない」と書いていた。出力の最後の行は 13 行めの「6 項目 = 8」なので、図と食い違っていた。
+- 一覧（algo/index.html）の場面1 が、公開したページの説明の行で縦に 76px はみ出した。3 段組みを、章の塊ではなくページの切れ目で折るようにした（assets/algo.css）。
 
-ページの中で済ませてあるので、2 つ以上のページが同じものを自前で描き始めたら足す。
+全ページを公開した形（説明の文は仮の 30 字）で一覧を測ると、場面1 は収まり、場面2 は 1280×688 で縦に 85px はみ出す。場面2 のページを公開して index.html の verify が ✗ になったら、場面2 を 4 段組みにするか、場面を分ける。
 
-- `A.code` の `show` を段階ごとに切り替える（35 行前後のコードを、場面を分けずに全部見せる。closest-pair は 12〜17 行めを省いた）。
-- `A.say` を 2 行にする（長い式を言い回しで縮めずに済む。subset-sum-bit・recursion-sum）。
-- `A.grid` の行名・列名を照らす（今の i・j。loop-count は自前で描いた）。
+### 部品に足す候補（第1・2波の担当の報告。まだ足していない）
+
+ページの中で済ませてあるので、2 つ以上のページが同じものを自前で描き始めたら足す。括弧の中は自前で描いたページ。
+
+- `A.code` の `show` を段階ごとに切り替える（35 行前後のコードを、場面を分けずに全部見せる。closest-pair は 12〜17 行めを省いた。interval-partition・edit-distance・knapsack は場面を 2 つに分けた）。
+- `A.say` を 2 行にする（長い式を言い回しで縮めずに済む。subset-sum-bit・recursion-sum・interval-partition・knapsack・fibonacci の 5 ページ）。
+- `A.grid` の行名・列名を照らす（今の i・j。loop-count は自前で描いた。pair-sum・edit-distance は見出しを 1 行・1 列の A.grid にして mark で照らした）。行と列で別の gap（knapsack）。
+- `A.links` の矢印を、マスの縁で止める（両端の縮め量をマスの大きさと向きから決める。knapsack の `dpArrow`・edit-distance の `arrow`・interval-partition）。弧の字の大きさと、弧の上に地の色を敷いて置く字（interval-partition・frog の `arcsSet`）。
 - `A.term` の「何も出力しない」の薄い字（出力の無いコード。loop-count）。
 - `A.cells` の箱を 1 つだけ隠す（INF の番兵を後から足す。pair-sum）。
-- `A.frames` の note の折り返しと、縦長の図で最大の段数ぶんの高さを先に取ること（gcd・recursion-sum）。
+- `A.frames` の note の折り返しと、縦長の図で最大の段数ぶんの高さを先に取ること（gcd・recursion-sum・fibonacci）。
+- `A.tree` の辺の字の大きさと地の色、節ごとの `subPos`（subset-sum-rec）。子が 1 つの節で `sub` が辺に重なる（frog は見えない葉を足して避けた）。
+- `A.term` の末尾の数行だけを見せ、題に全部の行数を出す窓（fibonacci の `tailSet`）。
+- 数直線の上の区間の帯（interval-partition の `bandsView`）。interval-scheduling で似た図が要る。
 - 平面の点の図（closest-pair の `mkPlane`）。shooting-king・interval-scheduling で似た図が要る。
 
 ## 3. ページごとの差し込み

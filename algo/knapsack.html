@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>ナップサック問題 — アルゴリズム — 透き通る</title>
+<meta name="description" content="4 個の品物から、重さの和を 7 以下にして価値の和を最大にする例で、dp の表を 1 マスずつ埋める手の操作と、本のコード（code 5.7）の 1 行ずつの実行を見る。">
+<meta property="og:title" content="ナップサック問題 — アルゴリズム — 透き通る">
+<meta property="og:description" content="dp の表を 1 マスずつ埋めて、重さの上限の中で価値の和が最大になる選び方を求める。手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">ナップサック問題</h1>
+    <p class="standfirst">重さと価値を持つ N 個の品物から、重さの和が W 以下になるように選び、価値の和を最大にする問題がナップサック問題である。全部の選び方を調べると 2 の N 乗通りだが、dp の表の (N + 1) × (W + 1) 個のマスを 1 つずつ決めれば、答えが出る。このページでは、本の code 5.7 が 4 個の品物と W = 7 の入力を解く様子を、手で表を埋める手順と、コードの 1 行ずつの実行で見る。全部の選び方を調べる方法は<a href="subset-sum-bit.html">部分和問題（ビット全探索）</a>で見られる。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>N と W、品物ごとの重さと価値を読み、価値の和の最大値を 1 つ出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>品物を 1 つずつ使えるようにしながら、dp の表を 1 マスずつ埋める。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>表を作る</a><p>code 5.7 の入力を読む部分と、表を 0 で作る 20 行め。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>表を埋める</a><p>二重の for 文と chmax で、dp[i + 1][w] を 1 マスずつ決める。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 品物の表から、価値の最大値を 1 つ出す</h2>
+    <p class="sh-meta"><span class="chip">N = 4</span><span class="chip">W = 7</span><span class="chip">最大値を 1 つ</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">ナップサック問題の入力は、品物の数 N、重さの上限 W、N 個の品物の重さ weight と価値 value。本の code 5.7 は、これを標準入力から読み、価値の和の最大値を 1 つだけ出力する。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">入力の形（1 行めに N と W、続く N 行に重さと価値）は、コードの <code>cin</code> の並びから読み取れる。例の値はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 5 行と標準出力。読んだ語が、N と W の箱と、品物 4 つぶんの weight と value の箱に移る。問いと出力の決まり、選んだ品物の重さと価値の和"></svg></div>
+    <figcaption>図1　標準入力の語は、読むと N・W の箱と、品物ごとの weight・value の箱に移る。入力の行の隣に、その行の名前が付く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 品物を 1 つずつ足して、表を埋める</h2>
+    <p class="sh-meta"><span class="chip">dp[i][w]</span><span class="chip">5 × 8 マス</span><span class="chip">O(NW)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">場面1 の入力を、コードを見ずに手で解く。品物を 1 つずつ使えるようにしながら、「その品物まで使えて、重さの上限が w のときの価値の最大値」を、表 dp のマスに 1 つずつ書き込む。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">表のマスは 5 × 8 = 40 個で、どのマスも 2 つの値を比べるだけで決まる。手間は N × W に比例し、O(NW) と書く。全部の選び方を調べる方法は<a href="subset-sum-bit.html">部分和問題（ビット全探索）</a>にある。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="品物 4 つの重さと価値の表と、5 行 8 列の表 dp。今のマスと、選ぶ場合・選ばない場合の出どころのマスが矢印で結ばれる。選ぶ場合・選ばない場合の計算の欄と、決まった値"></svg></div>
+    <figcaption>図2　dp は、行が使える品物の数 i、列が重さの上限 w の表。今のマスには、選ぶ場合と選ばない場合の出どころのマスから矢印が引かれ、大きいほうの矢印が残る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 表を作る ================= -->
+<section class="scene sc-anim" id="s3" data-tab="表を作る" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>表を作る — code 5.7 の入力と dp の定義</h2>
+    <p class="sh-meta"><span class="chip">code 5.7</span><span class="chip">weight・value</span><span class="chip">dp(N + 1, …)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">場面2 の手の操作を、code 5.7 で見る。まず入力を読んで品物の重さと価値を配列に入れ、手で埋めた表を、2 次元の配列 dp として 0 で作る。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">dp の列の数は W + 1 なので、W の値が大きいほど表も大きくなる。N が同じでも、W がおよそ 10 倍なら、表のマスもおよそ 10 倍になる。重さや価値の大きさは、マスの数に関わらない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 5.7 の 11〜20 行めと、実行中の行の照らし。標準入力、変数 N と W、weight と value の表、5 行 8 列の dp の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 5.7 の 11〜20 行め（1〜10 行めの #include と chmax は省いた）と、その行を実行した後の箱。「この行でしたこと」は、その行の式を具体的な値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 表を埋める ================= -->
+<section class="scene sc-anim" id="s4" data-tab="表を埋める" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>表を埋める — 二重の for 文</h2>
+    <p class="sh-meta"><span class="chip">23〜34 行め</span><span class="chip">chmax</span><span class="chip">O(NW)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">表を埋めるのは、23〜34 行めの二重の for 文である。外側が品物の番号 i、内側が重さの上限 w を進め、1 周で dp[i + 1][w] を 1 マス決める。選ぶ場合と選ばない場合は chmax で合わせる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">27 行めの if は、w - weight[i] が負のときに dp の範囲外の添字を読まないための守りでもある。入らない品物は、32 行めの「選ばない」だけで済む。守りが無ければ、dp[i][-1] のような範囲外の添字を読んでしまう。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 5.7 の chmax（5〜9 行め）と二重の for 文（22〜38 行め）、実行中の行の照らし。標準出力、5 行 8 列の dp の表と、今のマスへ値をくれるマスからの矢印、weight と value の表、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 5.7 の chmax（5〜9 行め）と、二重の for 文と出力（22〜38 行め）、その行を実行した後の dp の表と変数。矢印は、今のマスに値をくれるマスから引く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 品物を 1 つずつ足して、選ぶ・選ばないを比べる</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>ナップサック問題は、重さの和が W 以下になる選び方のうち、価値の和が最大のものを求める。出力は、その価値の和である（<a class="xref" href="#s1" data-go="1">1</a>）。</li>
+      <li>dp[i][w] を「品物 0〜i−1 を使えて、重さの上限が w のときの価値の最大値」と決め、品物を 1 つずつ使えるようにして、表を i = 0 の行から順に埋める（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>dp[i + 1][w] は、品物 i を選ぶ場合の dp[i][w - weight[i]] + value[i] と、選ばない場合の dp[i][w] の、大きいほうになる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>選ぶ場合を考えるのは、w - weight[i] が 0 以上のときだけである。入らない品物は、選ばない場合の値だけで決まる（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>chmax(a, b) は、a &lt; b のときだけ a を b にする。1 マスにつき、選ぶ場合と選ばない場合で 2 回呼んで、大きいほうを残す（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>マスは (N + 1) × (W + 1) 個で、1 マスは 2 つの値を比べるだけ。手間は O(NW) である。W が同じなら、N が増えたときの増え方は、全部の選び方を調べる 2 の N 乗通りより緩やかである（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>ナップサック問題</th><td>重さと価値を持つ品物から、重さの和が上限以下になるように選び、価値の和を最大にする問題。同じ品物は 1 回までしか選べない。</td></tr>
+        <tr><th>dp[i][w]</th><td>品物 0〜i−1 を使えて、重さの和を w 以下にするときの価値の和の最大値。code 5.7 では (N + 1) 行 (W + 1) 列の 2 次元配列。</td></tr>
+        <tr><th>動的計画法</th><td>問題を小さな部分問題に分け、答えを表に残して、小さいものから順に決めていく設計技法。本の第 5 章で扱う。</td></tr>
+        <tr><th>選ぶ・選ばない</th><td>dp[i + 1][w] を決める 2 通り。選ぶと dp[i][w - weight[i]] + value[i]、選ばないと dp[i][w]。</td></tr>
+        <tr><th>chmax</th><td>a &lt; b のとき a を b にする関数。a は参照で受け取るので、呼んだ側のマスの値が書き換わる。</td></tr>
+        <tr><th>O(NW)</th><td>手間が N × W に比例して増えること。表のマスの数 (N + 1) × (W + 1) から、定数倍を省いて書く。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-5-7" data-code="5.7">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+template<class T> void chmax(T& a, T b) {
+    if (a < b) {
+        a = b;
+    }
+}
+
+int main() {
+    // 入力
+    int N;
+    long long W;
+    cin >> N >> W;
+    vector<long long> weight(N), value(N);
+    for (int i = 0; i < N; ++i) cin >> weight[i] >> value[i];
+
+    // DP テーブル定義
+    vector<vector<long long>> dp(N + 1, vector<long long>(W + 1, 0));
+
+    // DPループ
+    for (int i = 0; i < N; ++i) {
+        for (int w = 0; w <= W; ++w) {
+
+            // i 番目の品物を選ぶ場合
+            if (w - weight[i] >= 0) {
+                chmax(dp[i + 1][w], dp[i][w - weight[i]] + value[i]);
+            }
+
+            // i 番目の品物を選ばない場合
+            chmax(dp[i + 1][w], dp[i][w]);
+        }
+    }
+
+    // 最適値の出力
+    cout << dp[N][W] << endl;
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま。5.7-w6 は W だけを 6 に変えた入力で、図の場面1 の最後の段階が使う） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "5.7", "code": "5.7", "in": "4 7\n3 6\n4 5\n5 7\n1 2\n", "out": "11\n" },
+  { "id": "5.7-w6", "code": "5.7", "in": "4 6\n3 6\n4 5\n5 7\n1 2\n", "out": "9\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-5-7');
+  const C0 = A.caseOf('5.7'), C1 = A.caseOf('5.7-w6');
+
+  /* ============================================================
+     全部の選び方を調べて、最大値と選んだ品物を求める（図の説明と、追跡の答えの確かめに使う。本のコードの動きではない）
+     ============================================================ */
+  function brute(c) {
+    const t = A.cin(c.in).toks.map(Number), N = t[0], W = t[1];
+    const wt = [], vl = [];
+    for (let i = 0; i < N; i++) { wt.push(t[2 + 2 * i]); vl.push(t[3 + 2 * i]); }
+    let best = -1, sets = [];
+    for (let m = 0; m < (1 << N); m++) {
+      let a = 0, b = 0;
+      for (let i = 0; i < N; i++) if ((m >> i) & 1) { a += wt[i]; b += vl[i]; }
+      if (a <= W) { if (b > best) { best = b; sets = [m]; } else if (b === best) sets.push(m); }
+    }
+    if (sets.length !== 1) console.error('[algo] 例 ' + c.id + ' は最大になる選び方が ' + sets.length + ' 通りある（図は 1 通りを前提にしている）');
+    const items = wt.map((_, i) => i).filter((i) => (sets[0] >> i) & 1);
+    return { N, W, wt, vl, best, items, wsum: items.reduce((a, i) => a + wt[i], 0), vsum: items.reduce((a, i) => a + vl[i], 0) };
+  }
+  const B0 = brute(C0), B1 = brute(C1);
+  A.check('全部の選び方の最大値（例 5.7）', B0.best + '\n', C0.out);
+  A.check('全部の選び方の最大値（例 5.7-w6）', B1.best + '\n', C1.out);
+
+  /* ============================================================
+     追跡: code 5.7 の main（11〜38 行め）を 1 行ずつ写したもの
+     状態: k 読んだ語の数、N・W、weight・value、dp、i・w（ループの変数）、prog 決め終えたマスの数（i 行め w 列めまでを 1 列に数える）、
+           cell いまのマスの計算（fit 入るか、left 残りの重さ、pick 選ぶ場合の値、skip 選ばない場合の値、res 決まった値）、text 標準入力、out 標準出力、hit 選んだ品物
+     ============================================================ */
+  const blank = (more) => Object.assign({ k: 0, N: null, W: null, weight: [], value: [], dp: [], i: null, w: null, prog: 0, cell: null, text: '', out: '', hit: [] }, more);
+  // 入力を読む行（13〜17 行め）。L は行番号（場面1 は行を持たないので null）
+  function readInput(T, io, L) {
+    T.ev(L.decl[0], null, { op: 'decl', name: 'N' });
+    T.ev(L.decl[1], null, { op: 'decl', name: 'W' });
+    T.ev(L.cin, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    T.ev(L.cin, (s) => { s.W = io.int(); s.k = io.k; }, { op: 'read', to: 'W', tok: 1 });
+    T.tag('readNW');
+    T.ev(L.vec, (s) => { s.weight = new Array(s.N).fill(null); s.value = new Array(s.N).fill(null); }, { op: 'alloc' });
+    for (let i = 0; i < T.s.N; i++) {
+      T.ev(L.loop, (s) => { s.weight[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'weight', idx: i, tok: io.k });
+      T.ev(L.loop, (s) => { s.value[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'value', idx: i, tok: io.k });
+    }
+    T.tag('read');
+  }
+  const NOLINE = { decl: [null, null], cin: null, vec: null, loop: null };
+
+  // 場面1: 入力を読み、出力を見せる。続けて W だけを変えた入力にする（出力は例の出力そのもの）
+  function runIO() {
+    const io = A.cin(C0.in), T = A.trace(blank({ text: C0.in }));
+    readInput(T, io, NOLINE);
+    T.ev(null, (s) => { s.out = C0.out; s.hit = B0.items; }, { op: 'out' }); T.tag('yes');
+    if (B1.wt.join() !== B0.wt.join() || B1.vl.join() !== B0.vl.join()) console.error('[algo] 例 5.7-w6 の品物が 5.7 と違う');
+    T.ev(null, (s) => { s.text = C1.in; s.W = B1.W; s.out = ''; s.hit = []; }, { op: 'edit', to: 'W', tok: 1 });
+    T.ev(null, (s) => { s.out = C1.out; s.hit = B1.items; }, { op: 'out' }); T.tag('w6');
+    return T;
+  }
+  const T0 = runIO();
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IOL = { inp: [40, 36, 260, 196], out: [334, 36, 160, 80], N: [112, 262], W: [282, 262], wrow: [112, 354], vrow: [112, 430] };
+  function setupIO(ctx) {
+    const g = ctx.svg, V = {};
+    V.inp = A.term(g, ...IOL.inp, '入力（標準入力）', { cls: 't-xl', fs: 19, lh: 34 });
+    S.arrow(g, 304, 84, 330, 84, 'mid');
+    V.out = A.term(g, ...IOL.out, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    // 入力の行の名前（その行を読み終えたら出す）
+    V.lines = [0, 1, 2, 3, 4].map((l) => S.text(IOL.inp[0] + 100, IOL.inp[1] + 22 + 19 + l * 34 - 1, l === 0 ? 'N, W' : 'weight[' + (l - 1) + '], value[' + (l - 1) + ']', { cls: 't-sm t-mono t-mid' }, g));
+    V.N = A.cells(g, IOL.N[0], IOL.N[1], 1, { w: 84, h: 52, idx: false, name: 'N', cls: 't-xxl', ncls: 't-xl' });
+    V.W = A.cells(g, IOL.W[0], IOL.W[1], 1, { w: 84, h: 52, idx: false, name: 'W', cls: 't-xxl', ncls: 't-xl' });
+    V.wt = A.cells(g, IOL.wrow[0], IOL.wrow[1], 4, { w: 84, h: 52, gap: 12, idx: false, name: 'weight', cls: 't-xl', ncls: 't-md' });
+    V.vl = A.cells(g, IOL.vrow[0], IOL.vrow[1], 4, { w: 84, h: 52, gap: 12, idx: false, name: 'value', cls: 't-xl', ncls: 't-md' });
+    for (let i = 0; i < 4; i++) S.text(V.wt.cx(i), IOL.wrow[1] - 9, '品物 ' + i, { cls: 't-c t-sm t-dim' }, g);
+    V.res1 = S.text(112, 520, '', { cls: 't-lg' }, g);
+    V.res2 = S.text(112, 546, '', { cls: 't-lg t-mid' }, g);
+    // 問いと出力の決まり（段階2 から）
+    V.q = S.g({}, g);
+    S.rect(584, 36, 340, 244, { rx: 6, cls: 'f-sf s-rule w1' }, V.q);
+    S.text(600, 56, '問い', { cls: 't-xs t-dim' }, V.q);
+    ['N 個の品物から選び、', '重さの和を W 以下にして、', '価値の和を最大にする。'].forEach((t, k) => S.text(600, 86 + k * 26, t, { cls: 't-lg' }, V.q));
+    S.text(600, 174, '同じ品物は 1 回までしか選べない', { cls: 't-md t-mid' }, V.q);
+    S.line(600, 190, 908, 190, { cls: 's-rule w1' }, V.q);
+    S.text(600, 210, '出力', { cls: 't-xs t-dim' }, V.q);
+    S.text(600, 240, '価値の和の最大値（整数 1 つ）', { cls: 't-lg' }, V.q);
+    V.fly = A.flyer(g, { cls: 't-xl', arc: 40 });
+    return V;
+  }
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'read' || cur.op === 'edit';
+    const s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(cur.s.text).read(s.k, moving && f < 1 ? cur.tok : -1);
+    V.lines.forEach((t, l) => { t.style.display = s.k >= 2 * l + 2 ? '' : 'none'; });
+    V.out.set(s.out);
+    const hit = s.out ? s.hit : [];
+    V.N.val(0, s.N);
+    V.W.val(0, s.W).mark(0, cur.op === 'edit' && f < 1 ? 'cur' : '');
+    for (let i = 0; i < 4; i++) {
+      V.wt.val(i, s.weight[i]).mark(i, cur.op === 'read' && cur.to === 'weight' && cur.idx === i && f < 1 ? 'cur' : hit.indexOf(i) >= 0 ? 'hit' : '');
+      V.vl.val(i, s.value[i]).mark(i, cur.op === 'read' && cur.to === 'value' && cur.idx === i && f < 1 ? 'cur' : hit.indexOf(i) >= 0 ? 'hit' : '');
+    }
+    const wt = (i) => s.weight[i], vl = (i) => s.value[i];
+    V.res1.textContent = !s.out ? '' : '品物 ' + hit.join('・') + ' を選ぶ（重さの和は ' + hit.map(wt).join(' + ') + ' = ' + hit.reduce((a, i) => a + wt(i), 0) + '、W = ' + s.W + ' 以下）';
+    V.res2.textContent = !s.out ? '' : '価値の和は ' + hit.map(vl).join(' + ') + ' = ' + hit.reduce((a, i) => a + vl(i), 0) + ' で、これが出力になる';
+    V.q.style.display = info.st.q ? '' : 'none';
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'weight' ? V.wt : cur.to === 'value' ? V.vl : cur.to === 'N' ? V.N : V.W, j = cur.idx == null ? 0 : cur.idx;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: T0, per: 0.55,
+    only: (e) => e.op !== 'decl',
+    steps: [
+      { where: '入力', title: '5 行の文字を読む', to: 'read',
+        text: '1 行めの {d|4} と {d|7} は、品物の数 N と重さの上限 W。続く 4 行は、品物ごとの重さと価値で、品物 0 の重さは {d|3}、価値は {d|6}。品物の番号は 0 から数えるので、最後の行が品物 3 になる。' },
+      { where: '問い', title: '価値の和を最大にする', to: 'read', q: true,
+        text: '問いは「重さの和が W 以下になる選び方のうち、価値の和がいちばん大きいのは」である。どの品物を選ぶかは自由で、選ぶ個数も決まっていない。出力は価値の和だけで、どの品物を選んだかは出さない。' },
+      { where: '出力', title: '最大値の 11 を出す', to: 'yes', q: true, per: 1,
+        text: '品物 0（重さ 3、価値 6）と品物 1（重さ 4、価値 5）を選ぶと、重さは 3 + 4 = 7 で W 以下、価値は 6 + 5 = {x|11}。品物 4 個の選び方は 16 通りで、11 を超えるものは無い。' },
+      { where: '別の入力', title: 'W が 6 なら、選ぶ品物も変わる', to: 'w6', q: true, per: 1,
+        text: '1 行めの W だけを {d|6} に変えると、品物 2（重さ 5、価値 7）と品物 3（重さ 1、価値 2）を選んで、重さは 5 + 1 = 6、価値は 7 + 2 = {x|9}。W が 1 違うだけで、答えも選ぶ品物も変わる。' }
+    ],
+    setup(ctx) { ctx.state.V = setupIO(ctx); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     追跡: code 5.7 の main（11〜38 行め）を 1 行ずつ写したもの
+     ============================================================ */
+  function runKnap(c) {
+    const io = A.cin(c.in), T = A.trace(blank());
+    readInput(T, io, { decl: [13, 14], cin: 15, vec: 16, loop: 17 });
+    T.ev(20, (s) => { s.dp = Array.from({ length: s.N + 1 }, () => new Array(s.W + 1).fill(0)); }, { op: 'dpinit' }); T.tag('dpinit');
+    const N = T.s.N, W = T.s.W;
+    for (let i = 0; ; ++i) {
+      const go = i < N;
+      T.ev(23, (s) => { s.i = go ? i : null; s.w = null; s.cell = null; }, { op: go ? 'iloop' : 'iexit', iv: i });   // ループを出るとき i は無くなる
+      if (!go) { T.tag('iexit'); break; }
+      T.tag('il' + i);
+      for (let w = 0; ; ++w) {
+        const go2 = w <= W;
+        T.ev(24, (s) => { s.w = go2 ? w : null; s.cell = null; }, { op: go2 ? 'wloop' : 'wexit', wv: w });
+        if (!go2) { T.tag('r' + i); break; }
+        T.tag('wl' + i + '_' + w);
+        const wt = T.s.weight[i], vl = T.s.value[i], fit = w - wt >= 0;
+        T.ev(27, (s) => { s.cell = { fit, left: w - wt, from: null, pick: null, skip: null, res: null }; }, { op: 'fits' });
+        T.tag('fi' + i + '_' + w);
+        if (fit) {
+          const a = T.s.dp[i + 1][w], from = T.s.dp[i][w - wt], b = from + vl;
+          T.ev(28, (s) => { s.dp[i + 1][w] = Math.max(a, b); s.cell.from = from; s.cell.pick = b; }, { op: 'pick', src: [i, w - wt], a, b, ch: a < b });
+          T.tag('pk' + i + '_' + w);
+        }
+        const a = T.s.dp[i + 1][w], b = T.s.dp[i][w];
+        T.ev(32, (s) => { s.dp[i + 1][w] = Math.max(a, b); s.cell.skip = b; s.cell.res = s.dp[i + 1][w]; s.prog = i * (W + 1) + w + 1; }, { op: 'skip', src: [i, w], a, b, ch: a < b });
+        T.tag('c' + i + '_' + w);
+      }
+    }
+    T.ev(37, (s) => { s.out += s.dp[N][W] + '\n'; }, { op: 'out' }); T.tag('out');
+    A.check('code 5.7（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+  const T = runKnap(C0);
+  runKnap(C1);   // 図には出さない（出力の確かめだけ）
+  const NI = B0.N, ROWS = NI + 1, COLS = B0.W + 1;   // 品物 4 個、表は 5 行 8 列
+  const ROWNAMES = Array.from({ length: ROWS }, (_, r) => 'i = ' + r), COLNAMES = Array.from({ length: COLS }, (_, c) => String(c));
+
+  // dp の表のマスどうしを結ぶ矢印（G は A.grid）。始点は元のマスの縁のすぐ外、終点は先のマスの縁のすぐ外で止める。真下への短い矢印だけは、元のマスの中から出す
+  function dpArrow(G, from, to, c, dash) {
+    const x1 = G.cx(from[1]), y1 = G.cy(from[0]), x2 = G.cx(to[1]), y2 = G.cy(to[0]);
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = Math.abs(dx) / L, uy = Math.abs(dy) / L;
+    const edge = Math.min(ux > 1e-6 ? G.w / 2 / ux : 1e9, uy > 1e-6 ? G.h / 2 / uy : 1e9);
+    return { x1, y1, x2, y2, p1: dx === 0 ? edge - 8 : edge + 1, p2: edge + 3, c, dash: !!dash };
+  }
+  // マス (r, c) は決まっているか（0 行めは初めから 0。ほかは、決め終えたマスの数 prog から）
+  const settled = (s, r, c) => r === 0 || (r - 1) * COLS + c < s.prog;
+
+  /* ============================================================
+     場面2 手で解く（追跡のうち、マスを 1 つ決め終える事象だけを見せる）
+     ============================================================ */
+  const LAYH = {
+    wide: { w: 960, h: 560, say: [480, 36, 480, 60], items: [180, 108, 84, 30, 12], dp: [180, 238, 76, 30, 10], calc: [90, 448, 780, 28, 't-lg', 100], cls: 't-lg', hcls: 't-sm t-mid t-mono' },
+    tall: { w: 500, h: 548, say: [250, 34, 250, 56], items: [84, 108, 88, 28, 6], dp: [56, 236, 46, 30, 10], calc: [10, 446, 480, 28, 't-md', 72], cls: 't-lg', hcls: 't-xs t-mid t-mono' }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAYH.tall : LAYH.wide;
+    V.s1 = S.text(L.say[0], L.say[1], '', { cls: 't-c t-xl' }, g);
+    V.s2 = S.text(L.say[2], L.say[3], '', { cls: 't-c t-md t-mid' }, g);
+    const [ix, iy, iw, ih, ig] = L.items, [dx, dy, dw, dh, dg] = L.dp;
+    V.items = A.grid(g, ix, iy, 2, NI, { w: iw, h: ih, gap: ig, rowNames: ['重さ', '価値'], colNames: Array.from({ length: NI }, (_, i) => '品物 ' + i), cls: L.cls, hcls: L.hcls });
+    V.items.vals([B0.wt, B0.vl]);
+    V.dp = A.grid(g, dx, dy, ROWS, COLS, { w: dw, h: dh, gap: dg, rowNames: ROWNAMES, colNames: COLNAMES, colTitle: 'w（重さの上限）', cls: L.cls, hcls: L.hcls });
+    V.links = A.links(g);
+    const [cx, cy, cw, rh, ncls, lw] = L.calc;
+    V.calc = S.g({}, g);
+    S.rect(cx, cy, cw, 3 * rh + 16, { rx: 6, cls: 'f-sf s-rule w1' }, V.calc);
+    const fs = A.FS[ncls];
+    V.cl = ['選ぶ', '選ばない', '大きいほう'].map((t, k) => S.text(cx + 14, cy + 8 + (k + 0.5) * rh + fs * 0.36, t, { cls: 't-mid ' + ncls }, V.calc));
+    V.ct = [0, 1, 2].map((k) => S.text(cx + 14 + lw, cy + 8 + (k + 0.5) * rh + fs * 0.36, '', { cls: ncls }, V.calc));
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
+    return V;
+  }
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.6, s = done ? cur.s : prev.s, c = cur.s, isCell = cur.op === 'skip', cell = c.cell;
+    const i = c.i, w = c.w;
+    for (let r = 0; r < ROWS; r++) {
+      for (let k = 0; k < COLS; k++) {
+        const fin = settled(s, r, k);
+        V.dp.val(r, k, fin ? s.dp[r][k] : '').mark(r, k, fin ? '' : 'empty');
+      }
+    }
+    const wt = isCell ? B0.wt[i] : 0, vl = isCell ? B0.vl[i] : 0;
+    const links = [];
+    if (isCell) {
+      V.dp.mark(i + 1, w, 'cur');
+      V.dp.mark(i, w, 'hit');
+      const pw = cell.fit && cell.pick >= cell.skip, sw = !cell.fit || cell.skip >= cell.pick;
+      if (cell.fit) { V.dp.mark(i, w - wt, 'hit'); links.push(dpArrow(V.dp, [i, w - wt], [i + 1, w], !done || pw ? 'x' : 'dim', done && !pw)); }
+      links.push(dpArrow(V.dp, [i, w], [i + 1, w], !done || sw ? 'x' : 'dim', done && !sw));
+    }
+    if (cur.op === 'out') V.dp.mark(NI, COLS - 1, 'hit');
+    V.links.set(links);
+    // 品物の表: いま足している品物を照らし、まだ使えない品物は薄くする
+    const usable = cur.op === 'dpinit' ? -1 : cur.op === 'out' ? NI : i;
+    for (let k = 0; k < NI; k++) for (let r = 0; r < 2; r++) V.items.mark(r, k, k > usable ? 'empty' : k === usable && isCell ? 'cur' : '');
+    // 上の 2 行の説明
+    V.s1.textContent = isCell ? 'dp[' + (i + 1) + '][' + w + '] を決める' : cur.op === 'out' ? 'dp[' + NI + '][' + (COLS - 1) + '] = ' + c.dp[NI][COLS - 1] + ' が答え' : 'dp[0][w] は全部 0';
+    V.s2.textContent = isCell ? '品物 0' + (i ? '〜' + i : '') + ' を使えて、重さの上限が ' + w + ' のときの価値の最大値' : cur.op === 'out' ? '品物 0〜' + (NI - 1) + ' をすべて使えて、重さの上限が ' + (COLS - 1) + ' のとき' : '品物が 1 つも使えないので、重さの上限が何でも価値は 0';
+    // 計算の欄
+    V.calc.style.display = isCell ? '' : 'none';
+    if (isCell) {
+      const pickWin = cell.fit && cell.pick > cell.skip, skipWin = !cell.fit || cell.skip > cell.pick;
+      V.ct[0].textContent = cell.fit ? '残り ' + cell.left + ' の dp[' + i + '][' + cell.left + '] = ' + cell.from + ' に価値 ' + vl + ' を足して ' + cell.pick : '重さ ' + wt + ' は上限 ' + w + ' に入らない';
+      V.ct[1].textContent = '前の行の dp[' + i + '][' + w + '] = ' + cell.skip;
+      V.ct[2].textContent = done ? cell.res + (!cell.fit ? '（入らないので、選ばない）' : pickWin ? '（選ぶ）' : skipWin ? '（選ばない）' : '（どちらも同じ）') : '';
+      V.ct[0].setAttribute('class', V.L.calc[4] + (done && !cell.fit ? ' t-dim' : done && skipWin ? ' t-dim' : ''));
+      V.ct[1].setAttribute('class', V.L.calc[4] + (done && pickWin ? ' t-dim' : ''));
+      V.ct[2].setAttribute('class', V.L.calc[4] + ' t-x t-b');
+      V.cl[2].style.display = done ? '' : 'none';
+    }
+  }
+  const s2 = A.scene({
+    trace: T, per: 0.8, tall: true,
+    only: (e) => e.op === 'dpinit' || e.op === 'skip' || e.op === 'out',
+    steps: [
+      { where: '表の意味', title: 'dp[i][w] の意味を決める', to: 'dpinit', per: 1,
+        text: '品物 0〜i−1 を使えて、重さの和を w 以下にするときの価値の和の最大値を dp[i][w] とする。品物が 1 つも使えなければ価値は 0 なので、i = 0 の行は全部 {d|0}。' },
+      { where: '品物 0（重さ 3、価値 6）', title: '入らないうちは 0', to: 'c0_2',
+        text: '品物 0 は重さ 3、価値 6。重さの上限が 0〜2 のうちは入らないので、使えるのは品物 0 だけでも価値は 0 のまま。選ぶ・選ばないを比べる必要はなく、前の行の同じ w のマスの値をそのまま写す。' },
+      { where: 'w = 3', title: '入るなら、選ぶ・選ばないを比べる', to: 'c0_3', per: 1.4,
+        text: 'w = 3 で初めて品物 0 が入る。選ぶと、残りの重さ 0 の最大価値 dp[0][0] = 0 に 6 を足して 6。選ばないと前の行の dp[0][3] = 0。大きいほうの {x|6} をマスに入れる。' },
+      { where: 'w = 4〜7', title: '1 行めが埋まる', to: 'r0',
+        text: 'w = 4〜7 でも、使える品物は品物 0 だけ。選べば、残りの重さ 1〜4 の最大価値 0 に 6 を足して 6、選ばなければ 0 なので、どのマスも 6。1 行めは、品物 0 だけで作れる価値の最大値の表になった。' },
+      { where: '品物 1（重さ 4、価値 5）', title: '選んでも、6 に届かない', to: 'c1_6',
+        text: 'w = 0〜3 は入らず、前の行と同じ。w = 4〜6 は、選ぶと 5 だが、選ばない場合の 6 のほうが大きい。残りの重さが 0〜2 では、品物 0（重さ 3）が入らないからである。' },
+      { where: 'w = 7', title: '品物 0 と 1 で 11', to: 'c1_7', per: 1.4,
+        text: 'w = 7 で品物 1 を選ぶと、残りの重さは 3。その最大価値 dp[1][3] = 6 に 5 を足して {x|11}。選ばない場合の 6 より大きい。重さの和は 3 + 4 = 7 でちょうど収まる。' },
+      { where: '品物 2（重さ 5、価値 7）', title: '選んで 7 になるのは w = 5・6', to: 'c2_7',
+        text: 'w = 5・6 は、選ぶと残りの重さ 0・1 の最大価値 0 に 7 を足して 7 になり、選ばない場合の 6 を超える。w = 7 は、選んでも 7 で、選ばない場合の 11 に届かない。' },
+      { where: '品物 3（重さ 1、価値 2）', title: '軽い品物は多くのマスで選べる', to: 'c3_7',
+        text: '品物 3 は重さ 1、価値 2。w = 1 から選べる。w = 4 は dp[3][3] + 2 = 8 が前の行の 6 を超える。w = 7 は dp[3][6] + 2 = 9 が前の行の 11 に届かず、11 のまま。' },
+      { where: '答え', title: '最後のマスが答え', to: 'out', per: 1.2,
+        text: '最後の行の w = W のマス dp[4][7] が答えで、{x|11}。品物 0〜3 をすべて使えて、重さの上限が 7 のときの最大値である。W = 6 の答え 9 も、同じ行の dp[4][6] にある。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     コードの場面（場面3・4）の共通部分: 行でしたことを 2 行で書く欄
+     ============================================================ */
+  function say2(parent, x, y, w, h, title) {
+    const g = S.g({}, parent);
+    S.rect(x, y, w, h, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+    S.text(x + 10, y + 16, title, { cls: 't-xs t-dim' }, g);
+    const t1 = S.text(x + 12, y + 36, '', { cls: 't-mono pre t-md' }, g), t2 = S.text(x + 12, y + 55, '', { cls: 't-mono pre t-md t-mid' }, g);
+    const api = {
+      g,
+      set(a, b) {
+        if (t1.textContent !== (a || '')) t1.textContent = a || '';
+        if (t2.textContent !== (b || '')) t2.textContent = b || '';
+        return api;
+      }
+    };
+    return api;
+  }
+  // 左側の箱と変数の配置（座標は幅 440 の中。縦長の図は幅 500 で、コードを下に置く）
+  const LAYC = {
+    s3: { inp: [14, 14, 150, 140], vars: [178, 14], items: [232, 104], dp: [62, 240], say: [14, 440, 440, 64], codeY: 516, show: [[11, 20]], lh: 21 },
+    s4: { out: [14, 14, 130, 48], dp: [62, 88], items: [62, 304], vars: [14, 382], say: [14, 484, 440, 64], codeY: 564, show: [[5, 9], [22, 38]], lh: 20 }
+  };
+  const codeBox = (g, L, tall) => A.code(g, ...(tall ? [6, L.codeY, 488] : [466, 14, 488]), SRC, { title: 'codes/' + LIST.file('5.7'), cls: 't-lg', lh: L.lh, show: L.show });
+  const DPO = { w: 40, h: 26, gap: 10, rowNames: ROWNAMES, colNames: COLNAMES, colTitle: 'w（重さの上限）', cls: 't-lg', hcls: 't-xs t-mid t-mono' };
+
+  /* ============================================================
+     場面3 表を作る（入力を読む 13〜17 行めと、dp を作る 20 行め）
+     ============================================================ */
+  function setupTable(ctx, tall) {
+    const g = ctx.svg, V = {}, L = LAYC.s3;
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg' });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['N', 'W'], { cols: 2, cw: 134, nw: 34, gx: 8, h: 34, cls: 't-lg', ncls: 't-md' });
+    V.items = A.grid(g, L.items[0], L.items[1], 2, NI, { w: 52, h: 28, gap: 4, rowNames: ['weight', 'value'], colNames: [0, 1, 2, 3], colTitle: '品物の番号 i', cls: 't-lg', hcls: 't-xs t-mid t-mono' });
+    V.dp = A.grid(g, L.dp[0], L.dp[1], ROWS, COLS, DPO);
+    V.say = say2(g, ...L.say, 'この行でしたこと');
+    V.code = codeBox(g, L, tall);
+    V.fly = A.flyer(g, { cls: 't-lg' });
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + Math.ceil(L.codeY + V.code.h + 8));
+    return V;
+  }
+  function sayTable(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'decl': return ev.name === 'N' ? ['int N;', '整数の箱 N を用意する'] : ['long long W;', 'long long 型の整数の箱 W を用意する'];
+      case 'read': {
+        if (ev.to === 'N' || ev.to === 'W') return ['cin >> ' + ev.to + '  → ' + s[ev.to] + ' を読む', ev.to === 'N' ? 'N は品物の数' : 'W は重さの上限'];
+        return ['cin >> ' + ev.to + '[' + ev.idx + ']  → ' + s[ev.to][ev.idx] + ' を読む', '品物 ' + ev.idx + ' の' + (ev.to === 'weight' ? '重さ' : '価値')];
+      }
+      case 'alloc': return ['weight(N), value(N)', 'weight と value を、' + s.N + ' 個ずつの箱で作る'];
+      case 'dpinit': return ['dp(N + 1, vector(W + 1, 0))', (s.N + 1) + ' 行 ' + (s.W + 1) + ' 列、全部 0 の表を作る'];
+    }
+    return [];
+  }
+  function drawTable(V, cur, prev, f) {
+    const read = cur.op === 'read';
+    const s = (read ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.code.at(cur.line);
+    V.inp.set(C0.in).read(s.k, read && f < 1 ? cur.tok : -1);
+    const vals = (e) => ({ N: e.N, W: e.W });
+    V.vars.set(vals(s), s === cur.s && cur !== prev ? A.changed(vals(prev.s), vals(s), ['N', 'W']) : []);
+    V.items.g.style.display = s.weight.length ? '' : 'none';
+    for (let i = 0; i < NI; i++) {
+      V.items.val(0, i, s.weight[i]).val(1, i, s.value[i]);
+      V.items.mark(0, i, read && cur.to === 'weight' && cur.idx === i && f < 1 ? 'cur' : '').mark(1, i, read && cur.to === 'value' && cur.idx === i && f < 1 ? 'cur' : '');
+    }
+    V.dp.g.style.display = s.dp.length ? '' : 'none';
+    for (let r = 0; r < ROWS; r++) for (let k = 0; k < COLS; k++) V.dp.val(r, k, s.dp.length ? s.dp[r][k] : '').mark(r, k, r === 0 ? '' : 'empty');
+    V.say.set(...sayTable(cur));
+    if (read) {
+      const tk = V.inp.tok(cur.tok);
+      const to = cur.to === 'weight' ? [V.items.cx(cur.idx), V.items.cy(0)] : cur.to === 'value' ? [V.items.cx(cur.idx), V.items.cy(1)] : V.vars.center(cur.to);
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.6, tall: true,
+    steps: [
+      { where: '13〜15 行め', title: 'N と W を読む', to: 'readNW', per: 0.8,
+        text: '13・14 行めで整数の箱 N と W を用意し、15 行めの `cin >> N >> W` が 1 行めの 2 語を読んで入れる。N は品物の数、W は重さの上限で、ここでは N = 4、W = 7 になる。' },
+      { where: '16〜17 行め', title: '品物ごとの重さと価値を読む', to: 'read', per: 0.55,
+        text: '16 行めが、N 個ずつの箱を持つ weight と value を作る。17 行めの for 文が `cin >> weight[i] >> value[i]` を N 回くり返し、i 番めの重さと価値を品物 i のものにする。' },
+      { where: '20 行め', title: 'dp を 0 の表として作る', to: 'dpinit', per: 1,
+        text: '`dp(N + 1, vector<long long>(W + 1, 0))` は、(N + 1) 行 (W + 1) 列の表を全部 0 で作る。ここでは 5 行 8 列。0 行めは 0 のままで正しい。1 行め以降は、23 行め以降で決める。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupTable(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawTable(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 表を埋める（23〜34 行めの二重の for 文と、chmax の中）
+     ============================================================ */
+  // chmax の中（5〜9 行め）の動き。w = 3 のマス（品物 0）で、28 行めと 32 行めの 2 回の呼び出しを写す（主な追跡は chmax を 1 事象にまとめている）
+  function chmaxTrace(i, w) {
+    const ev = (tag) => T.evs[T.at(tag + i + '_' + w)];
+    const P = ev('pk'), K = ev('c'), F = ev('fi');
+    const Tc = A.trace(T.evs[T.at('wl' + i + '_' + w) - 1].s);
+    Tc.ev(24, (s) => { s.w = w; s.cell = null; }, { op: 'wloop', wv: w }); Tc.tag('wl');
+    Tc.ev(27, (s) => { s.cell = Object.assign({}, F.s.cell); }, { op: 'fits' });
+    Tc.ev(28, null, { op: 'call', which: 'pick', src: P.src, a: P.a, b: P.b });
+    Tc.ev(6, null, { op: 'ccmp', which: 'pick', src: P.src, a: P.a, b: P.b, ok: P.a < P.b });
+    if (P.a < P.b) Tc.ev(7, (s) => { s.dp[i + 1][w] = P.b; s.cell.from = P.s.cell.from; s.cell.pick = P.b; }, { op: 'cset', which: 'pick', src: P.src, a: P.a, b: P.b });
+    Tc.tag('k1');
+    Tc.ev(32, null, { op: 'call', which: 'skip', src: K.src, a: K.a, b: K.b });
+    const last = (s) => { s.cell.skip = K.b; s.cell.res = K.s.cell.res; s.prog = K.s.prog; };
+    if (K.a < K.b) {
+      Tc.ev(6, null, { op: 'ccmp', which: 'skip', src: K.src, a: K.a, b: K.b, ok: true });
+      Tc.ev(7, (s) => { s.dp[i + 1][w] = K.b; last(s); }, { op: 'cset', which: 'skip', src: K.src, a: K.a, b: K.b });
+    } else Tc.ev(6, last, { op: 'ccmp', which: 'skip', src: K.src, a: K.a, b: K.b, ok: false });
+    Tc.tag('k2');
+    return Tc;
+  }
+  const Tc = chmaxTrace(0, 3);
+  // 最後に、主な追跡の同じマスの後の状態と一致するか確かめる
+  if (JSON.stringify(Tc.last.s.dp) !== JSON.stringify(T.evs[T.at('c0_3')].s.dp) || Tc.last.s.prog !== T.evs[T.at('c0_3')].s.prog) console.error('[algo] chmax の追跡が主な追跡と食い違う');
+
+  function setupFill(ctx, tall) {
+    const g = ctx.svg, V = {}, L = LAYC.s4;
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    V.dp = A.grid(g, L.dp[0], L.dp[1], ROWS, COLS, DPO);
+    V.links = A.links(g);
+    V.items = A.grid(g, L.items[0], L.items[1], 2, NI, { w: 40, h: 26, gap: 10, rowNames: ['weight', 'value'], colNames: [0, 1, 2, 3], colTitle: '品物の番号 i', cls: 't-lg', hcls: 't-xs t-mid t-mono' });
+    V.items.vals([B0.wt, B0.vl]);
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['i', 'w', ['wi', 'weight[i]'], ['vi', 'value[i]'], ['left', 'w - weight[i]'], ['cur', 'dp[i + 1][w]']], { cols: 2, cw: 214, nw: 100, gx: 12, h: 26, gy: 6, cls: 't-md', ncls: 't-sm' });
+    V.say = say2(g, ...L.say, 'この行でしたこと');
+    V.code = codeBox(g, L, tall);
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + Math.ceil(L.codeY + V.code.h + 8));
+    return V;
+  }
+  const dpName = (r, c) => 'dp[' + r + '][' + c + ']';
+  function sayFill(ev) {
+    const s = ev.s, i = s.i, w = s.w, N = s.N, W = s.W;
+    switch (ev.op) {
+      case 'iloop': return [i === 0 ? 'int i = 0' : '++i  → i = ' + i, 'i < N  → ' + i + ' < ' + N + ' は true'];
+      case 'iexit': return ['++i  → i = ' + ev.iv, 'i < N  → ' + ev.iv + ' < ' + N + ' は false、外側のループを出る'];
+      case 'wloop': return [w === 0 ? 'int w = 0' : '++w  → w = ' + w, 'w <= W  → ' + w + ' <= ' + W + ' は true'];
+      case 'wexit': return ['++w  → w = ' + ev.wv, 'w <= W  → ' + ev.wv + ' <= ' + W + ' は false、内側のループを出る'];
+      case 'fits': return ['w - weight[i]  → ' + w + ' - ' + s.weight[i] + ' = ' + s.cell.left, s.cell.left + ' >= 0 は ' + s.cell.fit + (s.cell.fit ? '  → 28 行めを実行する' : '  → 28 行めは飛ばす')];
+      case 'pick': return [dpName(i, s.cell.left) + ' + value[i]  → ' + s.cell.from + ' + ' + s.value[i] + ' = ' + ev.b, 'chmax(' + dpName(i + 1, w) + ', ' + ev.b + ')  → ' + (ev.ch ? ev.a + ' < ' + ev.b + ' なので ' + ev.b + ' に' : ev.a + ' >= ' + ev.b + ' なので ' + ev.a + ' のまま')];
+      case 'skip': return [dpName(i, w) + '  → ' + ev.b, 'chmax(' + dpName(i + 1, w) + ', ' + ev.b + ')  → ' + (ev.ch ? ev.a + ' < ' + ev.b + ' なので ' + ev.b + ' に' : ev.a + ' >= ' + ev.b + ' なので ' + ev.a + ' のまま')];
+      case 'call': return ev.which === 'pick'
+        ? ['chmax(' + dpName(i + 1, w) + ', ' + dpName(i, s.cell.left) + ' + ' + s.value[i] + ')', 'a = ' + dpName(i + 1, w) + ' = ' + ev.a + '、b = ' + s.cell.from + ' + ' + s.value[i] + ' = ' + ev.b]
+        : ['chmax(' + dpName(i + 1, w) + ', ' + dpName(i, w) + ')', 'a = ' + dpName(i + 1, w) + ' = ' + ev.a + '、b = ' + dpName(i, w) + ' = ' + ev.b];
+      case 'ccmp': return ['if (a < b)  → ' + ev.a + ' < ' + ev.b + ' は ' + ev.ok, ev.ok ? 'true なので、a = b を実行する' : 'false なので、a は変えない'];
+      case 'cset': return ['a = b  → ' + ev.a + ' を ' + ev.b + ' に書き換える', 'a は ' + dpName(i + 1, w) + ' への参照なので、表のマスが変わる'];
+      case 'out': return ['cout << dp[N][W]  → ' + dpName(N, W) + ' = ' + s.dp[N][W], s.dp[N][W] + ' を出力する'];
+    }
+    return [];
+  }
+  const fillVals = (s) => ({ i: s.i, w: s.w, wi: s.i == null ? '' : s.weight[s.i], vi: s.i == null ? '' : s.value[s.i], left: s.cell ? s.cell.left : '', cur: s.i != null && s.w != null ? s.dp[s.i + 1][s.w] : '' });
+  function drawFill(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    V.out.set(s.out);
+    for (let r = 0; r < ROWS; r++) for (let k = 0; k < COLS; k++) V.dp.val(r, k, s.dp[r][k]).mark(r, k, settled(s, r, k) ? '' : 'empty');
+    const links = [];
+    if (c.i != null && c.w != null) V.dp.mark(c.i + 1, c.w, 'cur');
+    if (cur.src) { V.dp.mark(cur.src[0], cur.src[1], 'hit'); links.push(dpArrow(V.dp, cur.src, [c.i + 1, c.w], 'x')); }
+    if (cur.op === 'out') V.dp.mark(NI, COLS - 1, 'hit');
+    V.links.set(links);
+    for (let k = 0; k < NI; k++) { V.items.mark(0, k, c.i === k ? 'cur' : ''); V.items.mark(1, k, c.i === k ? 'cur' : ''); }
+    const vals = fillVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(fillVals(prev.s), vals, Object.keys(vals)) : []);
+    V.say.set(...sayFill(cur));
+  }
+  const s4 = A.scene({
+    trace: T, per: 0.4, tall: true,
+    only: (e) => e.i >= T.at('dpinit'),
+    steps: [
+      { where: '23〜24 行め', title: 'i と w のループを始める', from: T.at('dpinit') + 1, to: 'wl0_0', per: 0.8,
+        text: '外側の for 文が品物の番号 i を 0 から、内側の for 文が重さの上限 w を 0 から W まで進める。1 周ごとに、品物 i までを使える行の、上限 w のマス dp[i + 1][w] を決める。' },
+      { where: '27・32 行め', title: 'w = 0〜2 は品物 0 が入らない', to: 'c0_2', per: 0.5,
+        text: '27 行めの w - weight[i] は、品物 i を入れた残りの重さである。品物 0 の重さは 3 なので、w = 0〜2 では負になり、28 行めは飛ばす。32 行めの chmax だけが働き、0 のままになる。' },
+      { where: '24〜28 行め', title: 'w = 3 で初めて選べる', trace: Tc, from: 'wl', to: 'k1', per: 1.1,
+        text: 'w = 3 では残りの重さが 0 で負でないので、28 行めが chmax(dp[1][3], dp[0][0] + 6) を呼ぶ。chmax(a, b) は、a < b のときだけ a = b にする。a は参照なので、dp[1][3] が 0 から 6 に変わる。' },
+      { where: '32・6 行め', title: '選ばない場合は小さいので変わらない', trace: Tc, to: 'k2', per: 1.1,
+        text: '32 行めの chmax は、選ばない場合の値 dp[0][3] = 0 と比べる。a = 6 は b = 0 より小さくないので、a は変えない。dp[1][3] は、選ぶ場合の 6 のまま決まる。' },
+      { where: '24〜32 行め', title: 'w = 4〜7 でも 6', from: T.at('c0_3') + 1, to: 'r0', per: 0.4,
+        text: 'w = 4〜7 でも品物 0 は入り、dp[0][w - 3] = 0 に 6 を足した 6 が入る。32 行めの chmax は 6 を超えない。w が W を超えたら、内側の for 文を出る。' },
+      { where: 'i = 1（重さ 4、価値 5）', title: '7 だけが 11 になる', to: 'r1', per: 0.36,
+        text: 'i が 1 になり、品物 1 の行を埋める。w = 4〜6 は、選ぶと dp[1][w - 4] + 5 = 5 だが、32 行めで前の行の 6 のほうが大きいと分かり、6 になる。w = 7 は dp[1][3] + 5 = 11 が 6 を超える。' },
+      { where: 'i = 2（重さ 5、価値 7）', title: 'w = 5・6 が 7 になる', to: 'r2', per: 0.36,
+        text: '品物 2 は重さ 5 なので、w = 5 から選べる。w = 5・6 は dp[2][w - 5] + 7 = 7 が前の行の 6 を超える。w = 7 は選ぶと 7 だが、32 行めで前の行の 11 のほうが大きいと分かり、11 になる。' },
+      { where: 'i = 3（重さ 1、価値 2）', title: '軽い品物は w = 1 から選べる', to: 'r3', per: 0.3,
+        text: '品物 3 は重さ 1 なので、w = 1 から選べる。w = 4 は dp[3][3] + 2 = 8 が前の行の 6 を超え、w = 6 は dp[3][5] + 2 = 9 が 7 を超える。w = 7 は選ぶと 9 で、前の行の 11 に届かない。' },
+      { where: '23・37 行め', title: 'dp[N][W] を出す', from: 'iexit', to: 'out', per: 0.9,
+        text: 'i が N になって外側の for 文を出ると、dp[4][7] に、品物 0〜3 をすべて使える最大の価値 {x|11} が入っている。37 行めがそれを出す。表は 5 × 8 マスで、1 マスの chmax は 2 回なので、手間は O(NW) である。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupFill(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawFill(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

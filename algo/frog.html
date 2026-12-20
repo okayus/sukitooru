@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>Frog 問題（動的計画法） — アルゴリズム — 透き通る</title>
+<meta name="description" content="7 個の足場を 1 つ先か 2 つ先へ跳ぶコストの和の最小値を、動的計画法で求める例で、表を埋める 5.1、集める 5.3、配る 5.4、メモ化再帰の 5.6 を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:title" content="Frog 問題（動的計画法） — アルゴリズム — 透き通る">
+<meta property="og:description" content="足場ごとの最小コストを小さい番号から求める動的計画法を、4 通りの書き方の 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">Frog 問題（動的計画法）</h1>
+    <p class="standfirst">N 個の足場を 1 つ先か 2 つ先へ跳んで最後の足場まで進む。跳ぶコストは足場の高さの差で、コストの和を最小にしたい。足場ごとに「そこまでの最小コスト」を小さい番号から決めていけば、最小値が出る。この考え方が動的計画法である。このページでは、本の第 5 章の 4 つのコード（5.1・5.3・5.4・5.6。5.2 は 5.3 が使う関数）を、同じ入力で 1 行ずつ動かして見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>足場の数 N と高さ h を読み、コストの和の最小値を 1 行出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>足場 1 から順に、dp[i] を 2 つの跳び方の小さい方で決める。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>表を埋める</a><p>code 5.1。dp を INF で作り、i = 1 から min で埋める。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>集める</a><p>code 5.3 と 5.2。chmin で、前の 2 つの足場から dp[i] を小さくする。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>配る</a><p>code 5.4。dp[i] から先の 2 つの足場へ、chmin で配る。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>メモ化再帰</a><p>code 5.6。rec(N − 1) から下りていき、解いた値を dp に残す。</p></li>
+      <li><a href="#s7" data-go="7"><span class="n">7</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返し、入力を読む部分などは省いた。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 足場の高さから最小コストを出す</h2>
+    <p class="sh-meta"><span class="chip">N = 7</span><span class="chip">高さ h は 7 個</span><span class="chip">整数 1 つを出力</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">問題は、N 個の足場の高さ h から、足場 0 から足場 N − 1 まで跳ぶコストの和の最小値を求めること。1 回の跳びは 1 つ先か 2 つ先で、コストは高さの差の絶対値である。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">跳び方の数は、足場が 1 つ増えるごとにおよそ 1.6 倍になり、N = 50 で 100 億通りを超える。全部を調べずに最小を求める方法が、次の場面から見る動的計画法である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 2 行から、N の箱と h の 7 個の箱へ値が移り、箱に載った棒が足場の高さを表す。弧の矢印は足場から足場への跳びで、字は跳ぶコスト。標準出力に最小のコストの和が出る"></svg></div>
+    <figcaption>図1　入力の語は N と h の箱へ移る。棒は h の値を高さにした足場。弧の矢印が跳びで、字が跳ぶコスト（高さの差の絶対値）。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 足場ごとの最小コストを順に決める</h2>
+    <p class="sh-meta"><span class="chip">dp[i] = 足場 i までの最小コスト</span><span class="chip">2 つの跳び方の小さい方</span><span class="chip">答えは dp[6]</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">足場 i までの最小コストを dp[i] と呼ぶ。i が小さい順に、i へ来る 2 つの跳び方（i − 1 から、i − 2 から）のコストを比べ、小さい方を dp[i] にする。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">dp[i] は i より小さい番号の dp だけで決まるので、小さい順に求めれば、使う値は必ず先に決まっている。足場 1 つにつき比べるのは 2 つなので、手間は N に比例する（O(N)）。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="足場の高さを表す棒と h の箱の列、その下に dp の箱の列。dp[i] へ来る 2 つの跳びが弧の矢印で引かれ、字が跳ぶコスト。下に、2 つの候補の式と選んだ方"></svg></div>
+    <figcaption>図2　棒は足場の高さ、dp の箱は足場までの最小コスト。弧の矢印は dp[i] へ来る 2 つの跳び方で、字が跳ぶコスト。選ばれた方だけが濃く残る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 表を埋める ================= -->
+<section class="scene sc-anim" id="s3" data-tab="表を埋める" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>表を埋める — code 5.1 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 5.1</span><span class="chip">dp(N, INF)</span><span class="chip">min</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 5.1 である。dp を INF（十分大きい値）で作って dp[0] を 0 にし、i = 1 から順に、2 つの跳び方の小さい方を min で選んで dp[i] にする。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">i = 1 だけは、足場 −1 が無いので if で分けている（20 行め）。i ≧ 2 は 21〜22 行めの min で、足場 i − 1 から来る場合と足場 i − 2 から来る場合の小さい方を選ぶ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 5.1 の 4 行めと 8〜27 行め、実行中の行の照らし。標準入力と標準出力、h と dp の箱の列と添字 i、dp[i] へ来る 2 つの跳びの弧の矢印、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 5.1（1〜3 行めと 5〜7 行めは省いた）と、その行を実行した後の h・dp・変数。弧の矢印は dp[i] へ来る跳びで、字が跳ぶコスト。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 集める ================= -->
+<section class="scene sc-anim" id="s4" data-tab="集める" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>集める — code 5.3 は chmin で小さくする</h2>
+    <p class="sh-meta"><span class="chip">code 5.2</span><span class="chip">code 5.3</span><span class="chip">chmin</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">5.3 は 5.1 と同じ計算を、chmin で書く。chmin(a, b) は、a が b より大きいときだけ a を b にする関数（5.2）で、dp[i] に 2 つの候補を順に流し込み、小さい方を残す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">chmin は template&lt;class T&gt; の関数で、a を参照（T&amp;）で受け取るので、呼び出し元の dp[i] が直接書き換わる。a と b が同じ型なら、long long にも int にも使える。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 5.3 の chmin（5〜9 行め）と 20 行め以降、実行中の行の照らし。標準入力と標準出力、h と dp の箱の列と添字 i、chmin の呼び出しごとの弧の矢印、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 5.3（1〜4 行めと 10〜19 行めは省いた）と、その行を実行した後の h・dp・変数。弧の矢印は chmin に渡す候補の出どころで、字が跳ぶコスト。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 配る ================= -->
+<section class="scene sc-anim" id="s5" data-tab="配る" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>配る — code 5.4 は dp[i] から先へ</h2>
+    <p class="sh-meta"><span class="chip">code 5.4</span><span class="chip">配る遷移</span><span class="chip">chmin</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">5.4 は向きが逆で、dp[i] が決まった足場から、先の足場 i + 1 と i + 2 の dp へ chmin で値を配る。dp[i] を使う時点で、i へ来る値はすべて配り終わっている。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">5.3 と 5.4 は、同じ候補を同じ chmin で比べる。違うのは向きだけで、dp[i] が決まる順も、最後に残る dp の値も同じになる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 5.4 の chmin（5〜9 行め）と 20 行め以降、実行中の行の照らし。標準入力と標準出力、h と dp の箱の列と添字 i、dp[i] から先の足場へ引く弧の矢印、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図5　本の code 5.4（1〜4 行めと 10〜19 行めは省いた）と、その行を実行した後の h・dp・変数。弧の矢印は dp[i] から先の足場へ配る跳びで、字が跳ぶコスト。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 メモ化再帰 ================= -->
+<section class="scene sc-anim" id="s6" data-tab="メモ化再帰" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>メモ化再帰 — code 5.6 は rec(N − 1) から呼ぶ</h2>
+    <p class="sh-meta"><span class="chip">code 5.6</span><span class="chip">rec(i)</span><span class="chip">dp がメモ</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">5.6 は、答えが欲しい足場 N − 1 から逆向きに考える。rec(i) は dp[i] を返す関数で、必要な値を再帰で求めて dp に残すので、同じ足場の計算は 2 度しない。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">dp[0] は書き換わらない。rec(0) は 23 行めで 0 を返すだけなので、dp[0] は INF のまま残る。dp[1] 以降は、37 行めで足場ごとに 1 回ずつ書かれる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 5.6 の 18〜38 行めと 47〜50 行め、実行中の行の照らし。h と dp の箱の列、rec の呼び出しの木（節の下に戻り値）、標準出力、その行でしたことの説明"></svg></div>
+    <figcaption>図6　本の code 5.6（18〜38 行めの rec と、47・50 行めだけを出した）と、その行を実行した後の h・dp、rec の呼び出しの木。節に添えた字は戻り値で、メモから返った節はデータの色で示す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 7 まとめ ================= -->
+<section class="scene sc-wrap" id="s7" data-tab="まとめ" aria-labelledby="h-s7">
+  <header class="sh a-sh">
+    <h2 id="h-s7"><span class="n">7</span>まとめ — 小さい番号から 1 回ずつ決める</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>動的計画法は、足場ごとの「そこまでの最小コスト」を dp に持ち、小さい番号から決めていく。dp[i] は、足場 i − 1 から来る値と足場 i − 2 から来る値の小さい方になる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>跳び方は足場が 1 つ増えるごとに 1.6 倍ほどに増え、N = 50 で 100 億通りを超える。dp は N 個の値を 1 回ずつ決めるだけなので、手間は O(N) で済む（<a class="xref" href="#s1" data-go="1">1</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>code 5.1 の min と code 5.3 の chmin は同じ更新で、chmin(a, b) は、a が b より大きいときだけ a を b にする（<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>集める（5.3）は dp[i] に届く値を取りに行き、配る（5.4）は決まった dp[i] から先の dp へ値を渡す。向きは逆でも、dp[i] が決まる順と最後の値は同じになる（<a class="xref" href="#s4" data-go="4">4</a>・<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>メモ化再帰（5.6）は rec(N − 1) から下り、求めた値を dp に残す。この例の呼び出しは 12 回で、メモが無ければ 33 回になる（<a class="xref" href="#s6" data-go="6">6</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th>動的計画法</th><td>大きな問題を小さな問題に分け、小さな問題の答えを表（dp）に残して使い回す解き方。</td></tr>
+        <tr><th>dp[i]</th><td>足場 i までの最小コスト。出発点は dp[0] = 0 で、未計算の足場は INF にしておく。</td></tr>
+        <tr><th>遷移</th><td>dp[i] を、すでに決まった dp から決める式。ここでは dp[i − 1] と dp[i − 2] からの 2 つの候補の小さい方。</td></tr>
+        <tr><th>chmin（緩和）</th><td>候補が今の値より小さいときだけ、値を書き換える更新。何度呼んでも、値が増えることは無い。</td></tr>
+        <tr><th>INF</th><td>まだ決まっていないことを表す、十分大きな値。code では 1LL &lt;&lt; 60。</td></tr>
+        <tr><th>集める・配る</th><td>集めるは、dp[i] へ来る値を自分で取りに行く書き方。配るは、決まった dp[i] から先の dp へ値を渡す書き方。</td></tr>
+        <tr><th>メモ化再帰</th><td>再帰で求めた値を dp に残し、2 回めからは残した値をそのまま返す書き方。</td></tr>
+        <tr><th>O(N)</th><td>手間が N に比例して増えること。足場が 2 倍になると、dp を決める回数も 2 倍になる。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-5-1" data-code="5.1">
+#include <iostream>
+#include <vector>
+using namespace std;
+const long long INF = 1LL << 60; // 十分大きい値とする (ここでは 2^60)
+
+int main() {
+    // 入力
+    int N; cin >> N;
+    vector<long long> h(N);
+    for (int i = 0; i < N; ++i) cin >> h[i];
+
+    // 配列 dp を定義 (配列全体を無限大を表す値に初期化)
+    vector<long long> dp(N, INF);
+
+    // 初期条件
+    dp[0] = 0;
+
+    // ループ
+    for (int i = 1; i < N; ++i) {
+        if (i == 1) dp[i] = abs(h[i] - h[i - 1]);
+        else dp[i] = min(dp[i - 1] + abs(h[i] - h[i - 1]), 
+                         dp[i - 2] + abs(h[i] - h[i - 2]));
+    }
+
+    // 答え
+    cout << dp[N - 1] << endl;
+}
+</script>
+<script type="text/plain" id="src-5-2" data-code="5.2">
+template<class T> void chmin(T& a, T b) {
+    if (a > b) {
+        a = b;
+    }
+}
+</script>
+<script type="text/plain" id="src-5-3" data-code="5.3">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+template<class T> void chmin(T& a, T b) {
+    if (a > b) {
+        a = b;
+    }
+}
+
+const long long INF = 1LL << 60; // 十分大きい値とする (ここでは 2^60)
+
+int main() {
+    // 入力
+    int N; cin >> N;
+    vector<long long> h(N);
+    for (int i = 0; i < N; ++i) cin >> h[i];
+
+    // 初期化 (最小化問題なので INF に初期化)
+    vector<long long> dp(N, INF);
+
+    // 初期条件
+    dp[0] = 0;
+
+    // ループ
+    for (int i = 1; i < N; ++i) {
+        chmin(dp[i], dp[i - 1] + abs(h[i] - h[i - 1]));
+        if (i > 1) {
+            chmin(dp[i], dp[i - 2] + abs(h[i] - h[i - 2]));
+        }
+    }
+
+    // 答え
+    cout << dp[N - 1] << endl;
+}
+</script>
+<script type="text/plain" id="src-5-4" data-code="5.4">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+template<class T> void chmin(T& a, T b) {
+    if (a > b) {
+        a = b;
+    }
+}
+
+const long long INF = 1LL << 60; // 十分大きい値とする (ここでは 2^60)
+
+int main() {
+    // 入力
+    int N; cin >> N;
+    vector<long long> h(N);
+    for (int i = 0; i < N; ++i) cin >> h[i];
+
+    // 初期化 (最小化問題なので INF に初期化)
+    vector<long long> dp(N, INF);
+
+    // 初期条件
+    dp[0] = 0;
+
+    // ループ
+    for (int i = 0; i < N; ++i) {
+        if (i + 1 < N) {
+            chmin(dp[i + 1], dp[i] + abs(h[i] - h[i + 1]));
+        }
+        if (i + 2 < N) {
+            chmin(dp[i + 2], dp[i] + abs(h[i] - h[i + 2]));
+        }
+    }
+
+    // 答え
+    cout << dp[N - 1] << endl;
+}
+</script>
+<script type="text/plain" id="src-5-6" data-code="5.6">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+template<class T> void chmin(T& a, T b) {
+    if (a > b) {
+        a = b;
+    }
+}
+
+const long long INF = 1LL << 60; // 十分大きい値とする (ここでは 2^60)
+
+// 入力データと，メモ用の DP テーブル
+int N;
+vector<long long> h;
+vector<long long> dp;
+
+long long rec(int i) {
+    // DP の値が更新されていたらそのままリターン
+    if (dp[i] < INF) return dp[i];
+
+    // ベースケース: 足場 0 のコストは 0
+    if (i == 0) return 0;
+
+    // 答えを表す変数を INF で初期化する
+    long long res = INF;
+
+    // 足場 i - 1 から来た場合
+    chmin(res, rec(i - 1) + abs(h[i] - h[i - 1])); 
+    
+    // 足場 i - 2 から来た場合
+    if (i > 1) {
+        chmin(res, rec(i - 2) + abs(h[i] - h[i - 2]));
+    }
+
+    // 結果をメモしながら、返す
+    return dp[i] = res;
+}
+
+int main() {
+    // 入力受け取り
+    cin >> N;
+    h.resize(N);
+    for (int i = 0; i < N; ++i) cin >> h[i];
+
+    // 初期化 (最小化問題なので INF に初期化)
+    dp.assign(N, INF);
+
+    // 答え
+    cout << rec(N - 1) << endl;
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま。5.2 は関数だけなので、main を足して動かす） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "5.1", "code": "5.1", "in": "7\n2 9 4 5 1 6 10\n", "out": "8\n" },
+  { "id": "5.2", "code": "5.2", "pre": "#include <iostream>\nusing namespace std;\n", "post": "int main() {\n  long long x = 1LL << 60;\n  chmin(x, 12LL);\n  chmin(x, 2LL);\n  cout << x << endl;\n}\n", "in": "", "out": "2\n" },
+  { "id": "5.3", "code": "5.3", "in": "7\n2 9 4 5 1 6 10\n", "out": "8\n" },
+  { "id": "5.4", "code": "5.4", "in": "7\n2 9 4 5 1 6 10\n", "out": "8\n" },
+  { "id": "5.6", "code": "5.6", "in": "7\n2 9 4 5 1 6 10\n", "out": "8\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = { '5.1': A.src('src-5-1'), '5.2': A.src('src-5-2'), '5.3': A.src('src-5-3'), '5.4': A.src('src-5-4'), '5.6': A.src('src-5-6') };
+  const INF = 2 ** 60;   // 1LL << 60（2 の冪なので、JS の数で正確に表せる）
+  const fm = (v) => (v == null ? '' : v >= INF ? 'INF' : String(v));
+
+  // 5.1・5.3・5.4・5.6 は同じ入力・同じ出力。足場の数と高さは、この入力から読む（値の出どころを 1 つにする）
+  const CASE = A.caseOf('5.1');
+  ['5.3', '5.4', '5.6'].forEach((id) => {
+    const c = A.caseOf(id);
+    if (c.in !== CASE.in || c.out !== CASE.out) console.error('[algo] 例 ' + id + ' が 5.1 の例と違う');
+  });
+  const IN0 = A.cin(CASE.in);
+  const N0 = IN0.int(), H0 = Array.from({ length: N0 }, () => IN0.int());
+  const cost = (i, j) => Math.abs(H0[i] - H0[j]);
+
+  /* ============================================================
+     追跡の共通部分。状態: k 読んだ語の数、N・h、dp（INF は 1LL << 60）、i、
+     arcs 今の跳び（{ j から i へ、c コスト、v 候補の値、k 色（x 今の操作・dim 選ばれなかった）}）、
+     par dp[i] の値をくれた足場、a・b chmin の引数（5.3・5.4）、out 標準出力
+     ============================================================ */
+  const blank = (more) => Object.assign({ k: 0, N: null, h: [], dp: [], i: null, arcs: [], par: [], a: null, b: null, out: '' }, more);
+  // 入力を読む行（5.1 は 8〜10 行め、5.3・5.4 は 15〜17 行め、5.6 は 42〜44 行め）
+  function readInput(T, io, L) {
+    T.ev(L.cin, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    T.ev(L.vec, (s) => { s.h = new Array(s.N).fill(null); }, { op: 'alloc' });
+    for (let i = 0; i < T.s.N; i++) T.ev(L.loop, (s) => { s.h[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'h', idx: i, tok: io.k });
+    T.tag('read');
+  }
+  function initDP(T, lnInit, ln0) {
+    T.ev(lnInit, (s) => { s.dp = new Array(s.N).fill(INF); }, { op: 'dpinit' });
+    T.ev(ln0, (s) => { s.dp[0] = 0; }, { op: 'dp0' });
+    T.tag('init');
+  }
+
+  // code 5.1: i = 1 は 1 通り、i ≧ 2 は 2 つの候補の min
+  function run51() {
+    const io = A.cin(CASE.in), T = A.trace(blank());
+    readInput(T, io, { cin: 8, vec: 9, loop: 10 });
+    initDP(T, 13, 16);
+    for (let i = 1; ; i++) {
+      const go = i < T.s.N;
+      T.ev(19, (s) => { s.i = i; s.arcs = []; }, { op: go ? 'loop' : 'exit' });
+      if (!go) { T.tag('end'); break; }
+      if (i === 1) {
+        const c = cost(1, 0), v = T.s.dp[0] + c;
+        T.ev(20, (s) => { s.arcs = [{ j: 0, i: 1, c, v, k: 'x' }]; s.dp[1] = v; s.par[1] = 0; }, { op: 'set1' });
+      } else {
+        T.ev(20, null, { op: 'else' });
+        const c1 = cost(i, i - 1), v1 = T.s.dp[i - 1] + c1, c2 = cost(i, i - 2), v2 = T.s.dp[i - 2] + c2;
+        T.ev(21, (s) => { s.arcs = [{ j: i - 1, i, c: c1, v: v1, k: 'x' }]; }, { op: 'cand', n: 1 });
+        T.ev(22, (s) => { s.arcs.push({ j: i - 2, i, c: c2, v: v2, k: 'x' }); }, { op: 'cand', n: 2 });
+        const w = v2 < v1 ? 1 : 0;
+        T.ev(21, (s) => { s.arcs.forEach((a, k) => { a.k = k === w ? 'x' : 'dim'; }); s.dp[i] = Math.min(v1, v2); s.par[i] = s.arcs[w].j; }, { op: 'set' });
+      }
+      T.tag('i' + i);
+    }
+    T.ev(26, (s) => { s.i = null; s.arcs = []; s.out += s.dp[s.N - 1] + '\n'; }, { op: 'out' }); T.tag('out');
+    A.check('code 5.1', T.s.out, CASE.out);
+    return T;
+  }
+  const T51 = run51();
+
+  // 答えの跳び方は、dp[i] の値をくれた足場 par をたどって分かる（本のコードは覚えない。図の説明のため）
+  const routeOf = (par) => { const r = [N0 - 1]; while (r[0] !== 0) r.unshift(par[r[0]]); return r; };
+  const ROUTE = routeOf(T51.s.par);
+  const ROUTE_COST = ROUTE.slice(1).map((v, k) => cost(v, ROUTE[k]));
+  // 本文の数（13 通り、0 → 2 → 3 → 5 → 6、2 + 1 + 1 + 4 = 8）と合わせる
+  const WAYS = [1, 1];
+  for (let i = 2; i < N0; i++) WAYS[i] = WAYS[i - 1] + WAYS[i - 2];
+  A.check('跳び方の数（本文の 13 通り）', WAYS[N0 - 1], 13);
+  A.check('答えの跳び方（本文の 0 → 2 → 3 → 5 → 6）', ROUTE.join('>'), '0>2>3>5>6');
+  A.check('答えの跳び方のコスト（本文の 2 + 1 + 1 + 4）', ROUTE_COST.join('+'), '2+1+1+4');
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace({ k: 0, N: null, h: [], arcs: [], out: '' });
+  readInput(IO, A.cin(CASE.in), {});
+  IO.ev(null, (s) => { s.arcs = [{ j: 0, i: 1, c: cost(0, 1), k: 'x' }, { j: 0, i: 2, c: cost(0, 2), k: 'x' }]; }, { op: 'ask' }); IO.tag('ask');
+  IO.ev(null, (s) => { s.arcs = ROUTE.slice(1).map((v, k) => ({ j: ROUTE[k], i: v, c: cost(v, ROUTE[k]), k: 'x' })); s.out = CASE.out; }, { op: 'answer' }); IO.tag('out');
+
+  const IOL = {
+    wide: { inp: [40, 28, 300, 136], out: [616, 28, 304, 136], prog: [400, 70, 150, 52], arrows: [[344, 96, 396, 96], [554, 96, 612, 96]], n: [110, 184, 64, 44], h: [236, 380, 80, 44, 14], bw: 44, sumx: 236 },
+    tall: { inp: [10, 28, 252, 136], out: [296, 28, 194, 136], prog: null, arrows: [[266, 96, 292, 96]], n: [66, 184, 64, 44], h: [66, 380, 52, 44, 8], bw: 36, sumx: 66 },
+    base: 378, sc: 16
+  };
+  const TOKNAME = (t) => (t === 0 ? 'N' : 'h[' + (t - 1) + ']');
+  // 足場の棒。箱の列 C の箱の上に立ち、高さは値 × sc。印は cells と同じ名前（cur・hit・''）
+  const BAR = { '': 'f-in s-rule w15', cur: 'f-x-soft s-x w2', hit: 'f-d-soft s-d w2' };
+  function makeBars(g, C, bw, base, sc) {
+    const R = [];
+    for (let i = 0; i < C.n; i++) R.push(S.rect(C.cx(i) - bw / 2, base, bw, 0, { rx: 3, cls: BAR[''] }, g));
+    return { set(i, v, kind) { const hh = v == null ? 0 : v * sc; S.attrs(R[i], { y: base - hh, height: hh, class: BAR[kind || ''] }); } };
+  }
+  // 弧の矢印（足場 j から足場 i への跳び）と、弧の上に載せる跳ぶコストの字。箱の列 C の下に引く。
+  // 1 つ先は内側へ、2 つ先は外側へ少しずらして深く引き、同じ箱から出る・入る 2 本が重ならないようにする
+  function arcsInit(g) {
+    const V = { links: A.links(g), lab: S.g({}, g), key: null };
+    return V;
+  }
+  function arcsSet(V, C, arcs, top) {
+    const specs = arcs.map((a) => {
+      const one = a.i - a.j === 1;
+      return { x1: C.cx(a.j) + (one ? 7 : -7), y1: top, x2: C.cx(a.i) + (one ? -7 : 7), y2: top, bend: one ? -26 : -64, p1: 2, p2: 4, c: a.k, text: '+' + a.c };
+    });
+    V.links.set(specs);
+    const key = JSON.stringify(specs);
+    if (key === V.key) return;
+    V.key = key;
+    S.clear(V.lab);
+    specs.forEach((p) => {
+      // 2 次ベジエの t = 0.5 の点（links と同じ式）。字は弧の上に載せ、下に地の色の箱を敷いて線を切る
+      const mx = (p.x1 + p.x2) / 2, my = (p.y1 + p.y2) / 2 - p.bend;
+      const mv = (px, py, d) => { const l = Math.hypot(mx - px, my - py) || 1; return [px + (mx - px) / l * d, py + (my - py) / l * d]; };
+      const s0 = mv(p.x1, p.y1, p.p1), e0 = mv(p.x2, p.y2, p.p2);
+      const x = (s0[0] + 2 * mx + e0[0]) / 4, y = (s0[1] + 2 * my + e0[1]) / 4, w = A.mw(p.text, 12.5, true) + 8;
+      S.rect(x - w / 2, y - 9, w, 18, { rx: 3, cls: 'f-bg' }, V.lab);
+      S.text(x, y + 4.5, p.text, { cls: 't-c t-md t-mono ' + (p.c === 'dim' ? 't-dim' : 't-x') }, V.lab);
+    });
+  }
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? IOL.tall : IOL.wide;
+    V.L = L;
+    V.inp = A.term(g, ...L.inp, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 52 });
+    L.arrows.forEach((a) => S.arrow(g, ...a, 'mid'));
+    if (L.prog) {
+      S.rect(...L.prog, { rx: 8, cls: 'f-in s-mid w15' }, g);
+      S.text(L.prog[0] + L.prog[2] / 2, L.prog[1] + 23, 'プログラム', { cls: 't-c t-md t-b' }, g);
+      S.text(L.prog[0] + L.prog[2] / 2, L.prog[1] + 41, 'code 5.1', { cls: 't-c t-xs t-dim t-mono' }, g);
+    }
+    V.out = A.term(g, ...L.out, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 52 });
+    V.names = [];
+    for (let t = 0; t <= N0; t++) V.names.push(S.text(0, 0, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    V.N = A.cells(g, L.n[0], L.n[1], 1, { w: L.n[2], h: L.n[3], idx: false, name: 'N', cls: 't-xl', ncls: 't-xl' });
+    V.h = A.cells(g, L.h[0], L.h[1], N0, { w: L.h[2], h: L.h[3], gap: L.h[4], name: 'h', cls: 't-xl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    V.bars = makeBars(g, V.h, L.bw, IOL.base, IOL.sc);
+    V.arcs = arcsInit(g);
+    V.sum = S.text(L.sumx, 528, '', { cls: 't-xl t-mono' }, g);
+    V.fly = A.flyer(g, { cls: 't-xxl', arc: 40 });
+    if (tall) g.setAttribute('viewBox', '0 0 500 560');
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const moving = cur.op === 'read';
+    const s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(CASE.in).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t < V.names.length; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + 20, text: TOKNAME(t) });
+    }
+    V.out.set(s.out);
+    V.N.val(0, s.N);
+    const route = cur.op === 'answer' ? ROUTE : [];
+    for (let i = 0; i < N0; i++) {
+      V.h.val(i, s.h[i]).mark(i, moving && cur.idx === i && f < 1 ? 'cur' : '');
+      V.bars.set(i, s.h[i], route.indexOf(i) >= 0 ? 'hit' : '');
+    }
+    arcsSet(V.arcs, V.h, s.arcs, V.h.y + V.h.h + 24);
+    V.sum.textContent = cur.op === 'answer' && f >= 0.5 ? ROUTE_COST.join(' + ') + ' = ' + ROUTE_COST.reduce((x, y) => x + y, 0) : '';
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'N' ? V.N : V.h, j = cur.to === 'N' ? 0 : cur.idx;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.7, tall: true,
+    only: (e) => e.op !== 'alloc',
+    steps: [
+      { where: '入力', title: '2 行の文字を読む', to: 'read',
+        text: '1 行めの {d|7} が足場の数 N、2 行めの 7 個の整数が高さ h[0]〜h[6] である。高さは棒の長さで表した。プログラムはこの 2 行を読んで、N と h の箱に入れる。' },
+      { where: '跳び', title: '跳ぶとコストがかかる', to: 'ask',
+        text: '足場 0 から足場 1 へ跳ぶコストは |9 − 2| = {x|7}、足場 2 へ跳ぶコストは |4 − 2| = {x|2}。1 つ先か 2 つ先かを選びながら、足場 6 まで進む。' },
+      { where: '出力', title: '最小のコストの和を出す', to: 'out',
+        text: '足場 6 までの跳び方は 13 通りで、コストの和が最小なのは 0 → 2 → 3 → 5 → 6 と跳ぶ 2 + 1 + 1 + 4 = {x|8}。出力は、この最小のコストの和 1 つである。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で解く（code 5.1 の追跡のうち、dp[0]・候補・決まる・答え だけ）
+     ============================================================ */
+  const HL = {
+    wide: { x0: 70, w: 100, gap: 20, bw: 44, tx: 70 },
+    tall: { x0: 66, w: 52, gap: 8, bw: 34, tx: 12 },
+    hy: 250, dy: 326, base: 248, sc: 20
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? HL.tall : HL.wide;
+    V.h = A.cells(g, L.x0, HL.hy, N0, { w: L.w, h: 40, gap: L.gap, name: 'h', cls: 't-xl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    V.h.vals(H0);
+    S.text(L.x0 - 10, HL.hy + 40 + 19, '足場', { cls: 't-end t-xs t-dim' }, g);
+    V.bars = makeBars(g, V.h, L.bw, HL.base, HL.sc);
+    V.dp = A.cells(g, L.x0, HL.dy, N0, { w: L.w, h: 40, gap: L.gap, idx: false, name: 'dp', cls: 't-xl', ncls: 't-xl' });
+    V.arcs = arcsInit(g);
+    V.t = [0, 1, 2].map((k) => S.text(L.tx, 440 + k * 30, '', { cls: 't-lg t-mono' }, g));
+    if (tall) g.setAttribute('viewBox', '0 0 500 560');
+    return V;
+  }
+  // 「dp[1] + |h[2] − h[1]| = 7 + 5 = 12」
+  const candLine = (a) => 'dp[' + a.j + '] + |h[' + a.i + '] − h[' + a.j + ']| = ' + (a.v - a.c) + ' + ' + a.c + ' = ' + a.v;
+  function handLines(cur, s, done) {
+    const N = s.N, last = N - 1;
+    if (cur.op === 'dp0') return [['足場 0 は出発点なので、dp[0] = 0', 'x']];
+    if (cur.op === 'out') return [['答え  dp[' + last + '] = ' + s.dp[last], 'x'], ['選んだ元をたどると  ' + ROUTE.join(' → '), ''], ['コスト  ' + ROUTE_COST.join(' + ') + ' = ' + s.dp[last], '']];
+    const decided = done && (cur.op === 'set' || cur.op === 'set1');
+    const L = s.arcs.map((a) => [candLine(a), decided ? (a.k === 'x' ? 'x' : 'dim') : '']);
+    if (decided) L.push([cur.op === 'set1' ? '足場 1 へは 1 通りなので、dp[1] = ' + s.dp[1] : '小さい方を選ぶ  → dp[' + s.i + '] = ' + s.dp[s.i], 'x']);
+    return L;
+  }
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.6, s = done ? cur.s : prev.s;
+    const out = cur.op === 'out' && done;
+    const arcs = out ? ROUTE.slice(1).map((v, k) => ({ j: ROUTE[k], i: v, c: ROUTE_COST[k], k: 'x' })) : s.arcs;
+    const dst = {}, src = {};
+    arcs.forEach((a) => { dst[a.i] = true; if (a.k === 'x') src[a.j] = true; });
+    for (let i = 0; i < N0; i++) {
+      const kind = out ? (ROUTE.indexOf(i) >= 0 ? 'hit' : '') : dst[i] ? 'cur' : src[i] ? 'hit' : '';
+      const known = s.dp[i] != null && s.dp[i] < INF;
+      V.h.mark(i, kind);
+      V.bars.set(i, H0[i], kind);
+      V.dp.val(i, known ? s.dp[i] : s.dp.length ? '?' : '').mark(i, kind || (known || !s.dp.length ? '' : 'empty'));
+    }
+    arcsSet(V.arcs, V.dp, arcs, V.dp.y + V.dp.h + 2);
+    const lines = handLines(cur, s, done);
+    V.t.forEach((t, k) => {
+      const l = lines[k];
+      t.textContent = l ? l[0] : '';
+      t.setAttribute('class', 't-lg t-mono' + (l && l[1] === 'x' ? ' t-x t-b' : l && l[1] === 'dim' ? ' t-dim' : ''));
+    });
+  }
+  const s2 = A.scene({
+    trace: T51, per: 1.0, tall: true,
+    only: (e) => e.op === 'dp0' || e.op === 'set1' || e.op === 'cand' || e.op === 'set' || e.op === 'out',
+    steps: [
+      { where: 'dp[0]・dp[1]', title: '足場 1 へは 1 通り', to: 'i1',
+        text: '足場 0 は出発点なので dp[0] = {d|0}。足場 1 へは足場 0 から跳ぶ 1 通りだけで、dp[1] = 0 + |9 − 2| = {x|7}。' },
+      { where: 'dp[2]', title: '2 つの跳び方から小さい方', to: 'i2',
+        text: '足場 2 へは、足場 1 から（7 + |4 − 9| = {d|12}）と足場 0 から（0 + |4 − 2| = {d|2}）の 2 通り。小さい方の {x|2} が dp[2] になる。' },
+      { where: 'dp[3]・dp[4]', title: '決まった dp を使って先へ', to: 'i4', per: 0.8,
+        text: 'dp[3] は 2 + 1 = 3 と 7 + 4 = 11 の小さい方で {x|3}。dp[4] は 3 + 4 = 7 と 2 + 3 = 5 の小さい方で {x|5}。どの dp[i] も、番号の小さい 2 つから決まる。' },
+      { where: 'dp[5]・dp[6]', title: '最後の足場まで', to: 'i6', per: 0.8,
+        text: 'dp[5] は 5 + 5 = 10 と 3 + 1 = 4 の小さい方で {x|4}。dp[6] は 4 + 4 = 8 と 5 + 9 = 14 の小さい方で {x|8} になる。' },
+      { where: '答え', title: '答えは dp[6]', to: 'out',
+        text: '足場 6 までの最小コストは dp[6] = {x|8}。小さい方を選んだ元をたどると、0 → 2 → 3 → 5 → 6 と跳ぶ跳び方が分かる。本のコードは跳び方を覚えず、コストだけを求める。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3〜5 コードの場面（5.1・5.3・5.4）。左上に入力と出力、h と dp の箱の列、変数、右にコード
+     ============================================================ */
+  const LAY = {
+    wide: { inp: [14, 14, 250, 78], out: [276, 14, 178, 78], cells: [52, 134, 48, 40, 8], dpY: 200, vars: [14, 318, 214, 78, 12], say: [14, 446, 440, 56], code: [466, 14, 488] },
+    tall: { inp: [10, 10, 236, 78], out: [256, 10, 234, 78], cells: [56, 134, 52, 40, 8], dpY: 200, vars: [10, 318, 236, 78, 8], say: [10, 446, 480, 56], code: [6, 514, 488] }
+  };
+  function setupDP(ctx, o, tall) {
+    const g = ctx.svg, L = tall ? LAY.tall : LAY.wide, V = { o, L };
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    const [cx0, cy, cw, ch, cg] = L.cells;
+    V.h = A.cells(g, cx0, cy, N0, { w: cw, h: ch, gap: cg, name: 'h', cls: 't-lg', ncls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    V.dp = A.cells(g, cx0, L.dpY, N0, { w: cw, h: ch, gap: cg, idx: false, name: 'dp', cls: 't-lg', ncls: 't-lg' });
+    V.ptr = A.pointer(g, 'i', { up: false });
+    V.arcs = arcsInit(g);
+    V.vars = A.vars(g, L.vars[0], L.vars[1], o.vars, { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, o.src, { title: 'codes/' + LIST.file(o.src.code), cls: 't-lg', lh: o.lh, show: o.show });
+    V.fly = A.flyer(g, { cls: 't-lg' });
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + Math.ceil(L.code[1] + V.code.h + 8));
+    else if (L.code[1] + V.code.h > 556) console.error('[algo] code ' + o.src.code + ' の板が図の高さ（560）からはみ出す: ' + Math.round(L.code[1] + V.code.h));
+    return V;
+  }
+  // 行でしたことを、具体的な値で書く（コードごとの行は K.op）
+  function sayDP(ev, K) {
+    const s = ev.s, i = s.i;
+    switch (ev.op) {
+      case 'read': return ev.to === 'N' ? K.readN : 'cin >> h[' + ev.idx + ']  → ' + s.h[ev.idx] + ' を読む';
+      case 'alloc': return 'vector<long long> h(N)  → ' + s.N + ' 個の箱を作る';
+      case 'dpinit': return 'dp(N, INF)  → ' + s.N + ' 個の箱を INF で満たす';
+      case 'dp0': return 'dp[0] = 0';
+      case 'loop': return i === K.i0 ? 'int i = ' + i + '  → i < N は ' + i + ' < ' + s.N + ' で true' : '++i で i = ' + i + '  → ' + i + ' < ' + s.N + ' で true';
+      case 'exit': return '++i で i = ' + i + '  → ' + i + ' < ' + s.N + ' で false、ループを出る';
+      case 'out': return 'cout << dp[N - 1]  → ' + s.dp[s.N - 1] + ' を出す';
+    }
+    return K.op(ev, s) || '';
+  }
+  function drawDP(V, cur, prev, f) {
+    const o = V.o, read = cur.op === 'read';
+    const s = (read ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.code.at(cur.line);
+    V.inp.set(CASE.in).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.out.set(s.out);
+    V.h.g.style.display = s.h.length ? '' : 'none';
+    V.dp.g.style.display = s.dp.length ? '' : 'none';
+    const dst = {}, src = {};
+    s.arcs.forEach((a) => { dst[a.i] = true; if (a.k === 'x') src[a.j] = true; });
+    for (let i = 0; i < N0; i++) {
+      let m = '';
+      if (dst[i]) m = 'cur'; else if (src[i]) m = 'hit';
+      const v = s.dp[i];
+      V.h.val(i, s.h[i]).mark(i, read && cur.idx === i && f < 1 ? 'cur' : m);
+      V.dp.val(i, fm(v)).mark(i, m || (cur.op === 'dp0' && i === 0 && s === cur.s ? 'cur' : v >= INF ? 'empty' : ''));
+    }
+    // 添字 i の ▼ は h の箱の上。ループに入ってから、i が N に達するまで
+    const i1 = cur.s.i, on = i1 != null && i1 < N0;
+    V.ptr.show(on);
+    if (on) {
+      const i0 = prev.s.i == null || prev.s.i >= N0 ? i1 : prev.s.i;
+      V.ptr.at(U.lerp(V.h.cx(i0), V.h.cx(i1), U.clamp(f / 0.5, 0, 1)), V.h.y - 4);
+    }
+    arcsSet(V.arcs, V.dp, s.arcs, V.dp.y + V.dp.h + 2);
+    V.say.set(sayDP(cur, o.K));
+    const vals = o.vals(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(o.vals(prev.s), vals, Object.keys(vals)) : []);
+    if (read) {
+      const tk = V.inp.tok(cur.tok), to = cur.to === 'h' ? [V.h.cx(cur.idx), V.h.y + V.h.h / 2] : V.vars.center('N');
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  function dpScene(o, def) {
+    return A.scene(Object.assign({
+      tall: true,
+      setup(ctx, tall) { ctx.state.V = setupDP(ctx, o, tall); },
+      draw(ctx, cur, prev, f) { drawDP(ctx.state.V, cur, prev, f); }
+    }, def));
+  }
+  const baseVals = (s) => ({ N: s.N, i: s.i, INF: '1LL << 60' });
+
+  // code 5.1
+  const K51 = {
+    i0: 1, readN: 'int N; cin >> N  → ' + N0 + ' を読む',
+    op(ev, s) {
+      const i = s.i, a = ev.op === 'cand' ? s.arcs[ev.n - 1] : null;
+      switch (ev.op) {
+        case 'set1': return 'i == 1 は true  → dp[1] = abs(h[1] - h[0]) = ' + s.dp[1];
+        case 'else': return 'i == 1 は false  → else の 21 行めへ';
+        case 'cand': return 'dp[i - ' + ev.n + '] + abs(h[i] - h[i - ' + ev.n + '])  → ' + (a.v - a.c) + ' + ' + a.c + ' = ' + a.v;
+        case 'set': return 'min(' + s.arcs.map((x) => x.v).join(', ') + ')  → dp[' + i + '] = ' + s.dp[i];
+      }
+    }
+  };
+  const s3 = dpScene({
+    src: SRC['5.1'], lh: 19, show: [[4, 4], [8, SRC['5.1'].lines.length]], K: K51,
+    vars: ['N', 'i', 'INF'], vals: baseVals
+  }, {
+    trace: T51, per: 0.6,
+    steps: [
+      { where: '8〜10 行め', title: '入力を読む', to: 'read', per: 0.7,
+        text: '`cin >> N` が 1 行めの 7 を読み、for 文が 2 行めの 7 個の整数を h[0] から順に読む。h は long long の配列で、足場の高さが入る。' },
+      { where: '4・13・16 行め', title: 'dp を INF で作り、dp[0] を 0 に', to: 'init', per: 0.9,
+        text: 'dp は N 個の箱を {x|INF} で満たして作る。INF は 4 行めの 1LL << 60 で、十分大きい値であり、まだ求めていない印にもなる。16 行めで dp[0] だけ 0 にする。' },
+      { where: '19・20 行め', title: 'i = 1 は 1 通り', to: 'i1', per: 0.9,
+        text: 'for 文は i = 1 から始まる。20 行めの `i == 1` が true なので、足場 1 へは足場 0 から跳ぶ 1 通りだけ。dp[1] = abs(h[1] − h[0]) = {x|7}。' },
+      { where: '21〜22 行め', title: 'i = 2 は min で選ぶ', to: 'i2', per: 0.9,
+        text: 'i = 2 は else の 21〜22 行め。dp[1] + abs(h[2] − h[1]) = 12 と dp[0] + abs(h[2] − h[0]) = 2 を min に渡し、小さい方の {x|2} を dp[2] にする。' },
+      { where: '19〜23 行め', title: 'i = 6 まで同じ', to: 'end', per: 0.5,
+        text: 'i = 3〜6 も同じ 21〜22 行めで、dp[3] = 3、dp[4] = 5、dp[5] = 4、dp[6] = 8 と決まる。i が 7 になると、19 行めの i < N が false になってループを出る。' },
+      { where: '26 行め', title: 'dp[N − 1] を出す', to: 'out',
+        text: '足場 N − 1 までの最小コストは dp[N − 1]、つまり dp[6] で、26 行めがそれを出す。出力は {x|8} で、手で解いた答えと同じになった。' }
+    ]
+  });
+
+  // code 5.3（集める遷移形式）。chmin（5.2）の 5〜9 行めも写す
+  function chmin(T, line, dst, src) {
+    const c = cost(dst, src), b = T.s.dp[src] + c;
+    T.ev(line, (s) => { s.arcs = [{ j: src, i: dst, c, v: b, k: 'x' }]; s.a = s.dp[dst]; s.b = b; }, { op: 'call' });
+    const yes = T.s.a > b;
+    T.ev(6, null, { op: 'cmp', yes });
+    if (yes) T.ev(7, (s) => { s.dp[dst] = b; s.a = b; s.par[dst] = src; }, { op: 'set' });
+    return yes;
+  }
+  const clearCall = (s) => { s.arcs = []; s.a = s.b = null; };
+  function run53() {
+    const io = A.cin(CASE.in), T = A.trace(blank());
+    readInput(T, io, { cin: 15, vec: 16, loop: 17 });
+    initDP(T, 20, 23);
+    for (let i = 1; ; i++) {
+      const go = i < T.s.N;
+      T.ev(26, (s) => { s.i = i; clearCall(s); }, { op: go ? 'loop' : 'exit' });
+      if (!go) { T.tag('end'); break; }
+      chmin(T, 27, i, i - 1);
+      T.ev(28, clearCall, { op: 'if', yes: i > 1 });
+      if (i > 1) chmin(T, 29, i, i - 2);
+      T.tag('i' + i);
+    }
+    T.ev(34, (s) => { s.i = null; clearCall(s); s.out += s.dp[s.N - 1] + '\n'; }, { op: 'out' }); T.tag('out');
+    A.check('code 5.3', T.s.out, CASE.out);
+    return T;
+  }
+  const T53 = run53();
+  // code 5.2 の例（x = 1LL << 60 に chmin(x, 12)、chmin(x, 2)）は、dp[2] への 2 回の chmin と同じ値の並び
+  {
+    const c = A.caseOf('5.2'), vals = [...c.post.matchAll(/chmin\(x, (\d+)LL\)/g)].map((m) => Number(m[1]));
+    const got = T53.evs.filter((e) => e.op === 'call' && e.s.arcs[0].i === 2).map((e) => e.s.b);
+    A.check('code 5.2 の例の chmin の引数（dp[2] への 2 回と同じ）', got.join(','), vals.join(','));
+    A.check('code 5.2 の例の出力（dp[2]）', String(T53.tags.i2 != null ? T53.evs[T53.tags.i2].s.dp[2] : '') + '\n', c.out);
+  }
+  const K53 = {
+    i0: 1, readN: 'int N; cin >> N  → ' + N0 + ' を読む',
+    op(ev, s) {
+      const a = s.arcs[0];
+      switch (ev.op) {
+        case 'call': return 'chmin(dp[' + a.i + '], ' + (a.v - a.c) + ' + ' + a.c + ')  → a = ' + fm(s.a) + '、b = ' + s.b;
+        case 'cmp': return 'a > b  → ' + fm(s.a) + ' > ' + s.b + ' は ' + ev.yes + (ev.yes ? '' : '、何もせず戻る');
+        case 'set': return 'a = b  → dp[' + a.i + '] = ' + s.b;
+        case 'if': return 'i > 1  → ' + s.i + ' > 1 は ' + ev.yes;
+      }
+    }
+  };
+  const SH53 = [[5, 9], [20, SRC['5.3'].lines.length]];
+  const s4 = dpScene({
+    src: SRC['5.3'], lh: 20, show: SH53, K: K53,
+    vars: ['N', 'i', 'a', 'b', 'INF'], vals: (s) => Object.assign(baseVals(s), { a: fm(s.a), b: s.b })
+  }, {
+    trace: T53, per: 0.45,
+    steps: [
+      { where: '20・23・27・5〜9 行め', title: 'chmin は小さいときだけ書き換える', from: T53.tags.read + 1, to: 'i1', per: 0.75,
+        text: 'dp を INF で作り、dp[0] を 0 にする。i = 1 では、27 行めが chmin(dp[1], 7) を呼ぶ。a は dp[1] の INF、b は 7。6 行めの `a > b` が true なので、7 行めが a を 7 にする。' },
+      { where: '27〜29 行め', title: 'dp[2] は 2 回の chmin で決まる', to: 'i2', per: 0.75,
+        text: 'dp[2] への 1 回めの chmin は INF から 12 に、2 回めの chmin は 12 から {x|2} に書き換える。後の候補の方が小さければ上書きされる。この更新を緩和という。' },
+      { where: '28・29 行め', title: 'dp[3] の 2 回めは書き換えない', to: 'i3', per: 0.75,
+        text: 'dp[3] は 1 回めで 3 になる。2 回めの候補は 7 + 4 = 11 で、`a > b`（3 > 11）が false なので、7 行めは実行されず、dp[3] は 3 のまま変わらない。' },
+      { where: '26〜31 行め', title: 'i = 4〜6 も同じ', to: 'end', per: 0.35,
+        text: 'i = 4〜6 も 2 回の chmin で、dp[4] = 5、dp[5] = 4、dp[6] = 8 になる。dp[i] を、番号の小さい足場から値を集めて決める形なので、集める遷移という。' },
+      { where: '34 行め', title: '8 を出す', to: 'out',
+        text: '最後に dp[N − 1] を出す。出力は {x|8} で、5.1 と同じ。28 行めの `i > 1` の if は、i = 1 のとき足場 −1 の dp と h を読まないための守りになっている。' }
+    ]
+  });
+
+  // code 5.4（配る遷移形式）
+  function run54() {
+    const io = A.cin(CASE.in), T = A.trace(blank());
+    readInput(T, io, { cin: 15, vec: 16, loop: 17 });
+    initDP(T, 20, 23);
+    for (let i = 0; ; i++) {
+      const go = i < T.s.N;
+      T.ev(26, (s) => { s.i = i; clearCall(s); }, { op: go ? 'loop' : 'exit' });
+      if (!go) { T.tag('end'); break; }
+      T.ev(27, clearCall, { op: 'if', k: 1, yes: i + 1 < T.s.N });
+      if (i + 1 < T.s.N) chmin(T, 28, i + 1, i);
+      T.ev(30, clearCall, { op: 'if', k: 2, yes: i + 2 < T.s.N });
+      if (i + 2 < T.s.N) chmin(T, 31, i + 2, i);
+      T.tag('i' + i);
+    }
+    T.ev(36, (s) => { s.i = null; clearCall(s); s.out += s.dp[s.N - 1] + '\n'; }, { op: 'out' }); T.tag('out');
+    A.check('code 5.4', T.s.out, CASE.out);
+    return T;
+  }
+  const T54 = run54();
+  const K54 = {
+    i0: 0, readN: K53.readN,
+    op(ev, s) {
+      if (ev.op === 'if') return 'i + ' + ev.k + ' < N  → ' + s.i + ' + ' + ev.k + ' < ' + s.N + ' は ' + ev.yes;
+      return K53.op(ev, s);
+    }
+  };
+  const s5 = dpScene({
+    src: SRC['5.4'], lh: 18, show: [[5, 9], [20, SRC['5.4'].lines.length]], K: K54,
+    vars: ['N', 'i', 'a', 'b', 'INF'], vals: (s) => Object.assign(baseVals(s), { a: fm(s.a), b: s.b })
+  }, {
+    trace: T54, per: 0.4,
+    steps: [
+      { where: '23・26〜31 行め', title: 'i = 0 から 1 つ先と 2 つ先へ配る', from: T54.tags.read + 1, to: 'i0', per: 0.6,
+        text: 'dp を INF で作り、dp[0] を 0 にする。i = 0 では、28 行めが dp[1] へ 0 + 7 = 7、31 行めが dp[2] へ 0 + 2 = 2 を chmin で配る。どちらも INF より小さいので書き換わる。' },
+      { where: '27〜31 行め', title: 'i = 1 は dp[2] を変えない', to: 'i1', per: 0.6,
+        text: 'i = 1 では、dp[1] = 7 から dp[2] へ 7 + 5 = 12 を配るが、dp[2] はすでに 2 なので変わらない。dp[3] へは 7 + 4 = 11 を配り、INF から 11 になる。' },
+      { where: '28・31 行め', title: 'dp[3] が 11 から 3 に', to: 'i2', per: 0.6,
+        text: 'i = 2 では、dp[2] = 2 から dp[3] へ 2 + 1 = 3 を配り、11 から {x|3} に小さくなる。dp[4] へは 2 + 3 = 5 を配る。1 つの dp に複数の足場から値が届き、最小が残る。' },
+      { where: '26〜31 行め', title: 'i = 3・4 は先の dp を作る', to: 'i4', per: 0.4,
+        text: 'i = 3 は dp[4] へ 7（変わらず）、dp[5] へ 4 を配る。i = 4 は dp[5] へ 10（変わらず）、dp[6] へ 14 を配る。この時点の dp[6] = 14 は、まだ最小ではない。' },
+      { where: '27・30 行め', title: 'i = 5・6 で dp[6] が決まる', to: 'end', per: 0.4,
+        text: 'i = 5 では、dp[5] = 4 から dp[6] へ 4 + 4 = 8 を配り、14 から {x|8} に小さくなる。i + 2 < N は false で 2 つ先は無い。i = 6 は先の足場が無く、何も配らない。' },
+      { where: '27・30・36 行め', title: '8 を出す', to: 'out',
+        text: 'i が 6 に来た時点で、dp[6] へ来る値は配り終わっている。36 行めが dp[6] を出し、出力は {x|8}。27・30 行めの `i + 1 < N` と `i + 2 < N` は、配る先が配列の外に出ない守り。' }
+    ]
+  });
+
+  // code 5.6（メモ化再帰）。呼び出しの木の節（呼んだ順）は NODES56 に積む。chmin の中は 5.3 で見たので、呼び出しの行 1 つにまとめる
+  const NODES56 = [];
+  function run56() {
+    const io = A.cin(CASE.in), T = A.trace(Object.assign(blank(), { nd: {}, st: [], calls: 0 }));
+    const top = (s) => s.st[s.st.length - 1];
+    readInput(T, io, { cin: 42, vec: 43, loop: 44 });
+    T.ev(47, (s) => { s.dp = new Array(s.N).fill(INF); }, { op: 'dpinit' }); T.tag('init');
+    T.ev(50, null, { op: 'start' }); T.tag('start');
+    let seq = 0, hits = 0;
+    const rec = (i, parent) => {
+      const id = seq++;
+      NODES56.push({ id, parent, label: 'rec(' + i + ')' });
+      T.ev(18, (s) => { s.st.push({ id, i, res: null }); s.nd[id] = { st: 'call' }; s.calls++; }, { op: 'enter', id, i });
+      const hit = T.s.dp[i] < INF, memo = T.s.dp[i];
+      T.ev(20, (s) => { if (hit) { s.st.pop(); s.nd[id] = { st: 'hit', v: memo }; } }, { op: 'memo', id, i, hit, v: memo });
+      if (hit) { T.tag('hit' + (++hits)); return memo; }
+      const base = i === 0;
+      T.ev(23, (s) => { if (base) { s.st.pop(); s.nd[id] = { st: 'ret', v: 0 }; } }, { op: 'base', id, i, yes: base });
+      if (base) { if (T.tags.base0 == null) T.tag('base0'); return 0; }
+      T.ev(26, (s) => { top(s).res = INF; }, { op: 'res', id, i });
+      let res = INF;
+      const part = (j, line) => {
+        T.ev(line, null, { op: 'call', id, i, j });
+        const r = rec(j, id), c = cost(i, j), v = r + c, ch = res > v;
+        if (ch) res = v;
+        T.ev(line, (s) => { top(s).res = res; }, { op: 'got', id, i, j, r, c, v, ch });
+      };
+      part(i - 1, 29);
+      T.ev(32, null, { op: 'if', id, i, yes: i > 1 });
+      if (i > 1) part(i - 2, 33);
+      T.ev(37, (s) => { s.dp[i] = res; s.st.pop(); s.nd[id] = { st: 'ret', v: res }; }, { op: 'ret', id, i, v: res }); T.tag('r' + i);
+      return res;
+    };
+    const ans = rec(T.s.N - 1, null);
+    T.ev(50, (s) => { s.out += ans + '\n'; }, { op: 'out', v: ans }); T.tag('out');
+    A.check('code 5.6', T.s.out, CASE.out);
+    return T;
+  }
+  const T56 = run56();
+  // 子が 1 つだけの節は、子が真下に来て、節の下の字（戻り値）が辺に重なる。見えない葉を 1 つ足して、子を斜め下にずらす
+  NODES56.slice().forEach((n) => {
+    if (NODES56.filter((m) => m.parent === n.id).length === 1) NODES56.push({ id: 100 + n.id, parent: n.id, label: '' });
+  });
+  // メモが無い再帰（20 行めを無くしたもの）の呼び出しの回数。本文の 12 回と 33 回と合わせる
+  const naiveCalls = (i) => (i === 0 ? 1 : i === 1 ? 1 + naiveCalls(0) : 1 + naiveCalls(i - 1) + naiveCalls(i - 2));
+  A.check('メモ化再帰の呼び出しの回数（本文の 12 回）', T56.s.calls, 12);
+  A.check('メモが無い再帰の呼び出しの回数（本文の 33 回）', naiveCalls(N0 - 1), 33);
+
+  const LAY56 = {
+    wide: { cells: [52, 22, 48, 36, 8], dpY: 86, tree: [14, 140, 442, 42], out: [296, 372, 160, 62], say: [14, 446, 442, 56], code: [466, 14, 488] },
+    tall: { cells: [56, 22, 52, 36, 8], dpY: 86, tree: [10, 140, 480, 42], out: [326, 372, 164, 62], say: [10, 446, 480, 56], code: [6, 514, 488] }
+  };
+  function setupRec(ctx, o, tall) {
+    const g = ctx.svg, L = tall ? LAY56.tall : LAY56.wide, V = { o, L };
+    const [cx0, cy, cw, ch, cg] = L.cells;
+    V.h = A.cells(g, cx0, cy, N0, { w: cw, h: ch, gap: cg, name: 'h', cls: 't-lg', ncls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    V.h.vals(H0);
+    V.dp = A.cells(g, cx0, L.dpY, N0, { w: cw, h: ch, gap: cg, idx: false, name: 'dp', cls: 't-lg', ncls: 't-lg' });
+    V.tree = A.tree(g, L.tree[0], L.tree[1], L.tree[2], NODES56, { dy: L.tree[3], r: 15, cls: 't-md', scls: 't-sm t-mid t-mono' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC['5.6'], { title: 'codes/' + LIST.file('5.6'), cls: 't-lg', lh: 18, show: [[18, 38], [47, 47], [50, 50]], tailGap: false });
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + Math.ceil(L.code[1] + V.code.h + 8));
+    else if (L.code[1] + V.code.h > 556) console.error('[algo] code 5.6 の板が図の高さ（560）からはみ出す: ' + Math.round(L.code[1] + V.code.h));
+    return V;
+  }
+  function sayRec(ev, s) {
+    const t = s.st[s.st.length - 1];
+    switch (ev.op) {
+      case 'dpinit': return 'dp.assign(N, INF)  → ' + s.N + ' 個の箱を INF で満たす';
+      case 'start': return 'cout << rec(N - 1)  → rec(' + (N0 - 1) + ') を呼ぶ';
+      case 'enter': return 'rec(' + ev.i + ') に入る  → i = ' + ev.i;
+      case 'memo': return ev.hit ? 'dp[i] < INF  → dp[' + ev.i + '] = ' + ev.v + ' は INF より小さい。' + ev.v + ' を返す' : 'dp[i] < INF  → dp[' + ev.i + '] は INF なので false';
+      case 'base': return ev.yes ? 'i == 0  → return 0。0 を返す' : 'i == 0  → ' + ev.i + ' == 0 は false';
+      case 'res': return 'long long res = INF';
+      case 'call': return 'rec(i - ' + (ev.i - ev.j) + ')  → rec(' + ev.j + ') を呼ぶ';
+      case 'got': return 'chmin(res, ' + ev.r + ' + ' + ev.c + ')  → ' + (ev.ch ? 'res = ' + ev.v : 'res は ' + t.res + ' のまま');
+      case 'if': return 'i > 1  → ' + ev.i + ' > 1 は ' + ev.yes;
+      case 'ret': return 'return dp[i] = res  → dp[' + ev.i + '] = ' + ev.v + ' を残して返す';
+      case 'out': return 'cout  → ' + ev.v + ' を出す';
+    }
+    return '';
+  }
+  function drawRec(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, now = s === cur.s;
+    V.code.at(cur.line);
+    V.out.set(s.out);
+    const hitOp = now && cur.op === 'memo' && cur.hit;
+    for (let i = 0; i < N0; i++) {
+      let hm = '', dm = '';
+      if (now && cur.op === 'got') { if (i === cur.i) hm = 'cur'; else if (i === cur.j) hm = 'hit'; }
+      if (hitOp && i === cur.i) dm = 'hit';
+      if (now && cur.op === 'ret' && i === cur.i) dm = 'cur';
+      const v = s.dp[i];
+      V.h.mark(i, hm);
+      V.dp.val(i, fm(v)).mark(i, dm || (v >= INF ? 'empty' : ''));
+    }
+    const topId = s.st.length ? s.st[s.st.length - 1].id : -1, map = {};
+    NODES56.forEach((n) => {
+      const nd = s.nd[n.id];
+      if (!nd) return;
+      if (nd.st === 'call') map[n.id] = { show: true, kind: n.id === topId ? 'cur' : '', ekind: n.id === topId ? 'cur' : '' };
+      else map[n.id] = { show: true, kind: nd.st === 'hit' ? 'hit' : 'done', sub: '→ ' + nd.v };
+    });
+    V.tree.set(map, { show: false });
+    V.say.set(sayRec(cur, s));
+  }
+  const s6 = A.scene({
+    trace: T56, per: 0.3, tall: true,
+    setup(ctx, tall) { ctx.state.V = setupRec(ctx, {}, tall); },
+    draw(ctx, cur, prev, f) { drawRec(ctx.state.V, cur, prev, f); },
+    steps: [
+      { where: '47・50・18〜29 行め', title: 'rec(6) から rec(0) まで下りる', from: T56.tags.read + 1, to: 'base0', per: 0.25,
+        text: 'dp を INF で満たし、50 行めが rec(6) を呼ぶ。dp[6] は INF（未計算）なので、29 行めが rec(5) を呼び、同じ道が rec(0) まで続く。rec(0) は 23 行めで 0 を返す。' },
+      { where: '29〜37 行め', title: '戻りながら dp に残す', to: 'r2', per: 0.3,
+        text: 'rec(1) は 0 + 7 = 7 を res にし、37 行めで dp[1] = 7 に残して返す。rec(2) は rec(1) の 7 から 12、続けて rec(0) の 0 から {x|2} に小さくして、dp[2] に残す。' },
+      { where: '20 行め', title: '2 回めの呼び出しはメモを返す', to: 'hit1', per: 0.4,
+        text: 'rec(3) は rec(2) の 2 から 3 を作った後、rec(1) を呼ぶ。rec(1) は 20 行めの `dp[i] < INF` が true なので、計算せずに dp[1] の 7 をすぐ返す。dp がメモになっている。' },
+      { where: '29〜37 行め', title: 'rec(6) まで戻る', to: 'r6', per: 0.25,
+        text: 'rec(4)・rec(5)・rec(6) も、2 回めの呼び出しはメモから返る。rec(6) は 4 + 4 = 8 と 5 + 9 = 14 の小さい方の {x|8} を dp[6] に残して返す。' },
+      { where: '50 行め', title: '8 を出す', to: 'out',
+        text: 'main が rec(6) の戻り値 {x|8} を出す。呼び出しは 12 回で、メモが無ければ 33 回になる。メモがあるので、足場ごとの計算は 1 回ずつで済む。' }
+    ]
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5, s6 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

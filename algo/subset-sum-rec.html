@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>部分和問題（再帰） — アルゴリズム — 透き通る</title>
+<meta name="description" content="3 個の整数から幾つか選んで和 8 を作れるかを、最後の要素を選ぶか選ばないかで問いを分ける手の操作と、再帰関数で解く本のコード（code 4.9）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="部分和問題（再帰） — アルゴリズム — 透き通る">
+<meta property="og:description" content="選ぶか選ばないかで問いを分け、true が見つかったら止まる部分和問題を、呼び出しの木とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">部分和問題（再帰）</h1>
+    <p class="standfirst">N 個の整数から幾つか選んで、和をちょうど W にできるか。最後の要素を選ばない場合と選ぶ場合に問いを分け、小さくなった問いを同じ関数に解かせるのが、本の code 4.9 である。<a href="subset-sum-bit.html">ビット全探索</a>と違い、true が見つかった時点で残りを調べずに戻る。3 個の整数から和 8 を作る例を、呼び出しの木とコードの 1 行ずつの実行で見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>N 個の整数と目標の和 W を読み、作れれば Yes、作れなければ No を出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>最後の要素を選ぶか選ばないかで問いを分け、呼び出しの木をたどる。W = 8 と 10 で試す。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 4.9 を 1 行ずつ実行する。true が見つかると、そこで戻る。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。15 行めのコメントの「をぶ場合」は、元のファイルの表記のままである。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 何を受け取り、何を出すか</h2>
+    <p class="sh-meta"><span class="chip">N = 3</span><span class="chip">W = 8</span><span class="chip">Yes か No</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">部分和問題の問いは「N 個の整数 a から幾つか選んで（1 つも選ばなくてもよい）、和をちょうど W にできるか」。本のコードは N・W・a を標準入力から読み、答えを Yes か No で 1 行出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">入力の形（1 行めに N と W、2 行めに N 個の整数）は、本のコードの <code>cin</code> の並びから読み取れる。同じ問題をビット全探索で解く code 3.6 は、<a href="subset-sum-bit.html">別のページ</a>で見る。例の値はこのページで選んだ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 2 行と標準出力。読んだ語が、N と W の箱と、3 個の箱の配列 a に移る。問いと出力の決まり"></svg></div>
+    <figcaption>図1　標準入力の語が、N・W・配列 a の箱へ移り、入力の語にその名前が付く。出力は、a から選んだ和が W になるかどうかで決まる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 最後の要素を選ぶか選ばないかで分ける</h2>
+    <p class="sh-meta"><span class="chip">(i, w) ＝ 最初の i 個で和 w</span><span class="chip">選ばない (i − 1, w)</span><span class="chip">選ぶ (i − 1, w − a[i − 1])</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ入力を手で解く。問いを「a の最初の i 個から選んで、和を w にできるか」とし、(i, w) と書く。最初の問いは (3, 8) で、最後の要素を選ぶか選ばないかで、2 つの小さい問いに分かれる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">分けた問いも、同じ形でまた分けられる。要素が 0 個の問い (0, w) だけは、和が 0 なので、w が 0 のときに限り true と決まる。w が負になる問いも、本のコードはそのまま (0, w) まで分ける。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="3 個の箱の配列 a と、問い (i, w) を節にした木。節は選ばない辺と選ぶ辺で 2 つの子に分かれ、葉は要素が 0 個の問い。調べた節に true か false が付き、a の箱は今の問いが決める要素を照らす。W と調べた問いの数と答えの欄がある"></svg></div>
+    <figcaption>図2　節の「i,w」が問い (i, w)。辺の字は、a[i − 1] を選ばないか選ぶか。照らした箱が今の問いで決める要素で、薄い箱はすでに決めた要素。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 4.9 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 4.9</span><span class="chip">func(i, w, a)</span><span class="chip">true なら return</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 4.9 の func である。13 行めが選ばない場合、16 行めが選ぶ場合を呼び、どちらかが true なら、その場で true を返す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">N = 3 の呼び出しは、全部で多くて 1 + 2 + 4 + 8 = 15 回。W = 8 の例は 8 回で true になり、W = 10 の例は 15 回すべてが false になる。a は参照（&amp;）で渡すので、呼び出しのたびに配列はコピーされない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 4.9 の 5〜20 行めと 24〜32 行めと、実行中の行の照らし。標準入力と標準出力、N と W と配列 a、今の呼び出しの引数 i・w と a[i - 1]、呼び出しの木、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 4.9（1〜4 行めの #include など、21〜23 行めは省いた）と、その行を実行した後の呼び出しの木。根から照らした節までの道が、いま積まれている呼び出しである。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 まとめ ================= -->
+<section class="scene sc-wrap" id="s4" data-tab="まとめ" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>まとめ — 選ぶか選ばないかで分け、見つかったら止まる</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>問い (i, w)「a の最初の i 個から選んで和を w にできるか」は、最後の要素 a[i − 1] を選ばない場合 (i − 1, w) と、選ぶ場合 (i − 1, w − a[i − 1]) の 2 つの小さい問いに分けられる。どちらかが true なら true である（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>分けた問いも同じ形なので、func が自分自身を呼んで解く。13 行めが選ばない場合、16 行めが選ぶ場合を呼ぶ（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>要素が 0 個の問い (0, w) は分けず、w == 0 なら true、そうでなければ false と決まる。これがベースケースで、w が負でも (0, w) まで進む（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>13 行めか 16 行めが true を受けたら、その場で true を返し、残りは呼ばない。ビット全探索は見つけても最後まで調べる（<a href="subset-sum-bit.html">別のページ</a>）が、再帰は途中で止まる。W = 8 の例は 15 回のうち 8 回で済んだ（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>呼び出しは多くて 2<sup>N+1</sup> − 1 回で、手間は O(2<sup>N</sup>)。true が無い W = 10 の例は、全部の 15 回を呼んで No になる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>部分和問題</th><td>N 個の整数から幾つか選び（1 つも選ばなくてもよい）、和をちょうど W にできるかを答える問題。</td></tr>
+        <tr><th>func(i, w, a)</th><td>a の最初の i 個から幾つか選んで、和を w にできるかを返す関数。最初の呼び出しは func(N, W, a)。</td></tr>
+        <tr><th>再帰</th><td>関数が自分自身を呼ぶこと。呼ぶたびに問いが小さくなる。<a href="recursion-sum.html">再帰関数（1 から N までの和）</a>では、1 回だけ呼ぶ形を見た。</td></tr>
+        <tr><th>ベースケース</th><td>再帰を止める入力と答え。code 4.9 は i == 0 のとき、w == 0 なら true、そうでなければ false を返す。</td></tr>
+        <tr><th>呼び出しの木</th><td>呼び出しを親子でつないだ木。節が 1 回の呼び出し、辺が「選ばない」か「選ぶ」。根から今の節までの道が、積まれている呼び出し。</td></tr>
+        <tr><th>途中で return</th><td>13 行めと 16 行めの <code>if (func(…)) return true;</code> のように、true を受けた時点で return し、残りを呼ばないこと。</td></tr>
+        <tr><th>参照渡し</th><td><code>const vector&lt;int&gt; &amp;a</code> は、配列をコピーせず元のまま関数へ渡す書き方。呼び出しのたびのコピーが無い。</td></tr>
+        <tr><th>O(2<sup>N</sup>)</th><td>手間が 2 の N 乗に比例して増えること。func の呼び出しは多くて 2<sup>N+1</sup> − 1 回で、1 回の中の仕事は一定。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-4-9" data-code="4.9">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+bool func(int i, int w, const vector<int> &a) {
+    // ベースケース
+    if (i == 0) {
+        if (w == 0) return true;
+        else return false;
+    }
+
+    // a[i - 1] を選ばない場合
+    if (func(i - 1, w, a)) return true;
+
+    // a[i - 1] をぶ場合
+    if (func(i - 1, w - a[i - 1], a)) return true;
+
+    // どちらも false の場合は false
+    return false;
+}
+
+int main() {
+    // 入力
+    int N, W;
+    cin >> N >> W;
+    vector<int> a(N);
+    for (int i = 0; i < N; ++i) cin >> a[i];
+
+    // 再帰的に解く
+    if (func(N, W, a)) cout << "Yes" << endl;
+    else cout << "No" << endl;
+}
+</script>
+<!-- 例（入力と出力。out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "4.9-yes", "code": "4.9", "in": "3 8\n3 5 9\n", "out": "Yes\n" },
+  { "id": "4.9-no", "code": "4.9", "in": "3 10\n3 5 9\n", "out": "No\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-4-9');
+  const CY = A.caseOf('4.9-yes'), CN = A.caseOf('4.9-no');
+  // N・W・a は、例の入力から読む（図に出す値の出どころを 1 つにする）
+  const ioY = A.cin(CY.in), N = ioY.int(), W = ioY.int();
+  const ARR = [];
+  for (let i = 0; i < N; i++) ARR.push(ioY.int());
+  const ioN = A.cin(CN.in), WN = Number(ioN.toks[1]);
+  if (ioN.toks.slice(2).join(' ') !== ioY.toks.slice(2).join(' ')) console.error('[algo] 例 4.9-no の a が 4.9-yes と違う');
+  const TOTAL = (1 << (N + 1)) - 1;   // 呼び出しの木の節の数（全部の呼び出しが起きた場合。N = 3 で 15）
+
+  // 追跡の行番号は、載せたコードから探す（行を決め打ちしない）
+  const ln = (re) => { const k = SRC.lines.findIndex((s) => re.test(s)); if (k < 0) console.error('[algo] コードに ' + re + ' の行が無い'); return k + 1; };
+  const LN = {
+    enter: ln(/^bool func\(/), base: ln(/if \(i == 0\)/), w0: ln(/if \(w == 0\) return true/), w1: ln(/else return false/),
+    skip: ln(/if \(func\(i - 1, w, a\)\)/), take: ln(/if \(func\(i - 1, w - a\[i - 1\], a\)\)/), last: ln(/^\s*return false;\s*$/),
+    decl: ln(/int N, W;/), cinNW: ln(/cin >> N >> W;/), vec: ln(/vector<int> a\(N\)/), cinA: ln(/cin >> a\[i\]/),
+    main: ln(/if \(func\(N, W, a\)\)/), no: ln(/else cout << "No"/)
+  };
+  // 本文の「13 行め」などと、載せたコードの行がずれたら知らせる
+  [[LN.skip, 13], [LN.take, 16], [LN.last, 19], [LN.base, 7], [LN.w0, 8], [LN.w1, 9], [LN.enter, 5], [LN.main, 30], [LN.no, 31]].forEach(([got, want]) => { if (got !== want) console.error('[algo] 行番号が本文と違う: ' + got + ' ≠ ' + want); });
+
+  /* ============================================================
+     呼び出しの木（全部の呼び出しが起きた場合）。節 id は先行順（選ばない側の子が id + 1、選ぶ側の子が id + 2^i）
+     節: { id, parent, label（'i,w'）, i, w, via（親から見て 'skip'＝選ばない／'take'＝選ぶ） }
+     ============================================================ */
+  function nodesOf(w0) {
+    const list = [];
+    (function mk(id, par, i, w, via) {
+      list.push({ id, parent: par, label: i + ',' + w, i, w, via });
+      if (i === 0) return;
+      mk(id + 1, id, i - 1, w, 'skip');
+      mk(id + (1 << i), id, i - 1, w - ARR[i - 1], 'take');
+    })(0, null, N, w0, null);
+    return list;
+  }
+  const NODES = {};
+  NODES[CY.id] = nodesOf(W);
+  NODES[CN.id] = nodesOf(WN);
+  NODES[CY.id].forEach((n, k) => { if (n.id !== k) console.error('[algo] 節の id が先行順でない'); });
+
+  /* ============================================================
+     追跡: code 4.9 を 1 行ずつ写したもの
+     状態: k 読んだ語の数、N・W、a、st 呼び出しのスタック（下から。{ id, i, w }）、called[id] 呼ばれたか、res[id] 戻り値（戻る前は null）、
+           out 標準出力、text 標準入力（場面1）、hit 選んだ添字（場面1）
+     事象: call 呼ぶ（呼ぶ行）／ enter 関数に入る／ cmp0 i == 0 を見る／ cmpw w == 0 を見る／ ret return する／
+           got 呼んだ先から戻って、戻り値を受ける（呼んだ行。ここでスタックから下ろす）／ out 出力
+     ============================================================ */
+  const blank = (more) => Object.assign({ k: 0, N: null, W: null, a: [], st: [], called: new Array(TOTAL).fill(false), res: new Array(TOTAL).fill(null), out: '', text: '', hit: [] }, more);
+  function readInput(T, io) {
+    T.ev(LN.decl, null, { op: 'decl' });
+    T.ev(LN.cinNW, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    T.ev(LN.cinNW, (s) => { s.W = io.int(); s.k = io.k; }, { op: 'read', to: 'W', tok: 1 });
+    T.ev(LN.vec, (s) => { s.a = new Array(s.N).fill(null); }, { op: 'alloc' });
+    for (let i = 0; i < T.s.N; i++) T.ev(LN.cinA, (s) => { s.a[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'a', idx: i, tok: io.k });
+    T.tag('read');
+  }
+  function run49(c) {
+    const io = A.cin(c.in), T = A.trace(blank());
+    T.case = c;
+    readInput(T, io);
+    const a = T.s.a, NODE = NODES[c.id];
+    const E = (line, fn, x) => { const e = T.ev(line, fn, x); T.tag(x.op + ':' + (x.id == null ? '' : x.id)); return e; };
+    const pop = (s) => { s.st.pop(); };
+    function func(id, i, w, line, via) {
+      const n = NODE[id];
+      if (n.i !== i || n.w !== w) console.error('[algo] 節 ' + id + '（' + n.label + '）が追跡の func(' + i + ', ' + w + ') と違う');
+      E(line, (s) => { s.called[id] = true; s.st.push({ id, i, w }); }, { op: 'call', id, i, w, via });
+      if (id === 0) T.tag('init');
+      E(LN.enter, null, { op: 'enter', id, i, w });
+      E(LN.base, null, { op: 'cmp0', id, i, yes: i === 0 });
+      if (i === 0) {
+        const r = w === 0;
+        E(LN.w0, null, { op: 'cmpw', id, w, yes: r });
+        E(r ? LN.w0 : LN.w1, (s) => { s.res[id] = r; }, { op: 'ret', id, v: r });
+        return r;
+      }
+      const l = id + 1, r2id = id + (1 << i);
+      const r1 = func(l, i - 1, w, LN.skip, 'skip');
+      E(LN.skip, pop, { op: 'got', id: l, to: id, v: r1 });
+      if (r1) { E(LN.skip, (s) => { s.res[id] = true; }, { op: 'ret', id, v: true, which: 'skip' }); return true; }
+      const r2 = func(r2id, i - 1, w - a[i - 1], LN.take, 'take');
+      E(LN.take, pop, { op: 'got', id: r2id, to: id, v: r2 });
+      if (r2) { E(LN.take, (s) => { s.res[id] = true; }, { op: 'ret', id, v: true, which: 'take' }); return true; }
+      E(LN.last, (s) => { s.res[id] = false; }, { op: 'ret', id, v: false });
+      return false;
+    }
+    const v = func(0, T.s.N, T.s.W, LN.main, null);
+    E(LN.main, pop, { op: 'got', id: 0, to: null, v });
+    E(v ? LN.main : LN.no, (s) => { s.out += v ? 'Yes\n' : 'No\n'; }, { op: 'out', v });
+    T.tag('out');
+    A.check('code 4.9（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+  const T1 = run49(CY), T1n = run49(CN);
+  // 選んだ要素の添字（true を返した道の、「選ぶ」の辺）
+  const chosenOf = (T) => {
+    const NODE = NODES[T.case.id], r = T.s.res;
+    return NODE.filter((n) => n.via === 'take' && r[n.id] === true).map((n) => NODE[n.parent].i - 1).sort((x, y) => x - y);
+  };
+  const calledOf = (T) => T.s.called.filter(Boolean).length;
+
+  /* ============================================================
+     場面1 入力と出力（読む → 問い → Yes → W を変えて No）
+     ============================================================ */
+  function runIO() {
+    const io = A.cin(CY.in), T = A.trace(blank({ text: CY.in }));
+    readInput(T, io);
+    T.ev(null, (s) => { s.out = CY.out; s.hit = chosenOf(T1); }, { op: 'out' }); T.tag('yes');
+    T.ev(null, (s) => { s.text = CN.in; s.W = WN; s.out = ''; s.hit = []; }, { op: 'edit', to: 'W', tok: 1 });
+    T.ev(null, (s) => { s.out = CN.out; s.hit = chosenOf(T1n); }, { op: 'out' }); T.tag('no');
+    return T;
+  }
+  const T0 = runIO();
+
+  function setupIO(ctx) {
+    const g = ctx.svg, V = {};
+    V.inp = A.term(g, 40, 36, 330, 146, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    S.arrow(g, 374, 109, 398, 109, 'mid');
+    S.rect(402, 79, 160, 60, { rx: 8, cls: 'f-in s-mid w15' }, g);
+    S.text(482, 106, 'プログラム', { cls: 't-c t-md t-b' }, g);
+    S.text(482, 125, 'code 4.9', { cls: 't-c t-xs t-dim t-mono' }, g);
+    S.arrow(g, 566, 109, 594, 109, 'mid');
+    V.out = A.term(g, 598, 36, 322, 146, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    V.names = [];
+    for (let t = 0; t < 2 + N; t++) V.names.push(S.text(0, 0, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    V.N = A.cells(g, 112, 226, 1, { w: 84, h: 56, idx: false, name: 'N', cls: 't-xxl', ncls: 't-xl' });
+    V.W = A.cells(g, 282, 226, 1, { w: 84, h: 56, idx: false, name: 'W', cls: 't-xxl', ncls: 't-xl' });
+    V.a = A.cells(g, 112, 330, N, { w: 84, h: 64, gap: 12, name: 'a', cls: 't-xxl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    S.text(102, 409, '添字', { cls: 't-end t-xs t-dim' }, g);
+    V.res = S.text(112, 486, '', { cls: 't-xl' }, g);
+    // 問いと出力の決まり（段階2 から）
+    V.q = S.g({}, g);
+    S.rect(612, 226, 308, 196, { rx: 6, cls: 'f-sf s-rule w1' }, V.q);
+    S.text(628, 246, '問い', { cls: 't-xs t-dim' }, V.q);
+    S.text(628, 276, 'a から幾つか選んだ和は', { cls: 't-lg' }, V.q);
+    S.text(628, 300, 'W にできるか', { cls: 't-lg' }, V.q);
+    S.line(628, 318, 904, 318, { cls: 's-rule w1' }, V.q);
+    S.text(628, 338, '出力', { cls: 't-xs t-dim' }, V.q);
+    V.qy = S.text(628, 370, 'できる → Yes', { cls: 't-xl' }, V.q);
+    V.qn = S.text(628, 404, 'できない → No', { cls: 't-xl' }, V.q);
+    V.fly = A.flyer(g, { cls: 't-xxl', arc: 40 });
+    return V;
+  }
+  const TOKNAME = (t) => (t === 0 ? 'N' : t === 1 ? 'W' : 'a[' + (t - 2) + ']');
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'read' || cur.op === 'edit';
+    const s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(cur.s.text).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t < V.names.length; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + 17, text: TOKNAME(t) });
+    }
+    V.out.set(s.out);
+    const hits = s.out ? s.hit : [], none = !!s.out && hits.length === 0;
+    V.N.val(0, s.N);
+    V.W.val(0, s.W).mark(0, cur.op === 'edit' && f < 1 ? 'cur' : '');
+    V.a.g.style.display = s.a.length ? '' : 'none';
+    for (let i = 0; i < V.a.n; i++) {
+      V.a.val(i, s.a[i]);
+      V.a.mark(i, cur.op === 'read' && cur.idx === i && f < 1 ? 'cur' : hits.indexOf(i) >= 0 ? 'hit' : none ? 'done' : '');
+    }
+    V.res.textContent = !s.out ? '' : hits.length ? hits.map((i) => 'a[' + i + ']').join(' と ') + ' を選ぶと ' + hits.map((i) => s.a[i]).join(' + ') + ' = ' + s.W + ' で、W と等しい → Yes' : 'a から選んだ和は、どれも ' + s.W + ' にならない → No';
+    V.q.style.display = info.st.q ? '' : 'none';
+    V.qy.setAttribute('class', 't-xl' + (s.out === 'Yes\n' ? ' t-x t-b' : ''));
+    V.qn.setAttribute('class', 't-xl' + (s.out === 'No\n' ? ' t-x t-b' : ''));
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'a' ? V.a : cur.to === 'N' ? V.N : V.W, j = cur.to === 'a' ? cur.idx : 0;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: T0, per: 0.75,
+    only: (e) => e.op !== 'decl',
+    steps: [
+      { where: '入力', title: '2 行の文字を読む', to: 'read',
+        text: '1 行めの {d|3} と {d|8} は、整数の個数 N と目標の和 W。2 行めは N 個の整数で、左から a[0]、a[1]、a[2] に入る。添字は 0 から数える。同じ要素は 1 回までしか選べない。' },
+      { where: '問い', title: 'a から 8 を作れるか', to: 'read', q: true,
+        text: '問いは「a の要素を幾つか選んで足した和が、W にちょうどなるか」である。選ぶ個数は 0 個から N 個までで、決まっていない。作れれば Yes、作れなければ No を 1 行出す。' },
+      { where: '出力', title: 'Yes を 1 行出す', to: 'yes', q: true,
+        text: 'この入力では、a[0] の {d|3} と a[1] の {d|5} を選ぶと 3 + 5 = 8 で W と等しいので、出力は {x|Yes}。どの要素を選んだかや、何通りあるかは出力せず、作れるかどうかだけを出す。' },
+      { where: '別の入力', title: 'W が 10 なら No', to: 'no', q: true,
+        text: '1 行めの W だけを {d|10} に変えると、a から選んだどの和も 10 にならない。出力は {x|No}。同じ a でも W で答えが変わる。作れないと言うには、選び方を全部確かめて、どれも違うと分かる必要がある。' }
+    ],
+    setup(ctx) { ctx.state.V = setupIO(ctx); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     呼び出しの木の描き方（場面2・3 で共有）
+     木（A.tree）に、辺の字（選ばない／選ぶ）と戻り値の字を重ねる。字の大きさを場面ごとに選べるよう、重ねる字はページで描く
+     ============================================================ */
+  const CASEW = {}; CASEW[CY.id] = W; CASEW[CN.id] = WN;
+  const num = (v) => String(v).replace('-', '−');   // 文章の中の負の数は「−」で書く
+  function setupTree(g, x, y, w, o) {
+    const V = { o };
+    V.tree = A.tree(g, x, y, w, NODES[CY.id], { dy: o.dy, r: o.r, cls: o.ncls, maxGap: 120 });
+    const ov = S.g({}, g), fs = A.FS[o.ncls];
+    V.E = []; V.EB = []; V.R = [];
+    // 節の幅は、どちらの例でも入る最大の字数で見積もる（戻り値の字を節の横に置くため）
+    const bwMax = (id) => Math.max(o.r * 2, Math.max(...Object.keys(NODES).map((k) => A.mw(NODES[k][id].label, fs, true))) + 14);
+    NODES[CY.id].forEach((n) => {
+      const p = V.tree.pos(n.id), q = n.parent == null ? null : V.tree.pos(n.parent);
+      if (q) {
+        // 辺の字は辺の真ん中に置き、下に地の色の箱を敷いて線と重ならないようにする
+        const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+        V.EB[n.id] = S.rect(mx, my, 0, 0, { rx: 3, cls: 'f-bg' }, ov);
+        V.E[n.id] = S.text(mx, my + A.FS[o.ecls] * 0.36, '', { cls: 't-c ' + o.ecls }, ov);
+        V.EB[n.id].__mid = [mx, my];
+      }
+      V.R[n.id] = n.i === 0
+        ? S.text(p[0], p[1] + o.r + 15, '', { cls: 't-c t-mono ' + o.rcls }, ov)
+        : S.text(p[0] + bwMax(n.id) / 2 + 6, p[1] + 5, '', { cls: 't-mono ' + o.rcls }, ov);
+    });
+    return V;
+  }
+  const ECOL = { '': 't-mid', cur: 't-x t-b', hit: 't-d t-b', dim: 't-dim' };
+  /* s: 追跡の状態。o: { pend（呼んでいなくても、親が呼ばれていれば薄く見せる）, elab（'all' 見せる節の辺の字を全部／'path' 今の道と true の道だけ） }
+     節の印: 戻り値がまだの呼び出し＝照らす（いちばん新しいものが cur）、true を返した＝hit、false を返した＝done、呼んでいない＝dim */
+  function paintTree(V, s, nodes, o) {
+    V.tree.build(nodes);
+    const topF = s.st.length ? s.st[s.st.length - 1] : null, top = topF && s.res[topF.id] == null ? topF.id : -1;
+    const done = s.out !== '', map = {};
+    nodes.forEach((n) => {
+      const called = s.called[n.id], r = s.res[n.id];
+      const pend = o.pend && !called && n.parent != null && s.called[n.parent], ghost = !called && done;
+      const show = called || pend || ghost;
+      let kind = 'dim', ek = 'dim';
+      if (called) {
+        if (r != null) { kind = r ? 'hit' : 'done'; ek = r ? 'hit' : ''; } else { kind = n.id === top ? 'cur' : ''; ek = 'cur'; }
+      }
+      map[n.id] = { show, kind, ekind: ek };
+      const E = V.E[n.id], R = V.R[n.id];
+      if (E) {
+        const on = show && (o.elab === 'all' || (called && (ek === 'cur' || ek === 'hit')));
+        E.style.display = on ? '' : 'none';
+        V.EB[n.id].style.display = on ? '' : 'none';
+        if (on) {
+          const t = n.via === 'skip' ? '選ばない' : '選ぶ', fs = A.FS[V.o.ecls], bw = A.mw(t, fs, false) + 8, m = V.EB[n.id].__mid;
+          E.textContent = t;
+          E.setAttribute('class', 't-c ' + V.o.ecls + ' ' + ECOL[ek]);
+          S.attrs(V.EB[n.id], { x: m[0] - bw / 2, y: m[1] - fs * 0.8, width: bw, height: fs * 1.6 });
+        }
+      }
+      const rt = called && r != null ? String(r) : '';
+      R.style.display = rt ? '' : 'none';
+      if (rt) { R.textContent = rt; R.setAttribute('class', (n.i === 0 ? 't-c ' : '') + 't-mono ' + V.o.rcls + (r ? ' t-d t-b' : ' t-mid')); }
+    });
+    V.tree.set(map, { show: false });
+  }
+  // 色の見分け（節の印）。chip の四角と字を並べ、幅が足りなければ次の段へ
+  function keyRow(g, x, y, maxW, cls, now, none) {
+    const fs = A.FS[cls], items = [['f-x-soft s-x w2', now], ['f-d-soft s-d w2', 'true を返した'], ['f-in s-rule w15', 'false を返した'], ['f-in s-soft w1', none]];
+    let cx = x, cy = y;
+    items.forEach(([c, t]) => {
+      const tw = A.mw(t, fs, false) + 28 + 18;
+      if (cx + tw > x + maxW && cx > x) { cx = x; cy += fs + 12; }
+      S.rect(cx, cy, 20, 14, { rx: 3, cls: c }, g);
+      S.text(cx + 27, cy + 12, t, { cls: cls + ' t-mid' }, g);
+      cx += tw;
+    });
+    return cy + 14;
+  }
+  // a の箱の印: nid の問いが決める要素 a[i - 1] を照らし、すでに決めた要素（添字が i 以上）を薄くする
+  function markA(a, nid, nodes) {
+    const n = nid == null ? null : nodes[nid];
+    for (let i = 0; i < N; i++) a.mark(i, n && i >= n.i ? 'dim' : n && i === n.i - 1 ? 'cur' : '');
+  }
+
+  /* ============================================================
+     場面2 手で解く（追跡のうち、問いを呼ぶ・値を返す事象だけを見せる）
+     ============================================================ */
+  const HL = {
+    wide: { w: 960, a: [96, 56], say: [330, 84, 't-lg'], tree: [20, 150, 920], dy: 72, r: 18, ncls: 't-lg', ecls: 't-lg', rcls: 't-md', elab: 'all', vars: [40, 462, 280, 110, 14], key: [40, 432, 880, 't-md'] },
+    tall: { w: 500, a: [74, 52], say: [10, 140, 't-md'], tree: [10, 166, 480], dy: 56, r: 16, ncls: 't-md', ecls: 't-md', rcls: 't-sm', elab: 'path', vars: [10, 408, 156, 60, 6], key: [10, 470, 480, 't-md'] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = V.L = tall ? HL.tall : HL.wide;
+    V.a = A.cells(g, L.a[0], L.a[1], N, { w: tall ? 46 : 56, h: 44, gap: tall ? 6 : 8, name: 'a', cls: 't-xl', ncls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    V.a.vals(ARR);
+    V.say = S.text(L.say[0], L.say[1], '', { cls: L.say[2] }, g);
+    V.tr = setupTree(g, L.tree[0], L.tree[1], L.tree[2], L);
+    keyRow(g, L.key[0], L.key[1], L.key[2], L.key[3], '今の問い', '調べていない');
+    V.vars = A.vars(g, L.vars[0], L.vars[1], [['W', 'W（目標）'], ['n', '調べた数'], ['ans', '答え']], { cols: 3, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4], h: tall ? 34 : 44, cls: tall ? 't-md' : 't-xl', ncls: tall ? 't-sm' : 't-md' });
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + (L.vars[1] + 34 + 14));
+    return V;
+  }
+  function sayHand(ev, nodes) {
+    const n = ev.id != null ? nodes[ev.id] : null;
+    switch (ev.op) {
+      case 'call': {
+        if (n.via == null) return '最初の問い (' + n.i + ', ' + n.w + ')：a の ' + n.i + ' 個から和 ' + n.w;
+        const p = nodes[n.parent], e = ARR[p.i - 1], nm = 'a[' + (p.i - 1) + '] = ' + e;
+        return n.via === 'skip' ? nm + ' を選ばない → (' + n.i + ', ' + num(n.w) + ')' : nm + ' を選ぶ → (' + n.i + ', ' + num(p.w) + ' − ' + e + ') = (' + n.i + ', ' + num(n.w) + ')';
+      }
+      case 'ret':
+        if (n.i === 0) return '(0, ' + num(n.w) + ')：0 個の和は 0。' + num(n.w) + (ev.v ? ' = 0 なので true' : ' ≠ 0 なので false');
+        return '(' + n.i + ', ' + num(n.w) + ')：' + (ev.v ? (ev.which === 'skip' ? '選ばない側が true なので true' : '選ぶ側が true なので true') : '選ばない側も選ぶ側も false なので false');
+      case 'out': return '最初の問いが ' + ev.v + ' なので、答えは ' + (ev.v ? 'Yes' : 'No');
+    }
+    return '';
+  }
+  const handVals = (s, c) => ({ W: CASEW[c.id], n: s.called.filter(Boolean).length + ' / ' + TOTAL, ans: s.out.trim() });
+  function drawHand(V, cur, prev, f, info) {
+    const ev = f >= 0.5 ? cur : prev, s = ev.s, c = info.T.case, nodes = NODES[c.id];
+    paintTree(V.tr, s, nodes, { pend: true, elab: V.L.elab });
+    markA(V.a, ev.id, nodes);
+    V.say.textContent = sayHand(ev, nodes);
+    const vals = handVals(s, c);
+    V.vars.set(vals, f >= 0.5 && cur !== prev ? A.changed(handVals(prev.s, c), vals, ['n', 'ans']) : []);
+  }
+  const handOnly = (e) => e.i === 0 || e.op === 'call' || e.op === 'ret' || e.op === 'out';
+  const s2 = A.scene({
+    trace: T1, per: 1.0, tall: true, only: handOnly,
+    steps: [
+      { where: '最初の問い', title: 'a の 3 個から 8 を作れるか', to: 'call:0',
+        text: '最初の問いは (3, 8)。最後の要素 a[2] = {d|9} を選ぶか選ばないかで、2 つに分かれる。選ばなければ (2, 8)、選べば 8 − 9 = −1 を作る (2, −1)。選ばない側から先に調べる。' },
+      { where: '選ばない側', title: '要素が 0 個になるまで分ける', to: 'ret:3', per: 0.9,
+        text: '(2, 8) も a[1] = {d|5} を選ばない側 (1, 8) へ、さらに a[0] = {d|3} を選ばない側 (0, 8) へ分ける。要素が 0 個なら和は 0 なので、w が 0 のときだけ true。8 は 0 でなく、{x|false}。' },
+      { where: '選ぶ側', title: '(1, 8) はどちらも false', to: 'ret:2', per: 0.9,
+        text: '(1, 8) に戻り、a[0] = {d|3} を選ぶ側 (0, 5) を調べる。5 も 0 でなく false。選ばない側も選ぶ側も false なので、(1, 8) は {x|false}。最初の 1 個では 8 を作れない。' },
+      { where: '(2, 8) の選ぶ側', title: 'a[1] = 5 を選ぶ', to: 'ret:6', per: 0.9,
+        text: '(2, 8) の選ばない側が false だったので、a[1] = {d|5} を選ぶ側 (1, 3) を調べる。8 − 5 = 3 を最初の 1 個で作る問いである。その選ばない側 (0, 3) は 3 ≠ 0 で {x|false}。' },
+      { where: '(1, 3) の選ぶ側', title: 'a[0] = 3 を選ぶと和が 0', to: 'ret:7', per: 0.9,
+        text: 'a[0] = {d|3} を選ぶ側 (0, 0) は、w が 3 − 3 = 0 で、0 個の和 0 と等しいので {x|true}。a[1] = 5 と a[0] = 3 を選べば 5 + 3 = 8 になり、作れると分かった。' },
+      { where: 'true を戻す', title: '見つかった時点で答えが決まる', to: 'out', per: 1.0,
+        text: 'true は (1, 3)、(2, 8)、(3, 8) と戻り、最初の問いが {x|true}。a[2] = 9 を選ぶ側 (2, −1) は調べずに済む。全部で 15 個ある問いのうち 8 個を調べただけで、答え {x|Yes} が出た。' },
+      { where: 'W = 10', title: '選ばない側は全部 false', trace: T1n, to: 'ret:1', per: 0.6,
+        text: 'W が {d|10} なら、同じ分け方で、a[2] = 9 を選ばない側の 7 個の問いを調べる。葉の w は 10、7、5、2 で、どれも 0 でないので全部 false。(2, 10) も {x|false}。' },
+      { where: 'W = 10', title: '選ぶ側も全部 false で No', trace: T1n, to: 'out', per: 0.6,
+        text: 'a[2] = 9 を選ぶ側 (2, 1) も、葉の w は 1、−2、−4、−7 で 0 にならない。true が 1 つも無いので 15 個の問いを全部調べ、答えは {x|No}。無いと言うには、全部が要る。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawHand(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面3 コードにする（code 4.9 を 1 行ずつ）
+     ============================================================ */
+  const CL = {
+    wide: { w: 960, inp: [14, 14, 250, 76], out: [276, 14, 178, 76], nw: [14, 104], a: [284, 104], fr: [14, 164], tree: [30, 206, 426], say: [14, 440, 440, 56], key: [16, 512, 440], code: [466, 14, 488] },
+    tall: { w: 500, inp: [10, 14, 236, 76], out: [256, 14, 234, 76], nw: [10, 104], a: [290, 104], fr: [10, 164], tree: [10, 206, 480], say: [10, 440, 480, 56], key: [12, 512, 476], code: [6, 0, 488] }
+  };
+  function setupCode(ctx, tall) {
+    const g = ctx.svg, V = {}, L = V.L = tall ? CL.tall : CL.wide;
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    V.nw = A.vars(g, L.nw[0], L.nw[1], ['N', 'W'], { cols: 2, cw: 112, nw: 30, gx: 8, h: 34, cls: 't-lg' });
+    V.a = A.cells(g, L.a[0], L.a[1], N, { w: 44, h: 34, gap: 6, name: 'a', cls: 't-lg', ncls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    S.text(L.fr[0] + 2, L.fr[1] - 6, '今の呼び出し', { cls: 't-xs t-dim' }, g);
+    V.fr = A.vars(g, L.fr[0], L.fr[1], ['i', 'w', ['ai', 'a[i-1]']], { cols: 3, cw: 142, nw: 52, gx: 6, h: 30, cls: 't-lg' });
+    V.tr = setupTree(g, L.tree[0], L.tree[1], L.tree[2], { dy: 54, r: 16, ncls: 't-md', ecls: 't-md', rcls: 't-sm' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    const kb = keyRow(g, L.key[0], L.key[1], L.key[2], 't-sm', '今の呼び出し', '呼ばれていない');
+    if (tall) L.code[1] = kb + 14;   // 色の見分けが 2 段になっても、コードの板に重ならないようにする
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('4.9'), cls: 't-lg', lh: 18, show: [[LN.enter, LN.last + 1], [LN.decl, SRC.lines.length]] });
+    V.fly = A.flyer(g, { cls: 't-lg', arc: 14 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  // その行でしたことを、具体的な値で書く（コードの式 → 値）
+  function sayCode(ev, nodes) {
+    const s = ev.s, n = ev.id != null ? nodes[ev.id] : null, nm = (m) => 'func(' + m.i + ', ' + m.w + ')';
+    switch (ev.op) {
+      case 'decl': return 'int N, W;  → 整数の箱 N と W を用意する';
+      case 'read': return 'cin >> ' + (ev.to === 'a' ? 'a[' + ev.idx + ']' : ev.to) + '  → ' + (ev.to === 'a' ? s.a[ev.idx] : s[ev.to]) + ' を読む';
+      case 'alloc': return 'vector<int> a(N)  → ' + s.N + ' 個の箱を作る';
+      case 'call': return (ev.line === LN.main ? 'func(N, W, a)' : ev.line === LN.skip ? 'func(i - 1, w, a)' : 'func(i - 1, w - a[i - 1], a)') + '  → ' + nm(n) + ' を呼ぶ';
+      case 'enter': return 'int i, int w  → i = ' + n.i + ', w = ' + n.w + ' を受け取る';
+      case 'cmp0': return 'i == 0  → ' + n.i + ' == 0 は ' + ev.yes;
+      case 'cmpw': return 'w == 0  → ' + n.w + ' == 0 は ' + ev.yes;
+      case 'ret': return ev.line === LN.last ? 'return false  → false を返す' : 'return ' + ev.v + '  → ' + ev.v + ' を返す';
+      case 'got': return nm(nodes[ev.id]) + ' が ' + ev.v + '  → ' + (ev.to == null ? (ev.v ? 'if は true、cout へ' : 'if は false、else の行へ') : ev.v ? 'if は true、return true へ' : 'if は false、次の行へ');
+      case 'out': return 'cout << "' + (ev.v ? 'Yes' : 'No') + '"  → ' + (ev.v ? 'Yes' : 'No') + ' を出す';
+    }
+    return '';
+  }
+  function codeVals(s) {
+    const top = s.st.length ? s.st[s.st.length - 1] : null;
+    return { N: s.N, W: s.W, i: top ? top.i : '', w: top ? top.w : '', ai: top && top.i > 0 ? s.a[top.i - 1] : '' };
+  }
+  function drawCode(V, cur, prev, f, info) {
+    const read = cur.op === 'read', back = cur.op === 'got' && cur.to != null;
+    const s = (read || back ? f >= 1 : f >= 0.5) ? cur.s : prev.s, nodes = NODES[info.T.case.id];
+    V.code.at(cur.line);
+    V.inp.set(info.T.case.in).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.out.set(s.out);
+    const top = s.st.length ? s.st[s.st.length - 1] : null;
+    for (let i = 0; i < N; i++) V.a.val(i, s.a[i]);
+    if (read && cur.to === 'a' && f < 1) for (let i = 0; i < N; i++) V.a.mark(i, cur.idx === i ? 'cur' : '');
+    else markA(V.a, top ? top.id : null, nodes);
+    paintTree(V.tr, s, nodes, { pend: false, elab: 'path' });
+    V.say.set(sayCode(cur, nodes));
+    const vals = codeVals(s);
+    const hot = s === cur.s && cur !== prev ? A.changed(codeVals(prev.s), vals, ['N', 'W', 'i', 'w', 'ai']) : [];
+    V.nw.set(vals, hot);
+    V.fr.set(vals, hot);
+    if (read) {
+      const tk = V.inp.tok(cur.tok), to = cur.to === 'a' ? [V.a.cx(cur.idx), V.a.y + V.a.h / 2] : V.nw.center(cur.to);
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else if (back) {
+      const p = V.tr.tree.pos(cur.id), q = V.tr.tree.pos(cur.to);
+      V.fly.at(String(cur.v), p[0], p[1], q[0], q[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const callOnly = (e) => e.op === 'call' || e.op === 'ret' || e.op === 'out';
+  const s3 = A.scene({
+    trace: T1, per: 0.5, tall: true,
+    steps: [
+      { where: '24〜30・5〜7 行め', title: '入力を読んで、func を呼ぶ', to: 'cmp0:0', per: 0.55,
+        text: 'main は 25〜27 行めで N、W、a を読み、30 行めの `func(N, W, a)` で func(3, 8) を呼ぶ。func は 5 行めで引数を受け取り、7 行めの `i == 0` を調べる。3 は 0 でないので、8 行めには進まない。' },
+      { where: '13 行め', title: '選ばない場合を呼ぶ', to: 'cmp0:3', per: 0.5,
+        text: 'i が 0 でない間、13 行めの `func(i - 1, w, a)` が a[i - 1] を選ばない場合を呼ぶ。func(2, 8)、func(1, 8)、func(0, 8) と呼び出しが積み重なり、func(0, 8) では 7 行めの `i == 0` が true になる。' },
+      { where: '8〜9・13 行め', title: 'func(0, 8) は false', to: 'got:3', per: 0.8,
+        text: '8 行めの `w == 0` は 8 == 0 で false なので、9 行めの `return false`。func(1, 8) の 13 行めに false が届き、`if` は成り立たない。次は 16 行めの、a[0] を選ぶ場合になる。' },
+      { where: '16・19 行め', title: 'a[0] を選ぶ場合も false', to: 'got:2', per: 0.55,
+        text: '16 行めの `func(i - 1, w - a[i - 1], a)` は a[0] = 3 を選び、func(0, 5) を呼ぶ。5 ≠ 0 で false。func(1, 8) は 13・16 行めとも false なので、19 行めが false を返し、func(2, 8) の 13 行めに戻る。' },
+      { where: '16・13 行め', title: 'a[1] を選ぶ場合へ', to: 'got:6', per: 0.5,
+        text: 'func(2, 8) の 13 行めが false だったので、16 行めが a[1] = 5 を選ぶ場合 func(1, 3) を呼ぶ。その 13 行めが func(0, 3) を呼ぶが、3 ≠ 0 で false。' },
+      { where: '16・8 行め', title: 'func(0, 0) は true', to: 'got:7', per: 0.7,
+        text: '16 行めが a[0] = 3 を選ぶ場合 func(0, 0) を呼ぶ。8 行めの `w == 0` が 0 == 0 で true になり、`return true`。ここで初めて、true が見つかった。' },
+      { where: '16・13・30 行め', title: 'true が戻って止まる', to: 'out', per: 0.9,
+        text: 'true を受けた 16 行めと 13 行めが `return true` を実行し、func(1, 3)、func(2, 8)、func(3, 8) の順に戻る。func(3, 8) の 16 行めは実行されず、a[2] を選ぶ場合は呼ばれない。30 行めが {x|Yes} を出す。' },
+      { where: '別の入力', title: 'W = 10 なら全部 false', trace: T1n, only: callOnly, to: 'out', per: 0.35,
+        text: 'W が {d|10} だと、15 個の呼び出しの `return` はどれも false で、13・16 行めの `if` は一度も成り立たない。全部を呼んで 19 行めの false が戻り、31 行めが {x|No} を出す。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawCode(ctx.state.V, cur, prev, f, info); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

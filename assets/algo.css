@@ -23,9 +23,12 @@ svg text.pre { white-space: pre; }
 .sc-alist { grid-template-areas: "sh" "tbl"; }
 .fit .sc-alist { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "sh" "tbl"; }
 .al-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; align-content: start; }
-/* 1画面版は 3 段組み。本の章の塊は段をまたがない */
+/* 1画面版は 3 段組み。段はページの切れ目で折る（章の塊のまま折ると、公開したページの説明の行で 1 つの段だけが伸び、場面からはみ出した） */
 .fit .al-list { display: block; column-count: 3; column-gap: 36px; }
-.fit .al-ch { break-inside: avoid; margin-bottom: 14px; }
+.fit .al-ch { margin-bottom: 14px; }
+.fit .al-ch h3 { break-after: avoid; }
+.fit .al-ch ul { display: block; }
+.fit .al-pg { break-inside: avoid; }
 .al-ch h3 { font-size: 0.92rem; font-weight: 600; line-height: 1.5; padding-bottom: 0.2rem; border-bottom: 1.5px solid var(--fg); margin-bottom: 0.1rem; }
 .al-ch h3 .n { font-family: var(--mono); font-size: 0.74rem; font-weight: 400; color: var(--fg-dim); margin-right: 0.5rem; }
 .al-ch ul { list-style: none; margin: 0; padding: 0; display: grid; }

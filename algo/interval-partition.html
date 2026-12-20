@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>区間に分ける方法の最適化 — アルゴリズム — 透き通る</title>
+<meta name="description" content="N 個の要素を連続する区間に分けるときの、区間のコストの和の最小値を、最初の i 個の最小値 dp[i] を小さい i から求めて出す動的計画法を、手の操作と本のコード（code 5.9）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="区間に分ける方法の最適化 — アルゴリズム — 透き通る">
+<meta property="og:description" content="区間のコストの和の最小値を、dp[i] を小さい i から決めて求める動的計画法を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">区間に分ける方法の最適化</h1>
+    <p class="standfirst">N 個の要素を、並んだ順のまま連続する区間に分ける。区間ごとにコストがかかるとき、コストの和の最小値は、最初の i 個を分けたときの最小値 dp[i] を、i の小さい順に求めていけば出せる。このページでは、本の code 5.9 が N = 4 の例で dp を埋める様子を、手で解く手順と、コードの 1 行ずつの実行で見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>N と、区間のコストの表 c を読み、コストの和の最小値を 1 行出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>dp[i] を小さい i から決める。候補を弧で結び、最小を選ぶ。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>準備</a><p>code 5.9 の入力を読む部分と、dp の初期化（13〜28 行め）。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>くり返し</a><p>code 5.9 の chmin と、dp を更新する二重の for 文（31〜38 行め）。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返し、場面ごとに見せる範囲を選んだ。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 区間のコストの表から最小の和へ</h2>
+    <p class="sh-meta"><span class="chip">N = 4</span><span class="chip">表 c は 5 × 5</span><span class="chip">コストの和の最小値</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">N 個の要素を連続する区間に分ける。区間 [j, i) をひとまとまりにするコスト c[j][i] が表で与えられ、分け方ごとにコストの和が決まる。code 5.9 は、その和の最小値を出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">本のコードは表の (N + 1)² 個をすべて読む。j ≥ i のマスは後ろで使わないので、この例では 0 を入れたが、値は何でもよい。入力の語の数は、N が大きいとほぼ N² 個になる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 6 行、N の箱、5 × 5 の表 c、標準出力の 9、出力になる区間の分け方を表す帯"></svg></div>
+    <figcaption>図1　読んだ語は、N の箱と表 c のマスへ移る。濃いマス（j &lt; i）だけが使われる。帯は、出力 9 になる区間の分け方で、数字は区間のコスト。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — dp[i] を小さい i から決める</h2>
+    <p class="sh-meta"><span class="chip">dp[i]</span><span class="chip">j = 0 〜 i − 1</span><span class="chip">O(N²)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">最初の i 個を分けたときの最小コストを dp[i] とする。最後の区間を [j, i) と決めれば、残りの最小は dp[j] なので、候補は dp[j] + c[j][i]。j を全部試し、最小を dp[i] にする。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">dp[j] は j &lt; i のうちに決まっているので、候補はいつでも計算できる。コードが出すのは最小値だけで、分け方は出さない。選んだ j を覚えておけば、帯のように分け方を復元できる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="表 c と、dp の 5 つの箱。dp の箱を結ぶ弧が、dp[i] の候補 dp[j] + c[j][i] で、数字がその値。区間の帯が、その候補の分け方。変数の欄に i、j、候補、暫定の最小"></svg></div>
+    <figcaption>図2　弧は dp[j] から dp[i] への候補で、数字は dp[j] + c[j][i]。帯は、その候補の分け方で、数字は区間のコスト。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 準備 ================= -->
+<section class="scene sc-anim" id="s3" data-tab="準備" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>準備 — 入力を読み、dp を INF で作る</h2>
+    <p class="sh-meta"><span class="chip">code 5.9</span><span class="chip">二重の for 文</span><span class="chip">INF = 2^60</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 5.9 である。この場面は dp を埋める前の準備で、N と表 c を読み、dp をすべて INF にしてから dp[0] だけを 0 にする。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">入力を読む 18〜22 行めは c[i][j] と書き、行を i、列を j とする。dp を埋める場面では c[j][i] と書き、行（区間の始め）が j、列が i になる。名前が入れ替わるだけで、同じ表を読む。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 5.9 の 11〜28 行めと、実行中の行の照らし。標準入力、変数の表、表 c の 25 マス、dp の 5 つの箱、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 5.9（11 行めと 13〜28 行めのほかは省いた）と、その行を実行した後の表 c・dp・変数。「この行でしたこと」は、その行の式を具体的な値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 くり返し ================= -->
+<section class="scene sc-anim" id="s4" data-tab="くり返し" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>くり返し — chmin で dp[i] を縮める</h2>
+    <p class="sh-meta"><span class="chip">code 5.9</span><span class="chip">chmin</span><span class="chip">for i・for j</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手で解いた dp[i] の決め方が、31〜35 行めの二重の for 文になる。i を小さい順に、j を 0 から i − 1 まで動かし、chmin で dp[i] を dp[j] + c[j][i] 以下に縮める。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">chmin は a &gt; b のときだけ a = b とする関数。引数 a は参照（T&amp;）なので dp[i] そのものが書き換わり、b は値渡しで、計算した dp[j] + c[j][i] の写しになる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 5.9 の 5〜9 行めと 30〜39 行め、実行中の行の照らし。標準出力、表 c、dp の 5 つの箱、dp[j] から dp[i] への矢印、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 5.9（chmin と dp を埋める部分）と、その行を実行した後の表 c・dp・変数。矢印は、いま見ている候補の出どころ。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 最後の区間を決めて、手前の最小を使う</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>最初の i 個を分けたときのコストの最小値を dp[i] とし、i の小さい順に決める。答えは dp[N] である（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>dp[i] は、最後の区間を [j, i) とした候補 dp[j] + c[j][i] のうち、j = 0〜i − 1 での最小になる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>初めは dp[0] = 0 とし、ほかは INF にしておく。最初の候補で必ず置き換わる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>最小を残す操作は chmin で、a &gt; b のときだけ a = b にする。二重の for 文が、i と j の全部の組で chmin を呼ぶ（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>候補を見る回数は N(N + 1) / 2 回で、手間は O(N²)。分け方を 1 つずつ数え上げると 2^(N−1) 通りになる（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>動的計画法</th><td>小さい部分問題の答えを表に残し、それを使って大きい問題の答えを決めていく設計技法。ここでは dp が表。</td></tr>
+        <tr><th>dp[i]</th><td>最初の i 個の要素を区間に分けたときの、コストの和の最小値。dp[0] = 0。</td></tr>
+        <tr><th>区間 [j, i)</th><td>j 番めから i − 1 番めまでの要素をまとめた区間。コストは c[j][i]。</td></tr>
+        <tr><th>漸化式</th><td>dp[i] を、小さい添字の dp で表す式。ここでは dp[i] = min(dp[j] + c[j][i])（j は 0 から i − 1）。</td></tr>
+        <tr><th>chmin</th><td>a &gt; b のときだけ a を b に置き換える関数。最小値を残すのに使う。</td></tr>
+        <tr><th>INF</th><td>どの候補よりも大きいと決めた初期値。code 5.9 では 1LL &lt;&lt; 60（2^60）。</td></tr>
+        <tr><th>O(N²)</th><td>手間が N の 2 乗に比例して増えること。二重の for 文で、N(N + 1) / 2 回の候補を見る。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-5-9" data-code="5.9">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+template<class T> void chmin(T& a, T b) {
+    if (a > b) {
+        a = b;
+    }
+}
+
+const long long INF = 1LL << 60; // 十分大きな値 (ここでは 2^60 とする)
+
+int main() {
+    // 入力
+    int N;
+    cin >> N;
+    vector<vector<long long>> c(N + 1, vector<long long>(N + 1));
+    for (int i = 0; i < N + 1; ++i) {
+        for (int j = 0; j < N + 1; ++j) {
+            cin >> c[i][j];
+        }
+    }
+    
+    // DP テーブル定義
+    vector<long long> dp(N + 1, INF);
+    
+    // DP 初期条件
+    dp[0] = 0;
+
+    // DPループ
+    for (int i = 0; i <= N; ++i) {
+        for (int j = 0; j < i; ++j) {
+            chmin(dp[i], dp[j] + c[j][i]);
+        }
+    }
+    
+    // 答えの出力
+    cout << dp[N] << endl;
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "5.9", "code": "5.9", "in": "4\n0 3 4 9 12\n0 0 2 3 8\n0 0 0 4 5\n0 0 0 0 4\n0 0 0 0 0\n", "out": "9\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-5-9');
+  const C59 = A.caseOf('5.9');
+  const INF = 2 ** 60;   // 11 行め（1LL << 60）。図では 'INF' と書く
+  const shown = (v) => (v === INF ? 'INF' : v == null ? '' : String(v));
+
+  /* ============================================================
+     追跡: code 5.9 を 1 行ずつ写したもの（chmin の 6・7 行めも含む）
+     状態: k 読んだ語の数、N、c 表（読む前は null）、i・j（いま有効な for 文の変数）、dp（INF は 2^60）、
+           a・b chmin の引数（a は dp[i] の別名）、cands 今の i で見た候補 dp[j] + c[j][i] の列、bj 今の i で最小の候補の j、
+           win[k] dp[k] を決めた j、out 標準出力。cands・bj・win は図のための印で、コードには無い
+     ============================================================ */
+  function runDP(cs) {
+    const io = A.cin(cs.in);
+    const T = A.trace({ k: 0, N: null, c: null, i: null, j: null, dp: [], a: null, b: null, cands: [], bj: null, win: [], out: '' });
+    T.ev(15, null, { op: 'decl' });
+    T.ev(16, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 }); T.tag('N');
+    const N = T.s.N, M = N + 1;
+    T.ev(17, (s) => { s.c = Array.from({ length: M }, () => new Array(M).fill(null)); }, { op: 'alloc' }); T.tag('allocc');
+    for (let i = 0; i < M; i++) {
+      T.ev(18, (s) => { s.i = i; s.j = null; }, { op: 'ri' });
+      for (let j = 0; j < M; j++) {
+        T.ev(19, (s) => { s.j = j; }, { op: 'rj' });
+        T.ev(20, (s) => { s.c[i][j] = io.int(); s.k = io.k; }, { op: 'read', to: 'c', i, j, tok: io.k });
+      }
+      T.ev(19, (s) => { s.j = M; }, { op: 'rje' });
+      if (i === 0) T.tag('row0');
+    }
+    T.ev(18, (s) => { s.i = M; s.j = null; }, { op: 'rie' }); T.tag('readall');
+    T.ev(25, (s) => { s.i = null; s.j = null; s.dp = new Array(M).fill(INF); }, { op: 'dpalloc' }); T.tag('dpalloc');
+    T.ev(28, (s) => { s.dp[0] = 0; }, { op: 'dpinit' }); T.tag('dpinit');
+    for (let i = 0; i <= N; i++) {
+      T.ev(31, (s) => { s.i = i; s.j = null; s.a = s.b = null; s.cands = []; s.bj = null; }, { op: 'di' });
+      for (let j = 0; j < i; j++) {
+        T.ev(32, (s) => { s.j = j; s.a = s.b = null; }, { op: 'dj' });
+        const cand = T.s.dp[j] + T.s.c[j][i], upd = T.s.dp[i] > cand;
+        T.ev(33, (s) => { s.a = s.dp[i]; s.b = cand; s.cands.push(cand); }, { op: 'call', upd });
+        T.ev(6, null, { op: 'cmp', ok: upd });
+        if (upd) T.ev(7, (s) => { s.dp[i] = cand; s.a = cand; s.bj = j; s.win[i] = j; }, { op: 'set' });
+      }
+      T.ev(32, (s) => { s.j = i; s.a = s.b = null; }, { op: 'dje' });
+      T.tag('i' + i);
+    }
+    T.ev(31, (s) => { s.i = M; s.j = null; }, { op: 'die' }); T.tag('die');
+    T.ev(38, (s) => { s.i = null; s.out += s.dp[N] + '\n'; }, { op: 'out' }); T.tag('out');
+    A.check('code 5.9（例 ' + cs.id + '）', T.s.out, cs.out);
+    return T;
+  }
+  const T = runDP(C59);
+  const N = T.s.N, M = N + 1, CT = T.s.c, DPV = T.s.dp;
+  // 図の確かめ: 切れ目の入れ方 2^(N−1) 通りを全部たどった最小が dp[N] と同じか
+  (function () {
+    let best = Infinity;
+    for (let m = 0; m < (1 << (N - 1)); m++) {
+      let sum = 0, a = 0;
+      for (let k = 1; k <= N; k++) if (k === N || (m >> (k - 1)) & 1) { sum += CT[a][k]; a = k; }
+      best = Math.min(best, sum);
+    }
+    A.check('全部の分け方の最小（図の確かめ）', best, DPV[N]);
+  })();
+  // dp[k] を決めた分け方。win を後ろからたどり、[始め, 終わり] を前から並べる
+  function partOf(win, k) {
+    const L = [];
+    while (k > 0) { L.unshift([win[k], k]); k = win[k]; }
+    return L;
+  }
+  const ANSP = partOf(T.s.win, N).map(([a, b]) => ({ a, b, cost: CT[a][b] }));
+
+  /* ---------- 数直線（切れ目 0〜n−1）の上に区間の帯を並べる。list: [{ a, b, kind: 'x' | 'd' | 'hit', cost }] ---------- */
+  function bandsView(parent, xOf, y, h, n, o) {
+    o = Object.assign({ cls: 't-xl', inset: 3 }, o || {});
+    const g = S.g({}, parent), bg = S.g({}, g);
+    S.line(xOf(0) - 16, y + h + 10, xOf(n - 1) + 16, y + h + 10, { cls: 's-mid w15' }, g);
+    for (let k = 0; k < n; k++) {
+      S.line(xOf(k), y + h + 5, xOf(k), y + h + 15, { cls: 's-mid w15' }, g);
+      S.text(xOf(k), y + h + 31, String(k), { cls: 't-c t-sm t-mid t-mono' }, g);
+    }
+    const BC = { x: 'f-x-soft s-x w2', d: 'f-d-soft s-d w15', hit: 'f-d-soft s-d w2' };
+    let key = null;
+    return {
+      g,
+      set(list) {
+        const k = JSON.stringify(list || []);
+        if (k === key) return;
+        key = k;
+        S.clear(bg);
+        (list || []).forEach((b) => {
+          S.rect(xOf(b.a) + o.inset, y, xOf(b.b) - xOf(b.a) - 2 * o.inset, h, { rx: 4, cls: BC[b.kind] || BC.d }, bg);
+          S.text((xOf(b.a) + xOf(b.b)) / 2, y + h / 2 + (A.FS[o.cls] || 15) * 0.36, String(b.cost), { cls: 't-c t-mono t-b ' + o.cls + (b.kind === 'x' ? ' t-x' : ' t-d') }, bg);
+        });
+      }
+    };
+  }
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace({ k: 0, N: null, c: Array.from({ length: M }, () => new Array(M).fill(null)), out: '', part: false });
+  (function () {
+    const io = A.cin(C59.in);
+    IO.ev(null, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    for (let i = 0; i < M; i++) for (let j = 0; j < M; j++) IO.ev(null, (s) => { s.c[i][j] = io.int(); s.k = io.k; }, { op: 'read', to: 'c', i, j, tok: io.k });
+    IO.tag('read');
+    IO.ev(null, (s) => { s.out = C59.out; s.part = true; }, { op: 'out' }); IO.tag('out');
+  })();
+  const colNames = Array.from({ length: M }, (_, k) => 'i = ' + k), rowNames = Array.from({ length: M }, (_, k) => 'j = ' + k);
+  const LAYIO = {
+    wide: { w: 960, H: 560, inp: [30, 30, 190, 240], N: [100, 322], out: [30, 420, 190, 80], title: [582, 62], c: [400, 100, 68, 48, 6], leg: [[786, 124], [786, 154]], bl: [392, 433], by: 408, sum: [786, 436] },
+    tall: { w: 500, H: 740, inp: [10, 10, 170, 240], N: [236, 24], out: [210, 130, 200, 80], title: [237, 272], c: [70, 298, 62, 46, 6], leg: [[70, 570], [250, 570]], bl: [62, 645], by: 620, sum: [250, 722] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAYIO.tall : LAYIO.wide;
+    V.inp = A.term(g, ...L.inp, '入力（標準入力）', { cls: 't-xl', fs: 19, lh: 36 });
+    V.nameN = S.text(0, 0, 'N', { cls: 't-sm t-mono t-mid' }, g);
+    V.N = A.cells(g, L.N[0], L.N[1], 1, { w: 70, h: 50, idx: false, name: 'N', cls: 't-xxl', ncls: 't-xl' });
+    V.out = A.term(g, ...L.out, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    S.text(L.title[0], L.title[1], 'c[j][i]：区間 [j, i) のコスト', { cls: 't-c t-md t-mid' }, g);
+    V.c = A.grid(g, L.c[0], L.c[1], M, M, { w: L.c[2], h: L.c[3], gap: L.c[4], rowNames, colNames, cls: 't-xl', hcls: 't-xs t-mid t-mono' });
+    V.leg = S.g({}, g);
+    S.rect(L.leg[0][0], L.leg[0][1], 22, 18, { rx: 3, cls: 'f-sf s-rule w15' }, V.leg);
+    S.text(L.leg[0][0] + 30, L.leg[0][1] + 14, '使う（j < i）', { cls: 't-sm t-mid' }, V.leg);
+    S.rect(L.leg[1][0], L.leg[1][1], 22, 18, { rx: 3, cls: 'f-in s-soft w1' }, V.leg);
+    S.text(L.leg[1][0] + 30, L.leg[1][1] + 14, '使わない（j ≥ i）', { cls: 't-sm t-mid' }, V.leg);
+    V.part = S.g({}, g);
+    S.text(L.bl[0], L.bl[1], '分け方', { cls: 't-end t-sm t-mid' }, V.part);
+    V.bands = bandsView(V.part, (k) => V.c.cx(k), L.by, 40, M);
+    V.sum = S.text(L.sum[0], L.sum[1], '', { cls: 't-xl t-mono t-x t-b' + (tall ? ' t-c' : '') }, V.part);
+    V.fly = A.flyer(g, { cls: 't-xl', arc: 40 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.H);
+    return V;
+  }
+  const ANSCELL = new Set(ANSP.map((b) => b.a + ',' + b.b));
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'read';
+    const s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s, q = !!info.st.q;
+    V.inp.set(C59.in).read(s.k, moving && f < 1 ? cur.tok : -1);
+    const t0 = V.inp.tok(0);
+    V.nameN.style.display = s.k >= 1 && t0 ? '' : 'none';
+    if (t0) S.attrs(V.nameN, { x: t0.x + t0.w + 10, y: t0.y });
+    V.N.val(0, s.N);
+    V.out.set(s.out);
+    for (let i = 0; i < M; i++) {
+      for (let j = 0; j < M; j++) {
+        const now = moving && cur.to === 'c' && cur.i === i && cur.j === j && f < 1;
+        V.c.val(i, j, s.c[i][j]).mark(i, j, now ? 'cur' : s.part && ANSCELL.has(i + ',' + j) ? 'hit' : q && i >= j ? 'dim' : '');
+      }
+    }
+    V.leg.style.display = q ? '' : 'none';
+    V.part.style.display = s.part ? '' : 'none';
+    V.bands.set(s.part ? ANSP.map((b) => ({ a: b.a, b: b.b, kind: 'hit', cost: b.cost })) : []);
+    V.sum.textContent = s.part ? ANSP.map((b) => b.cost).join(' + ') + ' = ' + DPV[N] : '';
+    if (moving) {
+      const tk = V.inp.tok(cur.tok);
+      const to = cur.to === 'N' ? [V.N.cx(0), V.N.y + V.N.h / 2] : [V.c.cx(cur.j), V.c.cy(cur.i)];
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 7, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.32, tall: true,
+    steps: [
+      { where: '入力', title: '6 行の文字を読む', to: 'read',
+        text: '1 行めの {d|4} は要素の数 N。続く 5 行が表 c で、(N + 1) × (N + 1) = 25 個の整数を、c[0][0]、c[0][1]、… と行ごとに読む。表が N + 1 の大きさなのは、区間の端が 0 から N まで N + 1 通りあるから。' },
+      { where: '表 c', title: 'c[j][i] は区間のコスト', to: 'read', q: true,
+        text: 'c[j][i] は、j 番めから i − 1 番めまでの要素を 1 つの区間 [j, i) にしたときのコスト。使うのは j < i の 10 マスだけで、ほかの 15 マスは使わないので 0 を置いてある。' },
+      { where: '出力', title: '最小の和を 1 行出す', to: 'out', q: true, per: 1.4,
+        text: '要素全体を区間に分けたときの、コストの和の最小値を出す。この例では [0, 2) と [2, 4) に分ける 4 + 5 が最小で、出力は {x|9}。ほかの 7 通りの分け方は 10 以上になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ---------- 「この行でしたこと」の欄（2 行まで。\n で行を分ける） ---------- */
+  function say2(parent, x, y, w, h, title) {
+    const g = S.g({}, parent);
+    S.rect(x, y, w, h, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+    S.text(x + 10, y + 16, title, { cls: 't-xs t-dim' }, g);
+    const t1 = S.text(x + 12, y + 38, '', { cls: 't-mono pre t-md' }, g), t2 = S.text(x + 12, y + 58, '', { cls: 't-mono pre t-md' }, g);
+    const api = {
+      g,
+      set(s) {
+        const [a, b] = String(s || '').split('\n');
+        if (t1.textContent !== (a || '')) t1.textContent = a || '';
+        if (t2.textContent !== (b || '')) t2.textContent = b || '';
+        return api;
+      }
+    };
+    return api;
+  }
+
+  /* ============================================================
+     場面2 手で解く（追跡のうち、dp[0]・候補・dp[i] の確定・答えだけ）
+     ============================================================ */
+  const range = (n) => Array.from({ length: n }, (_, k) => k);
+  // 事象 ev が見せる姿。i いま決めている添字、j・cand いま見ている候補、js 見せる候補の j の列、best 暫定の最小の j、dpi dp[i] の暫定の値、fixed 決まったか
+  function viewOf(ev) {
+    const s = ev.s, v = { i: null, j: null, cand: null, js: [], best: null, dpi: null, fixed: false, bands: [] };
+    if (ev.op === 'dpinit') { v.i = 0; v.dpi = 0; v.fixed = true; }
+    else if (ev.op === 'call') {
+      v.i = s.i; v.j = s.j; v.cand = s.b; v.js = range(s.j + 1); v.best = ev.upd ? s.j : s.bj; v.dpi = s.cands[v.best];
+      v.bands = partOf(s.win, s.j).map(([a, b]) => ({ a, b, kind: 'd', cost: CT[a][b] })).concat([{ a: s.j, b: s.i, kind: 'x', cost: CT[s.j][s.i] }]);
+    } else if (ev.op === 'dje' || ev.op === 'out') {
+      v.i = ev.op === 'out' ? N : s.i; v.js = range(v.i); v.best = s.bj; v.dpi = s.dp[v.i]; v.fixed = true;
+      v.bands = partOf(s.win, v.i).map(([a, b]) => ({ a, b, kind: 'hit', cost: CT[a][b] }));
+    }
+    return v;
+  }
+  const HAND = (e) => e.op === 'dpinit' || e.op === 'call' || (e.op === 'dje' && e.s.i >= 1) || e.op === 'out';
+  const LAYH = {
+    wide: { w: 960, H: 560, say: [480, 40, 68], scls: 't-c t-xl', title: [234, 146], c: [96, 176, 52, 44, 4], dp: [440, 216, 80, 52, 12], bl: [430, 375], by: 350, vars: [24, 470, 4, 216, 86, 12, 44] },
+    tall: { w: 500, H: 790, say: [250, 28, 52], scls: 't-c t-lg', title: [195, 96], c: [72, 118, 46, 36, 4], dp: [46, 466, 76, 48, 10], bl: [76, 590], by: 566, vars: [10, 690, 2, 232, 90, 8, 40] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAYH.tall : LAYH.wide;
+    V.say1 = S.text(L.say[0], L.say[1], '', { cls: L.scls }, g);
+    V.say2 = S.text(L.say[0], L.say[2], '', { cls: L.scls }, g);
+    S.text(L.title[0], L.title[1], 'c[j][i]（薄いマスは使わない）', { cls: 't-c t-md t-mid' }, g);
+    V.c = A.grid(g, L.c[0], L.c[1], M, M, { w: L.c[2], h: L.c[3], gap: L.c[4], rowNames, colNames, cls: 't-lg', hcls: 't-xs t-mid t-mono' });
+    V.c.vals(CT);
+    V.dp = A.cells(g, L.dp[0], L.dp[1], M, { w: L.dp[2], h: L.dp[3], gap: L.dp[4], name: 'dp', cls: 't-xl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    V.links = A.links(g);
+    S.text(L.bl[0], L.bl[1], '分け方', { cls: 't-end t-sm t-mid' }, g);
+    V.bands = bandsView(g, (k) => V.dp.cx(k), L.by, 40, M);
+    V.vars = A.vars(g, L.vars[0], L.vars[1], [['i', 'i'], ['j', 'j'], ['cand', '候補'], ['best', '暫定の最小']], { cols: L.vars[2], cw: L.vars[3], nw: L.vars[4], gx: L.vars[5], h: L.vars[6], gy: 10, cls: 't-xl', ncls: 't-md' });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.H);
+    return V;
+  }
+  function sayHand(ev, done) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'dpinit': return 'dp[0] = 0\n' + (done ? '要素が 0 個なら、コストは 0' : '');
+      case 'call': {
+        const i = s.i, j = s.j, old = s.dp[i];
+        return 'j = ' + j + '：dp[' + j + '] + c[' + j + '][' + i + '] = ' + s.dp[j] + ' + ' + CT[j][i] + ' = ' + s.b + '\n' +
+          (!done ? '' : old === INF ? '最初の候補なので、暫定の最小になる' : ev.upd ? '暫定の最小 ' + old + ' より小さいので、更新する' : '暫定の最小 ' + old + ' 以上なので、そのまま');
+      }
+      case 'dje': return 'dp[' + s.i + '] = ' + s.dp[s.i] + '\n候補の最小は j = ' + s.bj + ' のもの';
+      case 'out': return '答えは dp[' + N + '] = ' + s.dp[N] + '\n';
+    }
+    return '';
+  }
+  const handVals = (v) => ({ i: v.i == null ? '' : v.i, j: v.j == null ? '' : v.j, cand: v.cand == null ? '' : v.cand, best: v.best == null ? '' : v.dpi + '（j = ' + v.best + '）' });
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.6, E = done ? cur : prev, v = viewOf(E), s = E.s, curj = E.op === 'call' ? s.j : -1;
+    for (let k = 0; k < M; k++) V.dp.val(k, k < v.i ? s.dp[k] : k === v.i ? v.dpi : null).mark(k, k === v.i ? (v.fixed ? 'hit' : 'cur') : '');
+    for (let r = 0; r < M; r++) for (let q = 0; q < M; q++) V.c.mark(r, q, r >= q ? 'dim' : '');
+    const L = [];
+    v.js.forEach((j) => {
+      const kind = j === curj ? 'x' : j === v.best ? 'd' : 'dim', d = v.i - j;
+      V.c.mark(j, v.i, kind === 'x' ? 'cur' : kind === 'd' ? 'hit' : '');
+      // 弧は、遠い（j が小さい）ものほど外側を通り、終点を右へずらす（矢印の先どうしが重ならないように）
+      L.push({ x1: V.dp.cx(j), y1: V.dp.y, x2: V.dp.cx(v.i) + ((v.i - 1) / 2 - j) * 12, y2: V.dp.y, bend: 2 * [0, 20, 56, 86, 114][Math.min(d, 4)], p1: 3, p2: 5, c: kind, dash: kind === 'dim', label: s.cands[j] });
+    });
+    if (!done && cur.op === 'call') V.c.mark(cur.s.j, cur.s.i, 'cur');
+    V.links.set(L);
+    V.bands.set(v.bands);
+    const sy = sayHand(cur, done).split('\n');
+    V.say1.textContent = sy[0];
+    V.say2.textContent = sy[1] || '';
+    const vals = handVals(v);
+    V.vars.set(vals, done && cur !== prev ? A.changed(handVals(viewOf(prev)), handVals(viewOf(cur)), ['i', 'j', 'cand', 'best']) : []);
+  }
+  const s2 = A.scene({
+    trace: T, per: 1.4, only: HAND, tall: true,
+    steps: [
+      { where: 'dp[0]', title: 'dp[0] = 0 から始める', to: 'dpinit',
+        text: '要素が 0 個なら区間は 1 つも無く、コストは 0。dp[0] = {d|0} から始める。dp[1] から dp[4] へ i を 1 つずつ増やし、各 dp[i] を、小さい添字の dp と表 c だけから決める。' },
+      { where: 'i = 1・2', title: 'dp[1] と dp[2]', to: 'i2',
+        text: 'dp[1] の最後の区間は [0, 1) だけなので、dp[1] = 0 + 3 = {d|3}。dp[2] の候補は、j = 0 なら 0 + 4 = 4、j = 1 なら 3 + 2 = 5。小さい 4 を選び、dp[2] = {d|4}。' },
+      { where: 'i = 3', title: 'dp[3]：j = 1 が最小', to: 'i3',
+        text: 'dp[3] の候補は、j = 0 で 9、j = 1 で 3 + 3 = 6、j = 2 で 4 + 4 = 8。最小は j = 1 の {d|6} で、分け方は [0, 1) と [1, 3) の 2 区間になる。' },
+      { where: 'i = 4', title: 'dp[4]：j = 2 が最小', to: 'i4',
+        text: 'dp[4] の候補は、j = 0 で 12、j = 1 で 3 + 8 = 11、j = 2 で 4 + 5 = 9、j = 3 で 6 + 4 = 10。最小は j = 2 の {d|9} で、dp[2] の分け方 [0, 2) に最後の区間 [2, 4) を足したものになる。' },
+      { where: '答え', title: '答えは dp[4] = 9', to: 'out', per: 1.2,
+        text: '答えは dp[N] = dp[4] の {x|9}。候補を見たのは 1 + 2 + 3 + 4 = 10 回。N = 4 では分け方の 8 通りと大差ないが、N が増えると、分け方は 2^(N−1) 通り、候補は N(N + 1) / 2 回になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 準備（11〜28 行め。入力を読み、dp を作る）
+     ============================================================ */
+  const LAY3 = {
+    wide: { w: 960, inp: [14, 14, 190, 152], vars: [216, 14, 240, 80], c: [74, 196], dp: [74, 414], say: [14, 480, 440, 70], code: [466, 14, 488] },
+    tall: { w: 500, inp: [10, 10, 190, 152], vars: [206, 10, 284, 80], c: [70, 196], dp: [70, 414], say: [10, 480, 480, 70], code: [6, 560, 488] }
+  };
+  const cRow = Array.from({ length: M }, (_, k) => 'c[' + k + ']'), cCol = Array.from({ length: M }, (_, k) => '[' + k + ']');
+  function setupPrep(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY3.tall : LAY3.wide;
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg', fs: 15, lh: 21 });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['N', 'i', 'j', ['cij', 'c[i][j]']], { cols: 1, cw: L.vars[2], nw: L.vars[3], gy: 6, h: 26 });
+    V.c = A.grid(g, L.c[0], L.c[1], M, M, { w: 50, h: 28, gap: 8, rowNames: cRow, colNames: cCol, cls: 't-lg', hcls: 't-xs t-mid t-mono' });
+    V.dp = A.cells(g, L.dp[0], L.dp[1], M, { w: 50, h: 36, gap: 8, name: 'dp', cls: 't-lg', ncls: 't-lg' });
+    V.say = say2(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('5.9'), cls: 't-lg', lh: 18, show: [[11, 11], [13, 28]], tailGap: false });
+    V.fly = A.flyer(g, { cls: 't-lg' });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayPrep(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'decl': return 'int N;  → 整数の箱 N を用意する';
+      case 'read': return ev.to === 'N' ? 'cin >> N  → ' + s.N + ' を読む' : 'cin >> c[' + ev.i + '][' + ev.j + ']  → ' + s.c[ev.i][ev.j] + ' を読む';
+      case 'alloc': return 'vector<vector<long long>> c(N + 1, …)\n→ ' + M + ' × ' + M + ' の箱を作る';
+      case 'ri': return s.i === 0 ? 'int i = 0  → i < N + 1 は 0 < ' + M + ' で true' : '++i で i = ' + s.i + '  → ' + s.i + ' < ' + M + ' は true';
+      case 'rie': return '++i で i = ' + s.i + '  → ' + s.i + ' < ' + M + ' は false\n外側のループを出る';
+      case 'rj': return s.j === 0 ? 'int j = 0  → j < N + 1 は 0 < ' + M + ' で true' : '++j で j = ' + s.j + '  → ' + s.j + ' < ' + M + ' は true';
+      case 'rje': return '++j で j = ' + s.j + '  → ' + s.j + ' < ' + M + ' は false\n内側のループを出る';
+      case 'dpalloc': return 'vector<long long> dp(N + 1, INF)\n→ ' + M + ' 個の箱を INF で作る';
+      case 'dpinit': return 'dp[0] = 0  → dp[0] は 0';
+    }
+    return '';
+  }
+  const prepVals = (s) => ({ N: s.N, i: s.i, j: s.j == null || s.j >= M ? s.j : s.j, cij: s.c && s.i != null && s.j != null && s.i < M && s.j < M ? s.c[s.i][s.j] : '' });
+  function drawPrep(V, cur, prev, f) {
+    const read = cur.op === 'read';
+    const s = (read ? f >= 1 : f >= 0.5) ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    V.inp.set(C59.in).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.c.g.style.display = s.c ? '' : 'none';
+    const dimIt = cur.op === 'rie' || cur.op === 'dpalloc' || cur.op === 'dpinit';
+    for (let i = 0; i < M; i++) for (let j = 0; j < M; j++) {
+      const now = (cur.op === 'rj' || cur.op === 'read') && cur.to !== 'N' && c.i === i && c.j === j;
+      V.c.val(i, j, s.c ? s.c[i][j] : null).mark(i, j, now ? 'cur' : dimIt && i >= j ? 'dim' : '');
+    }
+    V.dp.g.style.display = s.dp.length ? '' : 'none';
+    for (let k = 0; k < M; k++) V.dp.val(k, shown(s.dp[k])).mark(k, cur.op === 'dpinit' && k === 0 ? 'cur' : '');
+    V.say.set(sayPrep(cur));
+    const vals = prepVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(prepVals(prev.s), vals, Object.keys(vals)) : []);
+    if (read) {
+      const tk = V.inp.tok(cur.tok), to = cur.to === 'N' ? V.vars.center('N') : [V.c.cx(cur.j), V.c.cy(cur.i)];
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const PREP_FAST = (e) => e.op === 'read' || e.op === 'ri' || e.op === 'rie';
+  const s3 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    steps: [
+      { where: '15〜17 行め', title: 'N を読み、c の箱を作る', to: 'allocc', per: 0.9,
+        text: '15〜16 行めで N = {d|4} を読み、17 行めが c を作る。c は long long の vector を N + 1 個並べた 2 次元配列で、(N + 1) × (N + 1) = 5 × 5 の箱になる。' },
+      { where: '18〜20 行め', title: '二重の for 文で 1 行め', to: 'row0', per: 0.4,
+        text: '外側の for 文が i（行）、内側が j（列）を 0 から N まで動かし、20 行めの `cin >> c[i][j]` が 1 語ずつ読む。i = 0 のあいだに j が 0〜4 まで動き、c[0][0]〜c[0][4] の 5 個が入る。' },
+      { where: '18〜22 行め', title: '残りの 4 行を読む', to: 'readall', only: PREP_FAST, per: 0.18,
+        text: 'i を 1 つ進めるたびに次の行を読み、i = 4 までで 25 個を読み終える。このあと使うのは j < i の 10 マスだけで、ほかの 15 マス（この例では 0）は、読んでも使われない。' },
+      { where: '25 行め', title: 'dp を INF で作る', to: 'dpalloc', per: 0.9,
+        text: 'dp は N + 1 = 5 個の long long で、全部 INF にする。INF は 11 行めの `1LL << 60`。最小値を求める前の初期値をどの候補よりも大きくしておけば、最初の候補で必ず置き換わる。' },
+      { where: '28 行め', title: 'dp[0] だけ 0', to: 'dpinit', per: 0.9,
+        text: 'dp[0] = {d|0}。要素が 0 個ならコストは 0 なので、これだけは INF でなく 0 で始める。dp[1] 以降は INF のまま残り、次の場面の for 文が i の小さい順に決めていく。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupPrep(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawPrep(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 くり返し（chmin と 30〜38 行め）
+     ============================================================ */
+  const LAY4 = {
+    wide: { w: 960, out: [360, 14, 96, 56], c: [66, 44], dp: [66, 290], vars: [14, 372, 214, 40, 12], say: [14, 452, 440, 70], code: [466, 14, 488] },
+    tall: { w: 500, out: [394, 10, 96, 56], c: [66, 44], dp: [66, 290], vars: [10, 372, 236, 40, 8], say: [10, 452, 480, 70], code: [6, 538, 488] }
+  };
+  function setupLoop(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY4.tall : LAY4.wide;
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg', lh: 22 });
+    V.c = A.grid(g, L.c[0], L.c[1], M, M, { w: 50, h: 28, gap: 8, rowNames, colNames, cls: 't-lg', hcls: 't-xs t-mid t-mono' });
+    V.c.vals(CT);
+    V.dp = A.cells(g, L.dp[0], L.dp[1], M, { w: 50, h: 36, gap: 8, name: 'dp', cls: 't-lg', ncls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    V.links = A.links(g);
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['i', 'a', 'j', 'b'], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4], h: 26, gy: 6 });
+    V.say = say2(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('5.9'), cls: 't-lg', lh: 20, show: [[5, 9], [30, 39]], tailGap: false });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayLoop(ev) {
+    const s = ev.s, i = s.i, j = s.j;
+    switch (ev.op) {
+      case 'di': return i === 0 ? 'int i = 0  → i <= N は 0 <= ' + N + ' で true' : '++i で i = ' + i + '  → ' + i + ' <= N は ' + i + ' <= ' + N + ' で true';
+      case 'die': return '++i で i = ' + i + '  → ' + i + ' <= N は ' + i + ' <= ' + N + ' で false\nループを出る';
+      case 'dj': return j === 0 ? 'int j = 0  → j < i は 0 < ' + i + ' で true' : '++j で j = ' + j + '  → ' + j + ' < i は ' + j + ' < ' + i + ' で true';
+      case 'dje': return j === 0 ? 'int j = 0  → j < i は 0 < ' + i + ' で false\n内側のループは回らない' : '++j で j = ' + j + '  → ' + j + ' < i は ' + j + ' < ' + i + ' で false\n内側のループを出る';
+      case 'call': return 'chmin(dp[' + i + '], dp[' + j + '] + c[' + j + '][' + i + '])\na は dp[' + i + '] の ' + shown(s.a) + '、b は ' + s.dp[j] + ' + ' + CT[j][i] + ' = ' + s.b;
+      case 'cmp': return 'a > b  → ' + shown(s.a) + ' > ' + s.b + ' は ' + ev.ok + '\n' + (ev.ok ? '7 行めで a = b にする' : 'a は変えない');
+      case 'set': return 'a = b  → dp[' + i + '] が ' + s.b + ' になる\na は dp[' + i + '] の別名なので、dp の箱が変わる';
+      case 'out': return 'cout << dp[N]  → dp[' + N + '] の ' + s.dp[N] + ' を出す';
+    }
+    return '';
+  }
+  const loopVals = (s) => ({ i: s.i, j: s.j, a: shown(s.a), b: s.b });
+  const BODY = { call: 1, cmp: 1, set: 1 };
+  function drawLoop(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s, body = !!BODY[cur.op];
+    V.code.at(cur.line);
+    V.out.set(s.out);
+    for (let r = 0; r < M; r++) for (let q = 0; q < M; q++) V.c.mark(r, q, r >= q ? 'dim' : body && c.j === r && c.i === q ? 'cur' : '');
+    for (let k = 0; k < M; k++) {
+      const hot = c.i != null && c.i < M;
+      V.dp.val(k, shown(s.dp[k])).mark(k, cur.op === 'out' && k === N ? 'hit' : hot && k === c.i ? 'cur' : body && k === c.j ? 'hit' : hot && k > c.i ? 'dim' : '');
+    }
+    const L = [];
+    if (body) L.push({ x1: V.dp.cx(c.j), y1: V.dp.y, x2: V.dp.cx(c.i), y2: V.dp.y, bend: 2 * (10 + 9 * (c.i - c.j)), p1: 2, p2: 4, c: 'x' });
+    V.links.set(L);
+    V.say.set(sayLoop(cur));
+    const vals = loopVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(loopVals(prev.s), vals, Object.keys(vals)) : []);
+  }
+  const FROM4 = T.at('dpinit') + 1;
+  const s4 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    steps: [
+      { where: '31〜33・5〜7 行め', title: 'i = 0 と 1', from: FROM4, to: 'i1', per: 0.8,
+        text: 'i = 0 では `j < i` がはじめから false で、内側は回らない。i = 1 では j = 0 だけで chmin(dp[1], 0 + 3) が呼ばれ、6 行めの `a > b`（INF > 3）が true なので、7 行めの `a = b` で dp[1] が {x|3} になる。' },
+      { where: '32〜33・6 行め', title: 'i = 2：更新しない候補', to: 'i2', per: 0.8,
+        text: 'dp[2] は、j = 0 で INF から 0 + 4 = 4 になる。j = 1 の候補は 3 + 2 = 5 で、6 行めの `a > b` が 4 > 5 の false なので、7 行めは実行されず dp[2] は {x|4} のまま。' },
+      { where: '32〜33・6〜7 行め', title: 'i = 3', to: 'i3', per: 0.6,
+        text: 'j = 0 で 9、j = 1 で 3 + 3 = 6 に更新され、j = 2 の候補 4 + 4 = 8 は 6 より大きいので更新しない。dp[3] は {x|6}。j は i − 1 までなので、使う dp[j] はどれも決まった後の値である。' },
+      { where: '32〜33・6〜7 行め', title: 'i = 4', to: 'i4', per: 0.5,
+        text: 'dp[4] は 12、11、9 と更新され、j = 3 の候補 6 + 4 = 10 は 9 より大きいので更新しない。これで dp[4] は {x|9} になり、手で求めた値と同じである。' },
+      { where: '31・38 行め', title: '答えを出す', to: 'out', per: 0.9,
+        text: 'i が 5 になって外側の for 文を出たら、38 行めが dp[N]、つまり dp[4] の {x|9} を出す。chmin が呼ばれたのは 1 + 2 + 3 + 4 = 10 回で、手で見た候補の数と同じ。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupLoop(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawLoop(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+
+</script>
+</body>
+</html>

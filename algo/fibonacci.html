@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>フィボナッチ数列（再帰・反復・メモ化） — アルゴリズム — 透き通る</title>
+<meta name="description" content="6 項目の値 fibo(6) = 8 を、再帰・反復・メモ化の 3 つの書き方で求める本のコード（code 4.5〜4.8）を、手の操作と 1 行ずつの実行で見る。再帰の呼び出しの木で、同じ計算が何度も出ることが分かる。">
+<meta property="og:title" content="フィボナッチ数列（再帰・反復・メモ化） — アルゴリズム — 透き通る">
+<meta property="og:description" content="再帰の呼び出しの木で、同じ計算が何度も出る様子を見て、反復とメモ化で 1 回ずつにする。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">フィボナッチ数列（再帰・反復・メモ化）</h1>
+    <p class="standfirst">フィボナッチ数列は、直前の 2 項の和が次の項になる数列である。N 項目の値は、定義どおりに自分自身を 2 回呼ぶ再帰でも、小さい項から順に足す反復でも、再帰に答えの控えを足すメモ化でも求められる。このページでは、6 項目 fibo(6) = 8 を中心に、本の code 4.5〜4.8 の 3 つの書き方を見て、手間を比べる。再帰の基本は<a href="recursion-sum.html">再帰関数（1 から N までの和）</a>にある。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>N 項目 F[N] を返す。fibo(6) は 8。4.6 は 37 行、4.7・4.8 は 48 行を出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>fibo(6) を 2 つに分け続ける。同じ問いが何度も出て、控えると枝が切れる。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>再帰</a><p>code 4.5 を 1 行ずつ。呼び出しの木が、呼ばれた順に育つ。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>途中の出力</a><p>code 4.6。25 回の呼び出しの順番を、出力で見る。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>反復</a><p>code 4.7。配列 F を小さい添字から埋める。足し算は 48 回。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>メモ化</a><p>code 4.8。memo に控え、2 回めからは読むだけにする。</p></li>
+      <li><a href="#s7" data-go="7"><span class="n">7</span>比べる</a><p>3 つの書き方の回数を、N ごとに数えて比べる。</p></li>
+      <li><a href="#s8" data-go="8"><span class="n">8</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。code 4.5 には main が無いので、出力は main を足して g++ 15.2 でコンパイルして確かめた（足した main はこのページに載せていない）。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — N 項目の値を返す</h2>
+    <p class="sh-meta"><span class="chip">F[0] = 0</span><span class="chip">F[1] = 1</span><span class="chip">fibo(6) = 8</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">フィボナッチ数列 F は、F[0] = 0、F[1] = 1 から始まり、F[N] = F[N - 1] + F[N - 2] で続く。本のコードは入力を読まず、N 項目の値を求めて返すか、出力する。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">code 4.7 と 4.8 の出力は、2 項目から 49 項目までの 48 行で、4.7 と 4.8 は 1 字も違わない。F[49] = 7778742049 は 10 桁で、4.5・4.6 の int には収まらない大きさになる（場面5）。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="F[0] から F[9] までの 10 個の箱の数列と、前の 2 つを足す矢印。fibo(6) が 8 を返す図と、code 4.6 の 37 行の出力、code 4.7・4.8 の 48 行の出力（どちらも間を省いた）"></svg></div>
+    <figcaption>図1　数列 F の先頭 10 項、code 4.5 の呼び出しと戻り値、code 4.6 と 4.7・4.8 の標準出力（長いので間を … で省いた）。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 2 つに分けて、同じ問いが何度も出る</h2>
+    <p class="sh-meta"><span class="chip">fibo(N) = fibo(N - 1) + fibo(N - 2)</span><span class="chip">fibo(1) = 1、fibo(0) = 0</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、fibo(6) を手で求める。5 項目と 4 項目の和に分け、分けた先も同じ形に分けていく。1 項目と 0 項目まで来たら値が決まるので、戻りながら足す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">fibo(6) だけを求めるのに、丸が 25 個になった。N が大きいときの増え方は<a class="xref" href="#s7" data-go="7">7</a>で数える。控えを使うコードは<a class="xref" href="#s6" data-go="6">6</a>で 1 行ずつ見る。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="fibo(6) を根に、2 つの子（N - 1 と N - 2）へ分かれる木。丸の数字が引数 N で、値が決まると丸に色が付き、値が添えて書かれる。呼んだ回数と fibo(6) の値の欄があり、最後の段階では控え memo の 7 個の箱も出る"></svg></div>
+    <figcaption>図2　丸の数字は fibo の引数 N。呼ばれた順に現れ、値が決まると色が付いて、その値が丸に添えて書かれる（? は戻りを待っている）。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 再帰（code 4.5） ================= -->
+<section class="scene sc-anim" id="s3" data-tab="再帰" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>再帰 — code 4.5 は自分を 2 回呼ぶ</h2>
+    <p class="sh-meta"><span class="chip">code 4.5</span><span class="chip">N == 0・N == 1 で止める</span><span class="chip">fibo(N - 1) + fibo(N - 2)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 4.5 の fibo である。3〜4 行めが止まる所、7 行めが 2 つの問いに分ける所になる。呼び出しの木は、呼ばれた順に育つ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">fibo(6) の呼び出しは 25 回で、積み重なりは最大 6 段（fibo(6) から fibo(1)）。葉は fibo(1) が 8 個、fibo(0) が 5 個で、どれも 3〜4 行めで値を返す。積み重なりの見方は<a href="recursion-sum.html#s3">再帰関数のページ</a>にある。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="fibo(6) の呼び出しの木、変数の表、code 4.5 の 8 行と実行中の行の照らし、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 4.5 と、その行を実行した後の呼び出しの木。照らした色の丸が動いている呼び出し、データの色の丸が値を返した呼び出しで、値は丸に添えて書く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 途中の出力（code 4.6） ================= -->
+<section class="scene sc-anim" id="s4" data-tab="途中の出力" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>途中の出力 — code 4.6 は呼ぶときと戻るときに出す</h2>
+    <p class="sh-meta"><span class="chip">code 4.6</span><span class="chip">result</span><span class="chip">出力 37 行</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 4.6 は fibo に cout を 2 つ足した版である。5 行めは呼ばれた直後に、13 行めは和が決まった直後に出力する。呼び出しの順番が、出力の順に現れる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">出力が 25 行と 12 行に分かれるのは、25 回の呼び出しのうち、13 行めまで進むのが N が 2 以上の 12 回だけだからである。fibo(1) と fibo(0) は 8〜9 行めで返るので、結果の行を出さない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="fibo(6) の呼び出しの木、変数の表、標準出力の最後の数行、code 4.6 の 4 行めから 20 行めと実行中の行の照らし、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 4.6（1〜3 行めの #include などは省いた）と、その行を実行した後の木と標準出力。出力は 37 行になるので、図には最後の数行だけを出す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 反復（code 4.7） ================= -->
+<section class="scene sc-anim" id="s5" data-tab="反復" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>反復 — code 4.7 は小さい項から順に埋める</h2>
+    <p class="sh-meta"><span class="chip">code 4.7</span><span class="chip">vector&lt;long long&gt; F</span><span class="chip">for 文</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">再帰で分ける代わりに、F[0] と F[1] から順に F[2]、F[3]、… と配列に書いていく。for 文の 1 回で足し算を 1 回行い、同じ値を 2 度計算しない。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">配列を long long にするのは、F[47] = 2971215073 が 32 ビットの int の上限 2147483647 を超えるからである。code 4.5・4.6 の int の fibo は、47 項目以降を表せない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="配列 F の 50 個の細い箱（書き込み済みが色付き）、足す 2 つと答えの 3 つの箱、変数の表、標準出力の最後の数行、code 4.7 の 5 行めから 12 行めと実行中の行の照らし、その行でしたことの説明"></svg></div>
+    <figcaption>図5　本の code 4.7（1〜4 行めは省いた）と、その行を実行した後の配列。細い帯が F の 50 マスで、足す 2 つと答えの 3 マスを大きく出す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 メモ化（code 4.8） ================= -->
+<section class="scene sc-anim" id="s6" data-tab="メモ化" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>メモ化 — code 4.8 は求めた値を memo に控える</h2>
+    <p class="sh-meta"><span class="chip">code 4.8</span><span class="chip">memo[N] = -1 は未計算</span><span class="chip">fibo(49)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">再帰の形はそのままに、求めた fibo(N) を memo[N] に書いておく。2 回め以降は memo を読むだけなので、同じ計算が起きない。memo は初め全部 -1（未計算）である。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">memo[0] と memo[1] は使わない。10〜11 行めで先に値を返すからである。fibo(49) の呼び出しは 97 回で、内訳は計算 48 回、表引き 46 回、fibo(1) と fibo(0) が 3 回。足し算は 48 回で足りる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="配列 memo の 50 個の細い箱（書き込み済みが色付き）、変数の表、その行でしたことの説明、呼び出しのスタックか標準出力の最後の数行、code 4.8 の 6 行めから 30 行めと実行中の行の照らし"></svg></div>
+    <figcaption>図6　本の code 4.8（1〜5 行めは省いた）と、その行を実行した後の memo。呼び出しのスタックは深いので、新しい方の数段だけを出す。出力に移ると、スタックの代わりに標準出力を出す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 7 比べる ================= -->
+<section class="scene sc-anim" id="s7" data-tab="比べる" aria-labelledby="h-s7">
+  <header class="sh a-sh">
+    <h2 id="h-s7"><span class="n">7</span>比べる — 同じ値、違う手間</h2>
+    <p class="sh-meta"><span class="chip">再帰 = 指数的に増える</span><span class="chip">反復・メモ化 = N に比例</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">同じ F[N] を求める 3 つの書き方で、fibo の呼び出しと for 文の回数を、N ごとに数える。表の数は、このページの追跡と、同じ規則で数え直した結果である。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">再帰の呼び出しは、N が 1 増えるごとに約 1.6 倍になる。数えるのは回数だけで、実行時間は測っていない。反復とメモ化は、N が 2 倍になれば回数もほぼ 2 倍になる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="再帰・反復・メモ化の 3 行と、N = 6・10・20・30・49 の 5 列の表。各マスに、fibo の呼び出しか for 文の回数が入る"></svg></div>
+    <figcaption>図7　行が書き方、列が求める項の番号 N。再帰とメモ化は fibo の呼び出しの回数、反復は for 文の本体を実行した回数。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 8 まとめ ================= -->
+<section class="scene sc-wrap" id="s8" data-tab="まとめ" aria-labelledby="h-s8">
+  <header class="sh a-sh">
+    <h2 id="h-s8"><span class="n">8</span>まとめ — 同じ計算を 1 回ずつにする</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>fibo(N) は fibo(N - 1) と fibo(N - 2) の和で、fibo(1) = 1 と fibo(0) = 0 で止まる。code 4.5 は、これをそのまま 2 回の再帰呼び出しにした（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>再帰の呼び出しは木になる。fibo(6) で 25 個、同じ fibo(2) が 5 回、fibo(3) が 3 回出る。N が 1 増えるごとに約 1.6 倍になる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s7" data-go="7">7</a>）。</li>
+      <li>code 4.6 の出力は、呼ぶときの 25 行と、和が決まるときの 12 行になる。呼び出しの順番が分かる（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>反復は、F[0] と F[1] から始めて、添字の小さい方から配列を埋める。足し算は 1 項目につき 1 回、同じ値を 2 度計算しない。値が大きいので long long にする（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>メモ化は、再帰に memo[N] を足し、2 回め以降を表引きにする。fibo(N) の呼び出しは 2N - 1 回になり、反復と同じく N に比例する（<a class="xref" href="#s6" data-go="6">6</a>・<a class="xref" href="#s7" data-go="7">7</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>フィボナッチ数列</th><td>F[0] = 0、F[1] = 1、F[N] = F[N - 1] + F[N - 2] で決まる数列。コードの出力の「N 項目」は F[N]。</td></tr>
+        <tr><th>呼び出しの木</th><td>再帰の呼び出しを、呼んだ側と呼ばれた側で結んだ木。丸が 1 回の呼び出しで、引数 N が書いてある。</td></tr>
+        <tr><th>ベースケース</th><td>分けずに値を返す入力。code 4.5 では N == 0 と N == 1。</td></tr>
+        <tr><th>反復</th><td>for 文で、小さい項から順に求める書き方。再帰のような積み重なりが無い。</td></tr>
+        <tr><th>メモ化</th><td>求めた値を配列に控え、同じ引数で呼ばれたら控えを返す書き方。初めは -1 などの「未計算」の印で埋める。</td></tr>
+        <tr><th>表引き</th><td>計算せずに、控えた配列から値を読むこと。code 4.8 の 14 行め。</td></tr>
+        <tr><th>long long</th><td>64 ビット以上の整数型。F[47] 以降は 32 ビットの int に入らない。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-4-5" data-code="4.5">
+int fibo(int N) {
+    // ベースケース
+    if (N == 0) return 0;
+    else if (N == 1) return 1;
+
+    // 再帰呼び出し
+    return fibo(N - 1) + fibo(N - 2);
+}
+</script>
+<script type="text/plain" id="src-4-6" data-code="4.6">
+#include <iostream>
+using namespace std;
+
+int fibo(int N) {
+    cout << "fibo(" << N << ") を呼び出しました" << endl;
+    
+    // ベースケース
+    if (N == 0) return 0;
+    else if (N == 1) return 1;
+
+    // 再帰的に答えを求めて出力する
+    int result = fibo(N - 1) + fibo(N - 2);
+    cout << N << " 項目 = " << result << endl;
+
+    return result;
+}
+
+int main() {
+    fibo(6);
+}
+</script>
+<script type="text/plain" id="src-4-7" data-code="4.7">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    vector<long long> F(50);
+    F[0] = 0, F[1] = 1;
+    for (int N = 2; N < 50; ++N) {
+        F[N] = F[N - 1] + F[N - 2];
+        cout << N << " 項目: " << F[N] << endl;
+    }
+}
+</script>
+<script type="text/plain" id="src-4-8" data-code="4.8">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+// fibo(N) の答えをメモ化する配列
+vector<long long> memo;
+
+long long fibo(int N) {
+    // ベースケース
+    if (N == 0) return 0;
+    else if (N == 1) return 1;
+
+    // メモをチェック (すでに計算済みならば答えをリターンする)
+    if (memo[N] != -1) return memo[N];
+
+    // 答えをメモ化しながら，再帰呼び出し
+    return memo[N] = fibo(N - 1) + fibo(N - 2);
+}
+
+int main() {
+    // メモ化用配列を -1 で初期化する
+    memo.assign(50, -1);
+
+    // fibo(49) をよびだす
+    fibo(49);
+
+    // memo[0], ..., memo[49] に答えが格納されている
+    for (int N = 2; N < 50; ++N) {
+        cout << N << " 項目: " << memo[N] << endl;
+    }
+}
+</script>
+<!-- 例（4.5 は main が無いので、pre・post で main を足して動かす。足した main はページに載せない。out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  {"id":"4.5","code":"4.5","pre":"#include <iostream>\nusing namespace std;\n","post":"int main() { cout << fibo(6) << endl; }\n","in":"","out":"8\n"},
+  {"id":"4.6","code":"4.6","in":"","out":"fibo(6) を呼び出しました\nfibo(5) を呼び出しました\nfibo(4) を呼び出しました\nfibo(3) を呼び出しました\nfibo(2) を呼び出しました\nfibo(1) を呼び出しました\nfibo(0) を呼び出しました\n2 項目 = 1\nfibo(1) を呼び出しました\n3 項目 = 2\nfibo(2) を呼び出しました\nfibo(1) を呼び出しました\nfibo(0) を呼び出しました\n2 項目 = 1\n4 項目 = 3\nfibo(3) を呼び出しました\nfibo(2) を呼び出しました\nfibo(1) を呼び出しました\nfibo(0) を呼び出しました\n2 項目 = 1\nfibo(1) を呼び出しました\n3 項目 = 2\n5 項目 = 5\nfibo(4) を呼び出しました\nfibo(3) を呼び出しました\nfibo(2) を呼び出しました\nfibo(1) を呼び出しました\nfibo(0) を呼び出しました\n2 項目 = 1\nfibo(1) を呼び出しました\n3 項目 = 2\nfibo(2) を呼び出しました\nfibo(1) を呼び出しました\nfibo(0) を呼び出しました\n2 項目 = 1\n4 項目 = 3\n6 項目 = 8\n"},
+  {"id":"4.7","code":"4.7","in":"","out":"2 項目: 1\n3 項目: 2\n4 項目: 3\n5 項目: 5\n6 項目: 8\n7 項目: 13\n8 項目: 21\n9 項目: 34\n10 項目: 55\n11 項目: 89\n12 項目: 144\n13 項目: 233\n14 項目: 377\n15 項目: 610\n16 項目: 987\n17 項目: 1597\n18 項目: 2584\n19 項目: 4181\n20 項目: 6765\n21 項目: 10946\n22 項目: 17711\n23 項目: 28657\n24 項目: 46368\n25 項目: 75025\n26 項目: 121393\n27 項目: 196418\n28 項目: 317811\n29 項目: 514229\n30 項目: 832040\n31 項目: 1346269\n32 項目: 2178309\n33 項目: 3524578\n34 項目: 5702887\n35 項目: 9227465\n36 項目: 14930352\n37 項目: 24157817\n38 項目: 39088169\n39 項目: 63245986\n40 項目: 102334155\n41 項目: 165580141\n42 項目: 267914296\n43 項目: 433494437\n44 項目: 701408733\n45 項目: 1134903170\n46 項目: 1836311903\n47 項目: 2971215073\n48 項目: 4807526976\n49 項目: 7778742049\n"},
+  {"id":"4.8","code":"4.8","in":"","out":"2 項目: 1\n3 項目: 2\n4 項目: 3\n5 項目: 5\n6 項目: 8\n7 項目: 13\n8 項目: 21\n9 項目: 34\n10 項目: 55\n11 項目: 89\n12 項目: 144\n13 項目: 233\n14 項目: 377\n15 項目: 610\n16 項目: 987\n17 項目: 1597\n18 項目: 2584\n19 項目: 4181\n20 項目: 6765\n21 項目: 10946\n22 項目: 17711\n23 項目: 28657\n24 項目: 46368\n25 項目: 75025\n26 項目: 121393\n27 項目: 196418\n28 項目: 317811\n29 項目: 514229\n30 項目: 832040\n31 項目: 1346269\n32 項目: 2178309\n33 項目: 3524578\n34 項目: 5702887\n35 項目: 9227465\n36 項目: 14930352\n37 項目: 24157817\n38 項目: 39088169\n39 項目: 63245986\n40 項目: 102334155\n41 項目: 165580141\n42 項目: 267914296\n43 項目: 433494437\n44 項目: 701408733\n45 項目: 1134903170\n46 項目: 1836311903\n47 項目: 2971215073\n48 項目: 4807526976\n49 項目: 7778742049\n"}
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const S45 = A.src('src-4-5'), S46 = A.src('src-4-6'), S47 = A.src('src-4-7'), S48 = A.src('src-4-8');
+  const SRC = { '4.5': S45, '4.6': S46, '4.7': S47, '4.8': S48 };
+  // 行番号は本のコードの行。想定の行とずれていたら console.error（verify.mjs が拾う）
+  const LN = (src, n, re) => { if (!re.test(src.lines[n - 1] || '')) console.error('[algo] code ' + src.code + ' の ' + n + ' 行めが想定と違う: ' + src.lines[n - 1]); return n; };
+  // 数は載せたコードと例から読む（値の出どころを 1 つにする）
+  const N0 = Number(/^\s*fibo\((\d+)\);/m.exec(S46.text)[1]);          // 4.6 の main の fibo(6)
+  const TOP = Number(/^\s*fibo\((\d+)\);/m.exec(S48.text)[1]);         // 4.8 の main の fibo(49)
+  const SIZE = Number(/vector<long long> F\((\d+)\)/.exec(S47.text)[1]);   // 4.7 の配列の大きさ 50
+  if (Number(/fibo\((\d+)\)/.exec(A.caseOf('4.5').post)[1]) !== N0) console.error('[algo] 4.5 の例の呼び出しの N が 4.6 と違う');
+  if (Number(/memo\.assign\((\d+),/.exec(S48.text)[1]) !== SIZE || SIZE !== TOP + 1) console.error('[algo] 4.7・4.8 の配列の大きさが違う');
+  const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+  /* ============================================================
+     呼び出しの木。節の番号は、呼ばれる順（追跡の enter の順）に振る
+     ============================================================ */
+  const SZ = (n) => (n < 2 ? 1 : 1 + SZ(n - 1) + SZ(n - 2));     // fibo(n) の木の節の数 = 呼び出しの回数
+  const NODES = [];
+  (function grow(n, par) { const id = NODES.length; NODES.push({ id, parent: par, label: String(n), n }); if (n >= 2) { grow(n - 1, id); grow(n - 2, id); } })(N0, null);
+  const KIDS = NODES.map(() => []);
+  NODES.forEach((x) => { if (x.parent != null) KIDS[x.parent].push(x.id); });
+  const NODE_N = NODES.length;
+
+  /* ============================================================
+     追跡 1: 再帰（code 4.5 は 1〜8 行め、code 4.6 は 4〜20 行め）
+     状態: vis 節の状態（0 まだ呼ばれない・1 呼ばれて戻りを待つ・2 値を返した・3 切った枝）、val 戻り値、rd 控えを読んだ節、
+           st 呼び出しのスタック（下から）、cur 動いている節、calls 呼び出しの回数、ret 最後に返した値、out 標準出力
+     fly: 戻り値が子から親へ飛ぶ事象に付ける [子の節, 親の節, 値]
+     ============================================================ */
+  function runRec(v46) {
+    const S_ = v46 ? S46 : S45;
+    const L = v46
+      ? { enter: LN(S_, 4, /int fibo/), rep: LN(S_, 5, /cout/), c0: LN(S_, 8, /N == 0/), c1: LN(S_, 9, /N == 1/), call: LN(S_, 12, /result = fibo/), prt: LN(S_, 13, /cout/), ret: LN(S_, 15, /return result/), main: LN(S_, 19, /fibo\(\d+\);/) }
+      : { enter: LN(S_, 1, /int fibo/), c0: LN(S_, 3, /N == 0/), c1: LN(S_, 4, /N == 1/), call: LN(S_, 7, /return fibo/), main: null };
+    const T = A.trace({ vis: NODES.map(() => 0), val: NODES.map(() => null), rd: NODES.map(() => false), memo: null, mi: null, st: [], cur: null, calls: 0, out: '', ret: null });
+    let next = 0;
+    const top = (s) => s.st[s.st.length - 1];
+    T.ev(L.main, null, { op: 'start' }); T.tag('start');
+    const f = (n) => {
+      const id = next++;
+      T.ev(L.enter, (s) => { s.vis[id] = 1; s.cur = id; s.calls++; s.st.push({ id, n, res: null }); }, { op: 'enter', id, n }); T.tag('e' + id);
+      if (v46) { T.ev(L.rep, (s) => { s.out += 'fibo(' + n + ') を呼び出しました\n'; }, { op: 'report', id, n }); T.tag('q' + id); }
+      T.ev(L.c0, null, { op: 'cmp0', id, n, yes: n === 0 });
+      if (n === 0) { T.ev(L.c0, (s) => { s.vis[id] = 2; s.val[id] = 0; s.ret = 0; }, { op: 'ret', id, n, v: 0 }); T.tag('r' + id); return 0; }
+      T.ev(L.c1, null, { op: 'cmp1', id, n, yes: n === 1 });
+      if (n === 1) { T.ev(L.c1, (s) => { s.vis[id] = 2; s.val[id] = 1; s.ret = 1; }, { op: 'ret', id, n, v: 1 }); T.tag('r' + id); return 1; }
+      const c1 = id + 1, c2 = id + 1 + SZ(n - 1);
+      T.ev(L.call, null, { op: 'call1', id, n, c: n - 1 }); T.tag('c' + id);
+      const a = f(n - 1);
+      T.ev(L.call, (s) => { s.st.pop(); s.cur = id; }, { op: 'call2', id, n, a, c: n - 2, fly: [c1, id, a] });
+      const b = f(n - 2), r = a + b;
+      if (v46) {
+        T.ev(L.call, (s) => { s.st.pop(); s.cur = id; top(s).res = r; }, { op: 'got', id, n, a, b, r, fly: [c2, id, b] });
+        T.ev(L.prt, (s) => { s.out += n + ' 項目 = ' + r + '\n'; }, { op: 'print', id, n, r }); T.tag('p' + id);
+        T.ev(L.ret, (s) => { s.vis[id] = 2; s.val[id] = r; s.ret = r; }, { op: 'ret', id, n, v: r, a, b });
+      } else {
+        T.ev(L.call, (s) => { s.st.pop(); s.cur = id; s.vis[id] = 2; s.val[id] = r; s.ret = r; }, { op: 'ret', id, n, v: r, a, b, fly: [c2, id, b] });
+      }
+      T.tag('r' + id);
+      return r;
+    };
+    const total = f(N0);
+    T.ev(L.main, (s) => { s.st.pop(); s.cur = null; }, { op: 'done', v: total }); T.tag('done');
+    return T;
+  }
+  const T45 = runRec(false), T46 = runRec(true);
+  A.check('code 4.5（例 4.5）', T45.s.ret + '\n', A.caseOf('4.5').out);
+  A.check('code 4.6（例 4.6）', T46.s.out, A.caseOf('4.6').out);
+  if (T45.s.calls !== NODE_N || T46.s.calls !== NODE_N) console.error('[algo] 呼び出しの回数が木の節の数と違う');
+
+  /* 追跡 2: 手で解く場面の最後の段階。控え（メモ）を取りながら、同じ木をたどり直す。切った枝（vis = 3）は薄い丸で残す */
+  function runMemoHand() {
+    const T = A.trace({ vis: NODES.map(() => 0), val: NODES.map(() => null), rd: NODES.map(() => false), memo: new Array(N0 + 1).fill(-1), mi: null, st: [], cur: null, calls: 0, out: '', ret: null });
+    let next = 0;
+    const cut = (s, id) => KIDS[id].forEach((k) => { s.vis[k] = 3; cut(s, k); });
+    const f = (n) => {
+      const id = next++;
+      T.ev(null, (s) => { s.vis[id] = 1; s.cur = id; s.calls++; s.mi = null; }, { op: 'enter', id, n });
+      if (n < 2) { T.ev(null, (s) => { s.vis[id] = 2; s.val[id] = n; s.ret = n; }, { op: 'ret', id, n, v: n }); return n; }
+      if (T.s.memo[n] !== -1) {
+        const v = T.s.memo[n];
+        T.ev(null, (s) => { s.vis[id] = 2; s.val[id] = v; s.rd[id] = true; s.mi = n; cut(s, id); }, { op: 'hit', id, n, v });
+        next += SZ(n) - 1;     // 切った枝の節の番号を飛ばす
+        return v;
+      }
+      const a = f(n - 1), b = f(n - 2), r = a + b;
+      T.ev(null, (s) => { s.vis[id] = 2; s.val[id] = r; s.memo[n] = r; s.mi = n; s.cur = id; }, { op: 'ret', id, n, v: r, a, b });
+      return r;
+    };
+    f(N0);
+    T.ev(null, (s) => { s.cur = null; s.mi = null; }, { op: 'done', v: T.s.val[0] }); T.tag('end');
+    return T;
+  }
+  const TM6 = runMemoHand();
+
+  /* 追跡 3: 反復（code 4.7 の 5〜12 行め）。F は 50 個の 0 で用意し、hi は書き込み済みの最大の添字、wn は図に出す N */
+  function runIter() {
+    const L = { alloc: LN(S47, 6, /vector<long long> F/), base: LN(S47, 7, /F\[0\] = 0/), loop: LN(S47, 8, /for \(int N = 2/), add: LN(S47, 9, /F\[N\] = F\[N - 1\]/), out: LN(S47, 10, /cout/) };
+    const T = A.trace({ F: null, N: null, wn: 2, hi: -1, adds: 0, out: '' });
+    T.ev(L.alloc, (s) => { s.F = new Array(SIZE).fill(0); }, { op: 'alloc' }); T.tag('alloc');
+    T.ev(L.base, (s) => { s.F[0] = 0; s.hi = 0; }, { op: 'set', i: 0 });
+    T.ev(L.base, (s) => { s.F[1] = 1; s.hi = 1; }, { op: 'set', i: 1 }); T.tag('base');
+    for (let N = 2; ; N++) {
+      const go = N < SIZE;
+      T.ev(L.loop, (s) => { s.N = go ? N : null; if (go) s.wn = N; }, { op: go ? 'loop' : 'exit', n: N });
+      if (!go) { T.tag('end'); break; }
+      const a = T.s.F[N - 2], b = T.s.F[N - 1];
+      T.ev(L.add, (s) => { s.F[N] = a + b; s.hi = N; s.adds++; }, { op: 'add', n: N, a, b, v: a + b });
+      T.ev(L.out, (s) => { s.out += N + ' 項目: ' + s.F[N] + '\n'; }, { op: 'out', n: N, v: a + b });
+      T.tag('n' + N);
+    }
+    return T;
+  }
+  const T47 = runIter();
+  A.check('code 4.7（例 4.7）', T47.s.out, A.caseOf('4.7').out);
+
+  /* 追跡 4: メモ化（code 4.8 の 6〜30 行め）。memo は -1 で用意し、st は呼び出しのスタック（ph: in 入った・w1 fibo(N - 1) の戻り待ち・w2 fibo(N - 2) の戻り待ち・ret 値を返す） */
+  function runMemo() {
+    const L = { enter: LN(S48, 8, /long long fibo/), c0: LN(S48, 10, /N == 0/), c1: LN(S48, 11, /N == 1/), chk: LN(S48, 14, /memo\[N\] != -1/), call: LN(S48, 17, /return memo\[N\] =/), init: LN(S48, 22, /memo\.assign/), main: LN(S48, 25, /fibo\(\d+\);/), loop: LN(S48, 28, /for \(int N = 2/), out: LN(S48, 29, /cout/) };
+    const T = A.trace({ memo: null, st: [], mi: null, calls: 0, ret: null, out: '', N: null });
+    const top = (s) => s.st[s.st.length - 1];
+    T.ev(L.init, (s) => { s.memo = new Array(SIZE).fill(-1); }, { op: 'init' }); T.tag('init');
+    T.ev(L.main, null, { op: 'start' }); T.tag('start');
+    let bottom = false, hit1 = false;
+    const f = (n) => {
+      T.ev(L.enter, (s) => { s.st.push({ n, ph: 'in', v: null }); s.calls++; s.mi = null; }, { op: 'enter', n });
+      if (n === 1 && !bottom) { bottom = true; T.tag('bottom'); }
+      T.ev(L.c0, null, { op: 'cmp0', n, yes: n === 0 });
+      if (n === 0) { T.ev(L.c0, (s) => { top(s).ph = 'ret'; top(s).v = 0; s.ret = 0; }, { op: 'ret', n, v: 0 }); return 0; }
+      T.ev(L.c1, null, { op: 'cmp1', n, yes: n === 1 });
+      if (n === 1) { T.ev(L.c1, (s) => { top(s).ph = 'ret'; top(s).v = 1; s.ret = 1; }, { op: 'ret', n, v: 1 }); return 1; }
+      const m = T.s.memo[n], hit = m !== -1;
+      T.ev(L.chk, (s) => { s.mi = n; }, { op: 'memo', n, hit, m });
+      if (hit) {
+        T.ev(L.chk, (s) => { top(s).ph = 'ret'; top(s).v = m; s.ret = m; s.mi = n; }, { op: 'hit', n, v: m });
+        if (!hit1) { hit1 = true; T.tag('hit1'); }
+        return m;
+      }
+      T.ev(L.call, (s) => { top(s).ph = 'w1'; s.mi = null; }, { op: 'call1', n });
+      const a = f(n - 1);
+      T.ev(L.call, (s) => { s.st.pop(); top(s).ph = 'w2'; s.mi = null; }, { op: 'call2', n, a });
+      const b = f(n - 2), r = a + b;
+      T.ev(L.call, (s) => { s.st.pop(); s.memo[n] = r; top(s).ph = 'ret'; top(s).v = r; s.ret = r; s.mi = n; }, { op: 'store', n, a, b, r });
+      if (n === 2) T.tag('st2');
+      if (n === TOP) T.tag('st' + TOP);
+      return r;
+    };
+    f(TOP);
+    T.ev(L.main, (s) => { s.st.pop(); s.mi = null; }, { op: 'done' }); T.tag('done');
+    for (let N = 2; ; N++) {
+      const go = N < SIZE;
+      T.ev(L.loop, (s) => { s.N = go ? N : null; }, { op: go ? 'loop' : 'exit', n: N });
+      if (!go) break;
+      T.ev(L.out, (s) => { s.out += N + ' 項目: ' + s.memo[N] + '\n'; }, { op: 'out', n: N });
+    }
+    T.tag('end');
+    return T;
+  }
+  const T48 = runMemo();
+  A.check('code 4.8（例 4.8）', T48.s.out, A.caseOf('4.8').out);
+  A.check('code 4.7 と 4.8 の出力', T47.s.out, T48.s.out);
+  const OUT46 = A.caseOf('4.6').out, OUT47 = A.caseOf('4.7').out;
+
+  /* 回数の数え方（場面7）。再帰は 1 + fibo(N - 1) の回数 + fibo(N - 2) の回数、メモ化は memo を引く再帰を数え、反復は N = 2 から N まで */
+  const plainCalls = (n) => { const c = [1, 1]; for (let i = 2; i <= n; i++) c[i] = 1 + c[i - 1] + c[i - 2]; return c[n]; };
+  const memoCalls = (n) => { let k = 0; const m = new Array(n + 1).fill(-1); (function g(x) { k++; if (x < 2) return x; if (m[x] !== -1) return m[x]; return (m[x] = g(x - 1) + g(x - 2)); })(n); return k; };
+  const iterLoops = (n) => n - 1;
+  if (plainCalls(N0) !== T45.s.calls) console.error('[algo] 再帰の呼び出しの数え方が追跡と違う');
+  if (memoCalls(N0) !== TM6.s.calls) console.error('[algo] メモ化（N = ' + N0 + '）の呼び出しの数え方が追跡と違う');
+  if (memoCalls(TOP) !== T48.s.calls) console.error('[algo] メモ化（N = ' + TOP + '）の呼び出しの数え方が追跡と違う');
+  if (iterLoops(TOP) !== T47.s.adds) console.error('[algo] 反復の回数の数え方が追跡と違う');
+  if (plainCalls(30) !== 2692537 || plainCalls(TOP) !== 25172538049 || memoCalls(TOP) !== 97) console.error('[algo] 本文に書いた回数が計算と違う');
+
+  /* ---------- 部品: 2 行の「この行でしたこと」（長い式を言い回しで縮めずに済む） ---------- */
+  function say2(parent, x, y, w, h, title, o) {
+    o = o || {};
+    const g = S.g({}, parent), cls = 't-mono pre ' + (o.cls || 't-lg');
+    S.rect(x, y, w, h, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+    S.text(x + 10, y + 16, title, { cls: 't-xs t-dim' }, g);
+    const t1 = S.text(x + 12, y + h - 36, '', { cls }, g), t2 = S.text(x + 12, y + h - 13, '', { cls }, g);
+    const api = { g, set(a, b) { const u = a || '', v = b || ''; if (t1.textContent !== u) t1.textContent = u; if (t2.textContent !== v) t2.textContent = v; return api; } };
+    return api;
+  }
+  /* 標準出力の最後の K 行だけを見せる（長い出力用）。題に、全部で何行かを書く */
+  function tailSet(term, text, K, name) {
+    const body = text.replace(/\n$/, ''), lines = body ? body.split('\n') : [];
+    term.set(lines.slice(-K).join('\n') + (lines.length ? '\n' : ''));
+    term.title(name + (lines.length > K ? '（最後の ' + K + ' 行。ここまで ' + lines.length + ' 行）' : lines.length ? '（' + lines.length + ' 行）' : ''));
+  }
+  const tailK = (h, lh) => Math.floor((h - 43) / lh) + 1;      // A.term の高さ h に入る行数（フォント 15px のとき）
+  /* 細い箱の帯（配列の全体）。0・10・…の目盛りを下に書く */
+  function strip(g, x, y, n, w, gap, h, title) {
+    S.text(x, y - 9, title, { cls: 't-sm t-dim' }, g);
+    const C = A.cells(g, x, y, n, { w, h, gap, idx: false });
+    [0, 10, 20, 30, 40, n - 1].forEach((i) => S.text(C.cx(i), y + h + 13, String(i), { cls: 't-c t-xs t-dim t-mono' }, g));
+    return C;
+  }
+  const codeTitle = (sc) => 'codes/' + LIST.file(sc.code);
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const SEQ = T47.s.F.slice(0, 10);
+  const abbr = (out, head, tail) => { const L = out.replace(/\n$/, '').split('\n'); return L.slice(0, head).concat(['…'], L.slice(-tail)).join('\n') + '\n'; };
+  const IO = A.trace({ n: 0, stage: 0 });
+  SEQ.forEach((v, k) => { IO.ev(null, (s) => { s.n = k + 1; }, { op: 'seq', idx: k }); if (k === 1) IO.tag('f1'); });
+  IO.tag('f9');
+  IO.ev(null, (s) => { s.stage = 1; }, { op: 'prog' }); IO.tag('prog');
+  IO.ev(null, (s) => { s.stage = 2; }, { op: 'o46' });
+  IO.ev(null, (s) => { s.stage = 3; }, { op: 'o47' }); IO.tag('outs');
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {};
+    const X = tall ? 10 : 40, cw = tall ? 38 : 76, ch = tall ? 46 : 60, cgap = tall ? 5 : 8;
+    S.text(X, tall ? 22 : 46, 'フィボナッチ数列 F（添字は 0 から数える）', { cls: 't-md t-mid' }, g);
+    V.a = A.cells(g, tall ? 40 : 66, tall ? 40 : 108, 10, { w: cw, h: ch, gap: cgap, name: 'F', cls: tall ? 't-lg' : 't-xxl', ncls: tall ? 't-md' : 't-xl', idxCls: 't-sm t-dim t-mono' });
+    V.lk = A.links(g);
+    S.text(X, tall ? 128 : 218, 'F[N] = F[N - 1] + F[N - 2]（N が 2 以上）', { cls: (tall ? 't-md' : 't-lg') + ' t-mid t-mono' }, g);
+    // code 4.5: fibo(6) を呼ぶと 8 が返る
+    V.prog = S.g({}, g);
+    const py = tall ? 152 : 262;
+    S.text(X, py, 'code 4.5（main は例で足した）', { cls: 't-sm t-dim' }, V.prog);
+    S.rect(X, py + 14, 130, 56, { rx: 6, cls: 'f-in s-mid w15' }, V.prog);
+    S.text(X + 65, py + 14 + 36, 'fibo(' + N0 + ')', { cls: 't-c t-xl t-mono t-b' }, V.prog);
+    S.arrow(V.prog, X + 136, py + 42, X + 170, py + 42, 'mid');
+    S.text(X + 153, py + 32, 'return', { cls: 't-c t-xs t-mid t-mono' }, V.prog);
+    S.rect(X + 174, py + 14, 76, 56, { rx: 4, cls: 'f-d-soft s-d w2' }, V.prog);
+    S.text(X + 212, py + 14 + 37, String(SEQ[N0]), { cls: 't-c t-xxl t-mono t-b' }, V.prog);
+    S.text(X + (tall ? 270 : 0), tall ? py + 52 : py + 104, 'F[' + N0 + '] = ' + SEQ[N0] + ' を返す', { cls: 't-lg' }, V.prog);
+    if (!tall) {
+      V.o46 = A.term(g, 330, 244, 290, 214, 'code 4.6 の標準出力（全 37 行）', { cls: 't-lg', lh: 28 });
+      V.o47 = A.term(g, 640, 244, 290, 214, 'code 4.7・4.8 の標準出力（全 48 行）', { cls: 't-lg', lh: 28 });
+    } else {
+      V.o46 = A.term(g, 10, 246, 480, 188, 'code 4.6 の標準出力（全 37 行）', { cls: 't-lg', lh: 24 });
+      V.o47 = A.term(g, 10, 446, 480, 188, 'code 4.7・4.8 の標準出力（全 48 行）', { cls: 't-lg', lh: 24 });
+      g.setAttribute('viewBox', '0 0 500 646');
+    }
+    V.o46.set(abbr(OUT46, 3, 2));
+    V.o47.set(abbr(OUT47, 3, 2));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const moving = cur.op === 'seq', s = moving && f < 0.5 ? prev.s : cur.s;
+    for (let i = 0; i < 10; i++) {
+      const on = i < s.n;
+      V.a.val(i, on ? SEQ[i] : '');
+      V.a.mark(i, moving && cur.idx === i && (f < 1 || i >= 2) ? 'cur' : on && s.stage >= 1 && i === N0 ? 'hit' : '');
+    }
+    const j = moving ? cur.idx : -1, L = [];
+    if (j >= 2) {
+      const y = V.a.y - 6;
+      const b = V.a.cx(1) - V.a.cx(0) > 60 ? 1 : 0.6;
+      L.push({ x1: V.a.cx(j - 2), y1: y, x2: V.a.cx(j), y2: y, bend: 34 * b, c: 'x', p2: 3 });
+      L.push({ x1: V.a.cx(j - 1), y1: y, x2: V.a.cx(j), y2: y, bend: 20 * b, c: 'x', p2: 3 });
+    }
+    V.lk.set(L);
+    V.prog.style.display = s.stage >= 1 ? '' : 'none';
+    V.o46.g.style.display = s.stage >= 2 ? '' : 'none';
+    V.o47.g.style.display = s.stage >= 3 ? '' : 'none';
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.7, tall: true,
+    steps: [
+      { where: '数列', title: '0 と 1 から始まる', to: 'f1',
+        text: 'フィボナッチ数列 F は、{d|F[0] = 0}、{d|F[1] = 1} から始まる。2 項目以降は、1 つ前と 2 つ前の和で決まる。コードの出力の「N 項目」は F[N] のことで、F[0] を 0 項目と数える。' },
+      { where: '和で続く', title: '前の 2 つを足す', to: 'f9', per: 0.6,
+        text: 'F[2] = 0 + 1 = 1、F[3] = 1 + 1 = 2、F[4] = 2 + 1 = 3、… と続く。矢印の先の F[9] は 21 + 13 = {x|34} で、値は急に大きくなる。F[49] は 7778742049 で、10 桁になる。' },
+      { where: 'code 4.5', title: 'fibo(6) は 8 を返す', to: 'prog',
+        text: 'code 4.5 の fibo(N) は、F[N] を返す関数である。fibo(6) の戻り値は {x|8}。4.5 には main が無いので、例では fibo(6) の値を 1 行出す main を足して動かした。' },
+      { where: 'code 4.6〜4.8', title: '出力は 37 行と 48 行', to: 'outs',
+        text: 'code 4.6 は fibo(6) を呼び、呼び出しと結果を 37 行出す。code 4.7 と 4.8 は、2 項目から 49 項目まで 48 行出す。どれも入力は読まない。図は間を … で省いた。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で解く（呼び出しの木。追跡 1 の enter・ret だけを見せ、最後の段階だけ追跡 2）
+     ============================================================ */
+  const HL = {
+    wide: { w: 960, say: [40, 12, 880, 56], tree: [40, 92, 880], dy: 68, r: 17, cls: 't-lg', vars: [40, 484, 236, 110, 12], memo: [584, 482, 7, 46, 6] },
+    tall: { w: 500, say: [10, 10, 480, 56], tree: [10, 84, 480], dy: 52, r: 14, cls: 't-md', vars: [10, 408, 236, 110, 8], memo: [36, 462, 7, 56, 6] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? HL.tall : HL.wide;
+    V.say = A.say(g, ...L.say, '手でしていること', { cls: 't-lg' });
+    V.tree = A.tree(g, ...L.tree, NODES, { dy: L.dy, r: L.r, cls: L.cls, scls: 't-sm t-mid t-mono' });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], [['calls', '呼んだ回数'], ['ans', 'fibo(' + N0 + ')']], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4], h: 40, cls: 't-xl', ncls: 't-md' });
+    V.memo = A.cells(g, L.memo[0], L.memo[1], L.memo[2], { w: L.memo[3], h: 40, gap: L.memo[4], name: 'memo', cls: 't-lg', ncls: 't-md', idxCls: 't-sm t-dim t-mono' });
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + (L.memo[1] + 40 + 30));
+    return V;
+  }
+  function sayHand(ev, hl) {
+    if (hl) return 'fibo(3) は 3 回、fibo(2) は 5 回';
+    const n = ev.n;
+    switch (ev.op) {
+      case 'enter': return n >= 2 ? 'fibo(' + n + ') = fibo(' + (n - 1) + ') + fibo(' + (n - 2) + ') に分ける' : 'fibo(' + n + ') = ' + n + '（分けない）';
+      case 'ret': return n >= 2 ? 'fibo(' + n + ') = ' + ev.a + ' + ' + ev.b + ' = ' + ev.v : 'fibo(' + n + ') は ' + n + ' と決まっている';
+      case 'hit': return 'fibo(' + n + ') は控えにある → ' + ev.v + ' を読む';
+      case 'done': return 'fibo(' + N0 + ') = ' + ev.v + '（丸は ' + ev.s.calls + ' 個）';
+    }
+    return '';
+  }
+  function drawHand(V, cur, prev, f, info) {
+    const s = f >= 0.5 ? cur.s : prev.s, hl = !!info.st.hl, map = {};
+    NODES.forEach((x) => {
+      const v = s.vis[x.id];
+      if (!v) return;
+      let kind;
+      if (hl) kind = x.n === 2 || x.n === 3 ? 'cur' : 'done';
+      else if (v === 3) kind = 'dim';
+      else if (s.rd[x.id] || s.cur === x.id) kind = 'cur';
+      else kind = v === 2 ? 'hit' : '';
+      map[x.id] = { show: true, kind, ekind: !hl && v !== 3 && s.cur === x.id ? 'cur' : v === 3 ? 'dim' : '', sub: v === 3 ? null : v === 2 ? s.val[x.id] : '?' };
+    });
+    V.tree.set(map, { show: false });
+    V.say.set(sayHand(cur, hl));
+    V.vars.set({ calls: s.calls ? s.calls + ' 回' : '', ans: s.vis[0] === 2 ? s.val[0] : '' }, []);
+    V.memo.g.style.display = s.memo ? '' : 'none';
+    if (s.memo) for (let i = 0; i < V.memo.n; i++) V.memo.val(i, s.memo[i]).mark(i, s.mi === i ? 'cur' : s.memo[i] !== -1 ? 'hit' : 'dim');
+  }
+  const s2 = A.scene({
+    trace: T45, per: 0.5, tall: true,
+    only: (e) => e.op === 'enter' || e.op === 'ret' || e.op === 'hit' || e.op === 'done',
+    steps: [
+      { where: '分ける', title: '2 つに分けて、1 と 0 で止まる', to: 'r4',
+        text: 'fibo(6) は、fibo(5) と fibo(4) の和に分ける。fibo(5) も fibo(4) と fibo(3) の和に分け、1 項目まで続ける。fibo(1) = 1、fibo(0) = 0 は分けずに決まり、fibo(2) = 1 + 0 = {x|1}。' },
+      { where: '戻る', title: '戻りながら足す', to: 'r1', per: 0.35,
+        text: 'fibo(3) = 1 + 1 = {x|2}、fibo(4) = 2 + 1 = 3、fibo(5) = 3 + 2 = 5。値が決まった丸には色が付き、その値が呼び出し元の和に入る。fibo(4) の 2 つめの fibo(2) は、最初から求め直している。' },
+      { where: 'もう 1 つの項', title: 'fibo(4) も同じに求める', to: 'r0', per: 0.35,
+        text: 'fibo(6) のもう 1 つの項 fibo(4) も、同じ手順で求める。fibo(4) = {d|3} が決まり、fibo(6) = 5 + 3 = {x|8} になる。丸の数は 25 個で、答えの 8 に対して多い。' },
+      { where: '同じ丸', title: '同じ計算が何度も出る', to: 'r0', hl: true,
+        text: '同じ数字の丸は、同じ値を求めている。fibo(3) が 3 個、fibo(2) が 5 個ある。fibo(6) の答えは 8 でも、同じ問いを何度も解いたぶんだけ、丸が増えている。' },
+      { where: '控える', title: '求めた値を控えておく', trace: TM6, to: 'end', per: 0.4,
+        text: 'もう一度、求めた値を控えながらやり直す。2 つめの fibo(2)・fibo(3)・fibo(4) は控えを読むだけ（色付きの丸）で、その先の丸は要らない（薄い丸）。丸は 25 個から 11 個になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawHand(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面3・4 コードの場面（4.5・4.6）。左上に呼び出しの木、右（縦長では下）にコード
+     ============================================================ */
+  function setupRec(ctx, tall, v46) {
+    const g = ctx.svg, V = { v46, tall }, sc = v46 ? S46 : S45;
+    const X = tall ? 10 : 14, W = tall ? 480 : 442, TY = tall ? 10 : 14, DY = v46 ? 50 : 76, R = v46 ? 13 : 15;
+    V.tree = A.tree(g, X, TY, W, NODES, { dy: DY, r: R, cls: 't-md' });
+    const vy = TY + 2 * R + 5 * DY + 24;
+    V.vars = A.vars(g, X, vy, [['N', 'N'], v46 ? ['result', 'result'] : ['ret', '戻り値'], ['calls', '呼び出し']], { cols: 3, cw: Math.floor((W - 16) / 3), nw: 62, gx: 8, h: 30, cls: 't-lg', ncls: 't-sm' });
+    let yy = vy + 42;
+    if (v46) {
+      const th = tall ? 164 : 540 - yy;
+      V.out = A.term(g, X, yy, W, th, '標準出力', { cls: 't-lg', lh: 22 });
+      V.K = tailK(th, 22);
+      yy += th + 12;
+    }
+    const C = { title: codeTitle(sc), cls: v46 ? 't-lg' : 't-xl', lh: v46 ? 20 : 34, show: [[v46 ? 4 : 1, sc.lines.length]] };
+    if (!tall) {
+      V.code = A.code(g, 466, 14, 488, sc, C);
+      V.say = say2(g, 466, 14 + V.code.h + 12, 488, 72, 'この行でしたこと');
+    } else {
+      V.say = say2(g, 10, yy, 480, 72, 'この行でしたこと');
+      V.code = A.code(g, 6, yy + 84, 488, sc, C);
+      g.setAttribute('viewBox', '0 0 500 ' + Math.ceil(yy + 84 + V.code.h + 8));
+    }
+    V.fly = A.flyer(g, { cls: 't-md', arc: 14 });
+    return V;
+  }
+  function sayRec(ev, v46) {
+    const n = ev.n, s = ev.s;
+    switch (ev.op) {
+      case 'start': return v46 ? ['fibo(' + N0 + ');  → main が fibo(' + N0 + ') を呼ぶ', ''] : ['fibo(' + N0 + ') を呼ぶ', '呼び出し元は載っていない'];
+      case 'enter': return ['int fibo(int N)  → N = ' + n + ' を受け取る', '呼び出しの ' + s.calls + ' 回め（木に丸が 1 つ増える）'];
+      case 'report': return ['cout  → 「fibo(' + n + ') を呼び出しました」を出す', '標準出力は ' + (s.out.match(/\n/g) || []).length + ' 行になる'];
+      case 'cmp0': return ['N == 0  → ' + n + ' == 0 は ' + ev.yes, ''];
+      case 'cmp1': return ['N == 1  → ' + n + ' == 1 は ' + ev.yes, ''];
+      case 'call1': return ['fibo(N - 1)  → fibo(' + ev.c + ') を呼ぶ', 'fibo(N - 2) は、これが戻ってから呼ぶ'];
+      case 'call2': return ['fibo(' + (n - 1) + ') は ' + ev.a + ' を返した', 'fibo(N - 2)  → fibo(' + ev.c + ') を呼ぶ'];
+      case 'got': return ['result = fibo(N - 1) + fibo(N - 2)', '→ ' + ev.a + ' + ' + ev.b + ' = ' + ev.r];
+      case 'print': return ['cout  → 「' + n + ' 項目 = ' + ev.r + '」を出す', '標準出力は ' + (s.out.match(/\n/g) || []).length + ' 行になる'];
+      case 'ret':
+        if (n < 2) return ['return ' + ev.v + '  → ' + ev.v + ' を返す', 'この呼び出しは、分けずに終わる'];
+        return v46 ? ['return result  → ' + ev.v + ' を返す', ''] : ['fibo(N - 1) + fibo(N - 2)  → ' + ev.a + ' + ' + ev.b + ' = ' + ev.v, 'return  → ' + ev.v + ' を返す'];
+      case 'done': return v46 ? ['fibo(' + N0 + ') が ' + ev.v + ' を返す', 'main は戻り値を使わない'] : ['fibo(' + N0 + ') が ' + ev.v + ' を返す', '呼び出しは全部で ' + s.calls + ' 回'];
+    }
+    return ['', ''];
+  }
+  const recVals = (s) => { const t = s.st[s.st.length - 1]; return { N: t ? t.n : '', ret: s.ret, result: t && t.res != null ? t.res : '', calls: s.calls }; };
+  function drawRec(V, cur, prev, f) {
+    const fly = cur.fly, s = (fly ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.code.at(cur.line);
+    const map = {};
+    NODES.forEach((x) => {
+      const v = s.vis[x.id];
+      if (v) map[x.id] = { show: true, kind: s.cur === x.id ? 'cur' : v === 2 ? 'hit' : '', ekind: s.cur === x.id ? 'cur' : '', sub: v === 2 ? s.val[x.id] : null };
+    });
+    V.tree.set(map, { show: false });
+    const vals = recVals(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(recVals(prev.s), vals, Object.keys(vals)) : []);
+    if (V.out) tailSet(V.out, s.out, V.K, '標準出力');
+    V.say.set(...sayRec(cur, V.v46));
+    if (fly) { const p0 = V.tree.pos(fly[0]), p1 = V.tree.pos(fly[1]); V.fly.at(String(fly[2]), p0[0], p0[1], p1[0], p1[1], f); } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  function recScene(T, v46, def) {
+    return A.scene(Object.assign({
+      trace: T, tall: true,
+      setup(ctx, tall) { ctx.state.V = setupRec(ctx, tall, v46); },
+      draw(ctx, cur, prev, f) { drawRec(ctx.state.V, cur, prev, f); }
+    }, def));
+  }
+  const s3 = recScene(T45, false, {
+    per: 0.4,
+    steps: [
+      { where: '1・3〜7 行め', title: 'fibo(6) は fibo(5) を呼ぶ', to: 'c0', per: 0.7,
+        text: 'fibo(6) は 1 行めで N = 6 を受け取る。3 行めの N == 0 も 4 行めの N == 1 も false なので、7 行めに進む。7 行めは 2 つの呼び出しの和で、先に fibo(5) を呼ぶ。' },
+      { where: '1・3〜7 行め', title: '先に呼ぶ側へ潜る', to: 'e5', per: 0.35,
+        text: 'fibo(5)、fibo(4)、fibo(3)、fibo(2) も同じ道をたどり、先に呼ぶ fibo(N - 1) の側へ潜って fibo(1) に着く。呼び出しのたびに丸が 1 つ増え、先に呼んだ丸は戻りを待つ。' },
+      { where: '3〜4・7 行め', title: 'fibo(1) と fibo(0) は値を返す', to: 'r4', per: 0.6,
+        text: 'fibo(1) は 4 行めの N == 1 が true で 1 を返す。fibo(0) は 3 行めで 0 を返す。2 つが戻ってから、fibo(2) は 7 行めの足し算 1 + 0 = {x|1} を実行して返す。' },
+      { where: '7 行め', title: '足し算は両方が戻ってから', to: 'r2', per: 0.4,
+        text: 'fibo(3) は fibo(1) も呼んで 1 + 1 = 2 を返す。fibo(4) の 2 つめの呼び出しは fibo(2) で、さっき求めたのと同じ引数だが、また 1 行めから計算する。fibo(4) は 2 + 1 = {x|3}。' },
+      { where: '7 行め', title: '同じ流れが続く', to: 'r1', per: 0.35, only: (e) => e.op === 'enter' || e.op === 'ret',
+        text: 'fibo(5) の 2 つめの呼び出し fibo(3) も、最初から計算し直す。fibo(5) は 3 + 2 = {x|5} を返す。戻り値は、深い呼び出しから順に決まり、呼び出し元の丸へ運ばれる。' },
+      { where: '7 行め', title: 'fibo(6) = 8', to: 'done', per: 0.3, only: (e) => e.op === 'enter' || e.op === 'ret' || e.op === 'done',
+        text: 'fibo(6) の 2 つめの呼び出し fibo(4) も、枝をまるごと計算し直して 3 を返す。fibo(6) は 5 + 3 = {x|8} を返す。呼び出しは全部で 25 回で、同じ引数の計算が何度もあった。' }
+    ]
+  });
+  const s4 = recScene(T46, true, {
+    per: 0.4,
+    steps: [
+      { where: '19・4〜12 行め', title: 'fibo(6) に入る', to: 'c0', per: 0.7,
+        text: 'main の 19 行めが fibo(6) を呼ぶ。入るとすぐ 5 行めが「fibo(6) を呼び出しました」を出し、8〜9 行めの判定は false。12 行めは fibo(5) を呼び、result は戻り値が来るまで決まらない。' },
+      { where: '5 行め', title: '入るたびに 1 行出る', to: 'q5', per: 0.6, only: (e) => e.op === 'report',
+        text: 'fibo(5)、fibo(4)、… と潜るたびに、5 行めが 1 行ずつ出す。報告は呼ばれた順に並び、fibo(1) まで来た時点で、出力は 6 行になる。13 行めはまだ 1 度も実行されていないので、結果の行は無い。' },
+      { where: '8〜15 行め', title: '最初の結果の行', to: 'p4', per: 0.5,
+        text: 'fibo(1) は 1、fibo(0) は 0 を返し、fibo(2) の result が 1 + 0 = {x|1} に決まる。13 行めが「2 項目 = 1」を出し、15 行めが 1 を返す。fibo(1) と fibo(0) は 13 行めを通らず、結果の行を出さない。' },
+      { where: '5・13 行め', title: '呼ぶ行と結果の行が混ざる', to: 'p0', per: 0.18, only: (e) => e.op === 'report' || e.op === 'print',
+        text: '続きも同じ流れで、呼ぶときは 5 行め、和が決まるときは 13 行めが 1 行ずつ出す。出力は、呼び出しの行と結果の行が混ざりながら、37 行まで伸びる。図に出すのは、いちばん新しい数行だけである。' },
+      { where: '15・19 行め', title: '37 行の出力', to: 'done', per: 0.8,
+        text: 'fibo(6) が 8 を返して、main の 19 行めに戻る。main は戻り値を出力しないので、最後の行は 13 行めが出した「6 項目 = 8」のままである。出力は、呼ぶときの 25 行と、和が決まるときの 12 行で、合わせて 37 行になった。' }
+    ]
+  });
+
+  /* ============================================================
+     場面5 反復（code 4.7）。細い帯が F の 50 マス、大きい 3 マスが今の F[N - 2]・F[N - 1]・F[N]
+     ============================================================ */
+  function setupIter(ctx, tall) {
+    const g = ctx.svg, V = { tall };
+    const X = tall ? 10 : 14, W = tall ? 480 : 442;
+    V.strip = strip(g, X, 34, SIZE, Math.floor(((W + 2) / SIZE - 2) * 10) / 10, 2, 18, 'F の 50 マス（色付きは書き込み済み）');
+    const cw = tall ? 140 : 124, cg = tall ? 30 : 34, cy = 128;
+    V.c = A.cells(g, X, cy, 3, { w: cw, h: 52, gap: cg, cls: 't-lg', idxCls: 't-md t-mid t-mono' });
+    ['F[N - 2]', 'F[N - 1]', 'F[N]'].forEach((t, i) => S.text(V.c.cx(i), cy - 9, t, { cls: 't-c t-sm t-mid t-mono' }, g));
+    S.text(X + cw + cg / 2, cy + 33, '+', { cls: 't-c t-xl t-mid' }, g);
+    S.text(X + 2 * cw + cg * 1.5, cy + 33, '=', { cls: 't-c t-xl t-mid' }, g);
+    V.cy = cy + 26;
+    V.vars = A.vars(g, X, 214, [['N', 'N'], ['adds', '足し算']], { cols: 2, cw: Math.floor((W - 12) / 2), nw: 70, gx: 12, h: 30, cls: 't-lg', ncls: 't-sm' });
+    const th = tall ? 142 : 540 - 256;
+    V.out = A.term(g, X, 256, W, th, '標準出力', { cls: 't-lg', lh: 22 });
+    V.K = tailK(th, 22);
+    const C = { title: codeTitle(S47), cls: 't-lg', lh: 28, show: [[5, S47.lines.length]] };
+    if (!tall) {
+      V.code = A.code(g, 466, 14, 488, S47, C);
+      V.say = say2(g, 466, 14 + V.code.h + 12, 488, 72, 'この行でしたこと');
+    } else {
+      const yy = 256 + th + 12;
+      V.say = say2(g, 10, yy, 480, 72, 'この行でしたこと');
+      V.code = A.code(g, 6, yy + 84, 488, S47, C);
+      g.setAttribute('viewBox', '0 0 500 ' + Math.ceil(yy + 84 + V.code.h + 8));
+    }
+    V.f1 = A.flyer(g, { cls: 't-lg', arc: 26 });
+    V.f2 = A.flyer(g, { cls: 't-lg', arc: 10 });
+    return V;
+  }
+  function sayIter(ev) {
+    const n = ev.n;
+    switch (ev.op) {
+      case 'alloc': return ['vector<long long> F(' + SIZE + ')', SIZE + ' 個の 0 で、箱を用意する'];
+      case 'set': return ev.i === 0 ? ['F[0] = 0', 'F[0] に 0 を書く'] : ['F[1] = 1', 'F[1] に 1 を書く'];
+      case 'loop': return n === 2 ? ['int N = 2  → N < ' + SIZE + ' は 2 < ' + SIZE + ' で true', ''] : ['++N で N = ' + n, 'N < ' + SIZE + ' は ' + n + ' < ' + SIZE + ' で true'];
+      case 'exit': return ['++N で N = ' + SIZE, 'N < ' + SIZE + ' は false。ループを出る'];
+      case 'add': return ['F[N] = F[N - 1] + F[N - 2]', '→ F[' + n + '] = ' + ev.b + ' + ' + ev.a + ' = ' + ev.v];
+      case 'out': return ['cout  → 「' + n + ' 項目: ' + ev.v + '」を出す', '標準出力は ' + (n - 1) + ' 行になる'];
+    }
+    return ['', ''];
+  }
+  const iterVals = (s) => ({ N: s.N, adds: s.adds });
+  function drawIter(V, cur, prev, f) {
+    const adding = cur.op === 'add', s = (adding ? f >= 1 : f >= 0.5) ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    const hot = s === c && (cur.op === 'add' ? c.hi : cur.op === 'set' ? cur.i : -1);
+    for (let i = 0; i < SIZE; i++) V.strip.mark(i, i === hot ? 'cur' : i <= s.hi ? 'hit' : '');
+    const wn = s.wn;
+    for (let k = 0; k < 3; k++) {
+      const i = wn - 2 + k, written = s.F && i <= s.hi;
+      V.c.val(k, s.F ? s.F[i] : '');
+      V.c.I[k].textContent = 'F[' + i + ']';
+      V.c.mark(k, !s.F ? 'dim' : k < 2 ? (adding ? 'cur' : '') : !written ? 'dim' : adding && s === c ? 'cur' : cur.op === 'out' && s === c ? 'hit' : '');
+    }
+    const vals = iterVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(iterVals(prev.s), vals, ['N', 'adds']) : []);
+    tailSet(V.out, s.out, V.K, '標準出力');
+    V.say.set(...sayIter(cur));
+    if (adding) { V.f1.at(String(cur.a), V.c.cx(0), V.cy, V.c.cx(2) - 20, V.cy, f); V.f2.at(String(cur.b), V.c.cx(1), V.cy, V.c.cx(2) + 20, V.cy, f); } else { V.f1.at(null, 0, 0, 0, 0, 0); V.f2.at(null, 0, 0, 0, 0, 0); }
+  }
+  const s5 = A.scene({
+    trace: T47, per: 0.7, tall: true,
+    steps: [
+      { where: '6〜7 行め', title: '配列を用意する', to: 'base', per: 0.8,
+        text: '6 行めは long long の配列 F を 50 個、0 で用意する。7 行めが {x|F[0] = 0} と {x|F[1] = 1} を書く。ここまでが、再帰の fibo が 3〜4 行めで返す 0 と 1 に当たる。' },
+      { where: '8〜10 行め', title: 'N = 2 で足して出す', to: 'n2', per: 0.9,
+        text: 'N = 2 では、9 行めが F[1] と F[0] の和 1 + 0 を F[2] に書き、10 行めが「2 項目: 1」を出す。呼び出しの積み重なりは無く、1 回の足し算で済む。' },
+      { where: '8〜10 行め', title: 'N = 3、4 も同じ', to: 'n4', per: 0.55,
+        text: 'N = 3 では F[2] と F[1] を足して 2、N = 4 では F[3] と F[2] を足して 3。足す 2 つの値は、すでに配列に書いてあるものを読むだけで、計算し直しは起きない。' },
+      { where: '8〜10 行め', title: 'N = 49 まで続く', to: 'n49', per: 0.17, only: (e) => e.op === 'out',
+        text: 'N = 5 から 49 まで、同じ 3 行をくり返す。F[N] は直前の 2 項から決まり、配列が小さい添字から埋まっていく。足し算は N = 2〜49 の 48 回で、同じ値を計算し直さない。' },
+      { where: '8 行め', title: '48 行の出力', to: 'end', per: 0.9,
+        text: 'N = 50 で 8 行めの N < 50 が false になり、ループを出る。出力は 2 項目から 49 項目までの 48 行で、最後の行は「49 項目: 7778742049」。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIter(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIter(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面6 メモ化（code 4.8）。細い帯が memo の 50 マス、左下が呼び出しのスタック（出力に移ると標準出力）
+     ============================================================ */
+  function setupMemo(ctx, tall) {
+    const g = ctx.svg, V = { tall };
+    const X = tall ? 10 : 14, W = tall ? 480 : 442;
+    V.strip = strip(g, X, 34, SIZE, Math.floor(((W + 2) / SIZE - 2) * 10) / 10, 2, 18, 'memo の 50 マス（色付きは控えてある。色なしは -1）');
+    V.vars = A.vars(g, X, 80, [['N', 'N'], ['m', 'memo[N]'], ['ret', '戻り値'], ['calls', '呼び出し']], { cols: 2, cw: Math.floor((W - 12) / 2), nw: 84, gx: 12, h: 30, gy: 6, cls: 't-lg', ncls: 't-sm' });
+    V.say = say2(g, X, 158, W, 72, 'この行でしたこと');
+    V.stT = S.text(X, 262, 'スタック（新しい呼び出しが先頭。深いときは先頭の数段だけ）', { cls: 't-sm t-dim' }, g);
+    V.fr = A.frames(g, X, 540, W, { fh: 40, gap: 4, cls: 't-sm', ncls: 't-md', max: 6 });
+    V.out = A.term(g, X, 250, W, 290, '標準出力', { cls: 't-lg', lh: 22 });
+    V.K = tailK(290, 22);
+    const C = { title: codeTitle(S48), cls: 't-lg', lh: 18, show: [[6, S48.lines.length - 1]], tailGap: false };
+    if (!tall) V.code = A.code(g, 466, 14, 488, S48, C);
+    else {
+      V.code = A.code(g, 6, 558, 488, S48, C);
+      g.setAttribute('viewBox', '0 0 500 ' + Math.ceil(558 + V.code.h + 8));
+    }
+    return V;
+  }
+  function memoFrames(s) {
+    const all = s.st.map((f, i) => ({
+      name: 'fibo(' + f.n + ')',
+      note: f.ph === 'ret' ? f.v + ' を返す' : f.ph === 'w1' ? 'fibo(' + (f.n - 1) + ') の戻りを待つ' : f.ph === 'w2' ? 'fibo(' + (f.n - 2) + ') の戻りを待つ' : 'N = ' + f.n,
+      kind: f.ph === 'ret' ? 'ret' : i === s.st.length - 1 ? 'cur' : ''
+    }));
+    // 深いときは新しい方の 5 段だけを出し、残りは 1 段にまとめる（A.frames の既定の省略は「下に」と位置を言うので、ここで作る）
+    return all.length <= 6 ? all : [{ name: '…（ほか ' + (all.length - 5) + ' 段）', kind: 'dim' }].concat(all.slice(-5));
+  }
+  function sayMemo(ev) {
+    const n = ev.n, s = ev.s;
+    switch (ev.op) {
+      case 'init': return ['memo.assign(' + SIZE + ', -1)', SIZE + ' 個の -1 で、memo を埋める'];
+      case 'start': return ['fibo(' + TOP + ');  → main が fibo(' + TOP + ') を呼ぶ', ''];
+      case 'enter': return ['long long fibo(int N)  → N = ' + n + ' を受け取る', '呼び出しの ' + s.calls + ' 回め'];
+      case 'cmp0': return ['N == 0  → ' + n + ' == 0 は ' + ev.yes, ''];
+      case 'cmp1': return ['N == 1  → ' + n + ' == 1 は ' + ev.yes, ''];
+      case 'memo': return ['memo[N] != -1  → memo[' + n + '] = ' + ev.m + ' は ' + ev.hit, ev.hit ? '計算済み。控えを返す' : '未計算。この先で計算する'];
+      case 'hit': return ['return memo[N]  → ' + ev.v + ' を返す', '計算せずに、表引きで済んだ'];
+      case 'call1': return ['fibo(N - 1)  → fibo(' + (n - 1) + ') を呼ぶ', ''];
+      case 'call2': return ['fibo(' + (n - 1) + ') は ' + ev.a + ' を返した', 'fibo(N - 2)  → fibo(' + (n - 2) + ') を呼ぶ'];
+      case 'store': return ['memo[N] = fibo(N - 1) + fibo(N - 2)  → memo[' + n + ']', '→ ' + ev.a + ' + ' + ev.b + ' = ' + ev.r];
+      case 'ret': return ['return ' + ev.v + '  → ' + ev.v + ' を返す', 'memo は使わない'];
+      case 'done': return ['fibo(' + TOP + ') が戻る', 'main は戻り値を使わない'];
+      case 'loop': return n === 2 ? ['int N = 2  → N < ' + SIZE + ' は 2 < ' + SIZE + ' で true', ''] : ['++N で N = ' + n, 'N < ' + SIZE + ' は ' + n + ' < ' + SIZE + ' で true'];
+      case 'exit': return ['++N で N = ' + SIZE, 'N < ' + SIZE + ' は false。ループを出る'];
+      case 'out': return ['cout  → 「' + n + ' 項目: ' + s.memo[n] + '」を出す', '標準出力は ' + (n - 1) + ' 行になる'];
+    }
+    return ['', ''];
+  }
+  function memoVals(s) {
+    const t = s.st[s.st.length - 1], N = t ? t.n : s.N;
+    return { N: N == null ? '' : N, m: N != null && N >= 2 && s.memo ? s.memo[N] : '', ret: s.ret, calls: s.calls };
+  }
+  function drawMemo(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.code.at(cur.line);
+    for (let i = 0; i < SIZE; i++) V.strip.mark(i, s.mi === i ? 'cur' : s.memo && s.memo[i] !== -1 ? 'hit' : '');
+    const vals = memoVals(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(memoVals(prev.s), vals, Object.keys(vals)) : []);
+    const printing = s.out !== '';
+    V.fr.g.style.display = V.stT.style.display = printing ? 'none' : '';
+    V.out.g.style.display = printing ? '' : 'none';
+    V.fr.set(printing ? [] : memoFrames(s));
+    if (printing) tailSet(V.out, s.out, V.K, '標準出力');
+    V.say.set(...sayMemo(cur));
+  }
+  const s6 = A.scene({
+    trace: T48, per: 0.5, tall: true,
+    steps: [
+      { where: '22・25 行め', title: 'memo を -1 にして呼ぶ', to: 'start', per: 0.9,
+        text: '22 行めが memo を 50 個の -1 にし、25 行めが fibo(49) を呼ぶ。まだ何も計算していないので、memo のどのマスも未計算である。fibo(49) の 49 は、配列の最後の添字に当たる。' },
+      { where: '8〜17 行め', title: '1 まで潜る', to: 'bottom', per: 0.14, only: (e) => e.op === 'enter',
+        text: 'fibo(49) は fibo(48) を、fibo(48) は fibo(47) を呼び、fibo(1) まで潜る。memo[N] はまだ -1 なので、14 行めを素通りして 17 行めの呼び出しに進む。スタックは 49 段になる。' },
+      { where: '10〜11・17 行め', title: '最初の控え memo[2]', to: 'st2', per: 0.55,
+        text: 'fibo(1) は 1、fibo(0) は 0 を返す。fibo(2) は 1 + 0 = 1 を求め、17 行めで {x|memo[2] = 1} に書いて、同じ値を返す。memo に答えを書くのは、この行だけである。' },
+      { where: '14 行め', title: '2 回めは表を引く', to: 'hit1', per: 0.5,
+        text: 'fibo(3) は fibo(1) を呼んで memo[3] = 2。次に fibo(4) が fibo(2) を呼ぶと、14 行めの memo[2] != -1 が true なので、{x|memo[2] = 1} をそのまま返す。fibo(2) の計算し直しが無くなった。' },
+      { where: '17 行め', title: 'memo が埋まっていく', to: 'st49', per: 0.15, only: (e) => e.op === 'store',
+        text: 'fibo(5) 以降も同じで、fibo(N) は 2 つめの呼び出しを表引きで済ませ、memo[N] を書いて返す。memo は添字 2 から 49 まで埋まり、足し算は 48 回で足りる。' },
+      { where: '25・28〜29 行め', title: '48 行を出す', to: 'end', per: 0.16, only: (e) => e.op === 'done' || e.op === 'out',
+        text: 'fibo(49) が戻ったら、28〜30 行めの for 文が memo[2] から memo[49] までを出す。出力は code 4.7 と 1 字も違わず、最後の行は「49 項目: 7778742049」になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupMemo(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawMemo(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面7 比べる（N = 6・10・20・30・49 のときの回数。行が書き方、列が N。狭い画面では行と列を入れ替える）
+     ============================================================ */
+  const NS = [N0, 10, 20, 30, TOP];
+  const METHODS = [
+    { name: '再帰', code: 'code 4.5・4.6', unit: 'fibo の呼び出し', val: plainCalls },
+    { name: '反復', code: 'code 4.7', unit: 'for 文の本体', val: iterLoops },
+    { name: 'メモ化', code: 'code 4.8', unit: 'fibo の呼び出し', val: memoCalls }
+  ];
+  const CMP = A.trace({ n: 0 });
+  METHODS.forEach((m, r) => { NS.forEach((n, c) => CMP.ev(null, (s) => { s.n++; }, { op: 'cell', r, c })); CMP.tag('row' + r); });
+  function setupCmp(ctx, tall) {
+    const g = ctx.svg, V = { tall };
+    if (!tall) {
+      V.say = say2(g, 14, 14, 932, 72, '数えたもの');
+      V.grid = A.grid(g, 226, 150, 3, 5, { w: 140, h: 88, gap: 6, cls: 't-lg', colNames: NS.map((n) => 'N = ' + n), hcls: 't-lg t-mid t-mono' });
+      METHODS.forEach((m, r) => {
+        const y = 150 + r * 94;
+        S.text(214, y + 38, m.name, { cls: 't-end t-xl t-b' }, g);
+        S.text(214, y + 58, m.unit, { cls: 't-end t-sm t-dim' }, g);
+        S.text(214, y + 73, m.code, { cls: 't-end t-xs t-dim t-mono' }, g);
+      });
+    } else {
+      V.say = say2(g, 10, 10, 480, 72, '数えたもの');
+      V.grid = A.grid(g, 74, 170, 5, 3, { w: 136, h: 56, gap: 4, cls: 't-lg', rowNames: NS.map((n) => 'N = ' + n), hcls: 't-md t-mid t-mono' });
+      METHODS.forEach((m, c) => {
+        const x = 74 + c * 140 + 68;
+        S.text(x, 134, m.name, { cls: 't-c t-lg t-b' }, g);
+        S.text(x, 150, m.unit, { cls: 't-c t-xs t-dim' }, g);
+      });
+      g.setAttribute('viewBox', '0 0 500 ' + (170 + 5 * 60 + 24));
+    }
+    return V;
+  }
+  function drawCmp(V, cur, prev, f, info) {
+    const s = f >= 0.5 ? cur.s : prev.s, hl = !!info.st.hl, ev = cur.op === 'cell' ? cur : null;
+    METHODS.forEach((m, r) => NS.forEach((n, c) => {
+      const on = r * NS.length + c < s.n, row = V.tall ? c : r, col = V.tall ? r : c;
+      V.grid.val(row, col, on ? fmt(m.val(n)) : '');
+      V.grid.mark(row, col, hl ? (c === NS.length - 1 ? 'cur' : 'hit') : ev && ev.r === r && ev.c === c && f < 1 ? 'cur' : on ? 'hit' : '');
+    }));
+    if (hl) V.say.set('N = ' + TOP + ' を並べる', fmt(plainCalls(TOP)) + ' 回、' + iterLoops(TOP) + ' 回、' + memoCalls(TOP) + ' 回');
+    else if (ev) V.say.set(METHODS[ev.r].name + '（' + METHODS[ev.r].code + '）で N = ' + NS[ev.c], METHODS[ev.r].unit + ' ' + fmt(METHODS[ev.r].val(NS[ev.c])) + ' 回');
+    else V.say.set('', '');
+  }
+  const s7 = A.scene({
+    trace: CMP, per: 0.6, tall: true,
+    steps: [
+      { where: '再帰', title: '呼び出しが約 1.6 倍ずつ増える', to: 'row0',
+        text: '再帰（code 4.5）は、N が 1 増えるごとに呼び出しが約 1.6 倍になる。fibo(30) で 269 万回、fibo(49) では {x|25172538049} 回になる。同じ引数を何度も計算し直すのが原因である。' },
+      { where: '反復', title: 'N - 1 回で済む', to: 'row1',
+        text: '反復（code 4.7）は、for 文の本体を N = 2 から N まで 1 回ずつ実行するだけで、N - 1 回で済む。N が 2 倍なら回数も約 2 倍で、N = 49 では {x|48} 回である。' },
+      { where: 'メモ化', title: '呼び出しは 2N - 1 回', to: 'row2',
+        text: 'メモ化（code 4.8）の呼び出しは 2N - 1 回。N ごとの計算は 1 回だけで、2 回め以降は表引きで済む。再帰の形のまま、手間は N に比例する。N = 49 では {x|97} 回。' },
+      { where: 'N = 49', title: '桁違いの差', to: 'row2', hl: true,
+        text: 'N = 49 を並べると、25172538049 回、48 回、97 回。求める F[49] = 7778742049 は同じでも、手間は桁違いになる。同じ引数の計算をくり返さなければ、再帰でも手間は N に比例する。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCmp(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawCmp(ctx.state.V, cur, prev, f, info); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5, s6, s7 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

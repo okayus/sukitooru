@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>編集距離 — アルゴリズム — 透き通る</title>
+<meta name="description" content="sport を posts に変える最小の操作回数を、dp の表で求める編集距離を、手の操作と本のコード（code 5.8）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="編集距離 — アルゴリズム — 透き通る">
+<meta property="og:description" content="変更・削除・挿入の 3 つの候補から最小を選んで表を埋める編集距離を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">編集距離</h1>
+    <p class="standfirst">文字列 S を文字列 T に変えるのに、1 字ずつの変更・削除・挿入を最小で何回すればよいか。この回数が編集距離である。本の code 5.8 は、S の最初の i 字を T の最初の j 字にする回数を表に埋めて求める。このページでは、sport を posts に変える例で、表の埋め方を手の操作とコードの 1 行ずつの実行で見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>2 つの文字列 S と T。S を T にする最小の操作回数を出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>dp の表を 1 マスずつ埋め、答えのマスから操作をたどる。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>表を作る</a><p>入力を読み、表を INF で作り、dp[0][0] を 0 にする。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>表を埋める</a><p>二重の for 文と chmin で、3 つの候補から最小を選ぶ。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 2 つの文字列から回数を出す</h2>
+    <p class="sh-meta"><span class="chip">S = sport</span><span class="chip">T = posts</span><span class="chip">出力は回数 1 つ</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">入力は 2 行の文字列 S と T で、出力は S を T に変える最小の操作回数である。操作は 1 回に 1 字で、変更・削除・挿入の 3 種類がある。code 5.8 は、この回数を表に埋めて求める。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">例の S と T は、どちらも空白を含まない 5 字の英小文字。code 5.8 は <code>cin &gt;&gt; S &gt;&gt; T</code> で 1 語ずつ読むので、空白を含む文字列は読めない。S と T の長さは、同じでなくてもよい。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 2 行 sport と posts、プログラム、標準出力の 3。S の 5 文字と T の 5 文字の箱とその対応の線、3 つの操作の説明、sport を posts に変える手順"></svg></div>
+    <figcaption>図1　標準入力と標準出力、S と T の文字の箱。箱を結ぶ線は残す字の対応、線の無い字が削除と挿入、強調した線が変更を表す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 小さい問いを表に並べる</h2>
+    <p class="sh-meta"><span class="chip">dp[i][j]</span><span class="chip">6 × 6 マス</span><span class="chip">O(|S| × |T|)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">S の最初の i 字を T の最初の j 字にする最小の回数を dp[i][j] と置くと、答えは dp[5][5] になる。小さい i と j から表を 1 マスずつ埋め、最後に答えのマスから操作をたどる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">表のマスは (5 + 1) × (5 + 1) = 36 個で、1 マスの計算は 3 つの候補を比べるだけ。マスの数は文字数の積で決まるので、手間は O(|S| × |T|) と書く。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="行に S の字、列に T の字を並べた 6 × 6 の dp の表。決めているマスが強調され、値の出どころのマスから矢印が引かれる。候補の欄に、変更・削除・挿入の 3 つの候補と最小の値。最後に、答えのマスから左上のマスへ戻る道と、sport を posts に変える手順"></svg></div>
+    <figcaption>図2　行が S の最初の i 字、列が T の最初の j 字で、強調したマスが今決めるマス。矢印は値の出どころで、候補の欄に 3 つの候補と最小の値を示す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 表を作る ================= -->
+<section class="scene sc-anim" id="s3" data-tab="表を作る" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>表を作る — code 5.8 の 14〜24 行め</h2>
+    <p class="sh-meta"><span class="chip">code 5.8</span><span class="chip">string</span><span class="chip">INF</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">場面2 の表は、C++ では 2 次元の vector で作る。S と T を読んだら、(|S| + 1) × (|T| + 1) 個のマスを INF で埋め、dp[0][0] だけを 0 にしておく。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">INF は <code>1 &lt;&lt; 29</code>（536870912）で、本物の回数よりずっと大きい。最小を取る前のマスに入れておくと、最初に来た候補は必ず今の値より小さく、そのまま採用される。表を埋め終えると、INF のマスは残らない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 5.8 の 12 行めと 14〜24 行めと、実行中の行の照らし。S の字と T の字を見出しにした 6 × 6 の dp の表、標準入力、変数 S と T の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 5.8（12 行めと 14〜24 行めだけを出した）と、その行を実行した後の表と変数。「この行でしたこと」は、式を例の値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 表を埋める ================= -->
+<section class="scene sc-anim" id="s4" data-tab="表を埋める" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>表を埋める — 3 つの候補を chmin で比べる</h2>
+    <p class="sh-meta"><span class="chip">code 5.8</span><span class="chip">chmin</span><span class="chip">二重の for 文</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">二重の for 文が、表を行ごとに左から埋める。1 マスにつき、変更・削除・挿入の 3 つの候補を chmin に渡す。chmin は、今の値より小さい候補が来たときだけ値を書き換える。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">chmin（6〜10 行め）の a は参照（<code>T&amp;</code>）で、dp[i][j] そのものが書き換わる。板には、chmin の中身の 7〜9 行めだけを出した。b は、呼ぶ行の dp[i - 1][j] + 1 などの値である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 5.8 の 7〜9 行めと 26〜47 行めと、実行中の行の照らし。S の字と T の字を見出しにした 6 × 6 の dp の表と、値の出どころの矢印、標準出力、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 5.8（7〜9 行めと 26〜47 行め）と、その行を実行した後の表と変数。矢印は、今調べている候補の出どころ（強調）と、今の値の出どころ（データの色）、ほかの候補（薄い破線）。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 3 つの候補の最小を、表に順に入れる</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>編集距離は、S を T にする変更・削除・挿入の最小の回数。dp[i][j] を、S の最初の i 字と T の最初の j 字の編集距離と置くと、答えは dp[|S|][|T|] になる（<a class="xref" href="#s1" data-go="1">1</a>・<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>dp[i][j] は、最後の字の扱いで 3 つに分かれる。変更は dp[i − 1][j − 1] に（字が違えば）1、削除は dp[i − 1][j] に 1、挿入は dp[i][j − 1] に 1 を足す。この最小を取る（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>i = 0 の行は挿入だけ、j = 0 の列は削除だけで決まる。dp[0][0] は 0 で、表を埋める出発点になる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>コードは、表を INF で作り、3 つの候補を順に chmin に渡す。今の値より小さい候補だけが入るので、最後に最小が残る（<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>決めるマスより前に埋まったマスだけを使い、表を順に埋める形は、<a href="knapsack.html">ナップサック問題</a>の dp と同じである。マスは (|S| + 1) × (|T| + 1) 個で、手間は O(|S| × |T|)（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>答えのマスから、値を出した候補をたどると、操作の列が分かる。code 5.8 は回数だけを出し、操作の列は出さない（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>編集距離</th><td>文字列 S を T に変えるのに必要な、変更・削除・挿入の最小の回数。</td></tr>
+        <tr><th>変更・削除・挿入</th><td>変更は 1 字を別の字にする操作、削除は 1 字を消す操作、挿入は 1 字を足す操作。どれも 1 回に 1 字で、回数は 1。</td></tr>
+        <tr><th>dp[i][j]</th><td>S の最初の i 字と T の最初の j 字の編集距離。i = 0 や j = 0 は空の文字列。</td></tr>
+        <tr><th>dp（動的計画法）</th><td>大きな問いを小さな問いに分け、答えを表に記録して順に解く方法。その表も dp と呼ぶ。</td></tr>
+        <tr><th>chmin(a, b)</th><td>a が b より大きいときだけ a を b にする関数。a = min(a, b) と同じ結果になる。</td></tr>
+        <tr><th>INF</th><td>表の初めの値。code 5.8 では 1 &lt;&lt; 29 で、本物の回数よりずっと大きい。</td></tr>
+        <tr><th>O(|S| × |T|)</th><td>手間が S の長さと T の長さの積に比例して増えること。表のマスの数で決まる。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-5-8" data-code="5.8">
+#include <iostream>
+#include <string>
+#include <vector>
+using namespace std;
+
+template<class T> void chmin(T& a, T b) {
+    if (a > b) {
+        a = b;
+    }
+}
+
+const int INF = 1 << 29; // 十分大きな値 (ここでは 2^29 とする)
+
+int main() {
+    // 入力
+    string S, T;
+    cin >> S >> T;
+    
+    // DP テーブル定義
+    vector<vector<int>> dp(S.size() + 1, vector<int>(T.size() + 1, INF));
+
+    // DP 初期条件
+    dp[0][0] = 0;
+
+    // DPループ
+    for (int i = 0; i <= S.size(); ++i) {
+        for (int j = 0; j <= T.size(); ++j) {
+            // 変更操作
+            if (i > 0 && j > 0) {
+                if (S[i - 1] == T[j - 1]) {
+                    chmin(dp[i][j], dp[i - 1][j - 1]);
+                }
+                else {
+                    chmin(dp[i][j], dp[i - 1][j - 1] + 1);
+                }
+            }
+            
+            // 削除操作
+            if (i > 0) chmin(dp[i][j], dp[i - 1][j] + 1);
+
+            // 挿入操作
+            if (j > 0) chmin(dp[i][j], dp[i][j - 1] + 1);
+        }
+    }
+    
+    // 答えの出力
+    cout << dp[S.size()][T.size()] << endl;
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "5.8", "code": "5.8", "in": "sport\nposts\n", "out": "3\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-5-8');
+  const CE = A.caseOf('5.8');
+  const INF = 1 << Number(/INF = 1 << (\d+)/.exec(SRC.text)[1]);   // 12 行め
+  // S と T は、例の入力から読む（図に出す値の出どころを 1 つにする）
+  const WORDS = A.cin(CE.in).toks, WS = WORDS[0], WT = WORDS[1], N = WS.length, M = WT.length;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  /* ============================================================
+     追跡: code 5.8 を 1 行ずつ写したもの（chmin の 7・8 行めも 1 事象ずつ）
+     状態: k 読んだ語の数、S・T、dp（INF は 1 << 29）、i・j（for 文の変数。有効範囲を守って消す）、
+           cand いまのマスで chmin に渡した候補 { k: chg・del・ins, from, add, v, applied }、
+           ch chmin の引数 { a, b, st }、path・seq（手で解く場面の最後に、答えのマスから操作をたどる）、out 標準出力
+     事象の印: op、fin（1 マスを決め終えた最後の事象）
+     ============================================================ */
+  const blank = () => ({ k: 0, S: null, T: null, dp: null, i: null, j: null, cand: [], ch: null, path: [], seq: null, out: '' });
+  const CAND = [];   // マスごとの候補（答えのマスからたどるときに使う）
+  const KIND = { chg: '変更', del: '削除', ins: '挿入' };
+  let PATH = null;   // たどった結果 { moves（先頭から順）, strs・ops }
+  function run58(c, withPath) {
+    const io = A.cin(c.in), Tr = A.trace(blank());
+    CAND.length = 0;
+    Tr.ev(16, null, { op: 'decl' });
+    Tr.ev(17, (s) => { s.S = io.str(); s.k = io.k; }, { op: 'read', to: 'S', tok: 0 });
+    Tr.ev(17, (s) => { s.T = io.str(); s.k = io.k; }, { op: 'read', to: 'T', tok: 1 });
+    Tr.tag('read');
+    const SS = Tr.s.S, TT = Tr.s.T, n = SS.length, m = TT.length;
+    Tr.ev(20, (s) => { s.dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(INF)); }, { op: 'alloc' }); Tr.tag('alloc');
+    Tr.ev(23, (s) => { s.dp[0][0] = 0; }, { op: 'init' }); Tr.tag('init');
+    // chmin(dp[i][j], b)。呼ぶ行 → 7 行め（a > b）→ 8 行め（a = b）
+    const chmin = (i, j, line, kind, from, add) => {
+      const b = Tr.s.dp[from[0]][from[1]] + add, gt = Tr.s.dp[i][j] > b;
+      Tr.ev(line, (s) => { s.cand.push({ k: kind, from, add, v: b }); s.ch = { a: s.dp[i][j], b, st: 'call' }; }, { op: 'call', kind });
+      Tr.ev(7, (s) => { s.ch.st = 'cmp'; }, { op: 'chcmp', kind, gt });
+      if (gt) Tr.ev(8, (s) => { s.dp[i][j] = b; s.ch.a = b; s.ch.st = 'set'; s.cand[s.cand.length - 1].applied = true; }, { op: 'chset', kind });
+    };
+    for (let i = 0; ; i++) {
+      const goI = i <= n;
+      Tr.ev(26, (s) => { s.i = i; s.j = null; s.cand = []; s.ch = null; }, { op: goI ? 'iloop' : 'iexit' });
+      if (!goI) { Tr.tag('iexit'); break; }
+      for (let j = 0; ; j++) {
+        const goJ = j <= m;
+        Tr.ev(27, (s) => { s.j = j; s.cand = []; s.ch = null; }, { op: goJ ? 'jloop' : 'jexit' });
+        if (!goJ) break;
+        const ok1 = i > 0 && j > 0;
+        Tr.ev(29, (s) => { s.ch = null; }, { op: 'if1', ok: ok1 });
+        if (ok1) {
+          const eq = SS[i - 1] === TT[j - 1];
+          Tr.ev(30, null, { op: 'if2', ok: eq });
+          chmin(i, j, eq ? 31 : 34, 'chg', [i - 1, j - 1], eq ? 0 : 1);
+        }
+        Tr.ev(39, (s) => { s.ch = null; }, { op: 'if3', ok: i > 0 });
+        if (i > 0) chmin(i, j, 39, 'del', [i - 1, j], 1);
+        Tr.ev(42, (s) => { s.ch = null; }, { op: 'if4', ok: j > 0 });
+        if (j > 0) chmin(i, j, 42, 'ins', [i, j - 1], 1);
+        Tr.last.fin = true;
+        (CAND[i] = CAND[i] || [])[j] = clone(Tr.s.cand);
+        Tr.tag('c' + i + '_' + j);
+      }
+    }
+    Tr.ev(47, (s) => { s.i = null; s.j = null; s.cand = []; s.ch = null; s.out += s.dp[n][m] + '\n'; }, { op: 'out' }); Tr.tag('out');
+    A.check('code 5.8（例 ' + c.id + '）', Tr.s.out, c.out);
+    if (withPath) tracePath(Tr, SS, TT, n, m);
+    return Tr;
+  }
+  // 答えのマスから、値を決めた候補（変更 → 削除 → 挿入の順で、最初に最小になるもの）をたどり、先頭から読んだ操作の列を作る
+  function tracePath(Tr, SS, TT, n, m) {
+    const dp = Tr.s.dp, moves = [], path = [[n, m]];
+    let i = n, j = m;
+    while (i > 0 || j > 0) {
+      const best = CAND[i][j].filter((x) => x.v === dp[i][j])[0];
+      moves.push({ i, j, k: best.k, same: best.k === 'chg' && best.add === 0, from: best.from });
+      const cell = [i, j];
+      Tr.ev(null, (s) => { s.i = cell[0]; s.j = cell[1]; s.cand = clone(CAND[cell[0]][cell[1]]); s.path = clone(path); }, { op: 'bt', mi: moves.length - 1 });
+      Tr.tag('bt' + (moves.length - 1));
+      i = best.from[0]; j = best.from[1];
+      path.push([i, j]);
+    }
+    moves.reverse();
+    // 先頭の操作から S に当てはめ、操作のたびの文字列を作る
+    let cur = SS.split(''), pos = 0;
+    const strs = [SS], ops = [];
+    moves.forEach((mv) => {
+      if (mv.k === 'del') { ops.push({ k: 'del', a: cur[pos] }); cur.splice(pos, 1); }
+      else if (mv.k === 'ins') { ops.push({ k: 'ins', b: TT[mv.j - 1] }); cur.splice(pos, 0, TT[mv.j - 1]); pos++; }
+      else if (mv.same) { pos++; return; }
+      else { ops.push({ k: 'chg', a: cur[pos], b: TT[mv.j - 1] }); cur[pos] = TT[mv.j - 1]; pos++; }
+      strs.push(cur.join(''));
+    });
+    if (cur.join('') !== TT) console.error('[algo] たどった操作で S が T にならない: ' + cur.join(''));
+    if (ops.length !== dp[n][m]) console.error('[algo] 操作の数 ' + ops.length + ' が dp の答え ' + dp[n][m] + ' と違う');
+    PATH = { moves, strs, ops };
+    Tr.ev(null, (s) => { s.i = null; s.j = null; s.cand = []; s.path = clone(path); s.seq = { strs, ops }; }, { op: 'seq' }); Tr.tag('seq');
+  }
+  const TH = run58(CE, true);     // 手で解く場面（たどる事象つき）と入力と出力の場面の手順
+  const T4 = run58(CE, false);    // コードの場面
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace({ k: 0, out: '' });
+  IO.ev(null, (s) => { s.k = 1; }, { op: 'read', to: 'S', tok: 0 });
+  IO.ev(null, (s) => { s.k = 2; }, { op: 'read', to: 'T', tok: 1 });
+  IO.tag('read');
+  IO.ev(null, (s) => { s.out = CE.out; }, { op: 'out' }); IO.tag('out');
+  // 広い画面は横長（上に入力・プログラム・出力、下に S・T と操作）。スマートフォンは縦長にして、S・T の箱と手順を画面に収める
+  const LAYIO = {
+    wide: { w: 960, h: 560, inp: [40, 36, 330, 146], out: [598, 36, 322, 146], prog: true, sx: 112, sy: 226, ty: 362, cw: 84, ch: 56, gap: 12, q: [612, 226, 308, 196], res: [112, 478, 512] },
+    tall: { w: 500, h: 664, inp: [10, 10, 236, 140], out: [254, 10, 236, 140], prog: false, sx: 90, sy: 190, ty: 310, cw: 64, ch: 50, gap: 8, q: [10, 402, 480, 184], res: [14, 614, 644] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAYIO.tall : LAYIO.wide;
+    V.L = L;
+    V.inp = A.term(g, ...L.inp, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    if (L.prog) {
+      S.arrow(g, 374, 109, 398, 109, 'mid');
+      S.rect(402, 79, 160, 60, { rx: 8, cls: 'f-in s-mid w15' }, g);
+      S.text(482, 106, 'プログラム', { cls: 't-c t-md t-b' }, g);
+      S.text(482, 125, 'code 5.8', { cls: 't-c t-xs t-dim t-mono' }, g);
+      S.arrow(g, 566, 109, 594, 109, 'mid');
+    }
+    V.out = A.term(g, ...L.out, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    V.names = [0, 1].map(() => S.text(0, 0, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    const cs = { w: L.cw, h: L.ch, gap: L.gap, idx: false, cls: tall ? 't-xl' : 't-xxl', ncls: 't-xl' };
+    V.S = A.cells(g, L.sx, L.sy, N, Object.assign({ name: 'S' }, cs));
+    V.T = A.cells(g, L.sx, L.ty, M, Object.assign({ name: 'T' }, cs));
+    // 対応の線（残す字は細い線、変更は強調した線。削除・挿入は線の無い字に名前を付ける）
+    V.al = S.g({}, g);
+    PATH.moves.forEach((mv) => {
+      const si = mv.i - 1, tj = mv.j - 1, y1 = L.sy + L.ch + 4, y2 = L.ty - 4, xs = V.S.cx(si), xt = V.T.cx(tj);
+      if (mv.k === 'del') S.text(xs, y1 + 26, '削除', { cls: 't-c t-md t-x t-b' }, V.al);
+      else if (mv.k === 'ins') S.text(xt, y2 - 18, '挿入', { cls: 't-c t-md t-x t-b' }, V.al);
+      else {
+        const chg = !mv.same;
+        S.line(xs, y1, xt, y2, { cls: chg ? 's-x w3' : 's-mid w15' }, V.al);
+        if (chg) S.text((xs + xt) / 2 + 24, (y1 + y2) / 2 + 4, '変更', { cls: 't-md t-x t-b' }, V.al);
+      }
+    });
+    // 3 つの操作（段階 2 から）
+    V.q = S.g({}, g);
+    const [qx, qy, qw, qh] = L.q, ry = 36, rs = tall ? 38 : 44;
+    S.rect(qx, qy, qw, qh, { rx: 6, cls: 'f-sf s-rule w1' }, V.q);
+    S.text(qx + 16, qy + 20, '操作（1 回に 1 字）', { cls: 't-xs t-dim' }, V.q);
+    [['変更', 'S の 1 字を、別の字にする'], ['削除', 'S の 1 字を、消す'], ['挿入', 'S のどこかに、1 字を足す']].forEach(([a, b], k) => {
+      S.text(qx + 16, qy + 20 + ry + k * rs, a, { cls: 't-lg t-b t-x' }, V.q);
+      S.text(qx + 78, qy + 20 + ry + k * rs, b, { cls: 't-lg' }, V.q);
+    });
+    S.text(qx + 16, qy + qh - 16, '最小の回数を出力する', { cls: 't-md t-mid' }, V.q);
+    V.res = S.text(L.res[0], L.res[1], '', { cls: (tall ? 't-lg' : 't-xl') + ' t-mono' }, g);
+    V.res2 = S.text(L.res[0], L.res[2], '', { cls: (tall ? 't-md' : 't-lg') + ' t-x' }, g);
+    V.fly = A.flyer(g, { cls: 't-xxl', arc: 40 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
+    return V;
+  }
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'read';
+    const s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(CE.in).read(s.k, moving && f < 1 ? cur.tok : -1);
+    V.names.forEach((nm, t) => {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      nm.style.display = on ? '' : 'none';
+      if (on) S.attrs(nm, { x: tk.x + tk.w / 2, y: tk.y + 17, text: t === 0 ? 'S' : 'T' });
+    });
+    V.out.set(s.out);
+    const done = !!s.out, ops = PATH.moves;
+    V.S.g.style.display = s.k >= 1 ? '' : 'none';
+    V.T.g.style.display = s.k >= 2 ? '' : 'none';
+    const mark = (box, n, pick) => { for (let i = 0; i < n; i++) box.mark(i, !done ? '' : pick(i)); };
+    // 対応: S の字は mv.i - 1、T の字は mv.j - 1
+    const kindS = {}, kindT = {};
+    ops.forEach((mv) => {
+      if (mv.k === 'del') kindS[mv.i - 1] = 'cur';
+      else if (mv.k === 'ins') kindT[mv.j - 1] = 'cur';
+      else if (mv.same) { kindS[mv.i - 1] = 'done'; kindT[mv.j - 1] = 'done'; }
+      else { kindS[mv.i - 1] = 'cur'; kindT[mv.j - 1] = 'cur'; }
+    });
+    for (let i = 0; i < N; i++) V.S.val(i, s.k >= 1 ? WS[i] : '');
+    for (let i = 0; i < M; i++) V.T.val(i, s.k >= 2 ? WT[i] : '');
+    mark(V.S, N, (i) => kindS[i] || '');
+    mark(V.T, M, (i) => kindT[i] || '');
+    V.al.style.display = done ? '' : 'none';
+    V.q.style.display = info.st.q || done ? '' : 'none';
+    V.res.textContent = done ? PATH.strs.join(' → ') : '';
+    V.res2.textContent = done ? PATH.ops.map((o) => (o.k === 'del' ? o.a + ' を削除' : o.k === 'ins' ? o.b + ' を挿入' : o.a + ' を ' + o.b + ' に変更')).join(' → ') : '';
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'S' ? V.S : V.T;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(2), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 1.0, tall: true,
+    steps: [
+      { where: '入力', title: '2 つの文字列を読む', to: 'read',
+        text: '1 行めの {d|sport} が S、2 行めの {d|posts} が T で、どちらも 5 字。code 5.8 の 16〜17 行めが、この 2 語を文字列の変数 S と T に読む。字は S[0] から S[4] のように、0 から数える。' },
+      { where: '操作', title: '1 字ずつの 3 つの操作', to: 'read', q: true,
+        text: '使える操作は、変更・削除・挿入の 3 つ。どれも 1 回に 1 字だけで、回数は 1 と数える。操作する字や順番は自由で、同じ字を何度操作してもよい。S を T にするいちばん少ない回数を出力する。' },
+      { where: '出力', title: '最小は 3 回', to: 'out',
+        text: '出力は {x|3}。sport から s を削除して port、r を s に変更して post、最後に s を挿入して posts になる。2 回以下では足りないことは、次の場面の表で確かめる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     表（場面2〜4 で共通）: dp の表と、行・列の見出し（S の字・T の字）、出どころの矢印
+     ============================================================ */
+  const range = (n) => Array.from({ length: n }, (_, k) => k);
+  function mkTable(g, L) {
+    const V = {};
+    V.th = A.grid(g, L.gx, L.gy, 1, M + 1, { w: L.cw, h: L.hh, gap: L.gap, colNames: range(M + 1), cls: L.hvcls, hcls: L.ncls });
+    V.sh = A.grid(g, L.gx - L.hw - L.gap, L.gy + L.hh + L.gap, N + 1, 1, { w: L.hw, h: L.ch, gap: L.gap, rowNames: range(N + 1), cls: L.hvcls, hcls: L.ncls });
+    V.dp = A.grid(g, L.gx, L.gy + L.hh + L.gap, N + 1, M + 1, { w: L.cw, h: L.ch, gap: L.gap, cls: L.cls });
+    V.corner = S.text(L.gx - L.hw / 2 - L.gap, L.gy + L.hh / 2 + 4, 'S＼T', { cls: 't-c t-sm t-mid' }, g);
+    V.lk = A.links(g);
+    V.L = L;
+    return V;
+  }
+  const qs = (str) => '"' + str + '"';
+  // s: 事象の状態。o: { inf（INF のマスに書く字）, cell（今のマス [i, j] か null）, marks（{ 'i,j': 印 }） }
+  function drawTable(V, s, o) {
+    const cell = o.cell, hasS = s.S != null, hasT = s.T != null;
+    V.th.g.style.display = hasT ? '' : 'none';
+    V.sh.g.style.display = hasS ? '' : 'none';
+    V.corner.style.display = hasS && hasT ? '' : 'none';
+    V.dp.g.style.display = s.dp ? '' : 'none';
+    for (let j = 0; j <= M; j++) V.th.val(0, j, j === 0 ? qs('') : WT[j - 1]).mark(0, j, cell && cell[1] === j ? 'cur' : j === 0 ? 'done' : '');
+    for (let i = 0; i <= N; i++) V.sh.val(i, 0, i === 0 ? qs('') : WS[i - 1]).mark(i, 0, cell && cell[0] === i ? 'cur' : i === 0 ? 'done' : '');
+    if (!s.dp) return;
+    for (let i = 0; i <= N; i++) {
+      for (let j = 0; j <= M; j++) {
+        const v = s.dp[i][j], filled = v < INF, key = i + ',' + j;
+        V.dp.val(i, j, filled ? v : o.inf).mark(i, j, cell && cell[0] === i && cell[1] === j ? 'cur' : (o.marks && o.marks[key]) || (filled ? '' : 'empty'));
+      }
+    }
+  }
+  // 出どころ(from)のマスから、いまのマス(to)への矢印。マスの中に先端が入るように、中心から縁までの距離の 0.55 倍で縮める
+  function arrow(V, from, to, c, dash, k) {
+    const D = V.dp, dx = D.cx(to[1]) - D.cx(from[1]), dy = D.cy(to[0]) - D.cy(from[0]), L = Math.hypot(dx, dy) || 1;
+    const e = Math.min(D.w / 2 / (Math.abs(dx / L) || 1e-6), D.h / 2 / (Math.abs(dy / L) || 1e-6)), p = e * (k || 0.55);
+    return { x1: D.cx(from[1]), y1: D.cy(from[0]), x2: D.cx(to[1]), y2: D.cy(to[0]), p1: p, p2: p, c, dash: !!dash };
+  }
+
+  /* ============================================================
+     場面2 手で解く（追跡のうち、マスを決め終えた事象と、答えのマスからたどる事象）
+     ============================================================ */
+  const DIR = { chg: '左上', del: '上', ins: '左' };
+  const REASON = { chg: (i) => (i === 0 ? '上のマスが無い' : '左のマスが無い'), del: () => '上のマスが無い', ins: () => '左のマスが無い' };
+  const LAYH = {
+    wide: { w: 960, h: 560, say: [480, 40, 't-c t-xl'], gx: 134, gy: 84, cw: 70, ch: 50, gap: 4, hw: 56, hh: 40, cls: 't-xl', hvcls: 't-xl', ncls: 't-sm t-mid t-mono', ans: 466,
+      panel: [612, 84, 318, 364], rh: 76, lcls: 't-md t-mid', ecls: 't-lg' },
+    tall: { w: 500, h: 690, say: [250, 28, 't-c t-lg'], gx: 84, gy: 66, cw: 56, ch: 40, gap: 4, hw: 44, hh: 34, cls: 't-lg', hvcls: 't-lg', ncls: 't-xs t-mid t-mono', ans: 380,
+      panel: [10, 396, 480, 282], rh: 62, lcls: 't-md t-mid', ecls: 't-lg' }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAYH.tall : LAYH.wide;
+    V.say = S.text(L.say[0], L.say[1], '', { cls: L.say[2] }, g);
+    V.t = mkTable(g, L);
+    V.ans = S.text(V.t.dp.cx(M), L.ans, '答え', { cls: 't-c t-md t-x t-b' }, g);
+    // 候補の欄
+    const [px, py, pw, ph] = L.panel, P = V.P = { g: S.g({}, g), rows: [] };
+    S.rect(px, py, pw, ph, { rx: 6, cls: 'f-sf s-rule w1' }, P.g);
+    P.title = S.text(px + 16, py + 22, '', { cls: 't-md t-b' }, P.g);
+    ['chg', 'del', 'ins'].forEach((k, n) => {
+      const y = py + 36 + n * (L.rh + 8), r = { k };
+      r.box = S.rect(px + 10, y, pw - 20, L.rh, { rx: 5, cls: 'f-sf s-rule w1' }, P.g);
+      r.lab = S.text(px + 22, y + 22, '', { cls: L.lcls }, P.g);
+      r.ex = S.text(px + 22, y + L.rh - 16, '', { cls: 't-mono ' + L.ecls }, P.g);
+      P.rows.push(r);
+    });
+    P.res = S.text(px + 16, py + ph - 16, '', { cls: 't-mono t-lg t-b' }, P.g);
+    P.note = S.text(px + 16, py + 66, '', { cls: 't-lg' }, P.g);
+    // 操作の列（最後の段階）
+    P.seq = S.g({}, g);
+    S.rect(px, py, pw, ph, { rx: 6, cls: 'f-sf s-rule w1' }, P.seq);
+    S.text(px + 16, py + 22, '先頭から読んだ操作', { cls: 't-md t-b' }, P.seq);
+    P.sT = []; P.sO = [];
+    const sy = (k) => py + 62 + k * (tall ? 62 : 74);
+    for (let k = 0; k < PATH.strs.length; k++) {
+      P.sT.push(S.text(px + 24, sy(k), '', { cls: 't-mono t-xl' }, P.seq));
+      if (k < PATH.ops.length) P.sO.push(S.text(px + 24, sy(k) + (tall ? 30 : 36), '', { cls: 't-lg t-x' }, P.seq));
+    }
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
+    return V;
+  }
+  const opText = (o) => (o.k === 'del' ? o.a + ' を削除' : o.k === 'ins' ? o.b + ' を挿入' : o.a + ' を ' + o.b + ' に変更');
+  function sayHand(ev, done) {
+    const s = ev.s, i = s.i, j = s.j;
+    if (ev.op === 'init') return '空の文字列を空の文字列にする回数は ' + s.dp[0][0];
+    if (ev.op === 'seq') return 'どの操作も 1 字ずつで、合わせて ' + PATH.ops.length + ' 回';
+    if (ev.op === 'bt') {
+      const mv = PATH.moves[PATH.moves.length - 1 - ev.mi], c = CAND[i][j].filter((x) => x.k === mv.k)[0];
+      return 'dp[' + i + '][' + j + '] = ' + s.dp[i][j] + ' は、' + DIR[mv.k] + 'のマスの ' + s.dp[mv.from[0]][mv.from[1]] + ' に +' + c.add + '（' + (mv.same ? '字が同じ' : KIND[mv.k]) + '）';
+    }
+    return qs(WS.slice(0, i)) + ' を ' + qs(WT.slice(0, j)) + ' にする最小の回数' + (done ? ' → ' + s.dp[i][j] : '');
+  }
+  function drawPanel(V, L, ev, done) {
+    const P = V.P, s = ev.s, i = s.i, j = s.j, seq = ev.op === 'seq';
+    P.g.style.display = seq ? 'none' : '';
+    P.seq.style.display = seq ? '' : 'none';
+    if (seq) {
+      PATH.strs.forEach((str, k) => { P.sT[k].textContent = str; if (k < PATH.ops.length) P.sO[k].textContent = '↓ ' + opText(PATH.ops[k]); });
+      return;
+    }
+    const init = ev.op === 'init', bt = ev.op === 'bt', cs = init ? [] : s.cand;
+    const mn = cs.length ? Math.min.apply(null, cs.map((x) => x.v)) : null;
+    const mv = bt ? PATH.moves[PATH.moves.length - 1 - ev.mi] : null;
+    P.note.textContent = init ? '空の文字列どうしなので、操作は要らない' : '';
+    P.title.textContent = init ? 'dp[0][0]' : bt ? 'dp[' + i + '][' + j + '] の値を出した候補' : 'dp[' + i + '][' + j + '] の 3 つの候補';
+    P.rows.forEach((r) => {
+      r.box.style.display = r.lab.style.display = r.ex.style.display = init ? 'none' : '';
+      const c = cs.filter((x) => x.k === r.k)[0];
+      const win = !!c && (bt ? mv.k === r.k : c.v === mn);
+      r.box.setAttribute('class', win ? 'f-x-soft s-x w2' : c ? 'f-sf s-rule w1' : 'f-in s-soft w1');
+      r.lab.textContent = KIND[r.k] + '（' + DIR[r.k] + 'のマスから' + (c && r.k === 'chg' ? '・' + (c.add === 0 ? '字が同じ' : '字が違う') : '') + '）';
+      r.lab.setAttribute('class', L.lcls + (win ? ' t-x t-b' : ''));
+      r.ex.textContent = c ? 'dp[' + c.from[0] + '][' + c.from[1] + '] + ' + c.add + ' = ' + c.v : init ? '' : '使えない（' + REASON[r.k](i) + '）';
+      r.ex.setAttribute('class', 't-mono ' + L.ecls + (c ? (win ? ' t-x t-b' : '') : ' t-dim'));
+    });
+    P.res.textContent = !done ? '' : init ? 'dp[0][0] = 0（初期条件）'
+      : bt ? '→ ' + (mv.same ? '字が同じ。操作なし' : KIND[mv.k]) + 'で dp[' + mv.from[0] + '][' + mv.from[1] + '] へ戻る'
+      : 'dp[' + i + '][' + j + '] = ' + (cs.length > 1 ? 'min(' + cs.map((x) => x.v).join(', ') + ') = ' : '') + s.dp[i][j];
+    P.res.setAttribute('class', 't-mono t-lg t-b');
+  }
+  function drawHand(V, cur, prev, f, info) {
+    const L = V.t.L, done = f >= 0.6, s = done ? cur.s : prev.s, c = cur.s;
+    const bt = cur.op === 'bt', seq = cur.op === 'seq', init = cur.op === 'init';
+    const cell = init ? [0, 0] : seq ? null : [c.i, c.j];
+    const marks = {}, links = [];
+    const path = c.path || [];
+    path.forEach((p) => { marks[p[0] + ',' + p[1]] = 'hit'; });
+    if (!bt && !seq && !init) {
+      const mn = Math.min.apply(null, c.cand.map((x) => x.v));
+      c.cand.forEach((x) => {
+        const win = x.v === mn;
+        if (win) marks[x.from[0] + ',' + x.from[1]] = 'hit';
+        links.push(arrow(V.t, x.from, cell, win ? 'x' : 'dim', !win));
+      });
+    }
+    if (bt || seq) {
+      // たどった道（先頭に近いほうから現在のマスへ）を矢印にする。bt では、いま調べているマスへの矢印だけ強調する
+      for (let k = 0; k + 1 < path.length; k++) links.push(arrow(V.t, path[k + 1], path[k], bt && k === path.length - 2 ? 'x' : 'd'));
+      if (bt) {
+        const mv = PATH.moves[PATH.moves.length - 1 - cur.mi];
+        links.push(arrow(V.t, mv.from, cell, 'x'));
+        marks[mv.from[0] + ',' + mv.from[1]] = 'hit';
+      }
+    }
+    drawTable(V.t, s, { inf: '', cell, marks });   // 値を入れる前（done でない間）は、いまのマスは空のまま
+    V.t.lk.set(links);
+    V.say.textContent = sayHand(cur, done);
+    drawPanel(V, L, cur, done);
+  }
+  const handOnly = (e) => e.op === 'init' || (e.fin && !(e.s.i === 0 && e.s.j === 0)) || e.op === 'bt' || e.op === 'seq';
+  const s2 = A.scene({
+    trace: TH, per: 1.0, only: handOnly, tall: true,
+    steps: [
+      { where: '表の意味', title: '行は S、列は T', to: 'init',
+        text: '行は S の最初の i 字、列は T の最初の j 字を表す。マス (i, j) には、その 2 つを揃える最小の回数 dp[i][j] を入れる。i = 0 や j = 0 は空の文字列で、dp[0][0] は {x|0} 回。' },
+      { where: '0 行め', title: 'S が空なら、挿入だけ', to: 'c0_5', per: 0.8,
+        text: 'S が空のとき、T の最初の j 字は、j 字を挿入すれば作れる。左のマスの値に 1 を足すので、dp[0][1] から dp[0][5] は 1、2、3、4、5 になる。この行は上のマスが無く、変更と削除は使えない。' },
+      { where: '0 列め', title: 'T が空なら、削除だけ', to: 'c1_0',
+        text: 'T が空のとき、S の最初の i 字は、i 字を削除すれば消える。dp[1][0] は上のマスの 0 に 1 を足した {x|1}。同じ理由で、dp[i][0] は i になる。この列は左のマスが無く、変更と挿入は使えない。' },
+      { where: 'dp[1][1]', title: '3 つの候補から最小を選ぶ', to: 'c1_1', per: 1.2,
+        text: 's と p を揃える。変更は左上のマスに +1（字が違う）、削除は上のマスに +1、挿入は左のマスに +1。3 つの値は 1、2、2 で、最小の {x|1} が dp[1][1] になる。' },
+      { where: 'dp[1][3]', title: '字が同じなら +0', to: 'c1_3', per: 1.0,
+        text: 'dp[1][3] は s と s で、最後の字が同じ。変更の候補は左上のマスの 2 に +0 を足した 2 で、削除の 4、挿入の 3 より小さい。同じ字を揃えるのに、操作は要らない。' },
+      { where: '1〜3 行め', title: '同じ手順で行ごとに埋める', to: 'c3_5', per: 0.55,
+        text: '残りのマスも、行ごとに左から同じ手順で埋める。左上・上・左の 3 つのマスは、決めるマスより先に埋まっているので、値が必ず分かっている。字が同じなら変更は +0、違えば +1 と使い分け、3 行めの終わりまで続ける。' },
+      { where: '4〜5 行め', title: '最後のマスまで', to: 'c5_5', per: 0.6,
+        text: '4 行め、5 行めも同じ。最後の dp[5][5] は、削除と変更の候補が 5 と 4 で、左のマスの 2 に挿入の 1 を足した {x|3} が最小になる。S を T にする最小の回数は 3 回。' },
+      { where: '戻る', title: '答えのマスから戻る', to: 'bt5', per: 1.1,
+        text: '答えのマスから、値を出した候補をたどる。dp[5][5] は左のマスからの挿入、dp[5][4] は左上のマスからの同じ字、…と、出どころのマスをたどって、dp[0][0] まで 6 マス戻る。' },
+      { where: '操作の列', title: '戻った道が操作の列', to: 'seq', per: 1.0,
+        text: '道を先頭から読むと、s を削除、p と o は同じ、r を s に変更、t は同じ、s を挿入。sport は port、post、posts と変わり、操作は {x|3} 回になる。道の向きは、下が削除、右下が変更か同じ字、右が挿入。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawHand(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面3・4 コードにする（左に表と変数、右にコード）
+     ============================================================ */
+  const TBC = { cw: 50, ch: 36, gap: 3, hw: 40, hh: 30, cls: 't-lg', hvcls: 't-lg', ncls: 't-xs t-mid t-mono', gy: 34 };
+  const LAYC = {
+    wide: { w: 960, tb: Object.assign({ gx: 71 }, TBC), inp: [14, 312, 190, 80], vars3: [214, 312, 216, 40, 8], vars4: [14, 312, 142, 56, 8], out: [314, 312, 116, 90], say: [14, 446, 416, 56], code: [438, 14, 516] },
+    tall: { w: 500, tb: Object.assign({}, TBC, { gx: 104, cw: 56, ch: 38, hw: 44 }), inp: [10, 322, 236, 80], vars3: [256, 322, 234, 40, 8], vars4: [10, 322, 150, 56, 8], out: [328, 322, 162, 90], say: [10, 428, 480, 56], code: [6, 500, 488] }
+  };
+  const isInf = (v) => (v >= INF ? 'INF' : v);
+  function setupCode(ctx, tall, kind) {
+    const g = ctx.svg, V = { kind }, L = tall ? LAYC.tall : LAYC.wide;
+    V.L = L;
+    V.t = mkTable(g, L.tb);
+    if (kind === 3) {
+      V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg' });
+      const v3 = L.vars3;
+      V.vars = A.vars(g, v3[0], v3[1], ['S', 'T'], { cols: 1, cw: v3[2], nw: v3[3], gx: v3[4], h: 30, gy: 8, cls: 't-lg', ncls: 't-md' });
+      V.fly = A.flyer(g, { cls: 't-lg' });
+    } else {
+      const v4 = L.vars4;
+      V.vars = A.vars(g, v4[0], v4[1], ['i', 'j', ['sc', 'S[i-1]'], ['tc', 'T[j-1]'], 'a', 'b'], { cols: 2, cw: v4[2], nw: v4[3], gx: v4[4], h: 28, gy: 6 });
+      V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    }
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    const show = kind === 3 ? [[12, 12], [14, 24]] : [[7, 9], [26, 47]];
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('5.8'), cls: 't-lg', lh: kind === 3 ? 21 : 18, show, tailGap: kind === 3 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  const bExpr = (cd, line) => 'dp[' + cd.from[0] + '][' + cd.from[1] + ']' + (cd.add ? ' + ' + cd.add : '');
+  function sayCode(ev) {
+    const s = ev.s, i = s.i, j = s.j, cd = s.cand[s.cand.length - 1], ch = s.ch;
+    switch (ev.op) {
+      case 'decl': return 'string S, T;  → 文字列の箱 S と T を用意する';
+      case 'read': return 'cin >> ' + ev.to + '  → ' + qs(s[ev.to]) + ' を読む';
+      case 'alloc': return 'dp を ' + (N + 1) + ' 行 × ' + (M + 1) + ' 列、全部 INF で作る';
+      case 'init': return 'dp[0][0] = 0';
+      case 'iloop': return i === 0 ? 'int i = 0  → i <= S.size() は 0 <= ' + N + ' で true' : '++i で i = ' + i + '  → ' + i + ' <= ' + N + ' で true';
+      case 'iexit': return '++i で i = ' + i + '  → ' + i + ' <= ' + N + ' で false、外側を出る';
+      case 'jloop': return j === 0 ? 'int j = 0  → j <= T.size() は 0 <= ' + M + ' で true' : '++j で j = ' + j + '  → ' + j + ' <= ' + M + ' で true';
+      case 'jexit': return '++j で j = ' + j + '  → ' + j + ' <= ' + M + ' で false、内側を出る';
+      case 'if1': return 'i > 0 && j > 0  → ' + (i > 0 ? i + ' > 0 && ' + j + ' > 0' : i + ' > 0') + ' は ' + ev.ok;
+      case 'if2': return 'S[i - 1] == T[j - 1]  → ' + "'" + WS[i - 1] + "' == '" + WT[j - 1] + "' は " + ev.ok;
+      case 'if3': return 'i > 0  → ' + i + ' > 0 は ' + ev.ok;
+      case 'if4': return 'j > 0  → ' + j + ' > 0 は ' + ev.ok;
+      case 'call': return 'chmin(dp[' + i + '][' + j + '], ' + bExpr(cd) + ')  → a = ' + isInf(ch.a) + '、b = ' + ch.b;
+      case 'chcmp': return 'a > b  → ' + isInf(ch.a) + ' > ' + ch.b + ' は ' + ev.gt;
+      case 'chset': return 'a = b  → dp[' + i + '][' + j + '] は ' + ch.b + ' になる';
+      case 'out': return 'cout << dp[S.size()][T.size()]  → ' + s.dp[N][M] + ' を出す';
+    }
+    return '';
+  }
+  const codeVals = (s, kind) => {
+    if (kind === 3) return { S: s.S == null ? '' : qs(s.S), T: s.T == null ? '' : qs(s.T) };
+    const ok = s.i != null && s.j != null && s.i > 0 && s.j > 0 && s.i <= N && s.j <= M;
+    return { i: s.i, j: s.j, sc: ok ? "'" + WS[s.i - 1] + "'" : '', tc: ok ? "'" + WT[s.j - 1] + "'" : '', a: s.ch ? isInf(s.ch.a) : '', b: s.ch ? s.ch.b : '' };
+  };
+  const BODY = { if1: 1, if2: 1, if3: 1, if4: 1, call: 1, chcmp: 1, chset: 1, jloop: 1, init: 1 };
+  function drawCode(V, cur, prev, f, info) {
+    const kind = V.kind, read = cur.op === 'read';
+    const s = (read ? f >= 1 : f >= 0.5) ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    if (V.inp) V.inp.set(CE.in).read(s.k, read && f < 1 ? cur.tok : -1);
+    if (V.out) V.out.set(s.out);
+    // いまのマス（for 文の中の事象のとき）。init は dp[0][0]
+    const cell = cur.op === 'init' ? [0, 0] : BODY[cur.op] && c.i != null && c.j != null && c.j <= M ? [c.i, c.j] : null;
+    const marks = {}, links = [];
+    if (kind === 4 && cell && cur.op !== 'init' && cur.op !== 'jloop') {
+      const nowOp = cur.op === 'call' || cur.op === 'chcmp' || cur.op === 'chset', last = c.cand.length - 1;
+      let holder = -1;
+      c.cand.forEach((x, k) => { if (x.applied) holder = k; });
+      c.cand.forEach((x, k) => {
+        const now = nowOp && k === last, hold = k === holder;
+        links.push(arrow(V.t, x.from, cell, now ? 'x' : hold ? 'd' : 'dim', !now && !hold, 0.6));
+        if (now) marks[x.from[0] + ',' + x.from[1]] = 'hit';
+      });
+    }
+    drawTable(V.t, s, { inf: 'INF', cell, marks });
+    V.t.lk.set(links);
+    V.say.set(sayCode(cur));
+    const vals = codeVals(s, kind);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(codeVals(prev.s, kind), vals, Object.keys(vals)) : []);
+    if (V.fly) {
+      if (read) {
+        const tk = V.inp.tok(cur.tok), to = V.vars.center(cur.to);
+        V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+      } else V.fly.at(null, 0, 0, 0, 0, 0);
+    }
+  }
+  const s3 = A.scene({
+    trace: T4, per: 0.9, tall: true,
+    steps: [
+      { where: '16〜17 行め', title: '2 つの文字列を読む', to: 'read',
+        text: '16 行めが文字列の箱 S と T を用意し、17 行めの `cin >> S >> T` が、空白や改行で区切られた語を S、T の順に読む。S は {d|sport}、T は {d|posts} になる。' },
+      { where: '12・20 行め', title: '表を INF で作る', to: 'alloc',
+        text: '20 行めが、S.size() + 1 行、T.size() + 1 列の表 dp を、12 行めの INF で埋めて作る。5 字どうしなので 6 × 6 マス。行の添字 i は S の最初の i 字、列の添字 j は T の最初の j 字を表す。' },
+      { where: '23 行め', title: 'dp[0][0] を 0 にする', to: 'init',
+        text: '23 行めが、空の文字列を空の文字列にする回数 dp[0][0] を {x|0} にする。何も操作しないので 0 回である。ほかのマスは INF のまま。この 1 マスが、表を埋める出発点になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, 3); },
+    draw(ctx, cur, prev, f, info) { drawCode(ctx.state.V, cur, prev, f, info); }
+  });
+  const s4 = A.scene({
+    trace: T4, per: 0.45, tall: true,
+    steps: [
+      { where: '26〜42 行め', title: 'dp[0][0] は変わらない', from: T4.tags.init + 1, to: 'c0_0', per: 0.8,
+        text: '26 行めの i が 0、27 行めの j が 0。i と j がどちらも 0 のとき、29・39・42 行めの条件はどれも false で、chmin は呼ばれない。dp[0][0] は 0 のままである。' },
+      { where: '42 行め', title: '0 行めは挿入だけ', to: 'c0_1', per: 0.8,
+        text: 'j = 1 では、42 行めの j > 0 が true。`chmin(dp[0][1], dp[0][0] + 1)` は、INF の a より小さい b = 1 を受け取り、a = b で dp[0][1] を {x|1} にする。' },
+      { where: 'j = 2〜5', title: '0 行めの残り', to: 'c0_5', per: 0.5, only: (e) => e.fin,
+        text: 'j を 5 まで進めると、dp[0][2] から dp[0][5] が 2、3、4、5 になる。挿入を 1 回ずつ重ねるので、0 行めの dp[0][j] は j になる。呼ばれる chmin は 42 行めだけで、場面2 の 0 行めと同じ値になる。' },
+      { where: '39 行め', title: '0 列めは削除だけ', to: 'c1_0', per: 0.8,
+        text: 'i が 1 になり、j は 0 から。42 行めの j > 0 は false だが、39 行めの i > 0 は true で、`chmin(dp[1][0], dp[0][0] + 1)` が dp[1][0] を {x|1} にする。' },
+      { where: '29〜42 行め', title: 'dp[1][1] — 3 つの候補', to: 'c1_1', per: 0.45,
+        text: 'i > 0 && j > 0 の dp[1][1] では、3 つの chmin が順に呼ばれる。s と p は違うので、変更は dp[0][0] + 1 = 1。削除と挿入は 2 で、1 より大きく、書き換えない。' },
+      { where: '1 行めの残り', title: 'dp[1][2]〜dp[1][5]', to: 'c1_5', per: 0.5, only: (e) => e.fin,
+        text: '1 行めの残りは、dp[1][2] = 2、dp[1][3] = 2、dp[1][4] = 3、dp[1][5] = 4。dp[1][3] は s と s が同じ字なので、変更が +0 になり、dp[0][2] の 2 がそのまま入る。' },
+      { where: '30〜31 行め', title: 'dp[2][1] — 同じ字なら +0', to: 'c2_1', per: 0.4,
+        text: '2 行めは dp[2][0] から。dp[2][1] は p と p が同じ字で、30 行めが true になり、31 行めは `+ 1` の無い `chmin(dp[2][1], dp[1][0])`。dp[1][0] の {x|1} が入る。' },
+      { where: '2〜5 行め', title: '残りのマスも同じ', to: 'c5_4', per: 0.3, only: (e) => e.fin,
+        text: '残りのマスも同じ手順で決まる。決めるマスの左上・上・左は、どれも先に埋まっている。dp[4][3] は r と s が違うので、変更が dp[3][2] の 1 に +1 を足した 2 になる。' },
+      { where: '34・39・42 行め', title: 'dp[5][5] — 挿入が最小', to: 'c5_5', per: 0.45,
+        text: '最後の dp[5][5] では、変更が dp[4][4] + 1 = 4 で先に入る。削除の 5 は 4 より大きく、書き換えない。挿入の dp[5][4] + 1 = 3 は 4 より小さいので、a = b で {x|3} に書き換わる。' },
+      { where: '26・47 行め', title: '答えを出す', to: 'out', per: 0.9,
+        text: 'i が 6 になって外側のループを出ると、47 行めが dp[S.size()][T.size()]、つまり dp[5][5] の {x|3} を出す。二重のループが 36 マスを 1 回ずつ決めた結果で、出力は例の 3 と一致する。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, 4); },
+    draw(ctx, cur, prev, f, info) { drawCode(ctx.state.V, cur, prev, f, info); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>
