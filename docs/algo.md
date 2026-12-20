@@ -113,6 +113,7 @@ A.nav();
 ## 7. 検証
 
 ```bash
+git clone --depth 1 https://github.com/drken1215/book_algorithm_solution /path/to/book_algorithm_solution   # 本のコード。このリポジトリの外に置く
 node tools/algocheck.mjs --repo /path/to/book_algorithm_solution   # 載せたコードとリポジトリのファイル、例の出力
 node tools/verify.mjs --nav --overlap algo/<slug>.html algo/index.html
 node tools/verify.mjs --shots /tmp/shots --all-steps algo/<slug>.html   # 1920×880 の全段階と縦読み版の写真
