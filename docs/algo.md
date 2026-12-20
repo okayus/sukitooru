@@ -101,20 +101,21 @@ A.nav();
 |---|---|
 | `A.code(親, x, y, w, src, o)` | 行番号つきのコードの板。`at(行)` で照らす。`o.show` で見せる行の範囲（`[[5, 28]]`）。省いた所には「…」の行が 1 行入る（末尾の「…」は `o.tailGap: false` で消せる）。板に収まらない行は折り返す（続きの行の行番号の位置に ↪） |
 | `A.cells(親, x, y, n, o)` | 値の箱の列。`val(i, v)`・`vals(配列)`・`mark(i, 種類)`。種類は `cur`（今の操作）・`hit`（見つけた・答え）・`done`（比べ終えた）・`dim`（範囲の外・捨てた）・`''` |
-| `A.pointer(親, 名前)` | 箱の下の ▲ と添字の名前。`at(x, y)` |
+| `A.pointer(親, 名前, o)` | 箱の下の ▲ と添字の名前。`at(x, y)`・`label(名前)`（`top = 3` のように値を添えて書き換える）。`o.up: false` で ▼ にして箱の上に置く。`o.cls` で名前の字（既定 `t-sm`） |
 | `A.range(親, 箱の列, o)` | 箱の l〜r 番を囲む括弧と、両端の名前（left・right）。`set(l, r)` |
 | `A.vars(親, x, y, 名前, o)` | 変数の表。`set(値, 変わった名前)` で、変わった変数を照らす（空欄になった変数は照らさない） |
 | `A.term(親, x, y, w, h, 題, o)` | 標準入力・標準出力の箱。`read(読んだ語の数, 読んでいる語)` で、読んだ語を薄く、読んでいる語を照らす |
 | `A.card(親, w, h, 名前, o)` | 値の札（探す値・暫定の値）。箱の上を動く |
-| `A.say(親, x, y, w, h, 題, o)` | 「この行でしたこと」の欄 |
+| `A.say(親, x, y, w, h, 題, o)` | 「この行でしたこと」の欄。`o.lines: 2` で 2 行（`set` の文字を `\n` で分ける。欄の高さは `t-md` で 63 以上、`t-lg` で 69 以上。足りないときと、行が多すぎるときは console.error）。`o.cls` で字 |
 | `A.flyer(親, o)` | 語が箱へ飛ぶ札（`f` が 0 か 1 のときは隠れる） |
-| `A.links(親)` | 矢印の組。`set([{ x1, y1, x2, y2, c, bend, p1, p2, label }])` で全部を引き直す。`c` は色（x・d・mid・dim・fg）、`bend` で弧、`p1`・`p2` で両端を箱の縁まで縮める。dp の遷移、値の出どころ、連結リストのポインタ |
+| `A.links(親)` | 矢印の組。`set([{ x1, y1, x2, y2, c, bend, p1, p2, label }])` で全部を引き直す。`c` は色（x・d・mid・dim・fg）、`bend` で弧、`p1`・`p2` で両端を箱の縁まで縮める。dp の遷移、値の出どころ |
+| `A.list(親, pos, o)` | 連結リスト。`pos` は `{ id: [x, y] }`（箱の左上。id を名前の欄に書く）、`o` は `{ nw, pw, h, prev, side, loop, route }`。`prev: true` で prev の欄も持つ双方向の箱。`set(今の姿, 1 つ前の姿, f)` に `{ show, next, prev, kind, label, tags, field, flabel, dim, hot, extra }` を渡すと箱と矢印を描き直し、行き先が変わった矢印を x の色で付け替える。矢印の道すじは箱の位置から決まる（同じ行・同じ列・それ以外。間に箱があれば弧で越す）。合わない所は `o.route` で変える |
 | `A.grid(親, x, y, 行, 列, o)` | 2 次元の表（dp の表・距離の表）。`val(i, j, v)`・`vals(2 次元配列)`・`mark(i, j, 種類)`・`markAll(種類)`、マスの中心は `cx(j)`・`cy(i)`。`o.rowNames`・`colNames`・`colTitle` |
-| `A.frames(親, x, 一番下の y, 幅, o)` | 呼び出しのスタック。`set([{ name, note, kind }])`（下から上へ）。kind は `''`（戻りを待つ）・`cur`（動いている）・`ret`（値を返す） |
+| `A.frames(親, x, 一番下の y, 幅, o)` | 呼び出しのスタック。`set([{ name, note, kind }])`（下から上へ）。kind は `''`（戻りを待つ）・`cur`（動いている）・`ret`（値を返す）。note を書くなら段の高さ o.fh は 44 以上（小さいと名前と note が重なる） |
 | `A.tree(親, x, y, 幅, 節, o)` | 根付き木・森。節は `{ id, parent, label }`。`set(map, 既定)` で節ごとの `kind`・`show`・`sub`（節のそばの字）・`ekind`・`elabel`（親への辺）。`o.heap`（添字で完全二分木の位置）、`o.arrows: 'up'`（子から親への矢印。Union-Find）、`o.subPos: 'right'`、`build(節)` で形を変える |
 | `A.graph(親, o)` | グラフ。`o.nodes`（`{ id, x, y, label, sp }`。位置はページが決める）・`o.edges`（`{ u, v, w, dir }`）・`o.directed`。`set({ nodes: { id: { kind, sub } }, edges: { 添字: { kind, w } } })`、辺の添字は `edge(u, v)`。逆向きの辺が両方あれば弧にして離す |
 
-部品の使い方の見本は `docs/algo-parts.html`（配らない。`node tools/verify.mjs --nav --overlap docs/algo-parts.html` で部品の試験にもなる）。部品を直したら、これと公開しているページを verify.mjs にかける。ページの中だけで使う図（2 次元の点、ビット列、区間、連結リストの箱など）は、ページの `<script>` に書く。
+部品の使い方の見本は `docs/algo-parts.html`（配らない。`node tools/verify.mjs --nav --overlap docs/algo-parts.html` で部品の試験にもなる）。部品を直したら、これと公開しているページを verify.mjs にかける。ページの中だけで使う図（2 次元の点、ビット列、区間など）は、ページの `<script>` に書く。
 
 - 1画面版の図は viewBox 960×560。コードの場面は、左（x 14〜456）に箱と変数、右（x 466、幅 488）にコードの板を置く。コードの字は `t-lg`（15px）、行の高さは 18〜21。板に収まるのは折り返しと「…」の行を含めて約 26 行（行の高さ 18 なら 28 行）なので、行の多いコードは `show` で見せる範囲を選ぶ（1〜4 行めの #include などを省く。30 行を超えるコードは、場面ごとに今の関数だけ、main だけ、のように分ける）。
 - `tall: true` の場面は、スマートフォンの幅（699px 以下）で `setup(ctx, true)` が呼ばれる。幅 500 の viewBox で上に箱と変数、下にコードを並べ、`viewBox` の高さを中身に合わせて決める（`binary-search.html` の `LAY`）。幅が境目をまたぐと描き直す。手の場面と入力と出力の場面は横長のままでよい（狭い画面では図の箱の中だけ横にスクロールする）。横長のままだと主な箱や値が画面の外に出るなら、その場面も `tall: true` にする（`loop-count.html` の場面1・2・6）。

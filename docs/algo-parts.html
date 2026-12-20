@@ -16,7 +16,7 @@
 <script src="../assets/algo.js"></script>
 </head>
 <body>
-<!-- アルゴリズムのページの共通部品（assets/algo.js の links・grid・frames・tree・graph）の見本と試験台。配らない（docs/ の下）。
+<!-- アルゴリズムのページの共通部品（assets/algo.js の links・grid・frames・tree・graph・list）の見本と試験台。配らない（docs/ の下）。
      ページを作る担当は、ここの JS を読んで部品の使い方を写す。部品を直したら node tools/verify.mjs --nav --overlap docs/algo-parts.html -->
 <div class="app">
 <main class="scenes">
@@ -25,7 +25,7 @@
   <div class="a-main">
     <p class="eyebrow">アルゴリズム ／ 部品の見本</p>
     <h1 id="h-s0">部品の見本</h1>
-    <p class="standfirst">アルゴリズムのページが共通に使う図の部品（assets/algo.js）を、小さな例で動かす。2 次元の表と矢印、呼び出しのスタック、木、グラフ。値の箱の列やコードの板は、<a href="../algo/linear-search.html">線形探索</a>と<a href="../algo/binary-search.html">二分探索</a>のページが見本になる。</p>
+    <p class="standfirst">アルゴリズムのページが共通に使う図の部品（assets/algo.js）を、小さな例で動かす。2 次元の表と矢印、呼び出しのスタック、木、グラフ、連結リスト。値の箱の列やコードの板は、<a href="../algo/linear-search.html">線形探索</a>と<a href="../algo/binary-search.html">二分探索</a>のページが見本になる。</p>
   </div>
   <nav class="toc a-toc" aria-labelledby="h-toc">
     <h2 id="h-toc">構成</h2>
@@ -34,6 +34,7 @@
       <li><a href="#s2" data-go="2"><span class="n">2</span>呼び出しのスタック</a><p>frames。再帰の呼び出しを積み、戻り値で下ろす。</p></li>
       <li><a href="#s3" data-go="3"><span class="n">3</span>木</a><p>tree。再帰の木、Union-Find の森、ヒープ。</p></li>
       <li><a href="#s4" data-go="4"><span class="n">4</span>グラフ</a><p>graph。頂点と辺、重み、向き、頂点の下の字。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>連結リスト</a><p>list と 2 行の say。ポインタを付け替えて挿入・削除する。</p></li>
     </ol>
   </nav>
 </section>
@@ -86,12 +87,24 @@
   </figure>
 </section>
 
+<section class="scene sc-anim" id="s5" data-tab="連結リスト" aria-labelledby="h-s5">
+  <header class="sh a-sh"><h2 id="h-s5"><span class="n">5</span>連結リスト — list</h2></header>
+  <div class="col a-left">
+    <p class="prose a-lead">list は、ノードの箱を決めた位置に置き、next（双方向なら prev も）の矢印を引く。姿を渡すたびに全部を描き直し、行き先が変わった矢印は付け替える。</p>
+    <div class="narr-slot a-panel"></div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="上の片方向の連結リストで、A の直後に新しい箱 v が入る。下の双方向の連結リストで、B の前後の矢印が付け替わり、B が消える"></svg></div>
+    <figcaption>図5　上は next だけの片方向、下は prev と next を持つ双方向の連結リスト。どちらも番兵 nil が先頭の前と末尾の後ろを兼ねる。黒丸がポインタの出どころ、斜線が NULL。</figcaption>
+  </figure>
+</section>
+
 </main>
 </div>
 
 <script>
 (() => {
-  const A = window.YT_ALGO;
+  const A = window.YT_ALGO, S = YT.svg;
 
   /* ---------- 1 表と矢印: 品物 2 個（重さ 2・価値 3、重さ 1・価値 2）のナップサックの表と、1 次元の dp ---------- */
   const WT = [2, 1], VL = [3, 2], W = 4;
@@ -129,6 +142,7 @@
       const V = ctx.state.V = {};
       V.grid = A.grid(ctx.svg, 330, 70, 3, 5, { w: 56, h: 36, rowNames: ['i = 0', 'i = 1', 'i = 2'], colNames: [0, 1, 2, 3, 4], colTitle: '重さの上限 w' });
       V.cells = A.cells(ctx.svg, 290, 420, 5, { w: 64, h: 44, gap: 16, name: 'dp' });
+      V.ptr = A.pointer(ctx.svg, '', { cls: 't-md' });   // 札の字を大きくし、label で名前に値を添える
       V.links = A.links(ctx.svg);
     },
     draw(ctx, cur) {
@@ -142,6 +156,8 @@
       if (s.cur) V.grid.mark(s.cur[0], s.cur[1], 'cur');
       V.cells.vals(s.d1);
       for (let i = 0; i < 5; i++) V.cells.mark(i, i === s.cur1 ? 'cur' : s.from1.indexOf(i) >= 0 ? 'done' : '');
+      V.ptr.show(s.cur1 != null);
+      if (s.cur1 != null) V.ptr.label('i = ' + s.cur1).at(V.cells.cx(s.cur1), V.cells.y + V.cells.h + 22);
       s.from1.forEach((j) => {
         const top = V.cells.y;
         L.push({ x1: V.cells.cx(j), y1: top, x2: V.cells.cx(s.cur1), y2: top, bend: s.cur1 - j === 2 ? 46 : 26, p1: 2, p2: 4, c: 'x', label: '+' + Math.abs(s.h[s.cur1] - s.h[j]) });
@@ -242,9 +258,63 @@
     }
   });
 
+  /* ---------- 5 連結リスト: 片方向で A の直後に v を入れ、双方向で B を消す ---------- */
+  const T5 = A.trace({
+    one: { show: ['nil', 'A', 'B', 'C'], next: { nil: 'A', A: 'B', B: 'C', C: 'nil' }, kind: {}, tags: { nil: 'nil' } },
+    two: { show: ['nil', 'A', 'B', 'C'], next: { nil: 'A', A: 'B', B: 'C', C: 'nil' }, prev: { nil: 'C', A: 'nil', B: 'A', C: 'B' }, kind: {}, tags: { nil: 'nil' } },
+    say: ''
+  });
+  T5.ev(null, (s) => { s.one.show.push('v'); s.one.next.v = null; s.one.kind = { v: 'cur' }; s.one.tags = { nil: 'nil', A: 'p', v: 'v' }; s.one.flabel = ['v']; s.say = 'Node* v = new Node("v");\n  → name は v、next は NULL（斜線）'; });
+  T5.tag('new');
+  T5.ev(null, (s) => { s.one.next.v = s.one.next.A; s.one.kind = { v: 'cur' }; s.one.field = { v: 'next' }; s.one.flabel = []; s.say = 'v->next = p->next;\n  → v の next を、A の next と同じ B にする'; });
+  T5.ev(null, (s) => { s.one.next.A = 'v'; s.one.kind = { A: 'cur' }; s.one.field = { A: 'next' }; s.say = 'p->next = v;\n  → A の next を v にする。A → v → B'; });
+  T5.tag('ins');
+  T5.ev(null, (s) => { s.one.kind = {}; s.one.field = {}; s.two.tags = { nil: 'nil', B: 'v' }; s.two.kind = { B: 'cur' }; s.say = 'erase(v)\n  → v は B。前は A、次は C'; });
+  T5.ev(null, (s) => { s.two.next.A = s.two.next.B; s.two.kind = { A: 'cur' }; s.two.field = { A: 'next' }; s.say = 'v->prev->next = v->next;\n  → A の next を C にする'; });
+  T5.ev(null, (s) => { s.two.prev.C = s.two.prev.B; s.two.kind = { C: 'cur' }; s.two.field = { C: 'prev' }; s.two.dim = ['B']; s.say = 'v->next->prev = v->prev;\n  → C の prev を A にする。B へは、どこからもたどれない'; });
+  T5.ev(null, (s) => { s.two.show = s.two.show.filter((id) => id !== 'B'); s.two.kind = {}; s.two.field = {}; s.two.dim = []; s.two.tags = { nil: 'nil' }; s.say = 'delete v;\n  → B の箱を消す。nil ⇄ A ⇄ C'; });
+  T5.tag('era');
+  const s5 = A.scene({
+    trace: T5, per: 1.1, tall: true,
+    steps: [
+      { where: 'list', title: '新しい箱を作る', to: 'new', text: 'list(親, { id: [x, y] }, { nw, pw, h, side }) で箱の位置を決める。set に姿（show・next・kind・tags・flabel）を渡すと描き直す。next が null なら斜線、tags は箱を指す変数の札。' },
+      { where: 'list', title: 'next を付け替える', to: 'ins', text: 'set(今の姿, 1 つ前の姿, f) と渡すと、行き先が変わった矢印を x の色にし、半ばで付け替える。どちらも直線なら矢の先がすべる。say は lines: 2 で 2 行になり、\\n で改行する。' },
+      { where: 'list', title: '双方向の削除', to: 'era', text: 'prev: true で prev の欄を持つ箱になり、prev の矢印は next と重ならない側を通る。たどれなくなった箱は dim に入れると、薄くなり矢印が破線になる。show から外すと消える。' }
+    ],
+    setup(ctx, tall) {
+      const V = ctx.state.V = {}, g = ctx.svg, p1 = {}, p2 = {};
+      if (tall) {   // 縦長: 片方向は小さい箱の 1 行、双方向は縦の 1 列（next は右を下り、prev は左を上る）
+        S.text(14, 24, '片方向: p の直後に v を入れる', { cls: 't-md t-mid' }, g);
+        ['nil', 'A', 'B', 'C'].forEach((id, k) => { p1[id] = [14 + 120 * k, 92]; });   // 先頭へ戻る弧が、上の題の字に掛からない高さ
+        p1.v = [194, 176];
+        V.one = A.list(g, p1, { nw: 64, pw: 24, h: 36, side: { v: 'left' } });
+        S.text(14, 276, '双方向: v を消す', { cls: 't-md t-mid' }, g);
+        ['nil', 'A', 'B', 'C'].forEach((id, k) => { p2[id] = [90, 318 + 70 * k]; });
+        V.two = A.list(g, p2, { nw: 100, pw: 28, h: 40, prev: true, side: { nil: 'left', A: 'left', B: 'left', C: 'left' } });
+        V.say = A.say(g, 10, 618, 480, 64, 'この行でしたこと', { lines: 2 });
+        g.setAttribute('viewBox', '0 0 500 690');
+        return;
+      }
+      S.text(40, 36, '片方向（next だけ）: p の直後に v を入れる', { cls: 't-md t-mid' }, g);
+      ['nil', 'A', 'B', 'C'].forEach((id, k) => { p1[id] = [60 + 200 * k, 96]; });
+      p1.v = [360, 190];
+      V.one = A.list(g, p1, { nw: 100, pw: 28, h: 40, side: { v: 'left' } });
+      S.text(40, 286, '双方向（prev と next）: v を消す', { cls: 't-md t-mid' }, g);
+      ['nil', 'A', 'B', 'C'].forEach((id, k) => { p2[id] = [40 + 220 * k, 346]; });
+      V.two = A.list(g, p2, { nw: 100, pw: 28, h: 40, prev: true });
+      V.say = A.say(g, 40, 470, 880, 64, 'この行でしたこと', { lines: 2 });
+    },
+    draw(ctx, cur, prev, f) {
+      const V = ctx.state.V;
+      V.one.set(cur.s.one, prev.s.one, f);
+      V.two.set(cur.s.two, prev.s.two, f);
+      V.say.set(cur.s.say);
+    }
+  });
+
   YT.chapter({
     meta: { title: '部品の見本', eyebrow: 'アルゴリズム ／ 部品の見本', home: '../algo/index.html', legend: [{ c: 'd', label: 'データ（値）' }, { c: 'x', label: '今の操作・変わった所' }] },
-    scenes: { s1, s2, s3, s4 }
+    scenes: { s1, s2, s3, s4, s5 }
   });
 })();
 </script>

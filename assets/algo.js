@@ -17,12 +17,12 @@
    部品（SVG。座標は viewBox 960×560 の中）
      code(親, x, y, w, src, o)     行番号つきのコードの板。at(行) で照らす。o.show は見せる行の範囲 [[from, to], …]
      cells(親, x, y, n, o)         値の箱の列（配列）。cx(i)・val(i, v)・mark(i, 'cur' | 'hit' | 'done' | 'dim' | '')
-     pointer(親, 札)               箱の下に置く ▲ と札（添字の変数）。at(x, y)・show(on)
+     pointer(親, 札, o)            箱の下に置く ▲ と札（添字の変数）。at(x, y)・show(on)・label(札)
      range(親, 箱の列, o)          箱の l 番〜r 番を囲む括弧と、両端の名前（left・right）。set(l, r)
      vars(親, x, y, 名前の列, o)   変数の名前と値の表。set(値, 変わった名前の列)
      term(親, x, y, w, h, 題, o)   標準入力・標準出力の箱。set(文字)・read(読んだ語の数, 読んでいる語)・tok(i)
      card(親, w, h, 名前, o)       値の札（探す値・暫定の値）。at(x, y)・val(v)・box(クラス)・show(on)
-     say(親, x, y, w, h, 題)       その行でしたことを、具体的な値で書く欄。set(文字)
+     say(親, x, y, w, h, 題, o)    その行でしたことを、具体的な値で書く欄。set(文字)。o.lines で 2 行以上（\n で改行）
      flyer(親)                     語が箱へ飛ぶ札。at(文字, x1, y1, x2, y2, f)（f が 0 か 1 のときは隠す）
    ============================================================ */
 (function () {
@@ -328,20 +328,23 @@
   }
 
   /* ---------- 添字の札（▲ と名前） ---------- */
+  /* o: { up（false で ▼ にして箱の上に置く）, cls（名前の字。既定 t-sm） }。label(s) で名前を書き換える（top = 3 のように値を添えるとき） */
   function pointer(parent, label, o) {
     o = o || {};
-    const g = S.g({}, parent);
+    const g = S.g({}, parent), fc = o.cls || 't-sm', cls = 't-c t-mono t-x t-b ' + fc;
+    let t;
     if (o.up === false) {
       S.path('M0,0 L-6,-10 L6,-10 Z', { cls: 'f-x' }, g);
-      S.text(0, -15, label, { cls: 't-c t-mono t-sm t-x t-b' }, g);
+      t = S.text(0, -15, label, { cls }, g);
     } else {
       S.path('M0,0 L-6,10 L6,10 Z', { cls: 'f-x' }, g);
-      S.text(0, 24, label, { cls: 't-c t-mono t-sm t-x t-b' }, g);
+      t = S.text(0, 13 + (FS[fc] || 11), label, { cls }, g);   // 字が大きくなっても ▲ に重ならない（t-sm で 24）
     }
     const api = {
       g,
       at(px, py) { g.setAttribute('transform', 'translate(' + px.toFixed(1) + ',' + py.toFixed(1) + ')'); return api; },
-      show(on) { g.style.display = on ? '' : 'none'; return api; }
+      show(on) { g.style.display = on ? '' : 'none'; return api; },
+      label(s) { s = s == null ? '' : String(s); if (t.textContent !== s) t.textContent = s; return api; }
     };
     return api;
   }
@@ -477,13 +480,28 @@
   }
 
   /* ---------- 今の行で起きたこと（具体的な値での計算） ---------- */
+  /* o: { cls（字。既定 t-md）, lines（行の数。既定 1） }。1 行なら字は欄の下端から 15 の所（y + h − 15）。
+     lines が 2 以上なら、set の文字を \n で分け、題のすぐ下から行の間を字の大きさの 1.55 倍（t-md で 19、t-lg で 23）にして置く。
+     2 行の欄の高さは t-md で 63 以上、t-lg で 69 以上。足りないときと、文字の行が lines を超えるときは console.error */
   function say(parent, x, y, w, h, title, o) {
     o = o || {};
-    const g = S.g({}, parent);
+    const g = S.g({}, parent), fc = o.cls || 't-md', fs = FS[fc] || 12.5, n = Math.max(1, o.lines || 1), lh = Math.round(fs * 1.55);
     S.rect(x, y, w, h, { rx: 6, cls: 'f-sf s-rule w1' }, g);
     S.text(x + 10, y + 16, title, { cls: 't-xs t-dim' }, g);
-    const t = S.text(x + 12, y + h - 15, '', { cls: 't-mono pre ' + (o.cls || 't-md') }, g);
-    const api = { g, set(s) { s = s || ''; if (t.textContent !== s) t.textContent = s; return api; } };
+    const top = Math.round(20 + fs * 1.16), T = [];   // 2 行以上の 1 行めの基線。かなの上端が題の字の下端（y + 19）より下に来る
+    for (let k = 0; k < n; k++) T.push(S.text(x + 12, n > 1 ? y + top + k * lh : y + h - 15, '', { cls: 't-mono pre ' + fc }, g));
+    const need = top + (n - 1) * lh + 9;
+    if (n > 1 && h < need) console.error('[algo] A.say「' + title + '」: ' + n + ' 行には高さ ' + h + ' が足りない（' + need + ' 以上）');
+    const api = {
+      g,
+      set(s) {
+        s = s || '';
+        const L = n > 1 ? String(s).split('\n') : [s];
+        if (L.length > n) console.error('[algo] A.say「' + title + '」: ' + L.length + ' 行は欄の ' + n + ' 行を超える: ' + s);
+        T.forEach((t, k) => { const u = L[k] || ''; if (t.textContent !== u) t.textContent = u; });
+        return api;
+      }
+    };
     return api;
   }
 
@@ -551,6 +569,145 @@
             S.text(lx, ly + 4, String(a.label), { cls: 't-c t-sm t-mono ' + (TCLS[c] || '') }, g);
           }
         });
+        return api;
+      }
+    };
+    return api;
+  }
+
+  /* ---------- 連結リスト（ノードの箱と、next・prev の矢印） ---------- */
+  /* list(親, pos, o)。pos は { id: [x, y] }（箱の左上。id をそのまま名前の欄に書く。pos の順に重ねる）。
+       o: { nw（名前の欄の幅）, pw（ポインタの欄の幅）, h, prev（真なら prev の欄も持つ双方向の箱）, ncls（名前の字）,
+            side: { id: 'top' | 'bottom' | 'left' | 'right' }（札を置く側。既定 top）,
+            loop: 'above' | 'below'（自分を指す next の輪の側。prev の輪は反対の側。既定 above）,
+            route(a, b, which, P, Q)（矢印の道すじを変える。A.links の項目を返す。null なら既定の道すじ。P・Q は box の値） }
+     箱は [prev |] name | next の欄。ポインタの欄は、行き先があれば黒丸（矢印の出どころ）、NULL なら斜線、undefined なら空。
+     既定の道すじ: 同じ行で next が右へ・prev が左へは真っすぐ（双方向なら next は相手の縁の上寄り、prev は下寄りに着く）。
+       同じ行で逆へ戻るのは、next が上・prev が下の弧で相手の名前の欄へ。同じ列で next が下へ・prev が上へは真っすぐ、
+       逆へ戻るのは next が右・prev が左の弧。行も列も違えば、相手の名前の欄の上か下の縁へ真っすぐ。
+       名前の欄の上の縁に着く矢印は欄の左寄り（名前の欄の幅の 1/4）、下の縁に着く矢印は右寄りに着く（真ん中の札と重ならない）。
+       同じ行（列）で、間に見せている箱があれば、真っすぐの代わりに戻るときと同じ側の弧で越す（削除の途中で、外す箱を貫かない）。
+     set(st, st0, f): st の姿を描く。st0（1 つ前の姿）と f（0→1）を渡すと、行き先が変わった矢印を x の色にして f = 0.5 で付け替える
+       （前と後がどちらも直線なら、矢の先をすべらせる）。箱と字と札は、f < 0.5 なら st0、それからは st の姿。
+       st: { show: 見せる id の列, next: { id: 行き先の id | null }, prev: { … }（双方向のとき）, kind: { id: 印 },
+             label: { id: 名前の欄の字 }, tags: { id: 札の字（v・p など。箱を指す変数） }, field: { id: 'name' | 'next' | 'prev' か、その列 }（照らす欄）,
+             flabel: 欄の名前（prev・name・next）を箱の上に書く id の列, dim: 薄くして矢印を破線にする id の列（たどれなくなった箱）,
+             hot: x の色にする矢印 [[id, 'next' | 'prev'], …], extra: 足す矢印（A.links の項目）の列 }
+     box(id) は箱の { x, y, w, h }、dot(id, which) はポインタの欄の黒丸の [x, y]、nameX(id) は名前の欄の真ん中の x、route(a, b, which) は既定の道すじ */
+  function list(parent, pos, o) {
+    o = Object.assign({ nw: 100, pw: 28, h: 36, prev: false, ncls: 't-lg', side: {}, loop: 'above', route: null }, o || {});
+    const ids = Object.keys(pos), two = !!o.prev, PW = o.pw, NW = o.nw, H = o.h, W = NW + PW * (two ? 2 : 1), fs = FS[o.ncls] || 15;
+    const box = (id) => ({ x: pos[id][0], y: pos[id][1], w: W, h: H });
+    const nameX = (id) => pos[id][0] + (two ? PW : 0) + NW / 2;
+    const dot = (id, which) => [which === 'prev' ? pos[id][0] + PW / 2 : pos[id][0] + W - PW / 2, pos[id][1] + H / 2];
+    const g = S.g({}, parent), NG = S.g({}, g), N = {};
+    ids.forEach((id) => {
+      const b = box(id), n = S.g({}, NG), px = b.x + W - PW;
+      const r = S.rect(b.x, b.y, W, H, { rx: 4, cls: CELL[''][0] }, n);
+      const ov = {
+        name: S.rect(b.x + (two ? PW : 0), b.y, NW, H, { rx: 4, cls: 'f-x-soft s-x w2' }, n),
+        next: S.rect(px, b.y, PW, H, { rx: 4, cls: 'f-x-soft s-x w2' }, n)
+      };
+      if (two) ov.prev = S.rect(b.x, b.y, PW, H, { rx: 4, cls: 'f-x-soft s-x w2' }, n);
+      S.line(px, b.y + 3, px, b.y + H - 3, { cls: 's-rule w1' }, n);
+      if (two) S.line(b.x + PW, b.y + 3, b.x + PW, b.y + H - 3, { cls: 's-rule w1' }, n);
+      const t = S.text(nameX(id), b.y + H / 2 + fs * 0.36, id, { cls: 't-c t-mono ' + o.ncls }, n);
+      const ptr = {};
+      (two ? ['next', 'prev'] : ['next']).forEach((w) => {
+        const d = dot(id, w), x0 = w === 'prev' ? b.x : px;
+        ptr[w] = { dot: S.circle(d[0], d[1], 3.5, { cls: 'f-fg' }, n), nul: S.line(x0 + 6, b.y + H - 6, x0 + PW - 6, b.y + 6, { cls: 's-mid w15' }, n) };
+      });
+      const fl = S.g({}, n);
+      if (two) S.text(b.x + PW / 2, b.y - 7, 'prev', { cls: 't-c t-mono t-sm t-mid' }, fl);
+      S.text(nameX(id), b.y - 7, 'name', { cls: 't-c t-mono t-sm t-mid' }, fl);
+      S.text(px + PW / 2, b.y - 7, 'next', { cls: 't-c t-mono t-sm t-mid' }, fl);
+      N[id] = { n, r, t, ov, ptr, fl };
+    });
+    const L = links(g), TG = S.g({}, g), TAG = {};
+    ids.forEach((id) => {
+      const b = box(id), side = o.side[id] || 'top', tg = S.g({}, TG), cx = nameX(id), cls = 't-mono t-sm t-x t-b ';
+      let tx;
+      if (side === 'left') { S.path('M' + (b.x - 3) + ',' + (b.y + H / 2) + ' l-9,-5 l0,10 z', { cls: 'f-x' }, tg); tx = S.text(b.x - 16, b.y + H / 2 + 4, '', { cls: cls + 't-end' }, tg); }
+      else if (side === 'right') { S.path('M' + (b.x + W + 3) + ',' + (b.y + H / 2) + ' l9,-5 l0,10 z', { cls: 'f-x' }, tg); tx = S.text(b.x + W + 16, b.y + H / 2 + 4, '', { cls: cls }, tg); }
+      else if (side === 'bottom') { S.path('M' + cx + ',' + (b.y + H + 3) + ' l-5,9 l10,0 z', { cls: 'f-x' }, tg); tx = S.text(cx, b.y + H + 25, '', { cls: cls + 't-c' }, tg); }
+      else { S.path('M' + cx + ',' + (b.y - 3) + ' l-5,-9 l10,0 z', { cls: 'f-x' }, tg); tx = S.text(cx, b.y - 17, '', { cls: cls + 't-c' }, tg); }
+      tg.style.display = 'none';
+      TAG[id] = { g: tg, tx };
+    });
+    const sgn = (v) => (v < 0 ? -1 : 1);
+    let shown = ids;   // 最後の set の show。同じ行（列）の間に箱があるかを見るのに使う
+    const across = (a, b, row) => shown.some((id) => id !== a && id !== b && pos[id] &&
+      (row ? Math.abs(pos[id][1] - pos[a][1]) < 4 && (pos[id][0] - pos[a][0]) * (pos[id][0] - pos[b][0]) < 0
+           : Math.abs(pos[id][0] - pos[a][0]) < 4 && (pos[id][1] - pos[a][1]) * (pos[id][1] - pos[b][1]) < 0));
+    /* 既定の道すじ。bend の向きは A.links の約束（進む向きの左が正）から、ふくらませたい側で決める */
+    function route(a, b, which) {
+      if (o.route) { const r = o.route(a, b, which, box(a), box(b)); if (r) return r; }
+      const P = box(a), Q = box(b), nx = which !== 'prev', d = dot(a, which), qx = nameX(b);
+      if (a === b) {   // 自分を指す: 黒丸の真上（真下）から、名前の欄の黒丸の側の上（下）の縁へ戻る輪
+        const up = nx === (o.loop !== 'below'), yy = up ? P.y : P.y + H, ex = qx + (nx ? 1 : -1) * NW / 4, dir = sgn(ex - d[0]);
+        return { x1: d[0], y1: yy, x2: ex, y2: yy, bend: (up ? 1 : -1) * dir * 46, p1: 0, p2: 0 };
+      }
+      const topX = qx - NW / 4, botX = qx + NW / 4;   // 上の縁・下の縁に着く所
+      if (Math.abs(Q.y - P.y) < 4) {   // 同じ行
+        if ((nx ? Q.x > P.x : Q.x < P.x) && !across(a, b, true)) {
+          const ey = Q.y + H / 2 + (two ? (nx ? -0.2 : 0.2) * H : 0);
+          return { x1: d[0], y1: d[1], x2: nx ? Q.x - 3 : Q.x + W + 3, y2: ey, bend: 0, p1: 4, p2: 0 };
+        }
+        const ex = nx ? topX : botX, dir = sgn(ex - d[0]), amt = U.clamp(Math.abs(ex - d[0]) * 0.14, 72 + H / 2, 130);   // 弧の頂きが、間の箱の上（下）の札より外を通る
+        return { x1: d[0], y1: d[1], x2: ex, y2: nx ? Q.y - 3 : Q.y + H + 3, bend: (nx ? 1 : -1) * dir * amt, p1: 4, p2: 0 };
+      }
+      if (Math.abs(Q.x - P.x) < 4) {   // 同じ列
+        if ((nx ? Q.y > P.y : Q.y < P.y) && !across(a, b, false)) return { x1: d[0], y1: d[1], x2: d[0], y2: nx ? Q.y - 3 : Q.y + H + 3, bend: 0, p1: 4, p2: 0 };
+        const dir = sgn(Q.y - P.y), amt = U.clamp(Math.abs(Q.y - P.y) * 0.25, 50, 110);
+        const ey = Q.y + H / 2 + (two ? (nx ? -0.2 : 0.2) * H : 0);
+        return { x1: d[0], y1: d[1], x2: nx ? Q.x + W + 3 : Q.x - 3, y2: ey, bend: (nx ? 1 : -1) * dir * amt, p1: 4, p2: 0 };
+      }
+      return Q.y > P.y ? { x1: d[0], y1: d[1], x2: topX, y2: Q.y - 3, bend: 0, p1: 4, p2: 0 } : { x1: d[0], y1: d[1], x2: botX, y2: Q.y + H + 3, bend: 0, p1: 4, p2: 0 };
+    }
+    /* a の which が t0 から t1 へ付け替わる途中。どちらも直線なら矢の先をすべらせ、弧を含むなら半ばで切り替える */
+    function slide(a, which, t0, t1, f) {
+      const r0 = route(a, t0, which), r1 = route(a, t1, which);
+      if (r0.bend || r1.bend) return Object.assign({ c: 'x' }, f < 0.5 ? r0 : r1);
+      return Object.assign({ c: 'x' }, r1, { x2: U.lerp(r0.x2, r1.x2, f), y2: U.lerp(r0.y2, r1.y2, f) });
+    }
+    const PTRS = two ? ['next', 'prev'] : ['next'];
+    const api = {
+      g, links: L, box, dot, nameX, route,
+      set(st, st0, f) {
+        if (!st0 || f == null) { st0 = st; f = 1; }
+        const s = f >= 0.5 ? st : st0, show = s.show || [], dim = new Set(s.dim || []);
+        shown = show;
+        const hot = new Set((s.hot || []).map((h) => h[0] + ' ' + h[1]));
+        ids.forEach((id) => {
+          const v = N[id], on = show.indexOf(id) >= 0, tt = s.tags && s.tags[id];
+          v.n.style.display = on ? '' : 'none';
+          TAG[id].g.style.display = on && tt ? '' : 'none';
+          if (tt && TAG[id].tx.textContent !== String(tt)) TAG[id].tx.textContent = String(tt);
+          if (!on) return;
+          const k = (s.kind && s.kind[id]) || (dim.has(id) ? 'dim' : ''), c = CELL[k] || CELL[''];
+          v.r.setAttribute('class', c[0]);
+          v.t.setAttribute('class', 't-c t-mono ' + o.ncls + (c[1] ? ' ' + c[1] : ''));
+          const lb = s.label && s.label[id] != null ? String(s.label[id]) : id;
+          if (v.t.textContent !== lb) v.t.textContent = lb;
+          PTRS.forEach((w) => {
+            const t = (s[w] || {})[id];
+            v.ptr[w].dot.style.display = t != null ? '' : 'none';
+            v.ptr[w].nul.style.display = t === null ? '' : 'none';
+          });
+          const fd = [].concat((s.field && s.field[id]) || []);
+          for (const w in v.ov) v.ov[w].style.display = fd.indexOf(w) >= 0 ? '' : 'none';
+          v.fl.style.display = s.flabel && s.flabel.indexOf(id) >= 0 ? '' : 'none';
+        });
+        const out = [];
+        show.forEach((id) => PTRS.forEach((w) => {
+          const t = (s[w] || {})[id];
+          if (t == null || show.indexOf(t) < 0) return;
+          const t0 = (st0[w] || {})[id], t1 = (st[w] || {})[id], chg = st0 !== st && t0 !== t1;
+          if (chg && t0 != null && t1 != null && f > 0 && f < 1) { out.push(slide(id, w, t0, t1, f)); return; }
+          const isHot = (chg && f >= 0.5) || hot.has(id + ' ' + w), gone = !isHot && dim.has(id);
+          out.push(Object.assign({ c: isHot ? 'x' : gone ? 'dim' : 'mid' }, route(id, t, w), gone ? { dash: true } : null));
+        }));
+        L.set(out.concat(s.extra || []));
         return api;
       }
     };
@@ -863,5 +1020,5 @@
     });
   }
 
-  window.YT_ALGO = { src, cases, caseOf, cin, trace, check, changed, scene, narrow, mw, FS, code, cells, pointer, range, vars, term, card, say, flyer, links, grid, frames, tree, graph, meta, nav, page, LEAD, MOVE };
+  window.YT_ALGO = { src, cases, caseOf, cin, trace, check, changed, scene, narrow, mw, FS, code, cells, pointer, range, vars, term, card, say, flyer, links, list, grid, frames, tree, graph, meta, nav, page, LEAD, MOVE };
 })();
