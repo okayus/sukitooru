@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>二分探索 — アルゴリズム — 透き通る</title>
+<meta name="description" content="小さい順に並んだ 8 個の配列から値を探す例で、真ん中と比べて範囲を半分ずつ絞る二分探索を、手の操作と本のコード（code 6.1）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="二分探索 — アルゴリズム — 透き通る">
+<meta property="og:description" content="真ん中と比べて範囲を半分ずつ絞る二分探索を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">二分探索</h1>
+    <p class="standfirst">小さい順に並んだ配列から値を探すなら、真ん中の 1 つと比べるたびに、探す範囲を半分に絞れる。この探し方が二分探索である。このページでは、本の code 6.1 が 8 個の配列から 6 つの値を探す様子を、手で範囲を絞る手順と、コードの 1 行ずつの実行で見る。端から順に比べる<a href="linear-search.html">線形探索</a>とは、比べる回数の増え方が違う。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>小さい順に並んだ配列と、探す値。あれば添字、無ければ -1 を返す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で探す</a><p>真ん中と比べて、無い側の半分を捨てる。39 と 9 で試す。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 6.1 を 1 行ずつ実行する。main の 6 回の呼び出しを順に。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 並んだ配列から添字を返す</h2>
+    <p class="sh-meta"><span class="chip">N = 8</span><span class="chip">小さい順</span><span class="chip">添字か -1</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">二分探索は、小さい順に並んだ配列 a から、値 key の位置（添字）を探す。本の code 6.1 は入力を読まず、配列と探す値がコードに書いてある。8 個の配列を 6 つの値で探し、結果を 1 行ずつ出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">コードの 21〜27 行めの // の後ろには、期待する出力が書いてある。g++ 15.2 でコンパイルして動かした出力も、その 6 行と同じだった。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="上に小さい順に並んだ 8 個の箱の配列 a。下に binary_search の 6 回の呼び出しと返る値、右に標準出力の 6 行"></svg></div>
+    <figcaption>図1　上は配列 a（コードの 6 行め）。下は main の 6 回の呼び出しと返る値で、右の標準出力に 1 回 1 行ずつ出る。探す値の札は、a の中の位置か、入るはずの隙間へ動く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で探す ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で探す" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で探す — 真ん中と比べて半分を捨てる</h2>
+    <p class="sh-meta"><span class="chip">key = 39</span><span class="chip">key = 9</span><span class="chip">O(log N)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">まず 39 を手で探す。端から比べると 8 回かかるが、並んでいることを使えば、真ん中の 1 つと比べるだけで、半分の側に 39 が無いと分かる。範囲を半分ずつ絞っていく。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">N 個の範囲は、1 回比べるごとに半分以下になるので、多くても ⌊log₂ N⌋ ＋ 1 回で、見つかるか空になる。8 個なら 4 回、100 万個でも 20 回である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="8 個の箱の上で、探す値の札が範囲の真ん中へ動いて比べ、無い側の半分の箱が薄くなる。下の括弧が残っている範囲。下の段に見た回数、範囲、答え"></svg></div>
+    <figcaption>図2　札が探す値 key。下の括弧が、まだ候補として残っている範囲（left〜right）で、外れた箱は薄くなる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 6.1 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 6.1</span><span class="chip">left・right・mid</span><span class="chip">while 文</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 6.1 の binary_search である。範囲は left と right の 2 つの変数で持ち、while 文で範囲が空でない間、真ん中と比べて片側を捨てる。main はこれを 6 つの値で呼ぶ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">12 行めで mid を (left + right) / 2 でなく left + (right − left) / 2 で求めるのは、left + right が int の上限を超えるのを避ける書き方である。left ≦ right の間は、どちらも同じ値になる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 6.1 の 5 行め以降と、実行中の行の照らし。いまの呼び出し、標準出力、配列 a と範囲の括弧と mid、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 6.1（1〜4 行めの #include などは省いた）と、その行を実行した後の範囲と変数。「この行でしたこと」は、その行の式を具体的な値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 まとめ ================= -->
+<section class="scene sc-wrap" id="s4" data-tab="まとめ" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>まとめ — 比べるたびに半分を捨てる</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>二分探索は、小さい順に並んだ配列で、真ん中と比べて、目当てが無い側の半分を捨てるのをくり返す（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>範囲は left と right で持つ。a[mid] が key より大きければ right = mid − 1、小さければ left = mid + 1 にする（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>範囲が空（right &lt; left）になったら key は無く、-1 を返す（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>1 回比べるごとに範囲が半分以下になるので、N 個でも多くて ⌊log₂ N⌋ ＋ 1 回で終わる。手間は O(log N) と書く（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>速さの代わりに、配列が並んでいることが前提になる。並んでいなければ線形探索を使う（<a class="xref" href="#s1" data-go="1">1</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>二分探索</th><td>並んだ列の真ん中と比べて、目当てが無い側の半分を捨てるのをくり返す探し方。</td></tr>
+        <tr><th>範囲（区間）</th><td>候補として残っている添字の範囲。code 6.1 では left から right まで（両端を含む）。</td></tr>
+        <tr><th>mid</th><td>範囲の真ん中の添字。left + (right − left) / 2 で、割り算の余りは切り捨てる。</td></tr>
+        <tr><th>O(log N)</th><td>手間が N の対数に比例して増えること。N が 2 倍になっても、比べる回数は 1 回しか増えない。</td></tr>
+        <tr><th>関数と戻り値</th><td>binary_search は key を受け取り、添字か -1 を return で返す。main は返った値を cout で出す。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --repo DIR --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-6-1" data-code="6.1">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+const int N = 8;
+const vector<int> a = {3, 5, 8, 10, 14, 17, 21, 39};
+
+// 目的の値 key の添字を返す (存在しない場合は -1)
+int binary_search(int key) {
+    int left = 0, right = (int)a.size() - 1; // 配列 a の左端と右端
+    while (right >= left) {
+        int mid = left + (right - left) / 2; // 区間の真ん中
+        if (a[mid] == key) return mid;
+        else if (a[mid] > key) right = mid - 1;
+        else if (a[mid] < key) left = mid + 1;
+    }
+    return -1;
+}
+
+int main() {
+    cout << binary_search(10) << endl; // 3
+    cout << binary_search(3) << endl; // 0
+    cout << binary_search(39) << endl; // 7
+
+    cout << binary_search(-100) << endl; // -1
+    cout << binary_search(9) << endl; // -1
+    cout << binary_search(100) << endl; // -1
+}
+</script>
+<!-- 例（code 6.1 は入力を読まない。out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "6.1", "code": "6.1", "in": "", "out": "3\n0\n7\n-1\n-1\n-1\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-6-1');
+  // 配列（6 行め）と main の呼び出し（21〜27 行め）は、載せたコードから読む
+  const ARR = JSON.parse('[' + /vector<int> a = \{([^}]*)\}/.exec(SRC.text)[1] + ']');
+  const CALLS = SRC.lines.map((s, k) => [k + 1, /cout << binary_search\((-?\d+)\)/.exec(s)]).filter((x) => x[1]).map(([ln, m]) => [ln, Number(m[1])]);
+  const N = ARR.length;
+
+  /* ============================================================
+     追跡: binary_search（9〜18 行め）を 1 行ずつ写したもの。calls は [main の行, key] の列
+     状態: key、left・right・mid、ret 返す値、looks 見た回数、cmp いまの比べ（[演算子, 結果]）、out 標準出力、res 呼び出しの結果
+     ============================================================ */
+  function runBS(calls) {
+    const T = A.trace({ key: null, left: null, right: null, mid: null, ret: null, call: null, looks: 0, cmp: null, out: '', res: [] });
+    calls.forEach(([ln, key]) => {
+      const k = 'k' + key;
+      T.ev(ln, (s) => { Object.assign(s, { key, left: null, right: null, mid: null, ret: null, call: ln, looks: 0, cmp: null }); }, { op: 'call' }); T.tag(k + ':call');
+      T.ev(10, (s) => { s.left = 0; s.right = N - 1; }, { op: 'init' });
+      let it = 0, ret = null;
+      for (;;) {
+        const go = T.s.right >= T.s.left;
+        T.ev(11, (s) => { s.cmp = null; s.mid = null; }, { op: go ? 'loop' : 'exit' });   // mid はループの中の変数なので、条件を見る時点では無い
+        if (!go) break;
+        const mid = T.s.left + Math.trunc((T.s.right - T.s.left) / 2), v = ARR[mid];
+        T.ev(12, (s) => { s.mid = mid; s.looks++; }, { op: 'mid', rel: v === key ? '=' : v > key ? '>' : '<' }); T.tag(k + ':m' + it);
+        T.ev(13, (s) => { s.cmp = ['==', v === key]; }, { op: 'cmp' });
+        if (v === key) { T.ev(13, (s) => { s.ret = mid; }, { op: 'ret' }); ret = mid; break; }
+        T.ev(14, (s) => { s.cmp = ['>', v > key]; }, { op: 'cmp' });
+        if (v > key) T.ev(14, (s) => { s.right = mid - 1; }, { op: 'set', side: 'right' });
+        else {
+          T.ev(15, (s) => { s.cmp = ['<', v < key]; }, { op: 'cmp' });
+          T.ev(15, (s) => { s.left = mid + 1; }, { op: 'set', side: 'left' });
+        }
+        T.tag(k + ':s' + it++);
+      }
+      if (ret == null) { T.ev(17, (s) => { s.ret = -1; }, { op: 'ret' }); ret = -1; }
+      T.tag(k + ':ret');
+      // main に戻ると、binary_search の中の left・right・mid は無くなる
+      T.ev(ln, (s) => { s.out += ret + '\n'; s.res.push({ key, ret, looks: s.looks }); s.left = s.right = s.mid = null; }, { op: 'out' }); T.tag(k + ':out');
+    });
+    return T;
+  }
+  const T = runBS(CALLS);
+  A.check('code 6.1', T.s.out, A.caseOf('6.1').out);
+  const H = runBS([[null, 39], [null, 9]]);
+
+  // key が a に無いとき、入るはずの隙間の x（a の左端より前、間、右端より後ろ）
+  function gapX(C, key) {
+    let k = 0;
+    while (k < N && ARR[k] < key) k++;
+    return k === 0 ? C.cx(0) - (C.w / 2 + 14) : k === N ? C.cx(N - 1) + (C.w / 2 + 14) : (C.cx(k - 1) + C.cx(k)) / 2;
+  }
+
+  /* ============================================================
+     場面1 入力と出力（6 回の呼び出しの結果は、上の追跡の結果を使う）
+     ============================================================ */
+  const RES = T.s.res;
+  const IO = A.trace({ q: 0 });
+  RES.forEach((r, k) => { IO.ev(null, (s) => { s.q = k + 1; }, { op: 'q', k }); if (r.ret >= 0 && (RES[k + 1] || {}).ret < 0) IO.tag('found'); });
+  IO.tag('all');
+  function setupIO(ctx) {
+    const g = ctx.svg, V = {};
+    S.text(109, 52, 'a（コードの 6 行め。小さい順に並んでいる）', { cls: 't-md t-mid' }, g);
+    V.a = A.cells(g, 109, 104, N, { w: 84, h: 64, gap: 10, name: 'a', cls: 't-xxl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    V.a.vals(ARR);
+    V.gap = S.g({}, g);
+    S.path('M0,0 L-8,-12 L8,-12 Z', { cls: 'f-x' }, V.gap);
+    V.gapT = S.text(0, -18, '', { cls: 't-c t-sm t-x' }, V.gap);
+    V.rows = CALLS.map(([ln, key], k) => {
+      const y = 252 + k * 46, r = {};
+      r.g = S.g({}, g);
+      S.text(84, y + 22, ln + ' 行め', { cls: 't-end t-xs t-dim t-mono' }, r.g);
+      r.call = S.text(96, y + 23, 'binary_search(' + key + ')', { cls: 't-lg t-mono' }, r.g);
+      S.text(330, y + 23, '→', { cls: 't-lg t-mid' }, r.g);
+      r.box = S.rect(356, y, 76, 34, { rx: 4, cls: 'f-sf s-rule w15' }, r.g);
+      r.val = S.text(394, y + 23, '', { cls: 't-c t-lg t-mono' }, r.g);
+      r.y = y;
+      return r;
+    });
+    V.out = A.term(g, 560, 238, 300, 300, '標準出力', { cls: 't-lg', lh: 46 });
+    V.card = A.card(g, 70, 44, 'key', { cls: 't-xl', lcls: 't-sm t-mid' });
+    return V;
+  }
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'q', s = moving && f < 1 ? prev.s : cur.s;
+    V.rows.forEach((r, k) => {
+      const on = k < s.q || (moving && cur.k === k);
+      r.g.style.display = on ? '' : 'none';
+      const done = k < s.q, res = RES[k];
+      r.val.textContent = done ? res.ret : '';
+      r.box.setAttribute('class', !done ? 'f-sf s-rule w15' : res.ret >= 0 ? 'f-d-soft s-d w15' : 'f-in s-mid w15');
+      r.call.setAttribute('class', 't-lg t-mono' + (moving && cur.k === k ? ' t-b' : ''));
+    });
+    V.out.set(RES.slice(0, s.q).map((r) => r.ret).join('\n'));
+    // 札: 呼び出しの行から、a の中の位置（あれば）か入るはずの隙間（無ければ）へ
+    const k = moving ? cur.k : s.q - 1, res = RES[k];
+    for (let i = 0; i < N; i++) V.a.mark(i, res && res.ret === i && (!moving || f >= 1) ? 'hit' : '');
+    const showGap = res && res.ret < 0 && (!moving || f >= 1);
+    V.gap.style.display = showGap ? '' : 'none';
+    if (showGap) { V.gap.setAttribute('transform', 'translate(' + gapX(V.a, res.key) + ',' + (V.a.y - 4) + ')'); V.gapT.textContent = res.key + ' が入るはずの所'; }
+    V.card.show(moving && f < 1 && f > 0);
+    if (moving && f > 0 && f < 1) {
+      const r = V.rows[k], tx = res.ret >= 0 ? V.a.cx(res.ret) : gapX(V.a, res.key);
+      V.card.at(U.lerp(200, tx, f), U.lerp(r.y + 17, V.a.y - 40, f)).val(res.key);
+    }
+  }
+  const s1 = A.scene({
+    trace: IO, per: 1.4,
+    steps: [
+      { where: '配列', title: '小さい順に並んだ 8 個', to: 'start',
+        text: 'a は 5〜6 行めに書かれた 8 個の整数で、{d|3} から {d|39} まで小さい順に並んでいる。二分探索は、この「並んでいる」ことを使う探し方で、並んでいない配列には使えない。' },
+      { where: 'あるとき', title: 'あれば添字を返す', to: 'found',
+        text: '`binary_search(key)` は、key が a にあればその添字を返す。10 は a[3] にあるので {x|3}、3 は先頭なので 0、39 は最後なので 7。main は返った値を、そのまま 1 行ずつ出す。' },
+      { where: '無いとき', title: '無ければ -1', to: 'all',
+        text: 'a に無い値には {x|-1} を返す。-100 は先頭より前、9 は 8 と 10 の間、100 は最後より後ろに入るはずの値で、どれも a には無い。6 回の呼び出しで、出力は 6 行になる。' }
+    ],
+    setup(ctx) { ctx.state.V = setupIO(ctx); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面2 手で探す（39 と 9。見る・捨てる・答える だけを見せる）
+     ============================================================ */
+  function setupHand(ctx) {
+    const g = ctx.svg, V = {};
+    V.say = S.text(480, 92, '', { cls: 't-c t-xl' }, g);
+    V.a = A.cells(g, 70, 240, N, { w: 92, h: 76, gap: 12, cls: 't-xxl', idxCls: 't-sm t-dim t-mono' });
+    V.a.vals(ARR);
+    V.rg = A.range(g, V.a, { down: true, y: 350 });
+    V.card = A.card(g, 84, 56, 'key（探す値）', { cls: 't-xxl', lcls: 't-sm t-mid' });
+    V.vars = A.vars(g, 40, 446, [['looks', '見た回数'], ['range', '範囲'], ['ans', '答え']], { cols: 3, cw: 280, nw: 90, gx: 16, h: 44, cls: 't-xl', ncls: 't-md' });
+    return V;
+  }
+  const relText = { '=': '等しい', '>': 'key のほうが小さい', '<': 'key のほうが大きい' };
+  function sayHand(ev, done) {
+    const s = ev.s;
+    if (ev.op === 'init') return '範囲は a[0]〜a[' + (N - 1) + '] の全体';
+    if (ev.op === 'mid') return '真ん中の a[' + s.mid + '] = ' + ARR[s.mid] + ' と ' + s.key + ' を比べる' + (done ? ' → ' + relText[ev.rel] : '');
+    if (ev.op === 'set') return ev.side === 'left' ? s.key + ' は a[' + (s.left - 1) + '] より右にあるので、左側を捨てる' : s.key + ' は a[' + (s.right + 1) + '] より左にあるので、右側を捨てる';
+    if (ev.op === 'ret') return s.ret >= 0 ? 'a[' + s.ret + '] が ' + s.key + ' なので、答えは ' + s.ret : '範囲が空になったので、' + s.key + ' は無い。答えは -1';
+    return '';
+  }
+  const handVals = (s) => ({ looks: s.looks + ' 回', range: s.left == null ? '' : s.left <= s.right ? 'a[' + s.left + ']〜a[' + s.right + ']' : '空', ans: s.ret == null ? '' : String(s.ret) });
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.6, s = done ? cur.s : prev.s, c = cur.s;
+    for (let i = 0; i < N; i++) {
+      let m = s.left != null && (i < s.left || i > s.right) ? 'dim' : '';
+      if (cur.op === 'mid' && c.mid === i) m = done && cur.rel === '=' ? 'hit' : 'cur';
+      if (cur.op === 'ret' && c.ret === i) m = 'hit';
+      V.a.mark(i, m);
+    }
+    V.rg.set(s.left, s.right);
+    // 札は今の真ん中の上（初めは範囲の真ん中に現れる）
+    const m1 = c.mid, m0 = prev.s.mid != null && prev.s.key === c.key ? prev.s.mid : m1;
+    V.card.show(m1 != null);
+    if (m1 != null) {
+      const x = U.lerp(V.a.cx(m0), V.a.cx(m1), U.clamp(f / 0.6, 0, 1));
+      V.card.at(x, 186).val(c.key).box(cur.op === 'mid' && done && cur.rel === '=' || (cur.op === 'ret' && c.ret >= 0) ? 'f-d-soft s-d w2' : 'f-sf s-mid w15');
+    }
+    V.say.textContent = sayHand(cur, done);
+    const vals = handVals(s);
+    V.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['looks', 'range', 'ans']) : []);
+  }
+  const s2 = A.scene({
+    trace: H, per: 1.4,
+    only: (e) => e.op === 'init' || e.op === 'mid' || e.op === 'set' || e.op === 'ret',
+    steps: [
+      { where: '1 回め', title: '真ん中の 10 と比べる', to: 'k39:m0',
+        text: '探す範囲は、初めは a[0]〜a[7] の全体。真ん中の a[3] の {d|10} と 39 を比べると、39 のほうが大きい。a は小さい順なので、a[0]〜a[3] はどれも 10 以下で、39 はそこには無い。' },
+      { where: '捨てる', title: '左の半分を捨てる', to: 'k39:s0',
+        text: 'a[0]〜a[3] を範囲から外し、範囲を a[4]〜a[7] にする。1 回比べただけで、候補が 8 個から 4 個に減った。範囲の左端を {x|left}、右端を {x|right} と呼ぶ。' },
+      { where: '2・3 回め', title: 'また真ん中と比べる', to: 'k39:s2',
+        text: '残りの真ん中 a[5] の {d|17} も、a[6] の {d|21} も 39 より小さいので、そのたびに左側を捨てる。範囲は 4 個、2 個、1 個と半分ずつになる。' },
+      { where: '4 回め', title: '39 が見つかった', to: 'k39:ret',
+        text: '最後に残った a[7] が {d|39} で等しいので、答えは {x|7}。比べたのは 4 回で、端から順に比べる線形探索の 8 回の半分で済んだ。' },
+      { where: '無いとき', title: '9 は範囲が空になる', to: 'k9:ret', per: 1.1,
+        text: '9 を探すと、10 より小さいので右側を捨て、5 と 8 より大きいので左側を捨てる。範囲の左端が右端を追い越して空になったら、9 は a に無い。答えは {x|-1}。' }
+    ],
+    setup(ctx) { ctx.state.V = setupHand(ctx); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 コードにする（main の 6 回の呼び出しを順に）
+     ============================================================ */
+  const LAY = {
+    wide: { w: 960, call: [14, 14, 300, 58], out: [328, 14, 128, 178], cells: [46, 232], ptrY: 298, vars: [14, 340, 214, 64, 12], say: [14, 446, 440, 56], code: [466, 14, 488] },
+    tall: { w: 500, call: [10, 10, 300, 58], out: [320, 10, 170, 178], cells: [69, 232], ptrY: 298, vars: [10, 340, 236, 64, 8], say: [10, 446, 480, 56], code: [6, 514, 488] }
+  };
+  function setupCode(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY.tall : LAY.wide;
+    V.call = A.say(g, ...L.call, 'いまの呼び出し', { cls: 't-lg' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg', lh: 22 });
+    V.a = A.cells(g, ...L.cells, N, { w: 42, h: 44, gap: 6, name: 'a', cls: 't-lg', ncls: 't-lg' });
+    V.a.vals(ARR);
+    V.rg = A.range(g, V.a);
+    V.ptr = A.pointer(g, 'mid');
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['key', 'left', 'right', 'mid', ['am', 'a[mid]']], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('6.1'), cls: 't-lg', lh: 18, show: [[5, SRC.lines.length]] });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayCode(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'call': return 'binary_search(' + s.key + ') を呼ぶ';
+      case 'init': return 'left = 0, right = a.size() - 1  → 0 と ' + (N - 1);
+      case 'loop': return 'right >= left  → ' + s.right + ' >= ' + s.left + ' は true';
+      case 'exit': return 'right >= left  → ' + s.right + ' >= ' + s.left + ' は false、ループを出る';
+      case 'mid': return 'mid = ' + s.left + ' + (' + s.right + ' - ' + s.left + ') / 2  → ' + s.mid;
+      case 'cmp': return 'a[mid] ' + s.cmp[0] + ' key  → ' + ARR[s.mid] + ' ' + s.cmp[0] + ' ' + s.key + ' は ' + s.cmp[1];
+      case 'set': return ev.side === 'right' ? 'right = mid - 1  → ' + s.right : 'left = mid + 1  → ' + s.left;
+      case 'ret': return s.ret >= 0 ? 'return mid  → ' + s.ret + ' を返す' : 'return -1';
+      case 'out': return 'cout << ' + s.ret + '  → ' + s.ret + ' を出す';
+    }
+    return '';
+  }
+  const codeVals = (s) => ({ key: s.key, left: s.left, right: s.right, mid: s.mid, am: s.mid == null ? '' : ARR[s.mid] });
+  const inCall = (ev) => ev.op !== 'call' && ev.op !== 'out';
+  function drawCode(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    V.call.set(c.key == null ? '' : 'binary_search(' + c.key + ')' + (c.ret != null ? '  → ' + c.ret : ''));
+    V.out.set(s.out);
+    const live = inCall(cur) && s.left != null;
+    for (let i = 0; i < N; i++) {
+      const out = live && (i < s.left || i > s.right);
+      V.a.mark(i, s.ret === i && s.ret != null ? 'hit' : live && s.mid === i && cur.op !== 'set' ? 'cur' : out ? 'dim' : '');
+    }
+    V.rg.set(live ? s.left : null, live ? s.right : null);
+    const showMid = live && s.mid != null;
+    V.ptr.show(showMid);
+    if (showMid) V.ptr.at(V.a.cx(s.mid), V.L.ptrY);
+    V.say.set(sayCode(cur));
+    const vals = codeVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)) : []);
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    steps: [
+      { where: '21・10〜13 行め', title: '10 を探す', to: 'k10:out', per: 0.9,
+        text: '21 行めが `binary_search(10)` を呼ぶ。10 行めで範囲を全体（left = 0、right = 7）にし、12 行めで真ん中の添字 mid を求める。a[3] が 10 なので、13 行めの `return mid` が 3 を返し、21 行めがそれを出す。' },
+      { where: '22・14 行め', title: '3 を探す — 右を縮める', to: 'k3:out', per: 0.55,
+        text: '3 は a[3] の 10 より小さいので、14 行めで `right = mid - 1` にして右側を捨てる。範囲は a[0]〜a[2]、a[0]〜a[0] と縮み、a[0] が 3 なので {x|0} を返す。' },
+      { where: '23・15 行め', title: '39 を探す — 左を縮める', to: 'k39:out', per: 0.45,
+        text: '39 では、a[mid] が key より小さいたびに、15 行めで `left = mid + 1` にして左側を捨てる。場面2 で手で行った 4 回の比べ方が、そのまま 11〜15 行めのくり返しになっている。' },
+      { where: '25・11・17 行め', title: '-100 — 範囲が空になる', to: 'k-100:out', per: 0.5,
+        text: '-100 はどの値より小さいので右側を捨て続け、right が -1 になる。11 行めの `right >= left`（-1 >= 0）が false になってループを出て、17 行めが {x|-1} を返す。' },
+      { where: '26 行め', title: '9 — 間に入る値', to: 'k9:out', per: 0.45,
+        text: '9 は a[2] の 8 と a[3] の 10 の間の値である。範囲は a[0]〜a[2]、a[2]〜a[2] と絞られ、最後に left が 3 になって right の 2 を追い越す。範囲が空なので -1 を返す。' },
+      { where: '27 行め', title: '100 — 最後より後ろ', to: 'k100:out', per: 0.4,
+        text: '100 はどの値より大きいので左側を捨て続け、left が 8 になる。8 個の配列で、4 回比べただけで「無い」と言える。線形探索なら 8 回とも比べる必要があった。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+/* ============================================================
+   アルゴリズムのページの登録簿 (assets/algo-list.js)
+
+   大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード
+   （https://github.com/drken1215/book_algorithm_solution の codes/。CC0）と、それを例の入力で動かすページ（algo/*.html）の対応。
+   アルゴリズムの一覧（algo/index.html）、ページの上部バーの小さい字と前後のページ（assets/algo.js）、tools/algocheck.mjs が読む。
+   ブラウザでは window.YT_ALGO_LIST、Node では module.exports。
+
+   - chapters は本の章。codes は [番号, 題]。題はリポジトリの codes/README.md の題で、README に無いもの（3.4・6.4・8.3）は
+     内容から付けた（noReadme に番号を書く）。
+   - pages の並びが読む順（本の順）。slug はファイル名（algo/<slug>.html）。codes はそのページが扱うコード、scenes は
+     コードを主に扱う場面の番号（一覧のリンクの行き先）。ready が真のページだけを一覧のリンクと前後の移動に使う。
+     ready でないページは、一覧に「まだ」として出る（作る予定の分け方）。
+   - ページを足したら ready を真にし、node tools/algocheck.mjs で、ページのコードと例の入力・出力を確かめる。
+   ============================================================ */
+(function () {
+  'use strict';
+  var L = {
+    book: {
+      title: '問題解決力を鍛える!アルゴリズムとデータ構造',
+      author: '大槻兼資',
+      publisher: '講談社',
+      repo: 'https://github.com/drken1215/book_algorithm_solution',
+      blob: 'https://github.com/drken1215/book_algorithm_solution/blob/master/codes/'
+    },
+    noReadme: ['3.4', '6.4', '8.3'],
+    chapters: [
+      { n: 2, title: '計算量とオーダー記法', codes: [
+        ['2.1', '一重の for 文 (O(N))'], ['2.2', '二重の for 文 (O(N^2))'], ['2.3', '偶数の列挙'], ['2.4', '最近点対問題に対する全探索']] },
+      { n: 3, title: '設計技法(1)：全探索', codes: [
+        ['3.1', '線形探索法'], ['3.2', '特定の要素の存在する「添字」も取得する'], ['3.3', '最小値を求める'],
+        ['3.4', 'ペアの和の最小値を全探索で求める'], ['3.6', '部分和問題に対するビットを用いる全探索解法']] },
+      { n: 4, title: '設計技法(2)：再帰', codes: [
+        ['4.1', '1 から N までの総和を計算する再帰関数'], ['4.2', '1 から N までの総和を計算する再帰関数の挙動を見る'],
+        ['4.4', 'ユークリッドの互除法'], ['4.5', 'フィボナッチ数列を求める再帰関数'], ['4.6', 'フィボナッチ数列を求める再帰関数の再帰呼び出しの様子'],
+        ['4.7', 'フィボナッチ数列を for 文による反復で求める'], ['4.8', 'フィボナッチ数列を求める再帰関数をメモ化'],
+        ['4.9', '部分和問題を再帰関数を用いる全探索で解く']] },
+      { n: 5, title: '設計技法(3)：動的計画法', codes: [
+        ['5.1', 'Frog 問題を動的計画法で解く'], ['5.2', '緩和処理を実現するための関数 chmin'], ['5.3', 'Frog 問題を「集める遷移形式」で解く'],
+        ['5.4', 'Frog 問題を「配る遷移形式」で解く'], ['5.6', 'Frog 問題を「メモ化再帰」で解く'], ['5.7', 'ナップサック問題'],
+        ['5.8', '編集距離'], ['5.9', '区間ごとに分割する方法を最適化する']] },
+      { n: 6, title: '設計技法(4)：二分探索法', codes: [
+        ['6.1', '配列から目的の値を探索する二分探索法'], ['6.2', '一般化した二分探索法の基本形'], ['6.3', '年齢当てゲームの実装'],
+        ['6.4', 'ペアの和の最小値を二分探索で求める'], ['6.5', '射撃王問題に対する二分探索法']] },
+      { n: 7, title: '設計技法(5)：貪欲法', codes: [
+        ['7.1', 'コイン問題を解く貪欲法'], ['7.2', '区間スケジューリング問題に対する貪欲法'],
+        ['7.3', 'AtCoder Grand Contest 009 A - Multiple Array の解答例']] },
+      { n: 8, title: 'データ構造(1)：配列，連結リスト，ハッシュテーブル', codes: [
+        ['8.1', '配列 (std::vector) の使い方'], ['8.2', '自己参照構造体'], ['8.3', '連結リストのノードを挿入する'],
+        ['8.4', '連結リストを，挿入操作を用いて構築する'], ['8.5', '双方向への自己参照構造体'], ['8.6', '削除操作も可能にした双方向連結リスト']] },
+      { n: 9, title: 'データ構造(2)：スタックとキュー', codes: [['9.1', 'スタックの実装'], ['9.2', 'キューの実装']] },
+      { n: 10, title: 'データ構造(3)：グラフと木', codes: [
+        ['10.3', 'グラフを入力として受け取る'], ['10.4', '重み付きグラフの実装'], ['10.5', 'ヒープの実装']] },
+      { n: 11, title: 'データ構造(4)：Union-Find', codes: [
+        ['11.1', '経路圧縮の工夫なしの場合の根の取得'], ['11.2', '経路圧縮の工夫ありの場合の根の取得'], ['11.3', 'Union-Find の実装'],
+        ['11.4', 'Union-Find を用いて連結成分の個数を求める']] },
+      { n: 12, title: 'ソート', codes: [
+        ['12.1', '挿入ソートの実装'], ['12.2', 'マージソートの実装'], ['12.3', 'クイックソートの実装'], ['12.4', 'ヒープソートの実装'],
+        ['12.5', 'バケットソートの実装']] },
+      { n: 13, title: 'グラフ(1)：グラフ探索', codes: [
+        ['13.2', '再帰関数を用いる深さ優先探索の実装の基本形'], ['13.3', '幅優先探索の実装の基本形'],
+        ['13.4', 's-t パスがあるかどうかを深さ優先探索を用いて判定'], ['13.5', '二部グラフ判定'], ['13.6', 'トポロジカルソート'],
+        ['13.9', '根なし木を根付き木にしたときの，各頂点の深さや部分木サイズを求める']] },
+      { n: 14, title: 'グラフ(2)：最短路問題', codes: [
+        ['14.1', '緩和に用いる関数 chmin'], ['14.2', 'ベルマン・フォード法の実装'], ['14.3', 'ダイクストラ法の実装 (ヒープを用いない場合)'],
+        ['14.4', 'ダイクストラ法の実装 (ヒープを用いる場合)'], ['14.5', 'フロイド・ワーシャル法の実装']] },
+      { n: 15, title: 'グラフ(3)：最小全域木問題', codes: [['15.1', 'クラスカル法の実装']] },
+      { n: 16, title: 'グラフ(4)：ネットワークフロー', codes: [['16.1', 'フォード・ファルカーソン法の実装']] },
+      { n: 18, title: '難問対策', codes: [['18.1', '重み付き最大安定集合問題を解く，木上の動的計画法']] }
+    ],
+    pages: [
+      { slug: 'loop-count', ch: 2, title: 'for 文の回数を数える', codes: ['2.1', '2.2', '2.3'] },
+      { slug: 'closest-pair', ch: 2, title: '最近点対（全探索）', codes: ['2.4'] },
+      { slug: 'linear-search', ch: 3, title: '線形探索', codes: ['3.1', '3.2', '3.3'], scenes: { '3.1': 3, '3.2': 4, '3.3': 5 }, ready: true,
+        sub: '左端から 1 つずつ比べ、見つけたら印を付ける' },
+      { slug: 'pair-sum', ch: 3, title: 'ペアの和の最小値（全探索と二分探索）', codes: ['3.4', '6.4'] },
+      { slug: 'subset-sum-bit', ch: 3, title: '部分和問題（ビット全探索）', codes: ['3.6'] },
+      { slug: 'recursion-sum', ch: 4, title: '再帰関数（1 から N までの和）', codes: ['4.1', '4.2'] },
+      { slug: 'gcd', ch: 4, title: 'ユークリッドの互除法', codes: ['4.4'] },
+      { slug: 'fibonacci', ch: 4, title: 'フィボナッチ数列（再帰・反復・メモ化）', codes: ['4.5', '4.6', '4.7', '4.8'] },
+      { slug: 'subset-sum-rec', ch: 4, title: '部分和問題（再帰）', codes: ['4.9'] },
+      { slug: 'frog', ch: 5, title: 'Frog 問題（動的計画法）', codes: ['5.1', '5.2', '5.3', '5.4', '5.6'] },
+      { slug: 'knapsack', ch: 5, title: 'ナップサック問題', codes: ['5.7'] },
+      { slug: 'edit-distance', ch: 5, title: '編集距離', codes: ['5.8'] },
+      { slug: 'interval-partition', ch: 5, title: '区間に分ける方法の最適化', codes: ['5.9'] },
+      { slug: 'binary-search', ch: 6, title: '二分探索', codes: ['6.1'], scenes: { '6.1': 3 }, ready: true,
+        sub: '並んだ配列の真ん中と比べ、無い側の半分を捨てる' },
+      { slug: 'binary-search-general', ch: 6, title: '二分探索の一般形と年齢当て', codes: ['6.2', '6.3'] },
+      { slug: 'shooting-king', ch: 6, title: '射撃王問題（答えで二分探索）', codes: ['6.5'] },
+      { slug: 'coins', ch: 7, title: 'コイン問題（貪欲法）', codes: ['7.1'] },
+      { slug: 'interval-scheduling', ch: 7, title: '区間スケジューリング', codes: ['7.2'] },
+      { slug: 'multiple-array', ch: 7, title: 'Multiple Array（後ろから貪欲に）', codes: ['7.3'] },
+      { slug: 'linked-list', ch: 8, title: '連結リスト（挿入）', codes: ['8.1', '8.2', '8.3', '8.4'] },
+      { slug: 'doubly-linked-list', ch: 8, title: '双方向連結リスト（削除）', codes: ['8.5', '8.6'] },
+      { slug: 'stack', ch: 9, title: 'スタック', codes: ['9.1'] },
+      { slug: 'queue', ch: 9, title: 'キュー（リングバッファ）', codes: ['9.2'] },
+      { slug: 'graph-input', ch: 10, title: 'グラフを隣接リストで持つ', codes: ['10.3', '10.4'] },
+      { slug: 'heap', ch: 10, title: 'ヒープ', codes: ['10.5'] },
+      { slug: 'union-find', ch: 11, title: 'Union-Find', codes: ['11.1', '11.2', '11.3', '11.4'] },
+      { slug: 'insertion-sort', ch: 12, title: '挿入ソート', codes: ['12.1'] },
+      { slug: 'merge-sort', ch: 12, title: 'マージソート', codes: ['12.2'] },
+      { slug: 'quick-sort', ch: 12, title: 'クイックソート', codes: ['12.3'] },
+      { slug: 'heap-sort', ch: 12, title: 'ヒープソート', codes: ['12.4'] },
+      { slug: 'bucket-sort', ch: 12, title: 'バケットソート', codes: ['12.5'] },
+      { slug: 'dfs', ch: 13, title: '深さ優先探索', codes: ['13.2', '13.4'] },
+      { slug: 'bfs', ch: 13, title: '幅優先探索', codes: ['13.3'] },
+      { slug: 'bipartite', ch: 13, title: '二部グラフ判定', codes: ['13.5'] },
+      { slug: 'topological-sort', ch: 13, title: 'トポロジカルソート', codes: ['13.6'] },
+      { slug: 'tree-dfs', ch: 13, title: '木の深さと部分木の大きさ', codes: ['13.9'] },
+      { slug: 'bellman-ford', ch: 14, title: 'ベルマン・フォード法', codes: ['14.1', '14.2'] },
+      { slug: 'dijkstra', ch: 14, title: 'ダイクストラ法', codes: ['14.3', '14.4'] },
+      { slug: 'floyd-warshall', ch: 14, title: 'フロイド・ワーシャル法', codes: ['14.5'] },
+      { slug: 'kruskal', ch: 15, title: 'クラスカル法', codes: ['15.1'] },
+      { slug: 'ford-fulkerson', ch: 16, title: 'フォード・ファルカーソン法', codes: ['16.1'] },
+      { slug: 'tree-dp', ch: 18, title: '木の上の動的計画法', codes: ['18.1'] }
+    ]
+  };
+
+  L.byCh = {};
+  L.chapters.forEach(function (c) { L.byCh[c.n] = c; });
+  L.title = {};
+  L.chapters.forEach(function (c) { c.codes.forEach(function (x) { L.title[x[0]] = x[1]; }); });
+  L.bySlug = {};
+  L.byCode = {};
+  L.pages.forEach(function (p, i) {
+    p.i = i;
+    L.bySlug[p.slug] = p;
+    p.codes.forEach(function (id) { L.byCode[id] = p; });
+  });
+  L.ready = L.pages.filter(function (p) { return p.ready; });
+  /* コードのファイル（codes/chap03/code_3_1.cpp）とリポジトリの URL */
+  L.file = function (id) { var m = /^(\d+)\.(\d+)$/.exec(id); return m ? 'chap' + (m[1].length < 2 ? '0' : '') + m[1] + '/code_' + m[1] + '_' + m[2] + '.cpp' : ''; };
+  L.url = function (id) { return L.book.blob + L.file(id); };
+  /* 公開している（ready の）ページのうち、読む順で前・次（端なら null） */
+  L.prev = function (p) { var k = L.ready.indexOf(p); return k > 0 ? L.ready[k - 1] : null; };
+  L.next = function (p) { var k = L.ready.indexOf(p); return k >= 0 && k < L.ready.length - 1 ? L.ready[k + 1] : null; };
+  /* ページ（algo/<slug>.html の URL か slug）から登録簿の項目を引く */
+  L.of = function (href) {
+    var m = /(?:^|\/)([a-z0-9-]+)\.html(?:[#?].*)?$/.exec(String(href || ''));
+    return m ? L.bySlug[m[1]] || null : (L.bySlug[href] || null);
+  };
+  /* 表紙の小さい字（「アルゴリズム ／ 第3章 設計技法(1)：全探索 ／ code 3.1・3.2・3.3」） */
+  L.eyebrow = function (p) {
+    var c = L.byCh[p.ch];
+    return 'アルゴリズム ／ 第' + p.ch + '章 ' + (c ? c.title : '') + ' ／ code ' + p.codes.join('・');
+  };
+
+  /* 上部バーの小さい字（幅が狭いので短く） */
+  L.short = function (p) { return 'アルゴリズム ／ 本の第' + p.ch + '章'; };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = L;
+  else window.YT_ALGO_LIST = L;
+})();

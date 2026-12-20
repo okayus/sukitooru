@@ -80,7 +80,7 @@
     <h1 id="h-s0">透き通る</h1>
     <p class="subtitle">電子から画素まで</p>
     <p class="standfirst">YouTube の動画をクリックしてから最初の画が出るまでの約 2.4 秒に、電線の中の電子から、CPU、OS、ブラウザ、Wi-Fi の電波、光ファイバー、Google のサーバー、動画の圧縮までが順番に働く。本編の 25 章は、その全部を途中を飛ばさずに、動く図で 1 本の道としてつなぐ。その先の 21 章では、層を横切る道具、実物のプログラム、関数型の考え方を、同じ層の上で見る。</p>
-    <nav class="chnav" id="start-nav" aria-label="始める"><a class="next" href="chapters/01-denshi.html"><small>第1章から</small> 最初から通して見る ›</a><a href="#s2" data-go="2">章の一覧</a><a href="glossary.html#s1">用語索引</a><a href="news/index.html">ニュースから層へ</a></nav>
+    <nav class="chnav" id="start-nav" aria-label="始める"><a class="next" href="chapters/01-denshi.html"><small>第1章から</small> 最初から通して見る ›</a><a href="#s2" data-go="2">章の一覧</a><a href="glossary.html#s1">用語索引</a><a href="news/index.html">ニュースから層へ</a><a href="algo/index.html">アルゴリズムを動かす</a></nav>
     <p class="legend" data-auto></p>
     <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）だけを押していけば、第1章の場面1から、段階・場面・章の順に全ページを通して見られる。章のまとめの次は、次の章の場面1。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>スペース</kbd>で動きを止める。「自動で進む」で全章を自動で通す。</p>
     <p class="keys fit-only">用語は <a href="glossary.html#s1">用語索引</a> から探せる。全 46 章の用語表を 1 か所に集めてあり、各章のまとめにも入口がある。</p>
@@ -350,7 +350,8 @@
         { href: 'chapters/' + first.file + '#s1', sub: '第' + first.n + '章から', label: '最初から通して見る ›', primary: true },
         resume && { href: resume.href, sub: '続きから' + (resume.no ? ' ' + resume.no : ''), label: resume.title, tail: resume.tail, title: '続きから ' + resume.label, primary: true },
         { href: 'news/index.html', label: 'ニュースから層へ' },
-        { href: 'glossary.html#s1', label: '用語索引' }
+        { href: 'glossary.html#s1', label: '用語索引' },
+        { href: 'algo/index.html', label: 'アルゴリズム' }
       ].filter(Boolean),
       legend: [{ c: 'e', label: '電子・電気信号' }, { c: 'h', label: '＋の電荷' }, { c: 'p', label: '光' }, { c: 'r', label: '電波' }, { c: 'd', label: 'データ' }, { c: 'x', label: '注目' }]
     },

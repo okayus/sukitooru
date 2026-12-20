@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>線形探索 — アルゴリズム — 透き通る</title>
+<meta name="description" content="5 個の整数から 7 を探す例で、線形探索の入力と出力、手で比べる手順、それを書いた本のコード（code 3.1・3.2・3.3）が 1 行ずつ何をするかを、動く図で順に見る。">
+<meta property="og:title" content="線形探索 — アルゴリズム — 透き通る">
+<meta property="og:description" content="5 個の整数から 7 を探す例で、線形探索の入力と出力、手で比べる手順、それを書いたコードが 1 行ずつ何をするかを見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">線形探索</h1>
+    <p class="standfirst">並んだ値の中に目当ての値があるかは、左端から 1 つずつ比べていけば分かる。この探し方が線形探索である。このページでは、5 個の整数から 7 を探す例で、入力と出力、手で比べる手順、それを書いた本のコード（code 3.1）が 1 行ずつ何をするかを順に見る。続けて、見つけた位置を出す形（3.2）と、最小値を出す形（3.3）に書き換える。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>N 個の整数と探す値 v を読み、あれば Yes、無ければ No を出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で探す</a><p>コードの前に、同じ入力を手で解く。左から 1 つずつ比べて印を付ける。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 3.1 を 1 行ずつ実行し、手の操作がどの行に当たるかを見る。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>位置を出す</a><p>code 3.2。見つけた添字を覚え、break で残りを飛ばす。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>最小値</a><p>code 3.3。ここまでの最小を持ち、小さい値に出会うたびに書き換える。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰めた。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 何を受け取り、何を出すか</h2>
+    <p class="sh-meta"><span class="chip">N = 5</span><span class="chip">v = 7</span><span class="chip">Yes か No</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">アルゴリズムを読む前に、受け取る入力と出す出力を具体的な値で決めておく。線形探索の問いは「N 個の整数 a の中に、値 v はあるか」。本のコードは、この入力をキーボードから打つ文字（標準入力）として読み、答えを 1 行出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">入力の形（1 行めに N と v、2 行めに N 個の整数）は、本のコードの <code>cin</code> の並びから読み取れる。例の値はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="左上に標準入力の 2 行、右上に標準出力。読んだ語が、下の N と v の箱と、5 個の箱の列 a に移る。右下に問いと出力の決まり"></svg></div>
+    <figcaption>図1　上の左が標準入力、右が標準出力。読んだ語は下の箱（N・v と配列 a）へ移り、入力の語の下にその名前が付く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で探す ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で探す" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で探す — 左から 1 つずつ比べる</h2>
+    <p class="sh-meta"><span class="chip">比べる回数 ≦ N</span><span class="chip">O(N)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ入力を手で解く。どこに 7 があるかの手がかりは無いので、左端の a[0] から順に v と比べていく。等しい値に出会ったら「見つかった」の印を付け、最後に印を見て答える。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">v が 5 のように見つからない入力でも、比べる回数は同じ 5 回になる。見つけたら止める工夫（場面4）を入れても、無いときは右端まで比べるので、いちばん多い回数は N のまま変わらない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="5 個の箱の上を、探す値 7 の札が左から右へ動き、箱の値と比べるたびに箱の下に ○ か × が付く。下に比べた回数、見つかった印、答え"></svg></div>
+    <figcaption>図2　札が探す値 v。比べた箱の下に、等しければ ○、違えば × を付ける。下の段は比べた回数・見つかった印・答え。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 3.1 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 3.1</span><span class="chip">bool exist</span><span class="chip">for 文</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">場面2 の手の操作を C++ で書いたのが code 3.1 である。左から順に比べる手順は for 文に、見つかった印は bool 型の変数 exist になる。照らした行を 1 行実行するたびに、箱と変数がどう変わるかを見ていく。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">入力を読む 7〜10 行めと、出力の 20 行め以降は、場面4・5 のコードでもほとんど同じである。3 つのコードの違いは、13〜18 行めの探す部分に集まっている。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 3.1 の全 23 行と、実行中の行の照らし。標準入力と標準出力、配列 a の 5 個の箱と添字 i、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 3.1（照らした行がいま実行した行）と、その行を実行した後の配列 a・添字 i・変数。「この行でしたこと」は、その行の式を具体的な値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 位置を出す ================= -->
+<section class="scene sc-anim" id="s4" data-tab="位置を出す" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>位置を出す — code 3.2 は添字を覚えて止まる</h2>
+    <p class="sh-meta"><span class="chip">code 3.2</span><span class="chip">found_id = -1</span><span class="chip">break</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">Yes か No かだけでなく、v が何番めにあるかを出したいときは、印を bool から int に変え、見つけた添字を入れておく。見つけた時点で答えは決まるので、break でループを抜け、残りは比べない。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">break で減るのは、見つけた後の比べる回数だけである。見つからないときや、v が右端にあるときは N 回比べるので、いちばん多い回数で測る計算量は O(N) のまま変わらない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 3.2 の全 23 行と、標準入力と標準出力、配列 a と添字 i、変数 found_id を含む変数の表"></svg></div>
+    <figcaption>図4　本の code 3.2 と、その行を実行した後の配列と変数。変数の表の found_id が、見つけた添字を覚える変数。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 最小値 ================= -->
+<section class="scene sc-anim" id="s5" data-tab="最小値" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>最小値 — code 3.3 は暫定の値を書き換える</h2>
+    <p class="sh-meta"><span class="chip">code 3.3</span><span class="chip">INF = 20000000</span><span class="chip">min_value</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">同じ「左から順に見る」で、いちばん小さい値も求められる。印の代わりに「ここまでで最小の値」を持ち、それより小さい値に出会うたびに書き換える。入力には v が無く、N と a だけになる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">INF で始める書き方は、どの a[i] も INF より小さいときにだけ正しく働く。min_value を a[0] で始めて i = 1 から比べれば、この前提は要らない。どちらも N 回ほど比べるので O(N) である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 3.3 の全 21 行と、標準入力と標準出力、配列 a の上を動く min_value の札と添字 i、変数の表"></svg></div>
+    <figcaption>図5　本の code 3.3 と、その行を実行した後の配列と変数。箱の上の札が、そのときまでの最小 min_value で、a[i] と比べる相手。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 まとめ ================= -->
+<section class="scene sc-wrap" id="s6" data-tab="まとめ" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>まとめ — 比べる・印を付ける・進む・答える</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>線形探索は、左端から 1 つずつ v と比べる。手の操作（比べる・印を付ける・進む・答える）が、コードではそれぞれ 1〜2 行になる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>見つかった印は bool の変数で持ち、初めは false にしておく。見つからなかったときの答えは、この初めの値で決まる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>位置が要るときは、印を添字に変え、添字にありえない -1 で始める。見つけたら break で抜け、残りを比べない（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>最小値は、暫定の最小を INF で始め、より小さい値に出会うたびに書き換える。比べる相手は、決まった v ではなく暫定の値になる（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>どの形も、いちばん多いときは N 回比べる。手間は N に比例し、O(N) と書く（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>線形探索</th><td>列の先頭から順に、目当ての値と 1 つずつ比べて探す方法。N 個なら、比べる回数は多くて N 回。</td></tr>
+        <tr><th>標準入力・標準出力</th><td>プログラムが読む文字の流れと、書き出す文字の流れ。ふつうはキーボードと画面につながる。<code>cin</code> と <code>cout</code> で読み書きする。</td></tr>
+        <tr><th>添字</th><td>配列の何番めかを表す番号。<code>vector</code> は 0 から数えるので、N 個なら 0〜N−1。</td></tr>
+        <tr><th>フラグ</th><td>ある条件が成り立ったかを覚えておく、真か偽の変数。code 3.1 の <code>exist</code>。</td></tr>
+        <tr><th>break</th><td>いちばん内側の for 文や while 文を、その場で抜ける文。</td></tr>
+        <tr><th>INF</th><td>どの入力の値よりも大きいと決めておく値。code 3.3 では 20000000。</td></tr>
+        <tr><th>O(N)</th><td>手間が入力の大きさ N に比例して増えること。定数倍は省いて書く。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（そのまま）。tools/algocheck.mjs がリポジトリのファイルと比べ、g++ で下の例を動かして確かめる -->
+<script type="text/plain" id="src-3-1" data-code="3.1">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    // 入力を受け取る
+    int N, v;
+    cin >> N >> v;
+    vector<int> a(N);
+    for (int i = 0; i < N; ++i) cin >> a[i];
+    
+    // 線形探索
+    bool exist = false;   // 初期値は false に
+    for (int i = 0; i < N; ++i) {
+        if (a[i] == v) {
+            exist = true;  // 見つかったらフラグを立てる
+        }
+    }
+    
+    // 結果出力
+    if (exist) cout << "Yes" << endl;
+    else cout << "No" << endl;
+}
+</script>
+<script type="text/plain" id="src-3-2" data-code="3.2">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    // 入力を受け取る
+    int N, v;
+    cin >> N >> v;
+    vector<int> a(N);
+    for (int i = 0; i < N; ++i) cin >> a[i];
+    
+    // 線形探索
+    int found_id = -1; // 初期値は -1 などありえない値に
+    for (int i = 0; i < N; ++i) {
+        if (a[i] == v) {
+            found_id = i; // 見つかったら添字を記録
+            break; // ループを抜ける
+        }
+    }
+    
+    // 結果出力 (-1 のときは見つからなかったことを表す)
+    cout << found_id << endl;
+}
+</script>
+<script type="text/plain" id="src-3-3" data-code="3.3">
+#include <iostream>
+#include <vector>
+using namespace std;
+const int INF = 20000000;   // 十分大きな値に
+
+int main() {
+    // 入力を受け取る
+    int N;
+    cin >> N;
+    vector<int> a(N);
+    for (int i = 0; i < N; ++i) cin >> a[i];
+    
+    // 線形探索
+    int min_value = INF;
+    for (int i = 0; i < N; ++i) {
+        if (a[i] < min_value) min_value = a[i];
+    }
+    
+    // 結果出力
+    cout << min_value << endl;
+}
+</script>
+<!-- 例の入力と出力（out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "3.1-yes", "code": "3.1", "in": "5 7\n4 3 12 7 11\n", "out": "Yes\n" },
+  { "id": "3.1-no", "code": "3.1", "in": "5 5\n4 3 12 7 11\n", "out": "No\n" },
+  { "id": "3.2-yes", "code": "3.2", "in": "5 7\n4 3 12 7 11\n", "out": "3\n" },
+  { "id": "3.2-no", "code": "3.2", "in": "5 5\n4 3 12 7 11\n", "out": "-1\n" },
+  { "id": "3.3", "code": "3.3", "in": "5\n4 3 12 7 11\n", "out": "3\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = { '3.1': A.src('src-3-1'), '3.2': A.src('src-3-2'), '3.3': A.src('src-3-3') };
+  const INF = 20000000;   // code 3.3 の 4 行め
+
+  /* ============================================================
+     追跡: 本のコードを 1 行ずつ写し、行ごとに状態を積む（assets/algo.js の trace）
+     状態: k 読んだ語の数、N・v、a 配列、marks 比べた結果（'o' 等しい・'x' 違う）、i、count 比べた回数、out 標準出力
+     ============================================================ */
+  const blank = (more) => Object.assign({ k: 0, N: null, v: null, a: [], marks: [], i: null, cmp: null, count: 0, out: '' }, more);
+  // 入力を読む行（code 3.1・3.2 は 7〜10 行め。v の無い 3.3 は 8〜11 行め）
+  function readInput(T, io, L) {
+    T.ev(L.decl, null, { op: 'decl' });
+    T.ev(L.cin, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    if (L.v) T.ev(L.cin, (s) => { s.v = io.int(); s.k = io.k; }, { op: 'read', to: 'v', tok: 1 });
+    T.ev(L.vec, (s) => { s.a = new Array(s.N).fill(null); s.marks = new Array(s.N).fill(''); }, { op: 'alloc' });
+    for (let i = 0; i < T.s.N; i++) T.ev(L.loop, (s) => { s.a[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'a', idx: i, tok: io.k });
+    T.tag('read');
+  }
+  // for (int i = 0; i < N; ++i) の 1 回ぶん。続けるなら true
+  function loopHead(T, line, i) {
+    const go = i < T.s.N;
+    T.ev(line, (s) => { s.i = i; s.cmp = null; }, { op: go ? 'loop' : 'exit' });
+    if (!go) T.tag('end');
+    return go;
+  }
+  // a[i] と相手を比べる（== なら 3.1・3.2、< なら 3.3）。比べた結果を返す
+  function compare(T, line, i, ok) {
+    T.ev(line, (s) => { s.cmp = { i, ok }; s.count++; s.marks[i] = ok ? 'o' : 'x'; }, { op: 'cmp' });
+    return ok;
+  }
+
+  // code 3.1: 見つかったら exist を true にする（止まらない）
+  function run31(c) {
+    const io = A.cin(c.in), T = A.trace(blank({ exist: null }));
+    readInput(T, io, { decl: 7, cin: 8, v: true, vec: 9, loop: 10 });
+    T.ev(13, (s) => { s.exist = false; }, { op: 'init' }); T.tag('init');
+    for (let i = 0; loopHead(T, 14, i); ++i) {
+      if (compare(T, 15, i, T.s.a[i] === T.s.v)) T.ev(16, (s) => { s.exist = true; }, { op: 'set' });
+      T.tag('i' + i);
+    }
+    if (T.s.exist) T.ev(21, (s) => { s.out += 'Yes\n'; }, { op: 'out' });
+    else { T.ev(21, null, { op: 'else' }); T.ev(22, (s) => { s.out += 'No\n'; }, { op: 'out' }); }
+    T.tag('out');
+    A.check('code 3.1（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+  // code 3.2: 見つけた添字を found_id に入れて break
+  function run32(c) {
+    const io = A.cin(c.in), T = A.trace(blank({ found: null }));
+    readInput(T, io, { decl: 7, cin: 8, v: true, vec: 9, loop: 10 });
+    T.ev(13, (s) => { s.found = -1; }, { op: 'init' }); T.tag('init');
+    for (let i = 0; loopHead(T, 14, i); ++i) {
+      if (compare(T, 15, i, T.s.a[i] === T.s.v)) {
+        T.ev(16, (s) => { s.found = i; }, { op: 'set' });
+        T.ev(17, null, { op: 'break' });
+        T.tag('i' + i).tag('end');
+        break;
+      }
+      T.tag('i' + i);
+    }
+    T.ev(22, (s) => { s.out += s.found + '\n'; }, { op: 'out' }); T.tag('out');
+    A.check('code 3.2（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+  // code 3.3: min_value を INF で始め、小さい値で書き換える（比べるのと書き換えるのは同じ 16 行め）
+  function run33(c) {
+    const io = A.cin(c.in), T = A.trace(blank({ min: null, mi: null }));
+    readInput(T, io, { decl: 8, cin: 9, v: false, vec: 10, loop: 11 });
+    T.ev(14, (s) => { s.min = INF; }, { op: 'init' }); T.tag('init');
+    for (let i = 0; loopHead(T, 15, i); ++i) {
+      if (compare(T, 16, i, T.s.a[i] < T.s.min)) T.ev(16, (s) => { s.min = s.a[i]; s.mi = i; }, { op: 'set' });
+      T.tag('i' + i);
+    }
+    T.ev(20, (s) => { s.out += s.min + '\n'; }, { op: 'out' }); T.tag('out');
+    A.check('code 3.3（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+  // 場面1: 入力を読み、出力を見せる。続けて v だけを変えた入力にする（出力は例の出力そのもの）
+  function runIO() {
+    const ca = A.caseOf('3.1-yes'), cb = A.caseOf('3.1-no');
+    const io = A.cin(ca.in), T = A.trace(blank({ text: ca.in, hit: -1 }));
+    readInput(T, io, { decl: 7, cin: 8, v: true, vec: 9, loop: 10 });
+    T.ev(null, (s) => { s.out = ca.out; s.hit = s.a.indexOf(s.v); }, { op: 'out' }); T.tag('yes');
+    const tb = A.cin(cb.in).toks;
+    if (tb.slice(2).join(' ') !== io.toks.slice(2).join(' ')) console.error('[algo] 例 3.1-no の a が 3.1-yes と違う');
+    T.ev(null, (s) => { s.text = cb.in; s.v = Number(tb[1]); s.out = ''; s.hit = -1; }, { op: 'edit', to: 'v', tok: 1 });
+    T.ev(null, (s) => { s.out = cb.out; s.hit = s.a.indexOf(s.v); }, { op: 'out' }); T.tag('no');
+    return T;
+  }
+
+  const T0 = runIO();
+  const T1 = run31(A.caseOf('3.1-yes'));
+  run31(A.caseOf('3.1-no'));            // 図には出さない（出力の確かめだけ）
+  const T2 = run32(A.caseOf('3.2-yes')), T2n = run32(A.caseOf('3.2-no'));
+  const T3 = run33(A.caseOf('3.3'));
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  function setupIO(ctx) {
+    const g = ctx.svg, V = {};
+    V.inp = A.term(g, 40, 36, 330, 146, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    S.arrow(g, 374, 109, 398, 109, 'mid');
+    S.rect(402, 79, 160, 60, { rx: 8, cls: 'f-in s-mid w15' }, g);
+    S.text(482, 106, 'プログラム', { cls: 't-c t-md t-b' }, g);
+    S.text(482, 125, 'code 3.1', { cls: 't-c t-xs t-dim t-mono' }, g);
+    S.arrow(g, 566, 109, 594, 109, 'mid');
+    V.out = A.term(g, 598, 36, 322, 146, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    V.names = [];
+    for (let t = 0; t < 7; t++) V.names.push(S.text(0, 0, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    V.N = A.cells(g, 112, 226, 1, { w: 84, h: 56, idx: false, name: 'N', cls: 't-xxl', ncls: 't-xl' });
+    V.v = A.cells(g, 282, 226, 1, { w: 84, h: 56, idx: false, name: 'v', cls: 't-xxl', ncls: 't-xl' });
+    V.a = A.cells(g, 112, 330, 5, { w: 84, h: 64, gap: 12, name: 'a', cls: 't-xxl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    S.text(102, 409, '添字', { cls: 't-end t-xs t-dim' }, g);
+    V.res = S.text(112, 486, '', { cls: 't-xl' }, g);
+    // 問いと出力の決まり（段階2 から）
+    V.q = S.g({}, g);
+    S.rect(612, 226, 308, 196, { rx: 6, cls: 'f-sf s-rule w1' }, V.q);
+    S.text(628, 246, '問い', { cls: 't-xs t-dim' }, V.q);
+    S.text(628, 276, 'a の中に v と等しい値は', { cls: 't-lg' }, V.q);
+    S.text(628, 300, 'あるか', { cls: 't-lg' }, V.q);
+    S.line(628, 318, 904, 318, { cls: 's-rule w1' }, V.q);
+    S.text(628, 338, '出力', { cls: 't-xs t-dim' }, V.q);
+    V.qy = S.text(628, 370, 'ある → Yes', { cls: 't-xl' }, V.q);
+    V.qn = S.text(628, 404, '無い → No', { cls: 't-xl' }, V.q);
+    V.fly = A.flyer(g, { cls: 't-xxl', arc: 40 });
+    return V;
+  }
+  const TOKNAME = (t) => (t === 0 ? 'N' : t === 1 ? 'v' : 'a[' + (t - 2) + ']');
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'read' || cur.op === 'edit';
+    const s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(cur.s.text).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t < V.names.length; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + 17, text: TOKNAME(t) });
+    }
+    V.out.set(s.out);
+    const hit = s.out ? s.hit : -1, none = !!s.out && hit < 0;
+    V.N.val(0, s.N);
+    V.v.val(0, s.v).mark(0, hit >= 0 ? 'hit' : cur.op === 'edit' && f < 1 ? 'cur' : '');
+    V.a.g.style.display = s.a.length ? '' : 'none';
+    for (let i = 0; i < V.a.n; i++) {
+      V.a.val(i, s.a[i]);
+      V.a.mark(i, cur.op === 'read' && cur.idx === i && f < 1 ? 'cur' : i === hit ? 'hit' : none ? 'done' : '');
+    }
+    V.res.textContent = !s.out ? '' : hit >= 0 ? 'a[' + hit + '] が ' + s.v + ' で v と等しい → Yes' : 'a のどれも ' + s.v + ' ではない → No';
+    V.q.style.display = info.st.q ? '' : 'none';
+    V.qy.setAttribute('class', 't-xl' + (s.out === 'Yes\n' ? ' t-x t-b' : ''));
+    V.qn.setAttribute('class', 't-xl' + (s.out === 'No\n' ? ' t-x t-b' : ''));
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'a' ? V.a : cur.to === 'N' ? V.N : V.v, j = cur.to === 'a' ? cur.idx : 0;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: T0, per: 0.75,
+    only: (e) => e.op !== 'decl',
+    steps: [
+      { where: '入力', title: '2 行の文字を読む', to: 'read',
+        text: '入力は 2 行の文字である。1 行めの {d|5} と {d|7} は、整数の個数 N と探す値 v。2 行めは N 個の整数で、左から a[0]、a[1]、… と番号（添字）を付けて並べる。添字は 0 から数えるので、最後は a[4] になる。' },
+      { where: '問い', title: 'a の中に 7 はあるか', to: 'read', q: true,
+        text: '問いは「a[0] から a[4] のどれかが v と等しいか」である。等しいものが 1 つでもあれば Yes、1 つも無ければ No を 1 行出す。何番めにあるかや、いくつあるかは問わない。' },
+      { where: '出力', title: 'Yes を 1 行出す', to: 'yes', q: true,
+        text: 'この入力では a[3] が {d|7} で v と等しいので、出力は {x|Yes} になる。人なら一目で分かるが、プログラムはどの値がどこにあるかを初めは知らない。この答えをどういう操作で出すかを、次の場面で見る。' },
+      { where: '別の入力', title: 'v が 5 なら No', to: 'no', q: true,
+        text: '1 行めの v だけを {d|5} に変えると、a のどれも 5 ではないので、出力は {x|No} になる。同じ a でも、v で答えが変わる。No と言うには、全部を見て「無い」と確かめる必要がある。' }
+    ],
+    setup(ctx) { ctx.state.V = setupIO(ctx); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面2 手で探す（code 3.1 の追跡のうち、比べる・印・終わり・答えだけ）
+     ============================================================ */
+  function setupHand(ctx) {
+    const g = ctx.svg, H = {};
+    H.say = S.text(480, 100, '', { cls: 't-c t-xl' }, g);
+    H.cells = A.cells(g, 177, 250, 5, { w: 110, h: 80, gap: 14, cls: 't-xxl', idxCls: 't-sm t-dim t-mono' });
+    S.text(167, 345, '添字', { cls: 't-end t-xs t-dim' }, g);
+    H.mk = [];
+    for (let i = 0; i < 5; i++) H.mk.push(S.text(H.cells.cx(i), 392, '', { cls: 't-c t-xl' }, g));
+    H.card = A.card(g, 84, 60, 'v（探す値）', { cls: 't-xxl', lcls: 't-sm t-mid' });
+    H.vars = A.vars(g, 40, 452, [['count', '比べた回数'], ['exist', '見つかった印'], ['ans', '答え']],
+      { cols: 3, cw: 280, nw: 104, gx: 16, h: 44, cls: 't-xl', ncls: 't-md' });
+    return H;
+  }
+  function sayHand(ev, done) {
+    const s = ev.s;
+    if (ev.op === 'cmp') return s.v + ' と a[' + s.i + '] の ' + s.a[s.i] + ' を比べる' + (done ? (s.cmp.ok ? ' → 等しい' : ' → 等しくない') : '');
+    if (ev.op === 'set') return '等しいので、見つかった印を付ける';
+    if (ev.op === 'exit') return '右端まで比べたので、終わる';
+    if (ev.op === 'out') return s.exist ? '印があるので、答えは Yes' : '印が無いので、答えは No';
+    return '';
+  }
+  const handVals = (s) => ({ count: s.count + ' 回', exist: s.exist ? 'あり' : 'なし', ans: s.out ? s.out.trim() : '' });
+  function drawHand(H, cur, prev, f) {
+    const done = f >= 0.6, s = done ? cur.s : prev.s, c = cur.s;
+    for (let i = 0; i < H.cells.n; i++) {
+      const m = s.marks[i], now = cur.op === 'cmp' && c.i === i && !done;
+      H.cells.val(i, c.a[i]).mark(i, now ? 'cur' : m === 'o' ? 'hit' : m === 'x' ? 'done' : '');
+      H.mk[i].textContent = m === 'o' ? '○' : m === 'x' ? '×' : '';
+      H.mk[i].setAttribute('class', 't-c t-xl ' + (m === 'o' ? 't-d t-b' : 't-dim'));
+    }
+    const i0 = prev === cur ? -1 : prev.s.i;
+    const x = U.lerp(H.cells.cx(i0), H.cells.cx(c.i), U.clamp(f / 0.6, 0, 1));
+    const eq = (cur.op === 'cmp' && done && c.cmp.ok) || cur.op === 'set';
+    H.card.at(x, 202).val(c.v).box(eq ? 'f-d-soft s-d w2' : 'f-sf s-mid w15');
+    H.say.textContent = sayHand(cur, done);
+    const vals = handVals(s);
+    H.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['count', 'exist', 'ans']) : []);
+  }
+  const s2 = A.scene({
+    trace: T1, per: 1.3,
+    only: (e) => e.op === 'cmp' || e.op === 'set' || e.op === 'exit' || e.op === 'out',
+    steps: [
+      { where: 'a[0]', title: '左端の 4 と比べる', to: 'i0',
+        text: '探す値 {d|7} の札を左端に置き、a[0] の {d|4} と比べる。等しくないので × を付けて、右へ 1 つ進む。比べる前には、7 がどこにあるかも、あるかどうかも分からない。' },
+      { where: 'a[1]・a[2]', title: '3 と 12 も違う', to: 'i2',
+        text: 'a[1] の {d|3}、a[2] の {d|12} とも等しくない。まだ印は無い。ここで止めると「無い」とは言い切れないので、右端まで比べ続ける必要がある。' },
+      { where: 'a[3]', title: '7 が見つかった', to: 'i3',
+        text: 'a[3] の {d|7} は v と等しいので、{x|見つかった印} を付ける。答えはもう Yes と決まったが、本の code 3.1 はここで止まらず、最後まで比べ続ける（止める形は場面4 で見る）。' },
+      { where: 'a[4]', title: '右端まで比べ終える', to: 'end',
+        text: 'a[4] の {d|11} も比べて、右端を越えたら終わる。比べた回数は 5 回で、N と同じである。この手順では、入力の値がどうであっても、比べる回数は N 回になる。' },
+      { where: '答え', title: '印があれば Yes', to: 'out',
+        text: '最後に印を見て、あれば {x|Yes}、無ければ No を出す。N 個なら N 回比べるので、手間は N に比例する。これを O(N) と書く。N が 2 倍になれば、比べる回数も 2 倍になる。' }
+    ],
+    setup(ctx) { ctx.state.H = setupHand(ctx); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.H, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3〜5 コードの場面（右にコード、左に同じ箱と変数）
+     ============================================================ */
+  // 広い画面は横長（左に箱と変数、右にコード）。スマートフォンは縦長（上に箱と変数、下にコード）にして、コードの字を読める大きさに保つ
+  const LAY = {
+    wide: { w: 960, inp: [14, 24, 250, 78], out: [276, 24, 178, 78], cells: [64, 206], cardY: 174, ptrY: 276, vars: [14, 326, 214, 78, 12], say: [14, 438, 440, 56], code: [466, 14, 488] },
+    tall: { w: 500, inp: [10, 10, 236, 78], out: [256, 10, 234, 78], cells: [84, 160], cardY: 128, ptrY: 230, vars: [10, 272, 236, 78, 8], say: [10, 374, 480, 56], code: [6, 442, 488] }
+  };
+  function setupCode(ctx, sc, o, tall) {
+    const g = ctx.svg, V = { o }, L = tall ? LAY.tall : LAY.wide;
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    V.cells = A.cells(g, ...L.cells, 5, { w: 64, h: 48, gap: 8, name: 'a', cls: 't-lg', ncls: 't-lg' });
+    V.card = A.card(g, 56, 36, o.card, { cls: 't-lg', lcls: 't-sm t-mid' });
+    V.ptr = A.pointer(g, 'i');
+    V.vars = A.vars(g, L.vars[0], L.vars[1], o.vars, { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, sc, { title: 'codes/' + LIST.file(sc.code), cls: 't-lg', lh: 21 });
+    V.fly = A.flyer(g, { cls: 't-lg' });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  // 行でしたことを、具体的な値で書く
+  function sayCode(ev, K) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'decl': return K.decl;
+      case 'read': return 'cin >> ' + (ev.to === 'a' ? 'a[' + ev.idx + ']' : ev.to) + '  → ' + (ev.to === 'a' ? s.a[ev.idx] : s[ev.to]) + ' を読む';
+      case 'alloc': return 'vector<int> a(N)  → ' + s.N + ' 個の箱を作る';
+      case 'init': return K.init(s);
+      case 'loop': return s.i === 0 ? 'int i = 0  → i < N は 0 < ' + s.N + ' で true' : '++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.N + ' で true';
+      case 'exit': return '++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.N + ' で false、ループを出る';
+      case 'cmp': return K.cmp(s);
+      case 'set': return K.set(s);
+      case 'break': return 'break  → for 文をすぐ抜ける';
+      case 'else': return 'exist が false  → else の行へ';
+      case 'out': return K.out(s);
+    }
+    return '';
+  }
+  const inLoop = (ev) => ev.op === 'loop' || ev.op === 'cmp' || ev.op === 'set' || ev.op === 'break';
+  function drawCode(V, cur, prev, f) {
+    const o = V.o, read = cur.op === 'read';
+    const s = (read ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.code.at(cur.line);
+    V.inp.set(o.input).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.out.set(s.out);
+    V.cells.g.style.display = s.a.length ? '' : 'none';
+    for (let i = 0; i < V.cells.n; i++) {
+      let m = '';
+      if (read && cur.idx === i && f < 1) m = 'cur';
+      else if (o.hit(s) === i) m = 'hit';
+      else if (inLoop(cur) && cur.s.i === i) m = 'cur';
+      else if (s.marks[i]) m = 'done';
+      V.cells.val(i, s.a[i]).mark(i, m);
+    }
+    // 札（比べる相手）と添字 i は、ループに入ってから
+    const on = cur.s.i != null;
+    V.card.show(on);
+    V.ptr.show(on);
+    if (on) {
+      const i0 = prev.s.i == null ? cur.s.i : prev.s.i;
+      const x = U.lerp(V.cells.cx(i0), V.cells.cx(cur.s.i), U.clamp(f / 0.5, 0, 1));
+      V.card.at(x, V.L.cardY).val(o.cardVal(s)).box(o.cardHot && cur.op === 'set' && f >= 0.5 ? 'f-x-soft s-x w2' : 'f-sf s-mid w15');
+      V.ptr.at(x, V.L.ptrY);
+    }
+    V.say.set(sayCode(cur, o.K));
+    const vals = o.vals(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(o.vals(prev.s), vals, Object.keys(vals)) : []);
+    if (read) {
+      const tk = V.inp.tok(cur.tok);
+      const to = cur.to === 'a' ? [V.cells.cx(cur.idx), V.cells.y + V.cells.h / 2] : V.vars.center(cur.to);
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const aiOf = (s) => (s.i != null && s.i < s.N ? s.a[s.i] : '');
+  // 例が 2 つある場面（4）は、段階の追跡に合わせて標準入力を替える
+  function codeScene(sc, o, def) {
+    return A.scene(Object.assign({
+      tall: true,
+      setup(ctx, tall) { ctx.state.V = setupCode(ctx, sc, o, tall); },
+      draw(ctx, cur, prev, f, info) {
+        const V = ctx.state.V;
+        V.o = Object.assign({}, o, { input: (info.st.case || o.case).in });
+        drawCode(V, cur, prev, f);
+      }
+    }, def));
+  }
+
+  const K31 = {
+    decl: 'int N, v;  → 整数の箱 N と v を用意する',
+    init: () => 'exist = false',
+    cmp: (s) => 'a[' + s.i + '] == v  → ' + s.a[s.i] + ' == ' + s.v + ' は ' + s.cmp.ok,
+    set: () => 'exist = true',
+    out: () => 'exist が true  → "Yes" を出す'
+  };
+  const s3 = codeScene(SRC['3.1'], {
+    K: K31, card: 'v', case: A.caseOf('3.1-yes'),
+    vars: ['N', 'v', 'i', ['ai', 'a[i]'], 'exist'],
+    vals: (s) => ({ N: s.N, v: s.v, i: s.i, ai: aiOf(s), exist: s.exist == null ? '' : String(s.exist) }),
+    hit: (s) => s.marks.indexOf('o'),
+    cardVal: (s) => s.v
+  }, {
+    trace: T1, per: 0.9,
+    steps: [
+      { where: '7〜10 行め', title: '入力を読む', to: 'read',
+        text: '`cin >> N >> v` が 1 行めの 2 語を読み、`vector<int> a(N)` が N 個の箱を作る。10 行めの for 文が `cin >> a[i]` を 5 回くり返し、2 行めの値を a[0] から順に入れる。' },
+      { where: '13 行め', title: '印を false で用意する', to: 'init',
+        text: '見つかった印は `bool exist` で、初めは false（まだ見つかっていない）にしておく。印を付けるのは見つかったときだけなので、初めの値を決めておかないと、見つからなかったときの答えが決まらない。' },
+      { where: '14〜15 行め', title: 'i = 0 で a[0] と比べる', to: 'i0',
+        text: 'for 文は i を 0 にして、`i < N` が成り立つ間くり返す。15 行めの `a[i] == v` が手で比べる操作で、i が 0 なら a[0] の 4 と 7 を比べて false。16 行めは飛ばす。' },
+      { where: '14〜15 行め', title: 'i = 1, 2 も違う', to: 'i2',
+        text: '`++i` で i を 1 つ増やし、`i < N` を確かめてから 15 行めに戻る。札を右へ 1 つ進める手の操作が、この `++i` に当たる。a[1] の 3 も a[2] の 12 も 7 ではない。' },
+      { where: '16 行め', title: 'i = 3 で印を付ける', to: 'i3',
+        text: 'a[3] は 7 なので `a[i] == v` が true になり、16 行めの `exist = true` を実行する。これが「見つかった印を付ける」操作である。code 3.1 には止める行が無いので、ループは続く。' },
+      { where: '14 行め', title: 'i = 5 でループを出る', to: 'end',
+        text: 'a[4] も比べた後、i は 5 になり、`i < N`（5 < 5）が false になってループを出る。a[5] は無いので、比べる前に `i < N` を確かめることが、配列の外を読まないための守りにもなっている。' },
+      { where: '21〜22 行め', title: 'Yes を出す', to: 'out',
+        text: '`exist` が true なので、21 行めが `Yes` を出し、22 行めの else は実行しない。比べる・印を付ける・進む・答える、の手の操作が、それぞれ 1〜2 行のコードになっていた。' }
+    ]
+  });
+
+  const K32 = {
+    decl: K31.decl,
+    init: () => 'found_id = -1',
+    cmp: K31.cmp,
+    set: (s) => 'found_id = i  → found_id は ' + s.found,
+    out: (s) => 'cout << found_id  → ' + s.found + ' を出す'
+  };
+  const s4 = codeScene(SRC['3.2'], {
+    K: K32, card: 'v', case: A.caseOf('3.2-yes'),
+    vars: ['N', 'v', 'i', ['ai', 'a[i]'], ['found', 'found_id']],
+    vals: (s) => ({ N: s.N, v: s.v, i: s.i, ai: aiOf(s), found: s.found }),
+    hit: (s) => (s.found != null && s.found >= 0 ? s.found : -1),
+    cardVal: (s) => s.v
+  }, {
+    trace: T2, per: 0.9,
+    steps: [
+      { where: '13 行め', title: '-1 で始める', from: 'init', to: 'init',
+        text: '`found_id` に入れるのは、見つけた添字（0〜4）である。初めの値は、添字にはありえない {x|-1} にしておく。最後まで -1 のままなら、見つからなかったという意味になる。' },
+      { where: '14〜15 行め', title: 'a[0]〜a[2] は違う', to: 'i2',
+        text: '比べ方は code 3.1 と同じで、a[0] の 4、a[1] の 3、a[2] の 12 を順に 7 と比べる。どれも等しくないので、found_id は -1 のまま変わらない。' },
+      { where: '16〜17 行め', title: '3 を入れて break', to: 'i3',
+        text: 'a[3] が 7 なので、16 行めで found_id に i の値 {x|3} を入れ、17 行めの `break` で for 文を抜ける。a[4] は比べないので、比べた回数は 5 回ではなく 4 回になる。' },
+      { where: '22 行め', title: '3 を出す', to: 'out',
+        text: 'ループを抜けた後の 22 行めが found_id をそのまま出し、出力は {x|3} になる。code 3.1 では if と else の 2 行で答えを選んだが、ここでは found_id の値そのものが答えになる。' },
+      { where: '別の入力', title: 'v = 5 なら -1', trace: T2n, case: A.caseOf('3.2-no'), from: 'init', to: 'out', per: 0.5,
+        text: 'v が 5 の入力では、どの a[i] とも等しくないので break は実行されず、i が 5 になってループを出る。found_id は初めの {x|-1} のままで、それが出力になる。無いときは 5 回とも比べる。' }
+    ]
+  });
+
+  const K33 = {
+    decl: 'int N;  → 整数の箱 N を用意する',
+    init: () => 'min_value = INF  → 20000000',
+    cmp: (s) => 'a[' + s.i + '] < min_value  → ' + s.a[s.i] + ' < ' + (s.min === INF ? 'INF' : s.min) + ' は ' + s.cmp.ok,
+    set: (s) => 'min_value = a[' + s.i + ']  → ' + s.min,
+    out: (s) => 'cout << min_value  → ' + s.min + ' を出す'
+  };
+  const s5 = codeScene(SRC['3.3'], {
+    K: K33, card: 'min_value', cardHot: true, case: A.caseOf('3.3'),
+    vars: ['N', ['min', 'min_value'], 'i', ['ai', 'a[i]']],
+    vals: (s) => ({ N: s.N, min: s.min == null ? '' : s.min === INF ? 'INF（20000000）' : s.min, i: s.i, ai: aiOf(s) }),
+    hit: (s) => (s.mi == null ? -1 : s.mi),
+    cardVal: (s) => (s.min === INF ? 'INF' : s.min)
+  }, {
+    trace: T3, per: 0.9,
+    steps: [
+      { where: '4・14 行め', title: 'とても大きな値で始める', from: 'init', to: 'init',
+        text: '`min_value` は、ここまでに見た値の最小である。まだ何も見ていないので、どの a[i] よりも大きい {x|INF}（20000000）を入れておく。こうしておくと、a[0] を見たときに必ず書き換わる。' },
+      { where: '15〜16 行め', title: '4、そして 3 に書き換わる', to: 'i1',
+        text: 'a[0] の {d|4} は INF より小さいので、min_value は 4 になる。a[1] の {d|3} は 4 より小さいので、3 に書き換わる。比べる相手が決まった v ではなく、そのときの min_value である点が線形探索と違う。' },
+      { where: '15〜16 行め', title: '12・7・11 では変わらない', to: 'end',
+        text: 'a[2]〜a[4] はどれも 3 より大きいので、min_value は 3 のまま変わらない。どこに最小値があるかは最後まで見ないと分からないので、break は使えず、右端まで比べる。' },
+      { where: '20 行め', title: '3 を出す', to: 'out',
+        text: 'ループを出た後の min_value が答えで、出力は {x|3}。INF から始めて、小さい値に出会うたびに書き換えるので、最後に残るのは a の中でいちばん小さい値になる。' }
+    ]
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

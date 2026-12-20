@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>アルゴリズムを動かして読む — 透き通る</title>
+<meta name="description" content="『問題解決力を鍛える!アルゴリズムとデータ構造』のサンプルコードを、例の入力で 1 行ずつ動かすページの一覧。入力と出力、手で解く手順、それを書いたコードの順に見る。">
+<meta property="og:title" content="アルゴリズムを動かして読む — 透き通る">
+<meta property="og:description" content="アルゴリズムの本のサンプルコードを、例の入力で 1 行ずつ動かすページの一覧。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow">アルゴリズム ／ 本のサンプルコードを動かす</p>
+    <h1 id="h-s0">アルゴリズムを動かして読む</h1>
+    <p class="standfirst">大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコードを、例の入力で 1 行ずつ動かして見るページ集。どのページも、入力と出力を具体的な値で決め、コードを見ずに手で解き、最後にその手の操作がコードのどの行に当たるかを、照らした行と変わる値で追う。並びは本の章の順で、まだ作っていないページも一覧に出してある。</p>
+    <nav class="chnav" id="al-start" aria-label="始める"></nav>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）で場面を進め、表紙の次の 2 場面が一覧。題を押すとそのページを開く。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移る。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>設計技法（本の第2〜7章）</a><p>計算量、全探索、再帰、動的計画法、二分探索、貪欲法。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>データ構造とグラフ（本の第8〜18章）</a><p>配列・連結リスト、スタックとキュー、ヒープ、Union-Find、ソート、グラフの探索と最短路。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>ページの読み方</a><p>どのページにも共通の場面の並びと、図の色の意味。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <p class="al-src">コードは本のサンプルコードのリポジトリ（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）のファイルをそのまま載せている。コードの番号（3.1 など）と題は、そのリポジトリのもの。説明と例の入力はこのサイトで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 設計技法 ================= -->
+<section class="scene sc-alist" id="s1" data-tab="設計技法" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>設計技法 — 本の第2〜7章</h2>
+    <p class="sh-meta"><span class="al-key" data-al-count="2-7"></span></p>
+  </header>
+  <div class="al-list a-tbl" data-al-chs="2-7"></div>
+</section>
+
+<!-- ================= 2 データ構造とグラフ ================= -->
+<section class="scene sc-alist" id="s2" data-tab="データ構造とグラフ" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>データ構造とグラフ — 本の第8〜18章</h2>
+    <p class="sh-meta"><span class="al-key" data-al-count="8-18"></span></p>
+  </header>
+  <div class="al-list a-tbl" data-al-chs="8-18"></div>
+</section>
+
+<!-- ================= 3 ページの読み方 ================= -->
+<section class="scene sc-alhow" id="s3" data-tab="読み方" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>ページの読み方</h2>
+  </header>
+  <div class="prose a-text">
+    <p>どのページも、1 つのアルゴリズムを扱い、本のコード 1〜5 個を同じ順に見る。先に具体的な値で問題と手の操作をつかんでから、コードに進む。</p>
+    <p>コードの場面では、照らした行を 1 行実行した後の、配列の箱と変数の値を見せる。「この行でしたこと」には、その行の式を例の値で書き下した計算が出る。止めているときは段階の終わりの姿、動かしているときは段階の中の行を順に実行して見せる。</p>
+    <p>図の動きは、本のコードを 1 行ずつ写した JavaScript で例の入力を動かして作り、その出力が本のコードの出力と一致することを、ページを開くたびに確かめている。本のコードの出力は、g++ でコンパイルして動かした値である。</p>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="plain al-how">
+      <thead><tr><th>場面</th><th>見るもの</th></tr></thead>
+      <tbody>
+        <tr><td>入力と出力</td><td>例の入力（標準入力の文字）と、それに対して本のコードが出す出力。入力のどの語が、どの変数に入るか。</td></tr>
+        <tr><td>手で解く</td><td>コードを見ずに、同じ入力に人が行う操作を 1 つずつ。比べる、印を付ける、入れ替える、書き換える。</td></tr>
+        <tr><td>コードにする</td><td>本のコードを 1 行ずつ実行する。手の操作が、コードのどの行に当たるか。</td></tr>
+        <tr><td>変える</td><td>同じ考えのほかのコード（出すものや工夫が違うもの）を、同じ入力で比べる。</td></tr>
+        <tr><td>まとめ</td><td>要点と用語。</td></tr>
+      </tbody>
+    </table>
+    <p class="al-key"><span><i class="sw d"></i><b>データ</b> 値、見つけた所</span><span><i class="sw x"></i><b>今の操作・変わった所</b> 実行した行、比べている箱、値が変わった変数</span></p>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+(() => {
+  const L = window.YT_ALGO_LIST, esc = YT.esc;
+  const range = (r) => { const [a, b] = r.split('-').map(Number); return L.chapters.filter((c) => c.n >= a && c.n <= b); };
+  // 本の章ごとに、ページ（公開しているものはリンク）と、ページが扱うコードの番号と題
+  document.querySelectorAll('[data-al-chs]').forEach((box) => {
+    box.innerHTML = range(box.dataset.alChs).map((c) => {
+      const pages = L.pages.filter((p) => p.ch === c.n);
+      return '<div class="al-ch"><h3><span class="n">第' + c.n + '章</span>' + esc(c.title) + '</h3><ul>' + pages.map((p) => {
+        const head = p.ready ? '<a class="t" href="' + esc(p.slug) + '.html">' + esc(p.title) + '</a>'
+          : '<span class="t">' + esc(p.title) + '</span><em class="todo">まだ</em>';
+        const sub = p.ready && p.sub ? '<span class="sub">' + esc(p.sub) + '</span>' : '';
+        const codes = p.codes.map((id) => '<span class="cd"><b>' + esc(id) + '</b>' + esc(L.title[id] || '') + '</span>').join('');
+        return '<li class="al-pg' + (p.ready ? ' is-ready' : '') + '"><span class="hd">' + head + '</span>' + sub + codes + '</li>';
+      }).join('') + '</ul></div>';
+    }).join('');
+  });
+  document.querySelectorAll('[data-al-count]').forEach((el) => {
+    const cs = range(el.dataset.alCount).map((c) => c.n);
+    const ps = L.pages.filter((p) => cs.indexOf(p.ch) >= 0), ok = ps.filter((p) => p.ready).length;
+    el.innerHTML = '<span><b>' + ok + '</b> / ' + ps.length + ' ページ公開</span><span>「まだ」は作る予定のページ</span>';
+  });
+  const first = L.ready[0];
+  document.getElementById('al-start').innerHTML =
+    (first ? '<a class="next" href="' + esc(first.slug) + '.html#s1"><small>第' + first.ch + '章から</small> ' + esc(first.title) + ' ›</a>' : '') +
+    '<a href="#s1" data-go="1">一覧</a><a href="../index.html">透き通るの目次</a>';
+  YT.chapter({
+    meta: {
+      eyebrow: 'アルゴリズム',
+      title: 'アルゴリズムを動かして読む',
+      home: '../index.html',
+      next: first ? { href: first.slug + '.html', title: first.title, kind: '最初のアルゴリズム' } : null,
+      actions: [
+        first && { href: first.slug + '.html#s1', sub: '第' + first.ch + '章から', label: first.title + ' ›', primary: true },
+        { href: '../index.html', label: '透き通るの目次' }
+      ].filter(Boolean)
+    },
+    scenes: {}
+  });
+})();
+</script>
+</body>
+</html>
