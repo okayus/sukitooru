@@ -25,7 +25,7 @@
 | 1（済み 2026-12-20） | loop-count、closest-pair、pair-sum、subset-sum-bit、recursion-sum、gcd |
 | 2（済み 2026-12-20） | fibonacci、subset-sum-rec、frog、knapsack、edit-distance、interval-partition |
 | 3（済み 2026-12-20） | binary-search-general、shooting-king、coins、interval-scheduling、multiple-array、linked-list |
-| 4 | doubly-linked-list、stack、queue、graph-input、heap、union-find |
+| 4（済み 2026-12-20） | doubly-linked-list、stack、queue、graph-input、heap、union-find |
 | 5 | insertion-sort、merge-sort、quick-sort、heap-sort、bucket-sort、dfs |
 | 6 | bfs、bipartite、topological-sort、tree-dfs、bellman-ford、dijkstra |
 | 7 | floyd-warshall、kruskal、ford-fulkerson、tree-dp |
@@ -46,26 +46,39 @@
 - 同じ波のページへのリンクを受け取るときに張った（第7章の貪欲法の 3 ページの用語表、binary-search-general と shooting-king のまとめ）。
 - 担当の報告にあった A.grid の不具合（hcls が t-lg のとき colTitle が列の名前の字と重なる）を、assets/algo.js で直した。見出しを列の名前の字の大きさの分だけ上に置く。t-xs では位置が変わらない。
 
+第4波は約 17〜32 分で作り終え、利用上限にはかからなかった（1 人あたり 17〜37 万トークン）。頼む前に共通部品を 3 つ足し（下の「部品に足す候補」）、指示書の雛形に第3波で分かったことを足した。調整役が直したのは次のとおり。直し方の型は、指示書の雛形（briefs.md §5「公開済みのページから分かっていること」）にも足した。
+- 理由や対象の取り違え: stack の「出力が出るのは、次の pop からである」（出力するのは main の cout）。doubly-linked-list の「44 行めで nil を除くので、先頭や末尾の箱も同じ 2 行で消せる」（同じ 2 行で消せるのは番兵 nil があるから）と、「箱が増えるほど、たどる回数も増える」（回数は、消す箱の位置で決まる）。heap の「大きい 5 を child1 にする」（child1 は添字）と、まとめの「比べる相手は、いつも手元の x」（37〜38 行めは子どうしを比べる）。queue の「qu[1] は使っていない」（取り出し済みの 5 が残っている）。union-find のまとめの「大きい木ほど根の下に付くので、木が深くなりにくい」（1 段深くなるのは小さい木の頂点だけ）。
+- 数え方の食い違い: queue は main の操作を、場面によって 6 回（enqueue・dequeue）と 7 回（init を含む）で書いていた。
+- 行番号: stack の補足、queue の段階の本文に抜けていた 30 行め。graph-input の用語表の Graph（code 10.4 では vector<vector<Edge>> になる。N 個の行を持つのは G(N) のほう）。
+- 図の説明に、板に出した行を書いた（union-find の図4・図5。図4 は段階に合わせて 2 枚の板を切り替える）。
+- 同じ波のページへのリンクを受け取るときに張った（queue の表紙のリードから stack、stack の用語表から queue、linked-list の用語表から doubly-linked-list、union-find の場面5 の補足から graph-input）。
+
 全ページを公開した形（説明の文は仮の 30 字）で一覧を測ると、場面1 は収まり、場面2 は 1280×688 で縦に 85px はみ出す。場面2 のページを公開して index.html の verify が ✗ になったら、場面2 を 4 段組みにするか、場面を分ける。
 
-### 部品に足す候補（第1・2波の担当の報告。まだ足していない）
+### 部品に足す候補（担当の報告。まだ足していない）
 
 ページの中で済ませてあるので、2 つ以上のページが同じものを自前で描き始めたら足す。括弧の中は自前で描いたページ。
 
-- `A.code` の `show` を段階ごとに切り替える（35 行前後のコードを、場面を分けずに全部見せる。closest-pair は 12〜17 行めを省いた。interval-partition・edit-distance・knapsack は場面を 2 つに分けた）。
-- `A.say` を 2 行にする（長い式を言い回しで縮めずに済む。subset-sum-bit・recursion-sum・interval-partition・knapsack・fibonacci・linked-list の 6 ページ）。
+2026-12-20、第4波を頼む前に 3 つを足した（assets/algo.js。見本は docs/algo-parts.html の場面5 と場面1 の札）。`A.say` の `lines`（2 行以上。subset-sum-bit・recursion-sum・interval-partition・knapsack・fibonacci・linked-list の 6 ページが自前で描いた）、連結リストの `A.list`（linked-list の listView を元に、双方向の prev の欄と矢印、箱の位置からの道すじ、間の箱を弧で越すことを足した。doubly-linked-list が使う）、`A.pointer` の `label()` と `o.cls`（multiple-array・linked-list）。公開済みのページは自前の描き方のままにした（書き換えると、写真を撮り直して確かめ直すことになるため）。区間の帯（interval-partition・interval-scheduling・coins）は、残りのページで使わないので足さない。
+
+- `A.code` の `show` を段階ごとに切り替える（35 行前後のコードを、場面を分けずに全部見せる。closest-pair は 12〜17 行めを省いた。interval-partition・edit-distance・knapsack は場面を 2 つに分けた。queue は 3 枚の A.code を同じ位置に重ねて切り替え、union-find は 2 枚の板を切り替えた）。
+- `A.code` の先頭の「…」を出さない `headGap: false`（`tailGap` と対。1 行めから始めない show で 1 行ぶん取られる。heap）。板の幅 488 だと heap の 36 行めが 1 字ぶん折り返す（heap は幅 494 に広げた）。行の高さ lh が小さいと、「…」の行が隣の行に重なる（stack）。
 - `A.grid` の行名・列名を照らす（今の i・j。loop-count は自前で描いた。pair-sum・edit-distance は見出しを 1 行・1 列の A.grid にして mark で照らした）。行と列で別の gap（knapsack）。
 - `A.links` の矢印を、マスの縁で止める（両端の縮め量をマスの大きさと向きから決める。knapsack の `dpArrow`・edit-distance の `arrow`・interval-partition）。弧の字の大きさと、弧の上に地の色を敷いて置く字（interval-partition・frog の `arcsSet`）。
-- `A.term` の「何も出力しない」の薄い字（出力の無いコード。loop-count）。
-- `A.cells` の箱を 1 つだけ隠す（INF の番兵を後から足す。pair-sum）。
-- `A.frames` の note の折り返しと、縦長の図で最大の段数ぶんの高さを先に取ること（gcd・recursion-sum・fibonacci）。
-- `A.tree` の辺の字の大きさと地の色、節ごとの `subPos`（subset-sum-rec）。子が 1 つの節で `sub` が辺に重なる（frog は見えない葉を足して避けた）。
+- `A.term` の「何も出力しない」の薄い字（出力の無いコード。loop-count・graph-input）。
+- `A.cells` の箱を 1 つだけ隠す（INF の番兵を後から足す。pair-sum）。箱を足すたびに 1 つずつ現し、次に足す先を破線の薄い箱で見せる（graph-input の makeRows。A.cells の R・T を直接触っている）。末尾の「…」の箱と、その下の最後の添字（queue）。縦に積む箱の列と、それを横から指す A.pointer（stack）。
+- `A.frames` の note の折り返しと、縦長の図で最大の段数ぶんの高さを先に取ること（gcd・recursion-sum・fibonacci）。fh が 44 より小さいと、名前（y + 17）と note（y + fh − 10）が重なる（union-find。docs/algo.md に最小値を書くか、部品で検査する）。
+- `A.tree` の辺の字の大きさと地の色、節ごとの `subPos`（subset-sum-rec）。子が 1 つの節で `sub` が辺に重なる（frog は見えない葉を足して避けた）。`scls`・`subPos` は作るときに決まり、[id, 親, 字] が同じだと作り直さないので、描く途中で字の置き方を変えられない（union-find は縦長の setup で別に作った）。
 - `A.term` の末尾の数行だけを見せ、題に全部の行数を出す窓（fibonacci の `tailSet`）と、長い行を区切りで折り返すこと（linked-list の `wrapOut`）。
-- 数直線の上の区間の帯（interval-partition の `bandsView`・interval-scheduling の `mkBands`・coins の場面4）。
-- 連結リストの箱と next の矢印（linked-list の `listView`）。doubly-linked-list で同じ図が要る。
-- `A.pointer` の名札の字の大きさと、名札を後から書き換える `label(s)`（multiple-array・linked-list）。
+- 数直線の上の区間の帯（interval-partition の `bandsView`・interval-scheduling の `mkBands`・coins の場面4。残りのページで使わないので足さない）。
 - 区間 [left, right) の境目の目盛りと、left・right・mid の印（binary-search-general の `marks`）。
 - 平面の点の図（closest-pair の `mkPlane`・shooting-king の `mkPlane`（時刻と高さのグラフ））。
+- `A.graph` の辺を 1 本ずつ現す（graph-input は、`G.g.firstChild.children` が辺ごとに線・字の下地・字の 3 つ並ぶことに頼って display を切り替えた。部品の中身が変わると壊れる）。
+- `A.list` の札（tags）が、縦の列の組み方で長い弧と重なる（doubly-linked-list）。札のずらし量か、長い弧を外へ逃がす値。
+- 配列の外を表す破線の箱と、端から 0 へ戻る弧に沿って札が回り込む動き（queue）。
+- main の呼び出しを 1 行ずつ並べ、今の行を照らして戻り値を添える表（union-find の ROWS・heap の場面1）。
+- tools/lencheck.mjs が、`codeScene(show, [` の形で書いた段階の本文を数えない（stack）。
+- 縦読み版の途中の段階を撮れない（verify.mjs の --shots は縦読み版を最初の段階だけ撮り、shot.mjs の --size は幅 1216 以上）。graph-input・union-find は段階の to を一時的に書き換えるか、自前の撮影スクリプトで撮った。shot.mjs に縦読み版の段階の指定があると、tall の確かめが楽になる。
 
 ## 3. ページごとの差し込み
 
@@ -168,7 +181,7 @@
 
 ### doubly-linked-list — 双方向連結リスト（削除）（第8章、code 8.5・8.6）
 - 8.5 は構造体だけ（pre で #include <string> と using namespace std; を足して compileOnly）。8.6 は prev と next を持つ連結リストで、挿入と削除をして出力する（82 行。show で関数ごとに見せる）。
-- 図: 箱と前後 2 本の矢印（A.links。next と prev の bend の向きを変えて重ならないようにする）。削除（erase）で前後のポインタを付け替える順を見せる。linked-list.html（片方向）へリンクする（ファイルがあれば）。
+- 図: A.list（prev: true）の箱と前後 2 本の矢印。削除（erase）で前後のポインタを付け替える順を見せる。linked-list.html（片方向）へリンクする。
 
 ### stack — スタック（第9章、code 9.1）
 - 配列 st と top で作るスタック。push・pop と、空・満杯の判定。main が push と pop をして値を出す（55 行。show で関数ごとに見せる）。

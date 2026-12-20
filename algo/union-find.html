@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>Union-Find — アルゴリズム — 透き通る</title>
+<meta name="description" content="頂点をグループに分け、併合と同じグループかの判定を木の根で行う Union-Find を、手の操作と本のコード（code 11.1〜11.4）の 1 行ずつの実行で見る。経路圧縮と union by size、連結成分の個数も扱う。">
+<meta property="og:title" content="Union-Find — アルゴリズム — 透き通る">
+<meta property="og:description" content="グループを木で持ち、根を比べて判定する Union-Find を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">Union-Find</h1>
+    <p class="standfirst">頂点を「同じグループ」ごとに分けて持ち、グループの併合と、2 頂点が同じグループかの判定を行うデータ構造が Union-Find である。グループを木で表し、判定は木の根を比べて行う。このページでは、7 頂点の例の手の操作と、本のコード（code 11.1〜11.4）が根を求め、併合し、辺の列から連結成分の個数を数える様子を 1 行ずつ見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>7 頂点に、併合 unite と判定 issame を決まった順に呼ぶ。出力は 1・0・1。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>グループを木で表し、根を比べ、小さい木を大きい木の下に付ける。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>経路圧縮</a><p>code 11.1・11.2。根を求める root と、通った頂点を根につなぎ直す工夫。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>併合と判定</a><p>code 11.3。par と siz を持つ構造体で、unite と issame を 1 行ずつ実行する。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>連結成分</a><p>code 11.4。辺を読んで併合し、根の数を連結成分の個数として出す。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。code 11.1・11.2 は関数だけなので、main を足して動かした。出力は g++ 15.2 でコンパイルして確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 7 頂点に 7 回の操作</h2>
+    <p class="sh-meta"><span class="chip">N = 7</span><span class="chip">unite・issame</span><span class="chip">出力は 3 行</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">Union-Find は、頂点をグループに分けて持つ。code 11.3 は入力を読まず、7 頂点に併合 unite と判定 issame の 7 回を決まった順に呼び、判定の値を 1 行ずつ出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">53・54・57 行めのコメントは True・False だが、bool を cout に渡すと 1 と 0 が出る。g++ 15.2 で動かした出力も、1・0・1 の 3 行だった。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="初めの 7 つのグループ、main の 7 回の操作とそれぞれの呼んだ後のグループまたは返す値、標準出力の 3 行"></svg></div>
+    <figcaption>図1　main の 7 回の操作。unite の行には呼んだ後のグループ、issame の行には返す値を示す。返した値は、標準出力に 1 行ずつ出る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 根を比べ、小さい木を大きい木の下に付ける</h2>
+    <p class="sh-meta"><span class="chip">根</span><span class="chip">木の大きさ</span><span class="chip">深さ</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ操作を手で行う。グループを根付き木で表し、矢印は子から親へ向ける。2 頂点が同じグループかは、それぞれの根をたどって比べれば分かる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">木の大きさ（頂点の数）は、根が覚えておく。小さい木を大きい木の下に付ける決まりにすると、根から遠くなるのは小さい木の頂点だけで、木は深くなりにくい。深い木の根を求める手間を減らす工夫が、場面3 の経路圧縮である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="7 頂点の森。矢印は子から親へ向き、根のそばに木の大きさがある。親をたどっている頂点と矢印が照らされる。いまの操作、2 つの根、答えの表"></svg></div>
+    <figcaption>図2　7 頂点の森。矢印は子から親へ向き、根のそばの数がその木の大きさ。照らした頂点と矢印が、いま親をたどっている道すじ。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 経路圧縮 ================= -->
+<section class="scene sc-anim" id="s3" data-tab="経路圧縮" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>経路圧縮 — 根を求める 11.1 と、親を付け替える 11.2</h2>
+    <p class="sh-meta"><span class="chip">code 11.1</span><span class="chip">code 11.2</span><span class="chip">再帰</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">root(x) は、親 par[x] をたどって根（par が -1 の頂点）を返す再帰関数である。11.2 は 3 行めの 1 か所だけが違い、通った頂点の親を根に付け替える。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">どちらも関数だけなので、par が 4 → 3 → 2 → 1 → 0 の鎖の状態で root(4) を 2 回呼ぶ main を足して動かした。出力は、11.1 が 0・0・<code>-1 0 1 2 3</code>、11.2 が 0・0・<code>-1 0 0 0 0</code> だった。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="呼び出し元が root(4) を 2 回呼ぶ。par を矢印にした木、root の呼び出しのスタック、par の配列、11.1 のあとの par、code 11.1 と code 11.2 の板、標準出力、その行でしたことの説明"></svg></div>
+    <figcaption>図3　呼び出し元が root(4) を 2 回呼ぶ。木は par を子から親への矢印にしたもの。動かしている側のコードの行を照らす。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 併合と判定 ================= -->
+<section class="scene sc-anim" id="s4" data-tab="併合と判定" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>併合と判定 — code 11.3 の UnionFind</h2>
+    <p class="sh-meta"><span class="chip">code 11.3</span><span class="chip">par・siz</span><span class="chip">union by size</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">11.3 は、par と siz を持つ構造体にまとめた Union-Find である。unite は 2 つの根を求め、違えば小さい木の根を大きい木の根の下に付け、issame は根が等しいかを返す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">33 行めは、siz の小さい木が y になるよう入れ替える。これが union by size である。siz は根の値だけを使うので、根でなくなった頂点の値は薄くした。size（42〜44 行め）は呼ばれないので載せていない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="main の 8 つの呼び出しの表、par を矢印にした森、par と siz の配列、その行でしたことの説明、code 11.3 の板、標準出力"></svg></div>
+    <figcaption>図4　本の code 11.3 の板は、段階に合わせて 6〜21 行め（root・issame）と 23〜39 行め（unite）を切り替え、main の呼び出しは表にした。木・par・siz はその行の後の状態で、頂点のそばの x・y は unite と issame の引数。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 連結成分 ================= -->
+<section class="scene sc-anim" id="s5" data-tab="連結成分" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>連結成分 — code 11.4 で辺を読んで併合する</h2>
+    <p class="sh-meta"><span class="chip">code 11.4</span><span class="chip">N = 8、M = 5</span><span class="chip">根の数 = 成分の数</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">辺を 1 本ずつ読んで unite し、最後に根の頂点を数えると、連結成分（辺でつながった頂点の集まり）の個数になる。code 11.4 は N と M、続けて M 本の辺を読む。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">構造体は 11.3 と同じなので、unite の中は図に出さず、呼んだ後の木を見せる。入力の形は<a href="graph-input.html">グラフを隣接リストで持つ</a>（code 10.3）と同じで、辺の順は、経路圧縮が親を書き換える所が併合と数えるループの両方に出るように選んだ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力、変数の表、par を矢印にした森、par と siz の配列、その行でしたことの説明、標準出力、code 11.4 の root と main の板"></svg></div>
+    <figcaption>図5　本の code 11.4 の root と main（コメントと空行は省いた）。辺ごとに unite し、55〜57 行めが全頂点の root を呼んで、根の頂点の数を res に数える。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 まとめ ================= -->
+<section class="scene sc-wrap" id="s6" data-tab="まとめ" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>まとめ — 根でグループを代表させる</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>Union-Find は、グループを根付き木で持つ。par[x] が親で、-1 の頂点が根。同じグループの頂点は、根が同じになる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>root(x) は、par をたどって根を返す<a href="recursion-sum.html">再帰関数</a>である。同じグループかは root(x) == root(y) で判定し、併合は 2 つの根の一方を、もう一方の子にする（<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>union by size は、siz の小さい木の根を、大きい木の根の下に付ける。1 段深くなるのは小さい木の頂点だけなので、木が深くなりにくい（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>経路圧縮は、root が戻りながら、通った頂点の par を根に書き換える。11.2 は 3 行めを par[x] = root(par[x]) にするだけで、2 回めの呼び出しが短くなる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>辺ごとに unite し、最後に根の頂点を数えると、連結成分の個数になる。数えるループの root も、親を書き換えることがある（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>経路圧縮と union by size を併せると、1 回の操作の手間は、ならして O(α(N)) になることが知られている。α は増え方が極めて遅い関数で、実用上は定数に近い。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>Union-Find</th><td>頂点をグループに分けて持ち、グループの併合と、同じグループかの判定を行うデータ構造。素集合データ構造ともいう。</td></tr>
+        <tr><th>根</th><td>木の親を持たない頂点で、par が -1。グループの代表になる。root(x) が x の根を返す。</td></tr>
+        <tr><th>par・siz</th><td>par[x] は x の親（根なら -1）。siz[x] は、x が根のときの木の頂点数。根でない x の値は使わない。</td></tr>
+        <tr><th>unite・issame</th><td>unite(x, y) は 2 つのグループを併合する。issame(x, y) は同じグループかを bool で返し、cout では 1 か 0 になる。</td></tr>
+        <tr><th>union by size</th><td>併合のとき、siz の小さい木の根を大きい木の根の下に付ける工夫。code 11.3 の 33 行め。</td></tr>
+        <tr><th>経路圧縮</th><td>root が根を求めた帰りに、通った頂点の親を根に付け替える工夫。code 11.2 の 3 行め、11.3 の 15 行め。</td></tr>
+        <tr><th>連結成分</th><td>辺をたどって行き来できる頂点の集まり。code 11.4 は、その個数を根の数として数える。</td></tr>
+        <tr><th>O(α(N))</th><td>逆アッカーマン関数 α を使った手間の表し方。N が大きくなっても、ほとんど増えない。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-11-1" data-code="11.1">
+int root(int x) {
+    if (par[x] == -1) return x; // x が根の場合は x を直接返す
+    else return root(par[x]); // x が根でないなら再帰的に親へと進む
+}
+</script>
+<script type="text/plain" id="src-11-2" data-code="11.2">
+int root(int x) {
+    if (par[x] == -1) return x; // x が根の場合は x を直接返す
+    else return par[x] = root(par[x]); // x の親 par[x] を根に設定する
+}
+</script>
+<script type="text/plain" id="src-11-3" data-code="11.3">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+// Union-Find
+struct UnionFind {
+    vector<int> par, siz;
+
+    // 初期化
+    UnionFind(int n) : par(n, -1) , siz(n, 1) { }
+    
+    // 根を求める
+    int root(int x) {
+        if (par[x] == -1) return x; // x が根の場合は x を返す
+        else return par[x] = root(par[x]);
+    }
+
+    // x と y が同じグループに属するかどうか (根が一致するかどうか)
+    bool issame(int x, int y) {
+        return root(x) == root(y);
+    }
+
+    // x を含むグループと y を含むグループとを併合する
+    bool unite(int x, int y) {
+        // x, y をそれぞれ根まで移動する
+        x = root(x);
+        y = root(y);
+
+        // すでに同じグループのときは何もしない
+        if (x == y) return false; 
+
+        // union by size (y 側のサイズが小さくなるようにする)
+        if (siz[x] < siz[y]) swap(x, y);
+
+        // y を x の子とする
+        par[y] = x;
+        siz[x] += siz[y];
+        return true;
+    }
+
+    // x を含むグループのサイズ
+    int size(int x) {
+        return siz[root(x)];
+    }
+};
+
+int main() {
+    UnionFind uf(7); // {0}, {1}, {2}, {3}, {4}, {5}, {6}
+
+    uf.unite(1, 2); // {0}, {1, 2}, {3}, {4}, {5}, {6}
+    uf.unite(2, 3); // {0}, {1, 2, 3}, {4}, {5}, {6}
+    uf.unite(5, 6); // {0}, {1, 2, 3}, {4}, {5, 6}
+    cout << uf.issame(1, 3) << endl; // True
+    cout << uf.issame(2, 5) << endl; // False
+
+    uf.unite(1, 6); // {0}, {1, 2, 3, 5, 6}, {4}
+    cout << uf.issame(2, 5) << endl; // True
+}
+</script>
+<script type="text/plain" id="src-11-4" data-code="11.4">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+// Union-Find
+struct UnionFind {
+    vector<int> par, siz;
+
+    UnionFind(int n) : par(n, -1) , siz(n, 1) { }
+
+    // 根を求める
+    int root(int x) {
+        if (par[x] == -1) return x;
+        else return par[x] = root(par[x]);
+    }
+
+    // x と y が同じグループに属するかどうか (根が一致するかどうか)
+    bool issame(int x, int y) {
+        return root(x) == root(y);
+    }
+
+    // x を含むグループと y を含むグループとを併合する
+    bool unite(int x, int y) {
+        x = root(x), y = root(y);
+        if (x == y) return false; 
+        if (siz[x] < siz[y]) swap(x, y);
+        par[y] = x;
+        siz[x] += siz[y];
+        return true;
+    }
+
+    // x を含むグループのサイズ
+    int size(int x) {
+        return siz[root(x)];
+    }
+};
+
+int main() {
+    // 頂点数と辺数
+    int N, M;
+    cin >> N >> M;
+
+    // Union-Find を要素数 N で初期化
+    UnionFind uf(N);
+
+    // 各辺に対する処理
+    for (int i = 0; i < M; ++i) {
+        int a, b;
+        cin >> a >> b;
+        uf.unite(a, b); // a を含むグループと b を含むグループを併合する
+    }
+
+    // 集計
+    int res = 0;
+    for (int x = 0; x < N; ++x) {
+        if (uf.root(x) == x) ++res;
+    }
+    cout << res << endl;
+}
+</script>
+<!-- 例（11.1・11.2 は関数だけなので、pre・post で main を足して動かす。out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "11.1", "code": "11.1", "pre": "#include <iostream>\n#include <vector>\nusing namespace std;\nvector<int> par;\n", "post": "int main() {\n  par = {-1, 0, 1, 2, 3};\n  cout << root(4) << endl;\n  cout << root(4) << endl;\n  for (int p : par) cout << p << ' ';\n  cout << endl;\n}\n", "in": "", "out": "0\n0\n-1 0 1 2 3 \n" },
+  { "id": "11.2", "code": "11.2", "pre": "#include <iostream>\n#include <vector>\nusing namespace std;\nvector<int> par;\n", "post": "int main() {\n  par = {-1, 0, 1, 2, 3};\n  cout << root(4) << endl;\n  cout << root(4) << endl;\n  for (int p : par) cout << p << ' ';\n  cout << endl;\n}\n", "in": "", "out": "0\n0\n-1 0 0 0 0 \n" },
+  { "id": "11.3", "code": "11.3", "in": "", "out": "1\n0\n1\n" },
+  { "id": "11.4", "code": "11.4", "in": "8 5\n0 1\n2 3\n1 3\n4 5\n5 3\n", "out": "3\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = { '11.1': A.src('src-11-1'), '11.2': A.src('src-11-2'), '11.3': A.src('src-11-3'), '11.4': A.src('src-11-4') };
+
+  /* ============================================================
+     本のコードから読む値（行番号・操作の引数・例の入力）。値の出どころを載せたコードと例に 1 つにする
+     ============================================================ */
+  // 行番号は正規表現で確かめる（コードが変わったら、図が違う行を照らす前に console.error で分かる）
+  const LN = (code, n, re) => { if (!re.test(SRC[code].lines[n - 1] || '')) console.error('[algo] code ' + code + ' の ' + n + ' 行めが ' + re + ' に合わない'); return n; };
+  const L11 = { enter: LN('11.1', 1, /int root\(int x\)/), cmp: LN('11.1', 2, /par\[x\] == -1/), call: LN('11.1', 3, /return root\(par\[x\]\)/) };
+  const L12 = { enter: LN('11.2', 1, /int root\(int x\)/), cmp: LN('11.2', 2, /par\[x\] == -1/), call: LN('11.2', 3, /return par\[x\] = root\(par\[x\]\)/) };
+  // 11.3
+  const W3 = {
+    ctor: LN('11.3', 10, /UnionFind\(int n\)/), root: { enter: LN('11.3', 13, /int root\(int x\)/), cmp: LN('11.3', 14, /par\[x\] == -1/), call: LN('11.3', 15, /par\[x\] = root\(par\[x\]\)/) },
+    same2: LN('11.3', 20, /root\(x\) == root\(y\)/),
+    ux: LN('11.3', 26, /x = root\(x\)/), uy: LN('11.3', 27, /y = root\(y\)/), same: LN('11.3', 30, /if \(x == y\) return false/),
+    sz: LN('11.3', 33, /siz\[x\] < siz\[y\]/), link: LN('11.3', 36, /par\[y\] = x/), siz: LN('11.3', 37, /siz\[x\] \+= siz\[y\]/), ret: LN('11.3', 38, /return true/)
+  };
+  // 11.4（x = root(x), y = root(y) が 1 行）
+  const W4 = {
+    ctor: LN('11.4', 44, /UnionFind uf\(N\)/), root: { enter: LN('11.4', 12, /int root\(int x\)/), cmp: LN('11.4', 13, /par\[x\] == -1/), call: LN('11.4', 14, /par\[x\] = root\(par\[x\]\)/) },
+    same2: LN('11.4', 19, /root\(x\) == root\(y\)/),
+    ux: LN('11.4', 24, /x = root\(x\), y = root\(y\)/), uy: 24, same: LN('11.4', 25, /if \(x == y\) return false/),
+    sz: LN('11.4', 26, /siz\[x\] < siz\[y\]/), link: LN('11.4', 27, /par\[y\] = x/), siz: LN('11.4', 28, /siz\[x\] \+= siz\[y\]/), ret: LN('11.4', 29, /return true/),
+    read: LN('11.4', 41, /cin >> N >> M/), make: LN('11.4', 44, /UnionFind uf\(N\)/), for1: LN('11.4', 47, /for \(int i = 0; i < M; \+\+i\)/), rd: LN('11.4', 49, /cin >> a >> b/),
+    unite: LN('11.4', 50, /uf\.unite\(a, b\)/), res0: LN('11.4', 54, /int res = 0/), for2: LN('11.4', 55, /for \(int x = 0; x < N; \+\+x\)/), cnt: LN('11.4', 56, /uf\.root\(x\) == x/), out: LN('11.4', 58, /cout << res/)
+  };
+  // 例の入力（11.4）と、11.1・11.2 に足した main の値は、ページの例から読む
+  const C4 = A.caseOf('11.4');
+  const PAR0 = JSON.parse('[' + /par = \{([^}]*)\}/.exec(A.caseOf('11.1').post)[1] + ']');
+  const CALLS12 = Array.from(A.caseOf('11.1').post.matchAll(/cout << root\((\d+)\)/g)).map((m) => Number(m[1]));
+  // 11.3 の main の操作（行・種類・引数）と頂点数
+  const NEW3 = SRC['11.3'].lines.findIndex((s) => /UnionFind uf\(\d+\)/.test(s)) + 1;
+  const N3 = Number(/UnionFind uf\((\d+)\)/.exec(SRC['11.3'].text)[1]);
+  const OPS = SRC['11.3'].lines.map((s, k) => [k + 1, /uf\.(unite|issame)\((\d+), (\d+)\)/.exec(s)]).filter((x) => x[1]).map(([ln, m]) => [ln, m[1], Number(m[2]), Number(m[3])]);
+
+  /* ---------- 森の道具（図の用意。追跡の計算には使わない） ---------- */
+  const nodesOf = (par) => par.map((p, i) => ({ id: i, parent: p === -1 ? null : p, label: i }));
+  const rootOf = (par, x) => { while (par[x] !== -1) x = par[x]; return x; };
+  const pathOf = (par, x) => { const r = [x]; while (par[x] !== -1) { x = par[x]; r.push(x); } return r; };
+  // グループ（根が同じ頂点の集まり）を、最も小さい頂点の順に並べる
+  function groupsOf(par) {
+    const g = new Map();
+    par.forEach((p, i) => { const r = rootOf(par, i); if (!g.has(r)) g.set(r, []); g.get(r).push(i); });
+    return Array.from(g.values());
+  }
+  const groupsText = (par) => groupsOf(par).map((m) => '{' + m.join(', ') + '}').join(' ');
+
+  /* ============================================================
+     追跡: root・unite・issame を 1 行ずつ写したもの
+     状態: par・siz、st（root の呼び出しのスタック { x, ph: 'in' | 'wait' | 'ret', r }）、
+           call（何番めの操作か）・a・b（その引数）・x・y（unite・issame の引数の名前。unite では根に書き換わる）、
+           rx・ry（issame の root の値）、cmp（いまの比べ [演算子, 結果]）、ret（関数の戻り値）、out・res（標準出力と判定の値）
+     事象の印: fn はどの関数の中か（main・ctor・root・unite・issame）、via は root の呼び出し元（main・unite・issame・count）
+     ============================================================ */
+  const top = (s) => s.st[s.st.length - 1];
+  /* root(x) の再帰。W は行（enter・cmp・call）、compress は経路圧縮（11.2 以降）、o.tag は最初の根を見つけた事象の名前の前置き */
+  function runRoot(T, x, W, compress, via, o) {
+    const e = (extra) => Object.assign({ fn: 'root', via, rx: x }, extra);
+    T.ev(W.enter, (s) => { s.st.push({ x, ph: 'in' }); }, e({ op: 'renter' }));
+    const p = T.s.par[x], isRoot = p === -1;
+    T.ev(W.cmp, null, e({ op: 'rcmp', yes: isRoot, p }));
+    if (isRoot) {
+      T.ev(W.cmp, (s) => { const t = top(s); t.ph = 'ret'; t.r = x; }, e({ op: 'rbase' }));
+      if (o && o.tag) T.tag(o.tag + 'base');
+      return x;
+    }
+    T.ev(W.call, (s) => { top(s).ph = 'wait'; }, e({ op: 'rcall', p }));
+    const r = runRoot(T, p, W, compress, via, o);
+    const was = T.s.par[x];
+    T.ev(W.call, (s) => { s.st.pop(); if (compress) s.par[x] = r; const t = top(s); t.ph = 'ret'; t.r = r; }, e({ op: 'rgot', r, p, was, chg: compress && was !== r }));
+    return r;
+  }
+  const BLANK = () => ({ par: [], siz: [], st: [], call: null, a: null, b: null, x: null, y: null, r1: null, r2: null, rx: null, ry: null, cmp: null, ret: null, out: '', res: [], i: null, cx: null, N: null, M: null, count: null, k: 0, rr: null });
+  /* UnionFind の写し。W は行。unite・issame の最初の事象（main の行 ln）で呼び出しに入り、終わりに戻る */
+  function mkUF(T, W) {
+    const enter = (ln, k, a, b, op) => T.ev(ln, (s) => { Object.assign(s, { call: k, a, b, x: a, y: b, r1: null, r2: null, rx: null, ry: null, cmp: null, ret: null, st: [] }); }, { op: 'call', fn: 'main', k, kind: op }); // 呼び出しに入る
+    return {
+      ctor(n) { T.ev(W.ctor, (s) => { s.par = new Array(n).fill(-1); s.siz = new Array(n).fill(1); }, { op: 'ctor', fn: 'ctor' }); },
+      root(x, via) { return runRoot(T, x, W.root, true, via); },
+      unite(ln, k, a, b, back) {
+        const par0 = T.s.par.slice();
+        enter(ln, k, a, b, 'unite'); T.tag('k' + k + ':call');
+        const rx = runRoot(T, a, W.root, true, 'unite');
+        T.ev(W.ux, (s) => { s.st.pop(); s.x = rx; s.r1 = rx; }, { op: 'ux', fn: 'unite', r: rx }); T.tag('k' + k + ':ux');
+        const ry = runRoot(T, b, W.root, true, 'unite');
+        T.ev(W.uy, (s) => { s.st.pop(); s.y = ry; s.r2 = ry; }, { op: 'uy', fn: 'unite', r: ry }); T.tag('k' + k + ':uy');
+        let x = rx, y = ry;
+        const same = x === y;
+        T.ev(W.same, (s) => { s.cmp = ['==', same]; }, { op: 'ucmp', fn: 'unite', same });
+        if (same) T.ev(W.same, (s) => { s.ret = false; }, { op: 'uret', fn: 'unite', v: false });
+        else {
+          const sw = T.s.siz[x] < T.s.siz[y];
+          T.ev(W.sz, (s) => { s.cmp = ['<', sw]; }, { op: 'usz', fn: 'unite', sw });
+          if (sw) { T.ev(W.sz, (s) => { const t = s.x; s.x = s.y; s.y = t; }, { op: 'uswap', fn: 'unite' }); const t = x; x = y; y = t; }
+          T.tag('k' + k + ':sz');
+          T.ev(W.link, (s) => { s.par[y] = x; }, { op: 'ulink', fn: 'unite', cx: x, cy: y });
+          T.ev(W.siz, (s) => { s.siz[x] += s.siz[y]; }, { op: 'usiz', fn: 'unite', cx: x, cy: y }); T.tag('k' + k + ':link');
+          T.ev(W.ret, (s) => { s.ret = true; }, { op: 'uret', fn: 'unite', v: true });
+        }
+        if (back) T.ev(ln, (s) => { s.x = s.y = null; }, { op: 'back', fn: 'main', diff: T.s.par.map((p, i) => [i, par0[i], p]).filter((d) => d[1] !== d[2]) });
+        T.tag('k' + k + ':end');
+      },
+      issame(ln, k, a, b) {
+        enter(ln, k, a, b, 'issame'); T.tag('k' + k + ':call');
+        const rx = runRoot(T, a, W.root, true, 'issame');
+        T.ev(W.same2, (s) => { s.st.pop(); s.rx = rx; s.r1 = rx; }, { op: 'srx', fn: 'issame', r: rx });
+        const ry = runRoot(T, b, W.root, true, 'issame');
+        T.ev(W.same2, (s) => { s.st.pop(); s.ry = ry; s.r2 = ry; }, { op: 'sry', fn: 'issame', r: ry });
+        T.ev(W.same2, (s) => { s.ret = rx === ry; }, { op: 'sret', fn: 'issame', v: rx === ry });
+        T.ev(ln, (s) => { s.out += (rx === ry ? 1 : 0) + '\n'; s.res.push(rx === ry ? 1 : 0); s.x = s.y = null; }, { op: 'out', fn: 'main' });
+        T.tag('k' + k + ':end');
+      }
+    };
+  }
+
+  // code 11.3: main の 48〜57 行め（操作は 7 回）
+  function run113() {
+    const T = A.trace(BLANK()), uf = mkUF(T, W3);
+    T.ev(NEW3, (s) => { s.call = 0; }, { op: 'call', fn: 'main', k: 0, kind: 'new' }); T.tag('k0:call');
+    uf.ctor(N3); T.tag('ctor').tag('k0:end');
+    OPS.forEach(([ln, kind, a, b], j) => { if (kind === 'unite') uf.unite(ln, j + 1, a, b, false); else uf.issame(ln, j + 1, a, b); });
+    A.check('code 11.3（例 11.3）', T.s.out, A.caseOf('11.3').out);
+    return T;
+  }
+  const T3 = run113();
+  // 経路圧縮が親を書き換える所が、この例には無いこと（本文の言い方の前提）
+  if (T3.evs.some((e) => e.op === 'rgot' && e.chg)) console.error('[algo] code 11.3 の例で経路圧縮が親を書き換えている');
+
+  /* ============================================================
+     場面1 入力と出力（7 回の操作の結果は、上の追跡の結果を使う）
+     ============================================================ */
+  const RES = OPS.map(([ln, kind, a, b], j) => {
+    const e = T3.evs[T3.at('k' + (j + 1) + ':end')];
+    return { ln, kind, a, b, groups: groupsText(e.s.par), ret: kind === 'issame' ? e.s.res[e.s.res.length - 1] : null };
+  });
+  const OUT3 = RES.filter((r) => r.kind === 'issame').map((r) => r.ret);
+  const IO = A.trace({ q: 0 });
+  RES.forEach((r, k) => { IO.ev(null, (s) => { s.q = k + 1; }, { op: 'q', k }); if (k === 2) IO.tag('u3'); if (k === 4) IO.tag('i2'); });
+  IO.tag('all');
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {};
+    // 狭い画面では、行を 500 幅に収め、標準出力を行の下に置く
+    const X = tall ? { t: 14, ty: 36, iy: 72, hy: 118, ly: 50, cx: 58, ax: 208, vx: 228, y0: 128, dy: 44, bx: 296 } : { t: 24, ty: 44, iy: 82, hy: 138, ly: 84, cx: 96, ax: 262, vx: 286, y0: 152, dy: 46, bx: 362 };
+    if (tall) g.setAttribute('viewBox', '0 0 500 580');
+    S.text(X.t, X.ty, '初め（48 行め）。7 頂点は、それぞれ別のグループ', { cls: 't-md t-mid' }, g);
+    V.init = S.text(X.t, X.iy, groupsText(new Array(N3).fill(-1)), { cls: 't-lg t-mono' }, g);
+    S.text(X.ly, X.hy, 'main の行', { cls: 't-end t-xs t-dim' }, g);
+    S.text(X.cx, X.hy, '操作', { cls: 't-xs t-dim' }, g);
+    S.text(X.vx, X.hy, '呼んだ後のグループ（unite）／返す値（issame）', { cls: 't-xs t-dim' }, g);
+    V.rows = RES.map((r, k) => {
+      const y = X.y0 + k * X.dy, o = {};
+      o.g = S.g({}, g);
+      S.text(X.ly, y + 22, r.ln + ' 行め', { cls: 't-end t-xs t-dim t-mono' }, o.g);
+      o.call = S.text(X.cx, y + 23, 'uf.' + r.kind + '(' + r.a + ', ' + r.b + ')', { cls: 't-lg t-mono' }, o.g);
+      S.text(X.ax, y + 23, '→', { cls: 't-lg t-mid' }, o.g);
+      if (r.kind === 'unite') o.val = S.text(X.vx, y + 23, r.groups, { cls: 't-lg t-mono' }, o.g);
+      else {
+        o.box = S.rect(X.vx, y, 64, 34, { rx: 4, cls: 'f-sf s-rule w15' }, o.g);
+        o.val = S.text(X.vx + 32, y + 23, String(r.ret), { cls: 't-c t-lg t-mono' }, o.g);
+        S.text(X.vx + 76, y + 23, '→ cout で 1 行出す', { cls: 't-sm t-dim' }, o.g);
+      }
+      return o;
+    });
+    V.out = tall ? A.term(g, 10, 446, 480, 122, '標準出力', { cls: 't-lg', lh: 30 }) : A.term(g, 660, 138, 270, 126, '標準出力', { cls: 't-lg', lh: 30 });
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const moving = cur.op === 'q', s = moving && f < 1 ? prev.s : cur.s;
+    V.rows.forEach((o, k) => {
+      const r = RES[k], on = k < s.q || (moving && cur.k === k && f > 0), last = on && k === (moving && f > 0 ? cur.k : s.q - 1);
+      o.g.style.display = on ? '' : 'none';
+      o.call.setAttribute('class', 't-lg t-mono' + (last ? ' t-b' : ''));
+      if (r.kind === 'unite') o.val.setAttribute('class', 't-lg t-mono' + (last ? ' t-x t-b' : ''));
+      else {
+        o.val.setAttribute('class', 't-c t-lg t-mono' + (last ? ' t-b' : ''));
+        o.box.setAttribute('class', last ? 'f-x-soft s-x w2' : 'f-d-soft s-d w2');
+      }
+    });
+    const shown = RES.slice(0, moving && f > 0 ? cur.k + 1 : s.q).filter((r) => r.kind === 'issame').map((r) => r.ret);
+    V.out.set(shown.join('\n'));
+  }
+  const s1 = A.scene({
+    trace: IO, per: 1.2, tall: true,
+    steps: [
+      { where: '48 行め', title: '7 頂点は別々のグループ', to: 'start',
+        text: '48 行めの `UnionFind uf(7)` が、頂点 0〜6 の Union-Find を作る。初めは、どの頂点も自分 1 つだけのグループに属している。このグループが、unite でまとまっていく。' },
+      { where: '50〜52 行め', title: 'unite でグループをつなぐ', to: 'u3',
+        text: '`uf.unite(x, y)` は、x を含むグループと y を含むグループを 1 つにする。1 と 2、2 と 3、5 と 6 の 3 回で、1・2・3 と、5・6 の 2 つのグループができる。出力は無い。' },
+      { where: '53・54 行め', title: 'issame で同じか尋ねる', to: 'i2',
+        text: '`uf.issame(x, y)` は、同じグループなら 1、違えば 0 を返す。1 と 3 は同じグループなので {x|1}、2 と 5 は別々なので {x|0}。返した値を cout が 1 行ずつ出す。' },
+      { where: '56・57 行め', title: '併合した後は 1 になる', to: 'all',
+        text: '`uf.unite(1, 6)` が 2 つのグループを 1 つにする。さっきは 0 だった `issame(2, 5)` が、今度は {x|1} を返す。出力は 1・0・1 の 3 行。code 11.4 は辺の列から unite を呼ぶ（場面5）。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+  A.check('code 11.3 の判定の値', OUT3.join('\n') + '\n', A.caseOf('11.3').out);
+
+  /* ============================================================
+     場面2 手で解く（根を探す・つなぐ・比べる だけを見せる。root の再帰は省く）
+     ============================================================ */
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {};
+    V.tall = !!tall;
+    if (tall) {
+      g.setAttribute('viewBox', '0 0 500 486');
+      V.say = S.text(250, 44, '', { cls: 't-c t-lg' }, g);
+      V.tree = A.tree(g, 14, 96, 472, nodesOf(new Array(N3).fill(-1)), { dy: 80, r: 19, cls: 't-lg', scls: 't-md t-mid t-mono', maxGap: 70, arrows: 'up', subPos: 'right' });
+      S.text(14, 318, 'グループ', { cls: 't-sm t-dim' }, g);
+      V.grp = S.text(14, 350, '', { cls: 't-xl t-mono' }, g);
+      V.vars = A.vars(g, 10, 380, [['op', '操作'], ['r1', '1 つめの根'], ['r2', '2 つめの根'], ['ans', '答え']], { cols: 2, cw: 236, nw: 100, gx: 8, gy: 8, h: 44, cls: 't-lg', ncls: 't-md' });
+      return V;
+    }
+    V.say = S.text(480, 56, '', { cls: 't-c t-xl' }, g);
+    V.tree = A.tree(g, 120, 100, 720, nodesOf(new Array(N3).fill(-1)), { dy: 88, r: 21, cls: 't-xl', scls: 't-md t-mid t-mono', maxGap: 110, arrows: 'up', subPos: 'right' });
+    S.text(120, 372, 'グループ', { cls: 't-sm t-dim' }, g);
+    V.grp = S.text(120, 404, '', { cls: 't-xl t-mono' }, g);
+    V.vars = A.vars(g, 12, 462, [['op', '操作'], ['r1', '1 つめの根'], ['r2', '2 つめの根'], ['ans', '答え']], { cols: 4, cw: 228, nw: 100, gx: 6, h: 44, cls: 't-lg', ncls: 't-md' });
+    return V;
+  }
+  const opText = (s) => (s.call == null ? '' : s.call === 0 ? 'UnionFind(' + N3 + ')' : OPS[s.call - 1][1] + '(' + s.a + ', ' + s.b + ')');
+  function sayHand(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'ctor': return N3 + ' 頂点は、1 頂点だけの木が ' + N3 + ' つ';
+      case 'ux': case 'srx': return s.a + ' の根を探す:  ' + pathOf(s.par, s.a).join(' → ') + '（根は ' + ev.r + '）';
+      case 'uy': case 'sry': return s.b + ' の根を探す:  ' + pathOf(s.par, s.b).join(' → ') + '（根は ' + ev.r + '）';
+      case 'usiz': return '根 ' + ev.cy + '（大きさ ' + s.siz[ev.cy] + '）を、根 ' + ev.cx + '（大きさ ' + (s.siz[ev.cx] - s.siz[ev.cy]) + '）の下に付ける';
+      case 'sret': return '根は ' + s.r1 + ' と ' + s.r2 + '。' + (ev.v ? '同じなので同じグループ' : '違うので別のグループ');
+    }
+    return '';
+  }
+  const handVals = (s) => ({ op: opText(s), r1: s.r1, r2: s.r2, ans: s.ret === true ? 1 : s.ret === false ? 0 : '' });
+  function drawHand(V, cur, prev, f) {
+    const ev = f >= 0.5 ? cur : prev, s = ev.s, map = {};
+    const mark = (v, o) => { map[v] = Object.assign(map[v] || {}, o); };
+    V.tree.build(nodesOf(s.par));
+    s.par.forEach((p, v) => { if (p === -1) mark(v, { sub: (V.tall ? '' : '大きさ ') + s.siz[v] }); });
+    if (ev.op === 'ux' || ev.op === 'srx' || ev.op === 'uy' || ev.op === 'sry') {
+      const path = pathOf(s.par, ev.op === 'ux' || ev.op === 'srx' ? s.a : s.b);
+      if (ev.op === 'uy' || ev.op === 'sry') mark(s.r1, { kind: 'hit' });
+      path.forEach((v, k) => { mark(v, { kind: 'cur' }); if (k < path.length - 1) mark(v, { ekind: 'cur' }); });
+      mark(path[path.length - 1], { kind: 'hit' });
+    } else if (ev.op === 'usiz') { mark(ev.cy, { kind: 'cur', ekind: 'cur' }); mark(ev.cx, { kind: 'hit' }); }
+    else if (ev.op === 'sret') { mark(s.r1, { kind: 'hit' }); mark(s.r2, { kind: 'hit' }); }
+    V.tree.set(map);
+    V.grp.textContent = groupsText(s.par);
+    V.say.textContent = sayHand(ev);
+    const vals = handVals(s);
+    V.vars.set(vals, f >= 0.5 && cur !== prev ? A.changed(handVals(prev.s), vals, ['op', 'r1', 'r2', 'ans']) : []);
+  }
+  const s2 = A.scene({
+    trace: T3, per: 1.3, tall: true,
+    only: (e) => e.op === 'ctor' || e.op === 'ux' || e.op === 'uy' || e.op === 'usiz' || e.op === 'srx' || e.op === 'sry' || e.op === 'sret',
+    steps: [
+      { where: '初め', title: '7 つの木から始める', to: 'ctor',
+        text: '初めは、頂点 0〜6 がそれぞれ 1 頂点だけの木で、どれも自分が根である。根のそばの数は、その木の大きさ（頂点の数）。矢印は子から親へ向き、親の無い頂点が根になる。グループは、木の数と同じ 7 つである。' },
+      { where: 'unite(1, 2)', title: '2 つの根をつなぐ', to: 'k1:link',
+        text: '1 と 2 を併合する。それぞれの根を探すと、どちらも自分自身。大きさは同じ 1 なので、2 つめの根 2 を、1 つめの根 1 の下に付ける。1 の木の大きさは {x|2} になり、1 と 2 が同じグループになる。' },
+      { where: 'unite(2, 3)・unite(5, 6)', title: '小さい木を大きい木の下へ', to: 'k3:link',
+        text: '2 と 3 の併合では、2 の根が 1（大きさ 2）、3 の根が 3（大きさ 1）。小さい木の根 3 を、大きい木の根 1 の下に付ける。5 と 6 も同じ手順で、5 の下に 6 が付く。' },
+      { where: 'issame(1, 3)・issame(2, 5)', title: '同じグループかは根で決める', to: 'k5:end',
+        text: '1 と 3 の根は、どちらも 1 なので同じグループで、答えは {x|1}。2 の根は 1、5 の根は 5 で違うので別のグループで、答えは {x|0}。根を求めるだけで判定でき、木は変わらない。' },
+      { where: 'unite(1, 6)', title: '6 は根から 2 段下になる', to: 'k6:link',
+        text: '1 と 6 の併合では、6 の根を 6 → 5 とたどって 5 と求める。大きさは 1 の木が 3、5 の木が 2。小さい 5 を 1 の下に付けると、6 は根から 2 段下になる。' },
+      { where: 'issame(2, 5)', title: '併合した後の判定', to: 'k7:end',
+        text: '2 の根は 1、5 の根も 1 になり、同じグループで答えは {x|1}。併合の前は 0 だった問いが、1 に変わった。6 のように根から遠い頂点が増えると、根を求める手間も増える。この手間を減らす工夫が、次の経路圧縮である。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 経路圧縮（code 11.1 と 11.2。足した main が、鎖の par で root(4) を 2 回呼ぶ）
+     ============================================================ */
+  function runChain(compress) {
+    const W = compress ? L12 : L11, T = A.trace(Object.assign(BLANK(), { par: PAR0.slice() }));
+    CALLS12.forEach((x, c) => {
+      const n = c + 1;
+      T.ev(null, (s) => { s.call = n; s.ret = null; s.st = []; }, { op: 'start', fn: 'main' }); T.tag('a' + n + ':start');
+      const r = runRoot(T, x, W, compress, 'main', { tag: 'a' + n + ':' });
+      T.ev(null, (s) => { s.st.pop(); s.ret = r; s.out += r + '\n'; }, { op: 'done', fn: 'main', r }); T.tag('a' + n + ':done');
+    });
+    T.ev(null, (s) => { s.out += s.par.join(' ') + ' \n'; }, { op: 'final', fn: 'main' }); T.tag('final');
+    const id = compress ? '11.2' : '11.1';
+    A.check('code ' + id + '（例 ' + id + '）', T.s.out, A.caseOf(id).out);
+    return T;
+  }
+  const T111 = runChain(false), T112 = runChain(true);
+  // 本文の数（呼び出しの数）の前提
+  const nCalls = (T, n) => T.evs.slice(T.at('a' + n + ':start'), T.at('a' + n + ':done') + 1).filter((e) => e.op === 'renter').length;
+  A.check('11.1 の 1 回めの呼び出しの数', nCalls(T111, 1), 5); A.check('11.1 の 2 回めの呼び出しの数', nCalls(T111, 2), 5);
+  A.check('11.2 の 1 回めの呼び出しの数', nCalls(T112, 1), 5); A.check('11.2 の 2 回めの呼び出しの数', nCalls(T112, 2), 2);
+  A.check('11.2 で書き換わる par の数（1 回め）', T112.evs.slice(0, T112.at('a1:done') + 1).filter((e) => e.chg).length, 3);
+
+  const LAY3 = {
+    wide: { w: 960, call: [14, 14, 442, 56], cap: [14, 236, 86], tree: [14, 94, 200, 49, 16], fr: [236, 328, 220, 44, 5], par: [60, 352], gcap: [14, 428], ghost: [60, 434], say: [14, 474, 442, 68], boards: [466, 14, 488] },
+    tall: { w: 500, call: [10, 10, 480, 56], cap: [10, 216, 86], tree: [10, 98, 200, 49, 15], fr: [216, 332, 274, 44, 5], par: [66, 356], gcap: [10, 426], ghost: [66, 432], say: [10, 472, 480, 70], term: [10, 554, 480, 100], boards: [6, 668, 488] }
+  };
+  function setupChain(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY3.tall : LAY3.wide;
+    V.call = A.say(g, ...L.call, '呼び出し元（11.1・11.2 には載っていない）', { cls: 't-lg' });
+    S.text(L.cap[0], L.cap[2] - 4, '木（矢印は子から親）', { cls: 't-xs t-dim' }, g);
+    S.text(L.cap[1], L.cap[2] - 4, 'root の呼び出しのスタック', { cls: 't-xs t-dim' }, g);
+    V.tree = A.tree(g, L.tree[0], L.tree[1], L.tree[2], nodesOf(PAR0), { dy: L.tree[3], r: L.tree[4], cls: 't-md', arrows: 'up' });
+    V.fr = A.frames(g, L.fr[0], L.fr[1], L.fr[2], { fh: L.fr[3], gap: L.fr[4], cls: 't-md', ncls: 't-md' });
+    V.par = A.cells(g, L.par[0], L.par[1], PAR0.length, { w: 56, h: 40, gap: 8, name: 'par', cls: 't-lg', ncls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    V.gcap = S.text(L.gcap[0], L.gcap[1], '同じ呼び出しを 11.1 で行った後の par', { cls: 't-xs t-dim' }, g);
+    V.ghost = A.cells(g, L.ghost[0], L.ghost[1], PAR0.length, { w: 56, h: 28, gap: 8, idx: false, name: 'par', cls: 't-md', ncls: 't-md' });
+    V.ghost.vals(T111.s.par);
+    for (let i = 0; i < PAR0.length; i++) V.ghost.mark(i, 'dim');
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { cls: 't-md', lines: 2 });
+    const bx = L.boards[0], bw = L.boards[2];
+    V.A = A.code(g, bx, L.boards[1], bw, SRC['11.1'], { title: 'codes/' + LIST.file('11.1'), cls: 't-lg', lh: 21 });
+    const yB = L.boards[1] + V.A.h + 10;
+    V.B = A.code(g, bx, yB, bw, SRC['11.2'], { title: 'codes/' + LIST.file('11.2'), cls: 't-lg', lh: 21 });
+    const yT = yB + V.B.h + 10, term = tall ? L.term : [bx, yT, bw, Math.max(80, 546 - yT)];
+    V.out = A.term(g, ...term, '標準出力（足した main の出力）', { cls: 't-lg', lh: 24 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(yB + V.B.h + 8));
+    return V;
+  }
+  function framesOf(s, c12) {
+    return s.st.map((f, i) => {
+      let note;
+      if (f.ph === 'in') note = 'x = ' + f.x;
+      else if (f.ph === 'wait') note = 'root(' + s.par[f.x] + ') の戻りを待つ';
+      else if (f.x === f.r) note = f.r + ' を返す';
+      else note = c12 ? 'par[' + f.x + '] = ' + f.r + '、' + f.r + ' を返す' : f.r + ' を返す';
+      return { name: 'root(' + f.x + ')', note, kind: f.ph === 'ret' ? 'ret' : i === s.st.length - 1 ? 'cur' : '' };
+    });
+  }
+  // 木の頂点・辺の印: 動いている呼び出しの頂点は x、根まで来たら d、通った辺は x
+  function frameMap(s, ev) {
+    const map = {}, mark = (v, o) => { map[v] = Object.assign(map[v] || {}, o); };
+    s.st.forEach((f, i) => {
+      if (f.ph === 'wait') mark(f.x, { ekind: 'cur' });
+      mark(f.x, { kind: f.ph === 'ret' ? (f.x === f.r ? 'hit' : 'cur') : i === s.st.length - 1 ? 'cur' : '' });
+    });
+    if (ev.op === 'rgot' && ev.chg) mark(ev.rx, { kind: 'cur', ekind: 'cur' });
+    return map;
+  }
+  function sayChain(ev, c12) {
+    const s = ev.s, x = ev.rx;
+    switch (ev.op) {
+      case 'start': return 'main が root(' + CALLS12[s.call - 1] + ') を呼ぶ\n  → ' + s.call + ' 回め';
+      case 'renter': return 'int root(int x)\n  → x = ' + x + ' を受け取る';
+      case 'rcmp': return 'par[x] == -1\n  → par[' + x + '] = ' + ev.p + ' なので ' + ev.p + ' == -1 は ' + ev.yes;
+      case 'rbase': return 'return x\n  → 根の ' + x + ' を返す';
+      case 'rcall': return (c12 ? 'par[x] = root(par[x])' : 'return root(par[x])') + '\n  → root(' + ev.p + ') を呼ぶ';
+      case 'rgot':
+        if (!c12) return 'return root(par[x])\n  → root(' + ev.p + ') の ' + ev.r + ' をそのまま返す';
+        return 'par[x] = root(par[x])\n  → ' + (ev.chg ? 'par[' + x + '] を ' + ev.was + ' から ' + ev.r + ' に書き換え、' : 'par[' + x + '] は ' + ev.r + ' のまま、') + ev.r + ' を返す';
+      case 'done': return 'root(' + CALLS12[s.call - 1] + ') が ' + ev.r + ' を返す\n  → main が ' + ev.r + ' を出す';
+      case 'final': return 'main が par を出す\n  → ' + s.par.join(' ');
+    }
+    return '';
+  }
+  function drawChain(V, cur, prev, f, c12) {
+    const ev = f >= 0.5 ? cur : prev, s = ev.s;
+    V.A.at(c12 ? null : cur.line); V.B.at(c12 ? cur.line : null);
+    V.call.set(s.call ? 'root(' + CALLS12[s.call - 1] + ')' + (s.ret != null ? '  → ' + s.ret : '') : '');
+    V.tree.build(nodesOf(s.par));
+    V.tree.set(frameMap(s, ev));
+    V.fr.set(framesOf(s, c12));
+    V.par.vals(s.par);
+    for (let i = 0; i < s.par.length; i++) V.par.mark(i, ev.op === 'rgot' && ev.chg && ev.rx === i ? 'cur' : s.par[i] === -1 ? 'hit' : '');
+    V.gcap.style.display = V.ghost.g.style.display = c12 ? '' : 'none';
+    V.out.set(s.out);
+    V.say.set(sayChain(ev, c12));
+  }
+  const s3 = A.scene({
+    trace: T111, per: 0.4, tall: true,
+    steps: [
+      { where: '11.1 の 1〜3 行め', title: '親をたどって根へ', to: 'a1:base', per: 0.3,
+        text: '鎖の par に root(4) を呼ぶと、3 行めが root(par[x]) を呼び、root(4)、root(3)、… と 5 個の呼び出しが積まれる。root(0) で par[0] が -1 なので、2 行めで止まる。ここまで par は読むだけである。' },
+      { where: '11.1 の 2・3 行め', title: '根の 0 が戻ってくる', to: 'a1:done', per: 0.6,
+        text: 'root(0) が根の 0 を返し、呼び出し元は受け取った値をそのまま返す。par はどこも変わらず、root(4) の答えは {x|0}。根まで 4 回、親をたどった。出力に 0 が 1 行出る。' },
+      { where: '11.1 の 2 回め', title: '2 回めも同じ長さ', to: 'a2:done', per: 0.14,
+        text: 'もう一度 root(4) を呼ぶと、par が変わっていないので、また 5 個の呼び出しで根まで行く。鎖のように深い木では、根を求めるたびに深さの分だけ手間がかかる。この例では、2 回で呼び出しが合わせて 10 個になる。' },
+      { trace: T112, where: '11.2 の 3 行め', title: '同じ呼び出しを 11.2 で', to: 'a1:base', per: 0.2,
+        text: '11.2 の違いは 3 行めだけで、root(par[x]) の値を return する前に par[x] に代入する。根へ向かって呼び出しを積む動きは、11.1 と変わらず、par は戻りが始まるまで書き換わらない。' },
+      { trace: T112, where: '11.2 の 3 行め', title: '戻りながら親を付け替える', to: 'a1:done', per: 0.8,
+        text: '根の 0 が戻ってくると、呼び出しごとに par[x] = 0 を実行する。par[2]、par[3]、par[4] が {x|0} に書き換わり、通った頂点が根に直接つながる。これが経路圧縮である。' },
+      { trace: T112, where: '11.2 の 2 回め', title: '2 回めは 2 個で済む', to: 'a2:done', per: 0.5,
+        text: '同じ root(4) をもう一度呼ぶと、par[4] が 0 なので、root(0) を 1 回呼ぶだけで根に着く。呼び出しは 11.1 の 5 個から {x|2} 個に減った。根までの道が 1 段になっている。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupChain(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawChain(ctx.state.V, cur, prev, f, info.T === T112); }
+  });
+
+  /* ============================================================
+     場面4 併合と判定（code 11.3。unite の板と、root・issame の板を段階で切り替える）
+     ============================================================ */
+  const ROWS = [{ ln: NEW3, text: 'UnionFind uf(' + N3 + ')', k: 0 }].concat(OPS.map(([ln, kind, a, b], j) => ({ ln, kind, text: 'uf.' + kind + '(' + a + ', ' + b + ')', k: j + 1 })));
+  { let ri = 0; ROWS.forEach((r) => { if (r.kind === 'issame') r.ri = ri++; }); }
+  const ONLY_A = (e) => e.fn === 'main' || e.fn === 'ctor' || e.fn === 'root' || e.fn === 'issame';
+  const ONLY_B = (e) => (e.fn === 'main' ? e.op === 'call' : e.fn === 'unite');
+  const LAY4 = {
+    wide: { w: 960, list: [14, 14, 442], tree: [14, 212, 442, 46, 16], par: [50, 358, 52], siz: [50, 418], say: [14, 464, 442, 70], boards: [466, 14, 488] },
+    tall: { w: 500, list: [10, 10, 480], tree: [10, 208, 480, 44, 16], par: [56, 348, 56], siz: [56, 412], say: [10, 456, 480, 70], term: [10, 538, 480, 100], boards: [6, 652, 488] }
+  };
+  function setupUF(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY4.tall : LAY4.wide, [lx, ly, lw] = L.list;
+    S.rect(lx, ly, lw, 30 + ROWS.length * 19 + 4, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+    S.text(lx + 10, ly + 16, 'main の呼び出し', { cls: 't-xs t-dim' }, g);
+    V.rows = ROWS.map((r, i) => {
+      const y = ly + 30 + i * 19, o = {};
+      o.bg = S.rect(lx + 6, y, lw - 12, 18, { rx: 3, cls: 'f-none' }, g);
+      S.text(lx + 56, y + 13, r.ln + ' 行め', { cls: 't-end t-xs t-dim t-mono' }, g);
+      o.t = S.text(lx + 68, y + 13, r.text, { cls: 't-md t-mono' }, g);
+      o.r = S.text(lx + lw - 16, y + 13, '', { cls: 't-end t-md t-mono' }, g);
+      return o;
+    });
+    V.tree = A.tree(g, L.tree[0], L.tree[1], L.tree[2], nodesOf(new Array(N3).fill(-1)), { dy: L.tree[3], r: L.tree[4], cls: 't-md', scls: 't-sm t-x t-mono t-b', arrows: 'up', subPos: 'right' });
+    V.par = A.cells(g, L.par[0], L.par[1], N3, { w: L.par[2], h: 34, gap: 6, name: 'par', cls: 't-lg', ncls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    V.siz = A.cells(g, L.siz[0], L.siz[1], N3, { w: L.par[2], h: 30, gap: 6, idx: false, name: 'siz', cls: 't-lg', ncls: 't-lg' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { cls: 't-md', lines: 2 });
+    const bx = L.boards[0], by = L.boards[1], bw = L.boards[2], C = { title: 'codes/' + LIST.file('11.3'), cls: 't-lg', lh: 18, tailGap: false };
+    V.A = A.code(g, bx, by, bw, SRC['11.3'], Object.assign({ show: [[6, 21]] }, C));
+    V.B = A.code(g, bx, by, bw, SRC['11.3'], Object.assign({ show: [[23, 39]] }, C));
+    const yT = by + Math.max(V.A.h, V.B.h) + 10, term = tall ? L.term : [bx, yT, bw, Math.max(60, 546 - yT)];
+    V.out = A.term(g, ...term, '標準出力', { cls: 't-lg', lh: 22 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(by + Math.max(V.A.h, V.B.h) + 8));
+    return V;
+  }
+  function sayUF(ev) {
+    const s = ev.s, x = s.x, y = s.y;
+    switch (ev.op) {
+      case 'call': return ev.kind === 'new' ? 'UnionFind uf(' + N3 + ')\n  → コンストラクタを呼ぶ' : 'uf.' + ev.kind + '(' + s.a + ', ' + s.b + ')\n  → 引数は x = ' + s.a + '、y = ' + s.b;
+      case 'ctor': return 'par(n, -1), siz(n, 1)\n  → par は -1、siz は 1 が ' + N3 + ' 個ずつ';
+      case 'ux': return 'x = root(x)\n  → root(' + s.a + ') は ' + ev.r + ' なので x = ' + ev.r;
+      case 'uy': return 'y = root(y)\n  → root(' + s.b + ') は ' + ev.r + ' なので y = ' + ev.r;
+      case 'ucmp': return 'x == y\n  → ' + x + ' == ' + y + ' は ' + ev.same + (ev.same ? '（false を返す）' : '');
+      case 'usz': return 'siz[x] < siz[y]\n  → ' + s.siz[x] + ' < ' + s.siz[y] + ' は ' + ev.sw;
+      case 'uswap': return 'swap(x, y)\n  → x = ' + x + '、y = ' + y + ' に入れ替える';
+      case 'ulink': return 'par[y] = x\n  → par[' + ev.cy + '] = ' + ev.cx;
+      case 'usiz': return 'siz[x] += siz[y]\n  → siz[' + ev.cx + '] は ' + (s.siz[ev.cx] - s.siz[ev.cy]) + ' + ' + s.siz[ev.cy] + ' = ' + s.siz[ev.cx];
+      case 'uret': return 'return true\n  → ' + (ev.v ? 'グループを 1 つにした' : '何もしなかった');
+      case 'srx': return 'root(x) == root(y)\n  → root(' + s.a + ') は ' + ev.r;
+      case 'sry': return 'root(x) == root(y)\n  → root(' + s.b + ') は ' + ev.r;
+      case 'sret': return 'root(x) == root(y)\n  → ' + s.rx + ' == ' + s.ry + ' は ' + ev.v + ' を返す';
+      case 'out': return 'cout << uf.issame(' + s.a + ', ' + s.b + ')\n  → ' + s.res[s.res.length - 1] + ' を出す';
+    }
+    return sayChain(ev, true);
+  }
+  function drawUF(V, cur, prev, f, info) {
+    const ev = f >= 0.5 ? cur : prev, s = ev.s, B = info.st.board === 'B';
+    V.A.g.style.display = B ? 'none' : ''; V.B.g.style.display = B ? '' : 'none';
+    V.A.at(B ? null : cur.line); V.B.at(B ? cur.line : null);
+    // main の呼び出しの表
+    V.rows.forEach((o, i) => {
+      const r = ROWS[i], now = s.call === r.k, past = s.call != null && s.call > r.k;
+      o.bg.setAttribute('class', now ? 'f-x-soft' : 'f-none');
+      o.t.setAttribute('class', 't-md t-mono' + (now ? ' t-b' : past ? '' : ' t-dim'));
+      o.r.textContent = r.kind === 'issame' && s.res.length > r.ri ? '→ ' + s.res[r.ri] : '';
+    });
+    // 森
+    V.tree.build(nodesOf(s.par.length ? s.par : new Array(N3).fill(-1)));
+    const map = Object.assign({}, frameMap(s, ev)), mark = (v, o) => { if (v != null) map[v] = Object.assign(map[v] || {}, o); };
+    const labs = {}, lab = (v, t) => { if (v != null) (labs[v] = labs[v] || []).push(t); };
+    if (s.call >= 1) { lab(s.x, 'x'); lab(s.y, 'y'); }
+    if (ev.op === 'ctor') s.par.forEach((p, v) => mark(v, { kind: 'cur' }));
+    if (ev.fn === 'unite' || (ev.op === 'call' && ev.kind === 'unite')) {
+      const link = ev.op === 'ulink' || ev.op === 'usiz', done = link || ev.op === 'uret';
+      mark(s.x, { kind: done ? 'hit' : 'cur' }); if (!done) mark(s.y, { kind: 'cur' });
+      if (link) mark(ev.cy, { kind: 'cur', ekind: 'cur' });
+    }
+    if (ev.op === 'call' && ev.kind === 'issame') { mark(s.x, { kind: 'cur' }); mark(s.y, { kind: 'cur' }); }
+    if (ev.op === 'srx' || ev.op === 'sry' || ev.op === 'sret') { mark(s.rx, { kind: 'hit' }); mark(s.ry, { kind: 'hit' }); }
+    for (const v in labs) mark(v, { sub: labs[v].join(', ') });
+    V.tree.set(map);
+    // par と siz
+    const par = s.par.length ? s.par : new Array(N3).fill(null), siz = s.siz.length ? s.siz : new Array(N3).fill(null);
+    V.par.vals(par); V.siz.vals(siz);
+    for (let i = 0; i < N3; i++) {
+      V.par.mark(i, ev.op === 'ctor' || (ev.op === 'ulink' && ev.cy === i) ? 'cur' : par[i] === -1 ? 'hit' : '');
+      V.siz.mark(i, ev.op === 'ctor' || (ev.op === 'usiz' && ev.cx === i) ? 'cur' : par[i] != null && par[i] !== -1 ? 'dim' : '');
+    }
+    V.out.set(s.out);
+    V.say.set(sayUF(ev));
+  }
+  const s4 = A.scene({
+    trace: T3, per: 0.5, tall: true,
+    steps: [
+      { board: 'A', only: ONLY_A, where: '48・10 行め', title: 'UnionFind を作る', to: 'ctor', per: 0.9,
+        text: '48 行めが 7 頂点の UnionFind を作ると、10 行めのコンストラクタが、par を -1、siz を 1 で 7 個ずつ満たす。par[x] が -1 の頂点は根で、どの頂点も大きさ 1 の木である。' },
+      { board: 'B', only: ONLY_B, where: '24〜38 行め', title: 'unite(1, 2) の中身', to: 'k1:end', per: 0.7,
+        text: '50 行めが unite(1, 2) を呼ぶ。26・27 行めで x、y を根にすると、どちらも自分自身。33 行めの siz[x] < siz[y] は 1 < 1 で false。36 行めで par[2] = 1、37 行めで siz[1] = 2 にする。' },
+      { board: 'B', only: ONLY_B, where: '51・52 行め', title: '続けて unite を 2 回', to: 'k3:end', per: 0.3,
+        text: 'unite(2, 3) は、x の根が 1（siz 2）、y の根が 3（siz 1）。33 行めは false で入れ替えず、par[3] = 1、siz[1] = 3 にする。unite(5, 6) は unite(1, 2) と同じ形で、par[6] = 5 になる。' },
+      { board: 'A', only: ONLY_A, where: '19〜21 行め', title: 'issame は根を比べる', to: 'k5:end', per: 0.3,
+        text: 'issame は、20 行めで root(x) と root(y) を比べる。issame(1, 3) は root(3) が 3 → 1 とたどり、1 == 1 で {x|1}。issame(2, 5) は根が 1 と 5 で違い、{x|0}。cout が出す。' },
+      { board: 'B', only: ONLY_B, where: '56 行め', title: 'unite(1, 6)', to: 'k6:end', per: 0.7,
+        text: 'unite(1, 6) の y は、root(6) が 6 → 5 とたどった 5 になる。siz[1] = 3 は siz[5] = 2 より小さくないので入れ替えず、par[5] = 1、siz[1] = 5 にする。6 は根から 2 段下になる。' },
+      { board: 'A', only: ONLY_A, where: '57 行め', title: '併合した後の issame', to: 'k7:end', per: 0.35,
+        text: 'issame(2, 5) は、root(5) が 5 → 1 とたどって 1 を返し、root(2) の 1 と等しいので {x|1}。出力は 3 行そろう。15 行めが親を書き換える所は、この例には無い。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupUF(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawUF(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面5 連結成分（code 11.4。unite・root の中は 11.3 と同じ。追跡は全部の行を写し、図には main の行と、数える所の root だけを見せる）
+     ============================================================ */
+  function run114() {
+    const c = C4, io = A.cin(c.in), T = A.trace(BLANK()), uf = mkUF(T, W4);
+    T.ev(W4.read, (s) => { s.N = io.int(); s.M = io.int(); s.k = io.k; }, { op: 'read', fn: 'main' }); T.tag('read');
+    uf.ctor(T.s.N); T.tag('ctor');
+    for (let i = 0; i <= T.s.M; ++i) {
+      const go = i < T.s.M;
+      T.ev(W4.for1, (s) => { s.i = go ? i : null; s.a = s.b = null; }, { op: 'for', fn: 'main', go, iv: i });
+      if (!go) break;
+      const a = io.int(), b = io.int();
+      T.ev(W4.rd, (s) => { s.a = a; s.b = b; s.k = io.k; }, { op: 'rd', fn: 'main', e: i });
+      uf.unite(W4.unite, i + 1, a, b, true);
+    }
+    T.tag('edges');
+    T.ev(W4.res0, (s) => { s.count = 0; }, { op: 'res0', fn: 'main' });
+    const N = T.s.N;
+    for (let x = 0; x <= N; ++x) {
+      const go = x < N;
+      T.ev(W4.for2, (s) => { s.cx = go ? x : null; s.rr = null; }, { op: 'cfor', fn: 'main', go, xv: x });
+      if (!go) break;
+      const r = runRoot(T, x, W4.root, true, 'count');
+      T.ev(W4.cnt, (s) => { s.st.pop(); s.rr = r; }, { op: 'cmp', fn: 'main', r, yes: r === x });
+      if (r === x) T.ev(W4.cnt, (s) => { s.count++; }, { op: 'inc', fn: 'main' });
+      T.tag('c' + x);
+    }
+    T.ev(W4.out, (s) => { s.out += s.count + '\n'; }, { op: 'out', fn: 'main' }); T.tag('end');
+    A.check('code 11.4（例 11.4）', T.s.out, c.out);
+    return T;
+  }
+  const T4 = run114();
+  // 本文の前提: 併合の中と、数えるループの中の両方で、経路圧縮が親を書き換える
+  A.check('11.4 で unite の中で親が書き換わる回数', T4.evs.filter((e) => e.op === 'rgot' && e.chg && e.via === 'unite').length, 1);
+  A.check('11.4 で数えるループの中で親が書き換わる回数', T4.evs.filter((e) => e.op === 'rgot' && e.chg && e.via === 'count').length, 1);
+  const ONLY_C = (e) => (e.fn === 'main' ? e.op !== 'call' : e.op === 'ctor' || (e.fn === 'root' && e.via === 'count'));
+  const LAY5 = {
+    wide: { w: 960, in: [14, 14, 150, 150], vars: [176, 14, 140, 54], tree: [14, 176, 442, 46, 16], par: [48, 326, 44, 6], siz: [48, 384], say: [14, 424, 442, 70], out: [14, 504, 442, 42], boards: [466, 14, 488] },
+    tall: { w: 500, in: [10, 10, 150, 150], vars: [172, 10, 150, 54], tree: [10, 176, 480, 44, 16], par: [45, 322, 50, 5], siz: [45, 386], say: [10, 428, 480, 70], out: [10, 510, 480, 46], boards: [6, 572, 488] }
+  };
+  function setupCount(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY5.tall : LAY5.wide;
+    V.in = A.term(g, ...L.in, '標準入力', { cls: 't-lg', lh: 19 });
+    V.in.set(C4.in);
+    V.vars = A.vars(g, L.vars[0], L.vars[1], [['N', 'N'], ['M', 'M'], ['i', 'i'], ['a', 'a'], ['b', 'b'], ['cx', 'x'], ['count', 'res']], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: 6, h: 28, gy: 6, cls: 't-lg', ncls: 't-md' });
+    V.tree = A.tree(g, L.tree[0], L.tree[1], L.tree[2], nodesOf(new Array(T4.s.N).fill(-1)), { dy: L.tree[3], r: L.tree[4], cls: 't-md', scls: 't-sm t-x t-mono t-b', arrows: 'up', subPos: 'right' });
+    V.par = A.cells(g, L.par[0], L.par[1], T4.s.N, { w: L.par[2], h: 34, gap: L.par[3], name: 'par', cls: 't-lg', ncls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    V.siz = A.cells(g, L.siz[0], L.siz[1], T4.s.N, { w: L.par[2], h: 30, gap: L.par[3], idx: false, name: 'siz', cls: 't-lg', ncls: 't-lg' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { cls: 't-md', lines: 2 });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg', lh: 20 });
+    V.code = A.code(g, ...L.boards, SRC['11.4'], { title: 'codes/' + LIST.file('11.4'), cls: 't-lg', lh: 18, show: [[12, 15], [38, 41], [44, 44], [47, 51], [54, 59]], tailGap: false });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.boards[1] + V.code.h + 8));
+    return V;
+  }
+  function sayCount(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'read': return 'cin >> N >> M\n  → N = ' + s.N + '、M = ' + s.M;
+      case 'ctor': return 'UnionFind uf(N)\n  → ' + s.N + ' 頂点。par は -1、siz は 1';
+      case 'for': return 'i < M\n  → ' + ev.iv + ' < ' + s.M + ' は ' + ev.go + (ev.go ? '' : '、ループを出る');
+      case 'rd': return 'cin >> a >> b\n  → a = ' + s.a + '、b = ' + s.b;
+      case 'back': return 'uf.unite(a, b)\n  → ' + ev.diff.map((d) => 'par[' + d[0] + '] = ' + d[2] + (d[1] !== -1 ? '（' + d[1] + ' から付け替え）' : '')).join('、');
+      case 'res0': return 'int res = 0\n  → res = 0';
+      case 'cfor': return 'x < N\n  → ' + ev.xv + ' < ' + s.N + ' は ' + ev.go + (ev.go ? '' : '、ループを出る');
+      case 'cmp': return 'uf.root(x) == x\n  → root(' + s.cx + ') = ' + ev.r + ' と ' + s.cx + ' は ' + ev.yes;
+      case 'inc': return '++res\n  → res = ' + s.count;
+      case 'out': return 'cout << res\n  → ' + s.count + ' を出す';
+    }
+    return sayChain(ev, true);
+  }
+  function drawCount(V, cur, prev, f) {
+    const ev = f >= 0.5 ? cur : prev, s = ev.s;
+    V.code.at(cur.line);
+    V.in.read(s.k, -1);
+    if ((ev.op === 'read' || ev.op === 'rd') && V.in.tok(s.k - 1)) { V.in.tok(s.k - 2).el.setAttribute('class', 't-x t-b'); V.in.tok(s.k - 1).el.setAttribute('class', 't-x t-b'); }
+    const vals = { N: s.N, M: s.M, i: s.i, a: s.a, b: s.b, cx: s.cx, count: s.count };
+    V.vars.set(vals, f >= 0.5 && cur !== prev ? A.changed(prev.s, s, ['N', 'M', 'i', 'a', 'b', 'cx', 'count']) : []);
+    const par = s.par.length ? s.par : new Array(T4.s.N).fill(-1), siz = s.siz.length ? s.siz : new Array(T4.s.N).fill(null);
+    V.tree.build(nodesOf(par));
+    const map = Object.assign({}, frameMap(s, ev)), mark = (v, o) => { if (v != null) map[v] = Object.assign(map[v] || {}, o); };
+    const labs = {}, lab = (v, t) => { if (v != null) (labs[v] = labs[v] || []).push(t); };
+    lab(s.a, 'a'); lab(s.b, 'b'); lab(s.cx, 'x');
+    if (ev.op === 'ctor' || ev.op === 'read') par.forEach((p, v) => { if (ev.op === 'ctor') mark(v, { kind: 'cur' }); });
+    if (ev.op === 'rd') { mark(s.a, { kind: 'cur' }); mark(s.b, { kind: 'cur' }); }
+    if (ev.op === 'back') {
+      mark(s.a, {}); mark(s.b, {});
+      ev.diff.forEach(([i, old, now]) => { mark(i, { kind: 'cur', ekind: 'cur' }); mark(now, { kind: 'hit' }); });
+    }
+    if (ev.op === 'cfor' && ev.go) mark(s.cx, { kind: 'cur' });
+    if (ev.op === 'cmp' || ev.op === 'inc') { mark(s.cx, { kind: 'cur' }); mark(s.rr, { kind: 'hit' }); }
+    if (ev.op === 'out') par.forEach((p, v) => { if (p === -1) mark(v, { kind: 'hit' }); });
+    for (const v in labs) mark(v, { sub: labs[v].join(', ') });
+    V.tree.set(map);
+    V.par.vals(par); V.siz.vals(siz);
+    for (let i = 0; i < par.length; i++) {
+      V.par.mark(i, ev.op === 'ctor' || (ev.op === 'back' && ev.diff.some((d) => d[0] === i)) || (ev.op === 'rgot' && ev.chg && ev.rx === i) ? 'cur' : par[i] === -1 ? 'hit' : '');
+      V.siz.mark(i, ev.op === 'ctor' || (ev.op === 'back' && s.siz[i] !== prev.s.siz[i] && f >= 0.5) ? 'cur' : par[i] !== -1 ? 'dim' : '');
+    }
+    V.out.set(s.out);
+    V.say.set(sayCount(ev));
+  }
+  const s5 = A.scene({
+    trace: T4, per: 0.5, tall: true, only: ONLY_C,
+    steps: [
+      { where: '41・44 行め', title: '入力を読んで 8 頂点を作る', to: 'ctor', per: 0.9,
+        text: '41 行めが標準入力から頂点数 N = 8 と辺の数 M = 5 を読み、44 行めが 8 頂点の UnionFind を作る。par は -1、siz は 1 の 8 個で、どの頂点も 1 頂点だけの木である。' },
+      { where: '47〜50 行め', title: '辺を読んで併合する', to: 'k3:end', per: 0.5,
+        text: '辺ごとに 49 行めが両端 a、b を読み、50 行めが unite を呼ぶ。(0, 1)、(2, 3)、(1, 3) の 3 本で 0〜3 が 1 つの木になり、3 は 2 を経由するので、根 0 から 2 段下になる。' },
+      { where: '50 行め', title: '併合の中で付け替わる', to: 'k5:end', per: 0.9,
+        text: '(4, 5) の後、(5, 3) の unite は root(3) で 3 → 2 → 0 とたどり、par[3] を 2 から 0 に付け替える。根 4 の木（siz 2）は根 0 の木（siz 4）の下に付き、5 は根から 2 段下になる。' },
+      { where: '55・56 行め', title: '全頂点の root を呼ぶ', to: 'c4', per: 0.22,
+        text: '55 行めの for が x = 0〜7 を回り、56 行めが root(x) を呼ぶ。結果が x 自身（x が根）なら res を増やす。0 は根で res = 1。1〜3 と 4 の根は 0 で、数えない。' },
+      { where: '14 行め', title: '数えながら付け替える', to: 'c5', per: 0.6,
+        text: 'x = 5 の root(5) は 5 → 4 → 0 とたどり、14 行めが par[5] を 4 から 0 に書き換える。根は 0 で 5 と違うので数えない。この呼び出しで、5 も根に直接つながった。' },
+      { where: '56〜58 行め', title: '根は 3 つ', to: 'end', per: 0.5,
+        text: '6 と 7 は 1 頂点だけの木で、自分が根なので res は 3 になり、58 行めが {x|3} を出す。根は 0・6・7 の 3 つで、連結成分は 0〜5、6、7 の 3 個である。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCount(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCount(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

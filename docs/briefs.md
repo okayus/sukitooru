@@ -174,7 +174,7 @@
 1. CLAUDE.md（地図。「アルゴリズムのページ」の項）
 2. docs/algo.md — アルゴリズムのページの書き方。これが仕様。全部守る
 3. algo/linear-search.html と algo/binary-search.html — 手本。HTML の骨組み（表紙・場面・まとめ・本のコードと例の script）、場面の JS（追跡 A.trace、場面 A.scene、setup と draw、tall の組み替え）、文章の密度をこれに合わせる。骨組みは binary-search.html を写して中身を入れ替えるのが早い
-4. docs/algo-parts.html — 共通部品（links・grid・frames・tree・graph）の使い方の見本。assets/algo.js は部品の API の確認に読む
+4. docs/algo-parts.html — 共通部品（links・grid・frames・tree・graph・list と 2 行の say）の使い方の見本。assets/algo.js は部品の API の確認に読む
 5. docs/authoring.md の §6（字数）・§8（文章の書き方）・§9（よくある誤り）と色の約束。assets/engine.js・assets/base.css は API とクラス名の確認だけ
 
 ## 作るもの
@@ -183,7 +183,7 @@
 - 例（#algo-cases）の out は、本のコードを g++ で動かした標準出力そのもの。main の無いコード・何も出力しないコードの例の書き方は docs/algo.md §3（pre・post・compileOnly、#define main book_main）。
 - 図の動きは、本のコードを 1 行ずつ写した JS の追跡（A.trace）から描き、A.check で例の出力（出力の無いコードは、並べた配列などの結果）と比べる。draw は cur・prev・f だけから全部を描く（差分で描かない）。
 - コードの場面は tall: true にして、スマートフォンの幅では縦長の図に組み替える（binary-search.html の LAY と同じ形）。30 行を超えるコードは、場面ごとに show で見せる範囲を選ぶ。
-- 図は、まず共通部品（cells・grid・links・frames・tree・graph・vars・term・code など）で組む。部品に無い図（2 次元の点、ビット列、区間の帯、連結リストの箱など）だけをページの <script> に書く。
+- 図は、まず共通部品（cells・grid・links・list・frames・tree・graph・vars・term・say・code など）で組む。部品に無い図（2 次元の点、ビット列、区間の帯など）だけをページの <script> に書く。
 
 ## 守ること
 - 変更してよいのは algo/{slug}.html だけ。assets/・tools/・docs/・他のページは変えない。共通部品の不具合や、部品に足したほうがよいものは、ページの中で済ませたうえで最後の報告に書く（調整役が直す）。
@@ -195,12 +195,16 @@
 - 他のアルゴリズムのページへのリンクは相対パス（例 binary-search.html#s3）で、公開しているページ（algo/index.html の一覧でリンクになっているもの）だけに張る。同じ波のページは作っている途中なので張らず、張るとよい所を最後の報告に書く（調整役が受け取るときに張る）。
 
 ## 公開済みのページから分かっていること
-- 公開済みのページも、同じ部品を使う所の参考に読んでよい（手本は linear-search と binary-search のまま）。A.frames は recursion-sum・gcd・fibonacci、A.grid は loop-count・pair-sum、DP の表は knapsack・edit-distance・interval-partition、A.links は subset-sum-bit・recursion-sum・knapsack、A.tree は subset-sum-rec・fibonacci・frog、平面の点は closest-pair、数直線の上の区間の帯は interval-partition。A.grid の行名・列名を今の i・j に合わせて照らすなら、pair-sum.html の V.ahd・V.bhd のように、見出しを 1 列・1 行の A.grid にして mark で照らす形がある。
+- 公開済みのページも、同じ部品を使う所の参考に読んでよい（手本は linear-search と binary-search のまま）。A.frames は recursion-sum・gcd・fibonacci、A.grid は loop-count・pair-sum、DP の表は knapsack・edit-distance・interval-partition、A.links は subset-sum-bit・recursion-sum・knapsack、A.tree は subset-sum-rec・fibonacci・frog、A.pointer で箱の列をたどる形は multiple-array・coins、平面の点は closest-pair、数直線の上の区間の帯は interval-partition、A.list は doubly-linked-list、A.tree の heap: true と A.cells を並べて同じ添字を照らす形は heap、A.graph と頂点ごとの行（隣接リスト）は graph-input、添字が端から 0 に戻る配列は queue。
+- 2 行の「この行でしたこと」は A.say の lines: 2、連結リストの箱と矢印は A.list、添字の札の名前の書き換えは A.pointer の label() を使う。公開済みのページの say2・listView・V.ptr.g.lastChild の書き換えは、これらの部品を足す前に自前で描いたもので、写さない（linked-list.html は、場面の組み立てと縦長の組み替えの参考には読んでよい）。A.grid の行名・列名を今の i・j に合わせて照らすなら、pair-sum.html の V.ahd・V.bhd のように、見出しを 1 列・1 行の A.grid にして mark で照らす形がある。
 - 場面のタブ名（data-tab）は短くする（手本は「手で探す」「位置を出す」「最小値」）。長いと 1280×688 で上部バーが詰まり、凡例が 2 行に畳まれる。1280×688 の写真では上部バーも見る。
 - 回数や計算量などの事実は、確かめた範囲で書く。「6 桁の数どうしでも呼び出しは 29 回」と書いたページは、引数の順によっては 30 回になり、例の組に限る言い方に直した。
 - 図の説明の「…行めは省いた」は、その場面の show から書く。4 ページで、板に出した行とずれていた。
 - 段階の本文は、その段階の写真と 1 文ずつ見比べる。出力の最後の行が「6 項目 = 8」なのに、本文が「8 は出力に出ない」と書いていたページがあった。
 - 同じ配列を、コードの場所ごとに違う添字の名前で読むとき（入力では c[i][j]、DP では c[j][i] など）は、網掛けや印を手で解いた表と見比べる。使うマスと使わないマスの網掛けが逆なのに、検査はどれも通っていたページがあった。
+- 同じ数を 2 か所以上に書くときは、何を数えたかをそろえる。main の呼び出しを、ある場面では init を含めて 7 回、別の場面では enqueue・dequeue だけで 6 回と書いたページがあった。
+- 「A なので B」と書くときは、A が本当に B の理由かを確かめる。「44 行めで nil を除くので、先頭や末尾の箱も同じ 2 行で消せる」と書いたページがあった（同じ 2 行で消せるのは番兵 nil があるから）。手間が何で増えるかも同じで、前の箱を先頭からたどる回数は、箱の数ではなく消す箱の位置で決まる。
+- 変数が添字か値かを書き分ける。child1 は子の添字なのに「大きい 5 を child1 にする」と書いたページがあった。
 - 縦長の図（tall）で A.frames を使うなら、段が最も多いときの高さを先に取っておく（gcd.html・recursion-sum.html）。
 - docs/plans/algo-pages.md §2 の「部品に足す候補」に挙がっているものを自前で描いたら、報告にはどれを描いたかだけを書けばよい。
 

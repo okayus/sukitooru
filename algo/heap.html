@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>ヒープ — アルゴリズム — 透き通る</title>
+<meta name="description" content="最大値を根に置く二分ヒープを、配列で持つ本のコード（code 10.5）の push・top・pop を、手の操作と 1 行ずつの実行で見る。木の図と配列に同じ値を並べて、値の動きを追う。">
+<meta property="og:title" content="ヒープ — アルゴリズム — 透き通る">
+<meta property="og:description" content="最大値を根に置く二分ヒープを、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">ヒープ</h1>
+    <p class="standfirst">値を入れる、最大の値を知る、最大の値を取り除く。この 3 つを速く行える入れ物がヒープである。このページでは、本の code 10.5 が 5 つの値を入れ、最大値を読み、1 回取り除く様子を、木の図と配列の両方で追う。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>main が push・top・pop を 9 回呼び、top の値を 3 行出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>穴を動かして、x を置く場所を決める。上げる向きと下げる向き。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>push</a><p>code 10.5 の push を 1 行ずつ。親の値を下ろして、最後に x を置く。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>top と pop</a><p>根を読む top と、根を取り除く pop を 1 行ずつ。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 9 回の呼び出しと heap の中身</h2>
+    <p class="sh-meta"><span class="chip">push 5 回</span><span class="chip">top 3 回</span><span class="chip">pop 1 回</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 10.5 は入力を読まない。main が push・top・pop を決まった順に 9 回呼び、top が返した値を 3 行出す。ヒープの値は、配列 heap に入っている。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">53・55・58 行めの // の後ろには、期待する出力 7・5・11 が書いてある。g++ 15.2 でコンパイルして動かした出力も、その 3 行と同じだった。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="main の 9 回の呼び出しが順に並び、それぞれの後の配列 heap の中身と、top が返す値を示す。別の欄に、直前の呼び出しの後の heap を木で描いた図と、標準出力"></svg></div>
+    <figcaption>図1　呼び出しごとに、実行後の heap を配列で示す（色の付いた箱が前の行から変わった所）。木の図は、同じ heap を根から順に段ごとに並べ直したもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 穴を動かして x を置く</h2>
+    <p class="sh-meta"><span class="chip">親 ≧ 子</span><span class="chip">穴</span><span class="chip">O(log N)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">ヒープは、どの親も子以上になる二分木で、根が最大値になる。配列では、添字 i の親が (i − 1) / 2、子が 2i + 1 と 2i + 2 の箱になる。x を手に持ち、穴を動かして置き場所を決める。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">穴は、x の置き場所がまだ決まっていない箱。実際の配列にはその箱にも値が残っているが、最後の代入（19・45 行め）で上書きされるので、図では空にした。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="ヒープを描いた二分木と、同じ値を並べた配列 heap。手に持つ値 x の札が、空の丸（穴）へ動いて置かれる。親の値は穴へ下りる。説明の欄に、いましている操作"></svg></div>
+    <figcaption>図2　木と配列は同じ heap を 2 通りに描いたもので、同じ添字の丸と箱が同じ値を持つ。空の丸・箱が穴で、x は穴の外の札で持つ。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 push ================= -->
+<section class="scene sc-anim" id="s3" data-tab="push" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>push — code 10.5 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 10.5</span><span class="chip">push</span><span class="chip">while 文</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">場面2 の手の操作を C++ にしたのが push である。末尾に箱を足し、親の値を下ろしながら i を上げ、最後に x を置く。入れ替えはせず、x は最後まで変数で持つ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">15 行めの <code>&gt;=</code> は、親と x が等しいときも止める。ループは、i が根（0）に着くか、親が x 以上になるかで終わる。上がる回数は木の段数以下で、N 個なら O(log N) である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 10.5 の push と main の呼び出しの行、実行中の行の照らし。いまの呼び出し、標準出力、木と配列の heap、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 10.5 のうち、struct と push（5〜20 行め）と main の呼び出し（49〜51・57・58 行め）。木と配列は同じ heap で、空の丸・箱が穴、x は穴の外の札で持つ。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 top と pop ================= -->
+<section class="scene sc-anim" id="s4" data-tab="top と pop" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>top と pop — 根を読む、根を取り除く</h2>
+    <p class="sh-meta"><span class="chip">code 10.5</span><span class="chip">top</span><span class="chip">pop</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">top は根の値を返すだけである。pop は末尾の値を x に取り、根を穴にして、大きい子の値を上げながら穴を下へ動かし、最後に x を置く。push と逆向きの動きになる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">41 行めの break は、大きい子が x 以下になったときに働く。この例の pop は、子が無くなってループを出るので、break を使わない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 10.5 の top と pop と main の呼び出しの行、実行中の行の照らし。いまの呼び出し、標準出力、木と配列の heap、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 10.5 のうち、top と pop（24・29〜46 行め）と main の呼び出し（53〜55 行め）。標準出力には、top が返した値が出る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 穴を動かして、最後に x を置く</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>ヒープは、どの親も子以上になる二分木で、配列に根から段ごとに入れて持つ。根（添字 0）が最大値で、top は heap[0] を読むだけで済む（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>push は、末尾に穴を作り、親が x より小さい間、親の値を穴へ下ろして穴を上げる。止まったところに x を置く（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>pop は、末尾の値を x に取って根を穴にし、大きい子が x より大きい間、その値を穴へ上げて穴を下げる。止まったところに x を置く（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>コードは入れ替えをせず、値を 1 つずつ動かして、x は最後に 1 回だけ置く。動かすかどうかは、いつも手元の x と比べて決める（<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>動く回数は木の段数以下で、段数は log₂ N 程度なので、push と pop は O(log N)、top は O(1) で済む（<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>ヒープ</th><td>親が子以上（または以下）になるように値を置いた二分木。code 10.5 は、最大値が根にある形を配列で持つ。</td></tr>
+        <tr><th>根・親・子</th><td>根は親を持たない頂点。親は 1 つ根に近い側でつながる頂点、子はその反対側でつながる頂点。配列では、根が添字 0。</td></tr>
+        <tr><th>添字の対応</th><td>i の親は (i − 1) / 2（切り捨て）、子は 2i + 1 と 2i + 2。子の添字が heap.size() 以上なら、その子は無い。</td></tr>
+        <tr><th>穴</th><td>このページの言い方。x の置き場所がまだ決まっていない箱で、push では上へ、pop では下へ動く。</td></tr>
+        <tr><th>push_back・pop_back・back</th><td>vector の末尾に値を足す、末尾の値を取り除く、末尾の値を読む。</td></tr>
+        <tr><th>O(log N)</th><td>手間が N の対数に比例して増えること。N が 2 倍になっても、木の段数は 1 つしか増えない。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-10-5" data-code="10.5">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+struct Heap {
+    vector<int> heap;
+    Heap() {}
+
+    // ヒープに値 x を挿入
+    void push(int x) {
+        heap.push_back(x); // 最後尾に挿入
+        int i = (int)heap.size() - 1; // 挿入された頂点番号
+        while (i > 0) {
+            int p = (i - 1) / 2; // 親の頂点番号
+            if (heap[p] >= x) break; // 逆転がなければ終了
+            heap[i] = heap[p]; // 自分の値を親の値にする
+            i = p; // 自分は上に行く
+        }
+        heap[i] = x; // x は最終的にはこの位置にもってくる
+    }
+
+    // 最大値を知る
+    int top() {
+        if (!heap.empty()) return heap[0];
+        else return -1;
+    }
+
+    // 最大値を削除
+    void pop() {
+        if (heap.empty()) return;
+        int x = heap.back(); // 頂点にもってくる値
+        heap.pop_back();
+        int i = 0; // 根から降ろしていく
+        while (i * 2 + 1 < (int)heap.size()) {
+            // 子頂点同士を比較して大きい方を child1 とする
+            int child1 = i * 2 + 1, child2 = i * 2 + 2;
+            if (child2 < (int)heap.size()
+                && heap[child2] > heap[child1]) {
+                child1 = child2;
+            }
+            if (heap[child1] <= x) break; // 逆転がなければ終了
+            heap[i] = heap[child1]; // 自分の値を子頂点の値にする
+            i = child1; // 自分は下に行く
+        }
+        heap[i] = x; // x は最終的にはこの位置にもってくる
+    }
+};
+
+int main() {
+    Heap h;
+    h.push(5), h.push(3), h.push(7), h.push(1);
+
+    cout << h.top() << endl; // 7
+    h.pop();
+    cout << h.top() << endl; // 5
+
+    h.push(11);
+    cout << h.top() << endl; // 11
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま。10.5-heap は、push と pop の後の heap の中身を 1 行ずつ出す main を足して動かしたもので、図の追跡と比べる） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "10.5", "code": "10.5", "in": "", "out": "7\n5\n11\n" },
+  { "id": "10.5-heap", "code": "10.5",
+    "pre": "#define main book_main\n",
+    "post": "#undef main\nint main() {\n  Heap h;\n  auto show = [&]() { for (size_t k = 0; k < h.heap.size(); k++) cout << (k ? \" \" : \"\") << h.heap[k]; cout << endl; };\n  h.push(5); show(); h.push(3); show(); h.push(7); show(); h.push(1); show();\n  h.pop(); show(); h.push(11); show();\n}\n",
+    "in": "", "out": "5\n5 3\n7 3 5\n7 3 5 1\n5 3 1\n11 5 1 3\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-10-5');
+
+  /* 追跡で使う行は、載せたコードで確かめる（行がずれていれば console.error） */
+  const LN = {};
+  [['grow', 11, /heap\.push_back\(x\)/], ['idx', 12, /int i = \(int\)heap\.size\(\) - 1/], ['pw', 13, /while \(i > 0\)/], ['par', 14, /int p = \(i - 1\) \/ 2/],
+   ['pcmp', 15, /if \(heap\[p\] >= x\) break/], ['pmove', 16, /heap\[i\] = heap\[p\]/], ['pup', 17, /i = p;/], ['pput', 19, /heap\[i\] = x;/],
+   ['top', 24, /return heap\[0\]/],
+   ['chk', 30, /if \(heap\.empty\(\)\) return/], ['take', 31, /int x = heap\.back\(\)/], ['shrink', 32, /heap\.pop_back\(\)/], ['root', 33, /int i = 0;/],
+   ['qw', 34, /while \(i \* 2 \+ 1 < /], ['kids', 36, /int child1 = i \* 2 \+ 1, child2 = i \* 2 \+ 2/], ['has2', 37, /if \(child2 < /], ['kcmp', 38, /heap\[child2\] > heap\[child1\]/],
+   ['pick', 39, /child1 = child2/], ['ccmp', 41, /if \(heap\[child1\] <= x\) break/], ['qmove', 42, /heap\[i\] = heap\[child1\]/], ['qdown', 43, /i = child1;/], ['qput', 45, /heap\[i\] = x;/]
+  ].forEach(([k, n, re]) => { if (!re.test(SRC.lines[n - 1] || '')) console.error('[algo] ' + n + ' 行めが想定と違う（' + k + '）: ' + SRC.lines[n - 1]); LN[k] = n; });
+
+  /* main の呼び出しは、載せたコードの main から読む（51 行めは 1 行に 4 つの push） */
+  const MAIN = SRC.lines.findIndex((s) => /^int main\(/.test(s)) + 1;
+  const OPS = [];
+  SRC.lines.forEach((s, k) => {
+    if (k + 1 <= MAIN) return;
+    for (const m of s.matchAll(/h\.(push|pop|top)\((-?\d*)\)/g)) OPS.push({ ln: k + 1, fn: m[1], x: m[1] === 'push' ? Number(m[2]) : null });
+  });
+
+  /* ============================================================
+     追跡: push（10〜20 行め）・top（23〜26 行め）・pop（29〜46 行め）と main の呼び出しを 1 行ずつ写したもの
+     状態: h = 配列 heap（null は「穴」。x の置き場所がまだ決まっていない箱）、x、i・p・c1（child1）・c2（child2）、
+           placed = x を置いた、label = いまの呼び出し、ret = top の戻り値、out = 標準出力
+     印: fn = どの関数の中か、hand = 手の場面で見せる事象、op = 事象の種類
+     ============================================================ */
+  function run() {
+    const T = A.trace({ h: [], x: null, i: null, p: null, c1: null, c2: null, placed: false, label: '', ret: null, out: '' });
+    const RES = [];
+    let fn = null, ko = 0;
+    const ev = (line, f, extra) => T.ev(line, f, Object.assign({ fn, k: ko }, extra));
+    OPS.forEach((o, k) => {
+      fn = o.fn; ko = k;
+      const x = o.x, tg = 'c' + k + ':', label = 'h.' + fn + '(' + (fn === 'push' ? x : '') + ')';
+      ev(o.ln, (s) => { s.x = fn === 'push' ? x : null; s.i = s.p = s.c1 = s.c2 = null; s.placed = false; s.ret = null; s.label = label; }, { op: 'call', k });
+      T.tag(tg + 'call');
+      let ret = null;
+      if (fn === 'push') {
+        ev(LN.grow, (s) => { s.h.push(null); }, { op: 'grow', hand: 1 });
+        ev(LN.idx, (s) => { s.i = s.h.length - 1; }, { op: 'idx' });
+        for (;;) {
+          const go = T.s.i > 0;
+          ev(LN.pw, (s) => { s.p = null; }, { op: go ? 'loop' : 'exit' });   // p は while の中の変数なので、条件を見る時点では無い
+          if (!go) break;
+          const p = Math.floor((T.s.i - 1) / 2), stop = T.s.h[p] >= x, to = T.s.i;
+          ev(LN.par, (s) => { s.p = p; }, { op: 'par' });
+          ev(LN.pcmp, null, { op: 'pcmp', stop, hand: 1 });
+          if (stop) break;
+          ev(LN.pmove, (s) => { s.h[to] = s.h[p]; s.h[p] = null; }, { op: 'move', from: p, to, val: T.s.h[p], hand: 1 });
+          ev(LN.pup, (s) => { s.i = p; }, { op: 'up' });
+        }
+        ev(LN.pput, (s) => { s.h[s.i] = x; s.p = null; s.placed = true; }, { op: 'place', val: x, hand: 1 });
+      } else if (fn === 'pop') {
+        ev(LN.chk, null, { op: 'chk' });
+        const last = T.s.h.length - 1, px = T.s.h[last], gone = T.s.h[0];
+        ev(LN.take, (s) => { s.x = px; }, { op: 'take', src: last, val: px, hand: 1 });
+        ev(LN.shrink, (s) => { s.h.pop(); }, { op: 'shrink' });
+        ev(LN.root, (s) => { s.i = 0; if (s.h.length) s.h[0] = null; }, { op: 'root', gone, hand: 1 });
+        T.tag(tg + 'root');
+        for (;;) {
+          const go = T.s.i * 2 + 1 < T.s.h.length;
+          ev(LN.qw, (s) => { s.c1 = s.c2 = null; }, { op: go ? 'loop' : 'exit' });   // child1・child2 も while の中の変数
+          if (!go) break;
+          const i = T.s.i, c2 = i * 2 + 2;
+          let c1 = i * 2 + 1;
+          ev(LN.kids, (s) => { s.c1 = c1; s.c2 = c2; }, { op: 'kids' });
+          const has2 = c2 < T.s.h.length;
+          ev(LN.has2, null, { op: 'has2', yes: has2 });
+          if (has2) {
+            const yes = T.s.h[c2] > T.s.h[c1];
+            ev(LN.kcmp, null, { op: 'kcmp', yes });
+            if (yes) { c1 = c2; ev(LN.pick, (s) => { s.c1 = c2; }, { op: 'pick' }); }
+          }
+          const stop = T.s.h[c1] <= px;
+          ev(LN.ccmp, null, { op: 'ccmp', stop, hand: 1 });
+          if (stop) break;
+          ev(LN.qmove, (s) => { s.h[i] = s.h[c1]; s.h[c1] = null; }, { op: 'move', from: c1, to: i, val: T.s.h[c1], hand: 1 });
+          ev(LN.qdown, (s) => { s.i = c1; }, { op: 'down' });
+          T.tag(tg + 'down');
+        }
+        ev(LN.qput, (s) => { s.h[s.i] = px; s.c1 = s.c2 = null; s.placed = true; }, { op: 'place', val: px, hand: 1 });
+      } else {
+        ret = T.s.h.length ? T.s.h[0] : -1;
+        ev(LN.top, (s) => { s.ret = ret; }, { op: 'topret', ret, hand: 1 });
+        ev(o.ln, (s) => { s.out += ret + '\n'; }, { op: 'out' });
+      }
+      T.tag(tg + 'end');
+      RES.push({ k, fn, label, h: T.s.h.slice(), ret });
+    });
+    return { T, RES };
+  }
+  const { T, RES } = run();
+  A.check('code 10.5', T.s.out, A.caseOf('10.5').out);
+  A.check('code 10.5（push・pop の後の heap）', RES.filter((r) => r.fn !== 'top').map((r) => r.h.join(' ') + '\n').join(''), A.caseOf('10.5-heap').out);
+  const NMAX = Math.max.apply(null, RES.map((r) => r.h.length));   // heap がいちばん長いときの箱の数（木と配列は、この数だけ作って隠す）
+  const NODES = Array.from({ length: NMAX }, (_, i) => ({ id: i, parent: i ? Math.floor((i - 1) / 2) : null, label: '' }));
+  const changedIdx = (k) => RES[k].h.map((v, j) => (!RES[k - 1] || RES[k - 1].h[j] !== v ? j : -1)).filter((j) => j >= 0);
+
+  /* ============================================================
+     場面1 入力と出力（9 回の呼び出しの結果は、上の追跡の結果を使う）
+     ============================================================ */
+  const IO = A.trace({ q: 0 });
+  RES.forEach((r, k) => { IO.ev(null, (s) => { s.q = k + 1; }, { op: 'q', k }); if (k === 3) IO.tag('p4'); if (k === 6) IO.tag('r7'); });
+  IO.tag('all');
+  const IOL = {
+    wide: { w: 960, call: 40, cells: 214, cw: 48, ret: 462, y0: 88, pitch: 45, h: 34, head: 66, tree: [580, 112, 330, 56, 17], ttl: [580, 78], term: [610, 330, 270, 120] },
+    tall: { w: 500, call: 14, cells: 134, cw: 44, ret: 360, y0: 60, pitch: 38, h: 30, head: 40, tree: [160, 444, 330, 50, 16], ttl: [160, 424], term: [10, 424, 140, 120] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? IOL.tall : IOL.wide;
+    V.L = L;
+    S.text(L.call, L.head, '呼び出し', { cls: 't-sm t-mid' }, g);
+    S.text(L.cells, L.head, '実行後の heap（配列）', { cls: 't-sm t-mid' }, g);
+    S.text(L.ret, L.head, '返す値', { cls: 't-sm t-mid' }, g);
+    V.rows = RES.map((R, k) => {
+      const y = L.y0 + k * L.pitch, r = { g: S.g({}, g) };
+      r.call = S.text(L.call, y + L.h / 2 + 5, R.label, { cls: 't-lg t-mono' }, r.g);
+      r.a = A.cells(r.g, L.cells, y, 4, { w: L.cw, h: L.h, gap: 6, idx: false, cls: 't-lg' });
+      r.ret = S.g({}, r.g);
+      S.rect(L.ret, y, 76, L.h, { rx: 4, cls: 'f-d-soft s-d w2' }, r.ret);
+      r.retT = S.text(L.ret + 38, y + L.h / 2 + 5, '', { cls: 't-c t-lg t-mono t-b t-d' }, r.ret);
+      return r;
+    });
+    S.text(L.ttl[0], L.ttl[1], '同じ heap を木で描くと（直前の呼び出しの後）', { cls: 't-sm t-mid' }, g);
+    V.tree = A.tree(g, ...L.tree.slice(0, 3), NODES, { dy: L.tree[3], r: L.tree[4], cls: 't-lg', scls: 't-sm t-dim t-mono', heap: true, subPos: 'right' });
+    V.out = A.term(g, ...L.term, '標準出力', { cls: 't-xl', fs: 19, lh: 30 });
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + Math.ceil(Math.max(L.term[1] + L.term[3], L.tree[1] + 2 * L.tree[3] + 2 * L.tree[4]) + 12));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const moving = cur.op === 'q', s = moving && f < 0.5 ? prev.s : cur.s, q = s.q, last = q - 1;
+    V.rows.forEach((r, k) => {
+      const on = k < q, R = RES[k];
+      r.g.style.display = on ? '' : 'none';
+      if (!on) return;
+      const now = k === last, ch = now ? changedIdx(k) : [];
+      r.call.setAttribute('class', 't-lg t-mono' + (now ? ' t-b' : ''));
+      for (let j = 0; j < NMAX; j++) {
+        const live = j < R.h.length;
+        r.a.R[j].style.display = r.a.T[j].style.display = live ? '' : 'none';
+        r.a.val(j, live ? R.h[j] : '').mark(j, live && ch.indexOf(j) >= 0 ? 'cur' : '');
+      }
+      r.ret.style.display = R.fn === 'top' ? '' : 'none';
+      r.retT.textContent = R.fn === 'top' ? '→ ' + R.ret : '';
+    });
+    const R = last >= 0 ? RES[last] : null, ch = last >= 0 ? changedIdx(last) : [], map = {};
+    for (let id = 0; id < NMAX; id++) {
+      const on = !!R && id < R.h.length;
+      map[id] = { show: on, label: on ? R.h[id] : '', kind: on && R.fn === 'top' && id === 0 ? 'hit' : ch.indexOf(id) >= 0 ? 'cur' : '', sub: String(id) };
+    }
+    V.tree.set(map);
+    V.out.set(RES.slice(0, q).filter((r) => r.fn === 'top').map((r) => r.ret).join('\n'));
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.8, tall: true,
+    steps: [
+      { where: '51 行め', title: 'push で値を入れる', to: 'p4', per: 0.9,
+        text: 'main の 51 行めが、5、3、7、1 の順に push する。入れるたびに、配列 heap の先頭（根）が、そこまでの最大値になる。7 を入れると、5 が末尾に回り、先頭が 7 になる。' },
+      { where: '53〜55 行め', title: 'top は読み、pop は消す', to: 'r7', per: 0.9,
+        text: 'top は先頭の値を返すだけで、heap は変わらない。pop は最大値を取り除くので、7 が消えて次に大きい 5 が先頭に来る。heap は 7、3、5、1 から 5、3、1 になる。' },
+      { where: '57・58 行め', title: '出力は 3 行', to: 'all', per: 0.9,
+        text: '57 行めで 11 を push すると、11 が先頭になる。58 行めの top が 11 を返し、出力は top が返した 7、5、11 の 3 行になる。push と pop は何も出さない。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     木と配列の図（場面2・3・4 で共通）。heap の値は、木（A.tree の heap: true）と配列（A.cells）に同じ添字で描く。
+     穴（h の null）は空の丸・箱。x は札で、穴の外に持つ
+     ============================================================ */
+  const BL = {
+    hand: {
+      wide: { w: 960, say: [40, 14, 880, 72, 't-lg'], tree: [230, 124, 460], dy: 84, r: 28, tcls: 't-xl', cells: [230, 410, 96, 70, 14], acls: 't-xxl', ptr: [0, 0], home: [116, 250], card: [100, 64, 't-xxl'], fly: 't-xl' },
+      tall: { w: 500, say: [10, 10, 480, 72, 't-lg'], tree: [150, 102, 340], dy: 62, r: 20, tcls: 't-lg', cells: [100, 322, 70, 46, 8], acls: 't-xl', ptr: [0, 0], home: [70, 196], card: [66, 44, 't-xl'], fly: 't-lg', h: 396 }
+    },
+    code: {
+      wide: { w: 960, call: [14, 14, 292, 58], out: [318, 14, 138, 100], tree: [150, 122, 300], dy: 52, r: 17, tcls: 't-lg', home: [62, 190], card: [60, 40, 't-xl'], cells: [100, 304, 56, 44, 8], acls: 't-lg', ptr: [370, 300],
+              vars: [14, 410, 140, 54, 11], say: [14, 480, 442, 66, 't-md'], code: [462, 14, 494], fly: 't-lg' },
+      tall: { w: 500, call: [10, 10, 300, 58], out: [322, 10, 168, 100], tree: [160, 122, 330], dy: 52, r: 17, tcls: 't-lg', home: [70, 190], card: [60, 40, 't-xl'], cells: [110, 304, 62, 44, 8], acls: 't-lg', ptr: [370, 300],
+              vars: [10, 410, 156, 56, 8], say: [10, 480, 480, 66, 't-md'], code: [3, 560, 494], fly: 't-lg' }
+    }
+  };
+  function setupBoard(g, L) {
+    const V = { L };
+    if (L.call) V.call = A.say(g, ...L.call, 'いまの呼び出し', { cls: 't-lg' });
+    if (L.out) V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg', lh: 22 });
+    V.tree = A.tree(g, ...L.tree, NODES, { dy: L.dy, r: L.r, cls: L.tcls, scls: 't-sm t-dim t-mono', heap: true, subPos: 'right' });
+    V.a = A.cells(g, L.cells[0], L.cells[1], NMAX, { w: L.cells[2], h: L.cells[3], gap: L.cells[4], name: 'heap', cls: L.acls, ncls: 't-md', idxCls: 't-sm t-dim t-mono' });
+    V.pi = A.pointer(g, 'i');
+    V.pp = A.pointer(g, 'p', { up: false });
+    V.pq = A.pointer(g, 'child2', { up: false });
+    if (L.vars) V.vars = A.vars(g, L.vars[0], L.vars[1], ['x', 'i', 'p', ['c1', 'child1'], ['c2', 'child2'], 'size'], { cols: 3, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4], h: 26, cls: 't-md', ncls: 't-sm' });
+    V.say = A.say(g, L.say[0], L.say[1], L.say[2], L.say[3], L.call ? 'この行でしたこと' : '手でしていること', { cls: L.say[4], lines: 2 });
+    V.card = A.card(g, L.card[0], L.card[1], L.call ? 'x' : 'x（手に持つ値）', { cls: L.card[2], lcls: 't-sm t-mid' });
+    V.fly = A.flyer(g, { cls: L.fly, arc: 16 });
+    V.fly2 = A.flyer(g, { cls: L.fly, arc: 16 });
+    return V;
+  }
+  /* 値が動く事象（take・move・place）は、f = 1 で値の置き場所を切り替える。ほかの事象は f ≧ 0.5 */
+  const FLY = { take: 1, move: 1, place: 1 };
+  function drawBoard(V, cur, prev, f) {
+    const L = V.L, fl = !!FLY[cur.op], c = cur.s, done = f >= 1, flying = fl && f > 0 && f < 1;
+    const s = (fl ? done : f >= 0.5) ? c : prev.s, n = s.h.length;
+    // 印: 今の操作で照らす添字 hot（'hit' は答え）と、親への辺を照らす節 edge
+    const hot = [], edge = [];
+    let hit = -1;
+    switch (cur.op) {
+      case 'par': case 'pcmp': hot.push(c.p); edge.push(c.i); break;
+      case 'move': hot.push(done ? cur.to : cur.from); edge.push(Math.max(cur.from, cur.to)); break;
+      case 'place': if (done) hot.push(c.i); break;
+      case 'take': hot.push(cur.src); break;
+      case 'kids': case 'has2': case 'kcmp': hot.push(c.c1); edge.push(c.c1); if (c.c2 < n) { hot.push(c.c2); edge.push(c.c2); } break;
+      case 'pick': case 'ccmp': hot.push(c.c1); edge.push(c.c1); break;
+      case 'topret': hit = 0; break;
+    }
+    const map = {};
+    for (let j = 0; j < NMAX; j++) {
+      const live = j < n, v = live ? s.h[j] : null, kind = !live ? '' : v === null ? 'empty' : j === hit ? 'hit' : hot.indexOf(j) >= 0 ? 'cur' : '';
+      V.a.R[j].style.display = V.a.T[j].style.display = V.a.I[j].style.display = live ? '' : 'none';
+      V.a.val(j, v).mark(j, kind);
+      map[j] = { show: live, label: v === null ? '' : v, kind, ekind: edge.indexOf(j) >= 0 ? 'cur' : '', sub: String(j) };
+    }
+    V.tree.set(map);
+    // 添字の札: i は箱の下、p・child1・child2 は箱の上。値が動く事象は、行き先の添字を先に見せる
+    const sp = fl ? c : s, cx = (j) => V.a.cx(j), cy = V.a.y + V.a.h / 2;
+    const pt = !!L.call;   // 添字の札は、コードの変数なので、コードの場面だけに出す
+    V.pi.show(pt && sp.i != null && sp.i < n); if (sp.i != null) V.pi.at(cx(sp.i), L.ptr[0]);
+    const up = sp.p != null ? [sp.p, 'p'] : sp.c1 != null && sp.c1 < n ? [sp.c1, sp.c2 === sp.c1 ? 'child1 = child2' : 'child1'] : null;
+    V.pp.show(pt && !!up); if (up) V.pp.at(cx(up[0]), L.ptr[1]).label(up[1]);
+    const q = sp.c2 != null && sp.c2 < n && sp.c2 !== sp.c1;
+    V.pq.show(pt && q); if (q) V.pq.at(cx(sp.c2), L.ptr[1]);
+    // 手に持つ値 x の札。値が動く間は、飛ぶ札
+    const holding = s.x != null && !s.placed, home = L.home;
+    V.card.show(holding);
+    if (holding) {
+      const place = flying && cur.op === 'place', t = place ? V.tree.pos(c.i) : null;
+      V.card.at(t ? U.lerp(home[0], t[0], f) : home[0], t ? U.lerp(home[1], t[1], f) : home[1]).val(s.x).box(place ? 'f-sf s-x w2' : 'f-sf s-mid w15');
+    }
+    const fx = (id) => V.tree.pos(id), ax = (j) => [cx(j), cy];
+    let a = null, b = null;
+    if (flying && cur.op === 'move') { a = [fx(cur.from), fx(cur.to)]; b = [ax(cur.from), ax(cur.to)]; }
+    if (flying && cur.op === 'take') { a = [fx(cur.src), home]; b = [ax(cur.src), home]; }
+    if (flying && cur.op === 'place') { b = [home, ax(c.i)]; }
+    const val = cur.val == null ? null : String(cur.val);
+    if (a) V.fly.at(val, a[0][0], a[0][1], a[1][0], a[1][1], f); else V.fly.at(null, 0, 0, 0, 0, 0);
+    if (b) V.fly2.at(val, b[0][0], b[0][1], b[1][0], b[1][1], f); else V.fly2.at(null, 0, 0, 0, 0, 0);
+    return s;
+  }
+
+  /* ============================================================
+     場面2 手で解く（hand の印の事象だけを見せる）
+     ============================================================ */
+  function sayHand(ev) {
+    const s = ev.s, n = s.h.length;
+    switch (ev.op) {
+      case 'grow': return ['x = ' + s.x + ' を手に持つ', '末尾に箱を 1 つ足す。これが穴（heap[' + (n - 1) + ']）'];
+      case 'pcmp': return ['親 heap[' + s.p + '] = ' + s.h[s.p] + ' と x = ' + s.x + ' を比べる', ev.stop ? '親が x 以上。この穴に x を置いてよい' : '親が x より小さい。親の値を穴へ下ろす'];
+      case 'take': return ['末尾の heap[' + ev.src + '] = ' + ev.val + ' を、x として手に持つ', 'この後、末尾の箱を取り除く'];
+      case 'root': return ['最大値 ' + ev.gone + ' を捨てる。根が穴になる', '穴から下へ、x を置ける場所を探す'];
+      case 'ccmp': {
+        const k1 = s.i * 2 + 1, k2 = k1 + 1, big = s.h[s.c1];
+        return [k2 < n ? '子 ' + s.h[k1] + ' と ' + s.h[k2] + ' の大きいほうは ' + big : '子は ' + big + ' だけ', big + ' は x = ' + s.x + (ev.stop ? ' 以下。穴に x を置く' : ' より大きい。穴へ上げる')];
+      }
+      case 'move': return ['heap[' + ev.from + '] の ' + ev.val + ' を、穴の heap[' + ev.to + '] へ' + (ev.from < ev.to ? '下ろす' : '上げる'), '穴が heap[' + ev.from + '] に' + (ev.from < ev.to ? '上がる' : '下がる')];
+      case 'place': return ['x = ' + s.x + ' を、穴の heap[' + s.i + '] に置く', '穴が無くなり、ヒープの形が元に戻る'];
+      case 'topret': return ['最大値は根 heap[0] の ' + ev.ret, '根を読むだけで、heap は変わらない'];
+    }
+    return ['', ''];
+  }
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, L = tall ? BL.hand.tall : BL.hand.wide, V = setupBoard(g, L);
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + L.h);
+    return V;
+  }
+  function drawHand(V, cur, prev, f) {
+    drawBoard(V, cur, prev, f);
+    V.say.set(sayHand(cur).join('\n'));
+  }
+  const s2 = A.scene({
+    trace: T, per: 1.1, tall: true,
+    only: (e) => !!e.hand,
+    steps: [
+      { where: '5 と 3', title: '末尾に入れて、親と比べる', to: 'c1:end',
+        text: '空のヒープに 5 を入れると、穴は根（heap[0]）だけで、そこに 5 を置く。3 は末尾に穴を作り、親 heap[0] の 5 と比べる。親のほうが大きいので、穴にそのまま 3 を置く。heap は 5、3 になる。' },
+      { where: '7', title: '親が小さければ、親を下ろす', to: 'c2:end',
+        text: '7 の穴は末尾の heap[2]。親の 5 は 7 より小さいので、5 を穴へ下ろすと、穴は根に上がる。根に親は無いので、ここに 7 を置く。小さい値が下へ、大きい値が上へ動き、heap は 7、3、5 になる。' },
+      { where: '1 と top', title: '小さければそのまま、最大値は根', to: 'c4:end',
+        text: '1 の穴は末尾の heap[3]。親 heap[1] の 3 が 1 以上なので、そのまま 1 を置き、heap は 7、3、5、1 になる。最大値は根の 7 で、top は根を読むだけ。heap は変わらない。' },
+      { where: 'pop（1）', title: '末尾を手に持ち、根を空ける', to: 'c5:root',
+        text: '7 を取り除く。末尾の 1 を x として手に持ち、末尾の箱を取り除くと、箱は 3 つになる。捨てる 7 の根が穴になる。あとは、穴を下へ動かしながら、x を置ける場所を探す。' },
+      { where: 'pop（2）', title: '大きい子を上げて、x を置く', to: 'c5:end',
+        text: '穴の子は 3 と 5。大きい 5 は x = 1 より大きいので、5 を根へ上げ、穴は heap[2] に下がる。heap[2] に子は無いので、そこに 1 を置く。heap は 5、3、1 になる。' },
+      { where: '11 と top', title: '2 段上がって根になる', to: 'c8:end',
+        text: '最大値は根の 5。11 の穴は末尾の heap[3]。親の 3、続いて親の 5 が 11 より小さいので、2 つとも下ろして穴を根まで上げ、11 を置く。heap は 11、5、1、3 で、最大値は 11 になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3・4 コードにする（push、top と pop）。木と配列・変数の表・「この行でしたこと」に、コードの板を添える
+     ============================================================ */
+  function setupCode(ctx, tall, show, lh) {
+    const g = ctx.svg, L = tall ? BL.code.tall : BL.code.wide, V = setupBoard(g, L);
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('10.5'), cls: 't-lg', lh, show, tailGap: false });
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayCode(ev) {
+    const s = ev.s, n = s.h.length, hv = (j) => s.h[j];
+    switch (ev.op) {
+      case 'call': return ev.fn === 'push' ? ['h.push(' + s.x + ') を呼ぶ', 'x = ' + s.x + '。heap は今 ' + n + ' 個'] : ['h.' + ev.fn + '() を呼ぶ', 'heap は今 ' + n + ' 個'];
+      case 'grow': return ['heap.push_back(x)  → 箱が 1 つ増える', '末尾の添字 ' + (n - 1) + ' が、x の置き場所の候補（穴）'];
+      case 'idx': return ['i = heap.size() - 1  → ' + n + ' - 1 = ' + s.i, 'i は穴の添字'];
+      case 'loop': return ['i > 0  → ' + s.i + ' > 0 は true', 'まだ根に着いていない'];
+      case 'exit': return ['i > 0  → ' + s.i + ' > 0 は false', 'i が根（0）なので、ループを出る'];
+      case 'par': return ['p = (i - 1) / 2  → (' + s.i + ' - 1) / 2 = ' + s.p, 'heap[' + s.p + '] が親（割り算は切り捨て）'];
+      case 'pcmp': return ['heap[p] >= x  → ' + hv(s.p) + ' >= ' + s.x + ' は ' + ev.stop, ev.stop ? '親が x 以上なので、break でループを出る' : '親が x より小さいので、先へ進む'];
+      case 'move': return ev.fn === 'push' ? ['heap[i] = heap[p]  → heap[' + ev.to + '] = ' + ev.val, '親の値を穴へ下ろす。穴は添字 ' + ev.from + ' に上がる'] : ['heap[i] = heap[child1]  → heap[' + ev.to + '] = ' + ev.val, '子の値を穴へ上げる。穴は添字 ' + ev.from + ' に下がる'];
+      case 'up': return ['i = p  → i = ' + s.i, 'i が、穴の添字 ' + s.i + ' を指す'];
+      case 'place': return ['heap[i] = x  → heap[' + s.i + '] = ' + s.x, '穴に x を置く'];
+      case 'chk': return ['heap.empty()  → false', 'heap は空でないので、先へ進む'];
+      case 'take': return ['x = heap.back()  → x = ' + s.x, '末尾（添字 ' + ev.src + '）の値を、手元の x に取る'];
+      case 'shrink': return ['heap.pop_back()  → 長さは ' + n, '末尾の箱を取り除く'];
+      case 'root': return ['i = 0  → 根から降ろしていく', '捨てる根の ' + ev.gone + ' の箱が穴になる'];
+      case 'kids': return ['child1 = i * 2 + 1  → ' + s.c1, 'child2 = i * 2 + 2  → ' + s.c2];
+      case 'has2': return ['child2 < heap.size()  → ' + s.c2 + ' < ' + n + ' は ' + ev.yes, ev.yes ? '子が 2 つある。大きいほうを選ぶ' : '子は child1 だけ'];
+      case 'kcmp': return ['heap[child2] > heap[child1]  → ' + hv(s.c2) + ' > ' + hv(s.c1) + ' は ' + ev.yes, ev.yes ? 'child2 のほうが大きい' : 'child1 のほうが大きい（等しい）'];
+      case 'pick': return ['child1 = child2  → child1 = ' + s.c1, '大きいほうの子を child1 にする'];
+      case 'ccmp': return ['heap[child1] <= x  → ' + hv(s.c1) + ' <= ' + s.x + ' は ' + ev.stop, ev.stop ? '子が x 以下なので、break でループを出る' : '子のほうが大きいので、先へ進む'];
+      case 'down': return ['i = child1  → i = ' + s.i, 'i が、穴の添字 ' + s.i + ' を指す'];
+      case 'topret': return ['return heap[0]  → ' + ev.ret + ' を返す', 'heap は空でないので、根の値を返す'];
+      case 'out': return ['cout  → ' + s.ret + ' を出す', '標準出力は ' + (s.out.split('\n').length - 1) + ' 行になる'];
+    }
+    return ['', ''];
+  }
+  const codeVals = (s) => ({ x: s.x, i: s.i, p: s.p, c1: s.c1, c2: s.c2, size: s.label ? s.h.length : null });
+  function drawCode(V, cur, prev, f) {
+    const s = drawBoard(V, cur, prev, f), c = cur.s;
+    V.code.at(cur.line);
+    V.call.set(c.label + (c.ret != null ? '  → ' + c.ret : ''));
+    V.out.set(s.out);
+    const vals = codeVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)) : []);
+    V.say.set(sayCode(cur).join('\n'));
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.55, tall: true,
+    only: (e) => e.fn === 'push' || (e.fn === 'top' && e.k === OPS.length - 1),
+    steps: [
+      { where: '51・11〜19 行め', title: '5 と 3 を入れる', to: 'c1:end', per: 0.5,
+        text: '51 行めが `h.push(5)` を呼ぶ。i は 0 で、13 行めの i > 0 が false なので、19 行めが heap[0] に 5 を置く。3 は 15 行めで親の 5 が x 以上と分かり、break して heap[1] に置く。' },
+      { where: '51・14〜17 行め', title: '7 を入れる — 親を下ろす', to: 'c2:end',
+        text: '7 は、親 heap[0] = 5 が x より小さい。16 行めが heap[2] に 5 を写し、17 行めが i を 0 にする。i が 0 で 13 行めが false になり、19 行めが heap[0] に 7 を置く。' },
+      { where: '51・15 行め', title: '1 を入れる — 親以上で止まる', to: 'c3:end',
+        text: '1 は、親 heap[1] = 3 が x 以上なので、15 行めの break でループを出る。16 行めと 17 行めは 1 度も動かない。19 行めが末尾の heap[3] に 1 を置く。' },
+      { where: '57・14〜17 行め', title: '11 を入れる — 2 段上がる', to: 'c7:end', per: 0.5,
+        text: 'pop のあと、57 行めが `h.push(11)` を呼ぶ。親の 3 も 5 も 11 より小さいので、16・17 行めを 2 回くり返し、穴は heap[3] から heap[1]、heap[0] へ上がる。19 行めが根に 11 を置く。' },
+      { where: '58 行め', title: '最後の top — 11', to: 'c8:end', per: 0.8,
+        text: '58 行めの top が、根の 11 を返す。heap は 11、5、1、3 で、pop のあとに push しても、根が最大値になる形は保たれている。出力は 7、5、11 の 3 行になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, [[5, 20], [49, 51], [57, 58]], 19); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+  const s4 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    only: (e) => (e.fn === 'top' || e.fn === 'pop') && e.k < OPS.length - 1,
+    steps: [
+      { where: '53・24 行め', title: 'top — 根を返す', to: 'c4:end', per: 0.8,
+        text: '53 行めが `h.top()` を呼ぶと、24 行めが根の heap[0] を返す。heap は空でないので、-1 にはならない。cout が 7 を出す。top は値を取り出さず、読むだけである。' },
+      { where: '54・30〜33 行め', title: 'pop — 末尾を取り、根を空ける', to: 'c5:root', per: 0.7,
+        text: '54 行めが pop を呼ぶ。31 行めが末尾の 1 を x に取り、32 行めが末尾の箱を取り除く。33 行めで i を 0 にする。捨てる根の 7 が穴になり、x の置き場所を根から探す。' },
+      { where: '34〜43 行め', title: '大きい子を上げる', to: 'c5:down',
+        text: '根の子は heap[1] = 3 と heap[2] = 5。36〜39 行めが、大きい 5 の添字 2 を child1 にする。41 行めの 5 <= x（1）は false なので、42 行めが heap[0] に 5 を写し、43 行めが i を 2 にする。' },
+      { where: '34・45 行め', title: '子が無ければ x を置く', to: 'c5:end', per: 0.7,
+        text: 'i = 2 の子の添字は 5 と 6 で、heap.size() の 3 以上である。34 行めの条件が false になってループを出て、45 行めが heap[2] に x = 1 を置く。heap は 5、3、1 になる。' },
+      { where: '55 行め', title: 'top — 次の最大値', to: 'c6:end', per: 0.8,
+        text: '55 行めの top は、根の 5 を返す。pop で 7 が消え、次に大きかった 5 が根に来ていたので、2 回めの出力は 5 になる。heap は 5、3、1 のまま変わらない。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, [[24, 24], [29, 46], [53, 55]], 18); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

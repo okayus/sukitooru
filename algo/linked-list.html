@@ -187,7 +187,7 @@
   <div class="tbl-wrap a-tbl">
     <table class="gloss">
       <tbody>
-        <tr><th><i class="sw d"></i>連結リスト</th><td>ノードを next の矢印でつないだ並び。先頭から順にたどる。途中への挿入は付け替えで済むが、i 番めを読むには先頭から i 回たどる。</td></tr>
+        <tr><th><i class="sw d"></i>連結リスト</th><td>ノードを next の矢印でつないだ並び。先頭から順にたどる。途中への挿入は付け替えで済むが、i 番めを読むには先頭から i 回たどる。前のノードを指す prev も持つ形は<a href="doubly-linked-list.html">双方向連結リスト</a>。</td></tr>
         <tr><th>ノード</th><td>連結リストの 1 つぶん。code 8.2 の構造体 Node で、名前を入れる name と、次のノードを指す next を持つ。</td></tr>
         <tr><th>ポインタ</th><td>別のノードの場所を指す値。Node* 型で、図では next から出る矢印で描く。何も指さないときは NULL。</td></tr>
         <tr><th>p-&gt;next</th><td>ポインタ p が指すノードの next を、読み書きする書き方。<code>(*p).next</code> と同じ意味。</td></tr>

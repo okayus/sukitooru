@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>双方向連結リスト（削除） — アルゴリズム — 透き通る</title>
+<meta name="description" content="6 つの名前を並べたリストから 1 つを消す例で、prev と next の付け替えによる削除を、片方向との比べと本のコード（code 8.5・8.6）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="双方向連結リスト（削除） — アルゴリズム — 透き通る">
+<meta property="og:description" content="prev と next を持つ連結リストからの削除を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">双方向連結リスト（削除）</h1>
+    <p class="standfirst">双方向連結リストは、次の箱を指す next に加えて、前の箱を指す prev も持つ。消す箱が分かっていれば、その prev で前の箱が分かるので、先頭からたどらずに前後の 2 本を付け替えるだけで外せる。このページでは、6 つの名前のリストから watanabe を消す本の code 8.6 を、手の操作と 1 行ずつの実行で見る。next だけの<a href="linked-list.html">連結リスト（挿入）</a>を先に見ておくと、違いが分かる。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>6 つの名前を先頭へ入れ、削除の前後を 1 行ずつ出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で削除</a><p>片方向は前の箱を探し、双方向は prev で付け替える。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>構造体</a><p>code 8.5。prev・name・next の 3 つの欄。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>作る</a><p>code 8.6。nil を作り、insert で先頭へ 6 回入れる。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>削除</a><p>code 8.6。erase が前後の 2 本を付け替える。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>出力</a><p>code 8.6。printList が、削除の前と後を出す。</p></li>
+      <li><a href="#s7" data-go="7"><span class="n">7</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 6 つの名前を入れ、削除の前後を出す</h2>
+    <p class="sh-meta"><span class="chip">名前 6 個</span><span class="chip">先頭へ 1 つずつ</span><span class="chip">watanabe を削除</span><span class="chip">2 行を出す</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 8.6 は、標準入力を読まない。main に書いた 6 つの名前を順にリストの先頭へ入れ、watanabe の箱を消す前と後で、リストの全体を 1 行ずつ出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">各行は、printList が名前のたびに <code>-&gt; </code> を出すので、最後の名前の後ろにも矢印と空白が付く。2 行を見比べると、消えたのは watanabe だけで、残りの名前の順は変わらない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="main の 6 つの名前の箱の列と、標準出力の 2 行。1 行めは削除の前、2 行めは削除の後"></svg></div>
+    <figcaption>図1　names は main の 56〜61 行め。標準出力は、削除の前の行（before）と後の行（after）の 2 行で、after の行に watanabe は無い。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で削除 ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で削除" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で削除 — 片方向は前の箱を探し、双方向は prev で付け替える</h2>
+    <p class="sh-meta"><span class="chip">watanabe を消す</span><span class="chip">前後の 2 本を付け替え</span><span class="chip">O(1)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">6 つの名前のリストから watanabe を消す。消したあとも、残りの名前は同じ順にたどれなければならない。まず、前の箱をどう知るかを、prev の有無で比べる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">2 本の付け替えは、どちらを先にしてもよい。どちらも watanabe の prev と next を読むだけで、watanabe 自身は書き換わらない。先頭や末尾の箱でも、前か後ろが nil になるだけで、同じ手順になる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="nil と 6 つの名前の箱が縦に並ぶ双方向連結リスト。各箱の next と prev の矢印、変数の表、いましている操作の説明"></svg></div>
+    <figcaption>図2　箱は nil から yamamoto まで縦に並ぶ。黒丸が next・prev の出どころで、next の矢印は列の片側を下り、prev の矢印は反対側を上る。prev を使わない段階では、prev の矢印を描かない。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 構造体 ================= -->
+<section class="scene sc-anim" id="s3" data-tab="構造体" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>構造体 — code 8.5 は prev・name・next の 3 つの欄</h2>
+    <p class="sh-meta"><span class="chip">code 8.5</span><span class="chip">Node *prev, *next</span><span class="chip">NULL</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 8.5 は、双方向連結リストの 1 つぶんを表す構造体 Node である。片方向の Node（8.2）に、前の Node を指す prev が 1 つ加わる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note"><a href="linked-list.html#s4">連結リスト（挿入）</a>の code 8.2 は、next と name の 2 つの欄だった。prev が増えた分、箱 1 つが持つポインタは 2 つになり、挿入と削除で付け替える矢印も増える。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 8.5 の全行と、実行中の行の照らし。prev・name・next の 3 つの欄を持つ Node の箱、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 8.5（全行）と、その行を実行した後の Node の箱。欄の名前は箱の上、型は箱の下に書いた。黒丸がポインタの出どころ、斜線が NULL。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 作る ================= -->
+<section class="scene sc-anim" id="s4" data-tab="作る" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>作る — code 8.6 は nil を作り、insert で先頭へ 6 回入れる</h2>
+    <p class="sh-meta"><span class="chip">code 8.6</span><span class="chip">insert（4 行）</span><span class="chip">番兵 nil</span><span class="chip">watanabe を覚える</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 8.6 の main は、番兵 nil を作ってから、名前を 1 つずつ Node にして insert で先頭へ入れる。insert は、片方向の 2 行に、prev を付け替える 2 行が加わる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">37 行めの <code>p-&gt;next</code> は、38 行めで書き換える前の、元の次の箱を指す。この順なので、後ろの箱の prev を v にできる。箱は入れ終えたときの順に並べ、まだ作っていない箱の場所は空けてある。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 8.6 の init・insert・main の作成のループと、実行中の行の照らし。nil と 6 つの名前の箱が縦に並ぶ双方向連結リスト、変数 i・names[i]・watanabe の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 8.6（init・insert・main の作成のループを抜き出した）と、その行を実行した後のリスト。新しい箱は、いつも今の先頭の 1 つ上に現れる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 削除 ================= -->
+<section class="scene sc-anim" id="s5" data-tab="削除" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>削除 — code 8.6 の erase は前後の 2 本を付け替える</h2>
+    <p class="sh-meta"><span class="chip">code 8.6</span><span class="chip">erase(v)</span><span class="chip">delete</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">erase(v) は、v の前の箱の next と後ろの箱の prev の 2 つを付け替えて、v をリストから外し、delete する。main は watanabe を消す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">erase が付け替えるのは 2 本で、リストが長くても変わらない。前の箱は <code>v-&gt;prev</code> で分かるので、先頭からたどる必要が無い。番兵 nil があるので、先頭や末尾の箱も同じ 2 行で消せる。nil 自身は 44 行めで除く。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 8.6 の erase と main の 77〜82 行め、実行中の行の照らし。nil と 6 つの名前の箱が縦に並ぶ双方向連結リスト、v とその前後の箱の表、標準出力、その行でしたことの説明"></svg></div>
+    <figcaption>図5　本の code 8.6（erase と、main の 77〜82 行め）と、その行を実行した後のリスト。付け替えた後の watanabe は、どちら向きにたどっても着かないので薄く描き、delete で消える。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 出力 ================= -->
+<section class="scene sc-anim" id="s6" data-tab="出力" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>出力 — printList は nil から next をたどる</h2>
+    <p class="sh-meta"><span class="chip">code 8.6</span><span class="chip">cur = cur->next</span><span class="chip">nil に戻って終わる</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">printList は、nil の次の先頭から next をたどって名前を出し、cur が nil に戻ったら終わる。prev は使わない。削除の前と後の 2 回の呼び出しを見る。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">削除の後は、ito の next が yamamoto なので、printList は watanabe を通らない。prev の付け替えの効果は、末尾から prev をたどったときにだけ見えるが、このコードは prev をたどらない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 8.6 の printList と、main の 77〜82 行め、実行中の行の照らし。連結リストの上を動く cur の印、変数 cur、標準出力、その行でしたことの説明"></svg></div>
+    <figcaption>図6　本の code 8.6 の printList と、main の 77〜82 行め。出力の長い行は、図の幅に合わせて折り返した。出し終えた箱は薄くなり、いま見ている箱に印が付く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 7 まとめ ================= -->
+<section class="scene sc-wrap" id="s7" data-tab="まとめ" aria-labelledby="h-s7">
+  <header class="sh a-sh">
+    <h2 id="h-s7"><span class="n">7</span>まとめ — 前後が分かるので、2 本の付け替えで消せる</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>双方向連結リストの Node は、name と next に加えて、前の Node を指す prev を持つ。作った直後は、prev も next も NULL である（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>消す箱 v の前は <code>v-&gt;prev</code>、後ろは <code>v-&gt;next</code> で分かる。prev の無い片方向では、前の箱を nil から next でたどって探すので、v が後ろにあるほど手間がかかる（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>erase は、前の箱の next と後ろの箱の prev の 2 本を付け替えて v を外し、delete する。ほかの箱は動かない（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>番兵 nil が先頭の前と末尾の後ろを兼ねるので、先頭や末尾の箱も同じ 2 行で消せる。nil だけは、44 行めで除く（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>insert は、片方向より 2 行多い。後ろの箱の prev と v の prev も付け替える。37 行めは、38 行めで next を書き換える前に読む（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>出力の printList は next だけをたどる。削除の後は、前の箱の next が後ろの箱を指すので、消した箱を通らない（<a class="xref" href="#s6" data-go="6">6</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>双方向連結リスト</th><td>各ノードが next（次）と prev（前）を持つ連結リスト。どちら向きにもたどれる。next だけの片方向は<a href="linked-list.html">連結リスト（挿入）</a>。</td></tr>
+        <tr><th>prev</th><td>前のノードを指すポインタの欄。先頭のノードの prev は nil を指し、nil の prev は末尾のノードを指す。</td></tr>
+        <tr><th>v-&gt;prev-&gt;next</th><td>v の prev が指すノードの next。<code>v-&gt;prev-&gt;next = v-&gt;next</code> は、v の前のノードの next に、v の次のノードを入れる。</td></tr>
+        <tr><th>番兵（nil）</th><td>先頭の前と末尾の後ろを兼ねる、name が空のノード。空のリストは nil だけで、prev も next も nil 自身を指す。</td></tr>
+        <tr><th>delete</th><td>new で作ったノードのメモリを解放する。erase は、リストから外したあとの v に使う。</td></tr>
+        <tr><th>O(1)</th><td>手間が箱の数 N によらず一定であること。v が分かっているときの erase は、付け替えが代入 2 回。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-8-5" data-code="8.5">
+struct Node {
+    Node *prev, *next;
+    string name; // ノードに付随している値
+
+    Node(string name_ = "") :
+    prev(NULL), next(NULL), name(name_) { }
+};
+</script>
+<script type="text/plain" id="src-8-6" data-code="8.6">
+#include <iostream>
+#include <string>
+#include <vector>
+using namespace std;
+
+// 連結リストの各ノードを表す構造体
+struct Node {
+    Node *prev, *next;
+    string name; // ノードに付随している値
+
+    Node(string name_ = "") :
+    prev(NULL), next(NULL), name(name_) { }
+};
+
+// 番兵を表すノードをグローバル領域に置いておく
+Node* nil;
+
+// 初期化
+void init() {
+    nil = new Node();
+    nil->prev = nil; 
+    nil->next = nil;
+}
+
+// 連結リストを出力する
+void printList() {
+    Node* cur = nil->next; // 先頭から出発
+    for (; cur != nil; cur = cur->next) {
+        cout << cur->name << " -> ";
+    }
+    cout << endl;
+}
+
+// ノード p の直後にノード v を挿入する
+void insert(Node* v, Node* p = nil) {
+    v->next = p->next;
+    p->next->prev = v;
+    p->next = v;
+    v->prev = p;
+}
+
+// ノード v を削除する
+void erase(Node *v) {
+    if (v == nil) return; // v が番兵の場合は何もしない
+    v->prev->next = v->next;
+    v->next->prev = v->prev;
+    delete v; // メモリを開放
+}
+
+int main() {
+    // 初期化
+    init();
+
+    // 作りたいノードの名前の一覧
+    // 最後尾のノード (「山本」) から順に挿入することに注意
+    vector<string> names = {"yamamoto",
+                            "watanabe",
+                            "ito",
+                            "takahashi",
+                            "suzuki",
+                            "sato"};
+
+    // 連結リスト作成: 各ノードを生成して連結リストの先頭に挿入していく
+    Node *watanabe;
+    for (int i = 0; i < (int)names.size(); ++i) {
+        // ノードを作成する
+        Node* node = new Node(names[i]);
+
+        // 作成したノードを連結リストの先頭に挿入する
+        insert(node);
+
+        // 「渡辺」ノードを保持しておく
+        if (names[i] == "watanabe") watanabe = node;
+    }
+
+    // 「渡辺」ノードを削除する
+    cout << "before: ";
+    printList(); // 削除前を出力
+    erase(watanabe);
+    cout << "after: ";
+    printList(); // 削除後を出力
+}
+</script>
+<!-- 例（code 8.5 は main が無いので、pre・post を足して動かす。8.6 は入力を読まない。out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "8.5", "code": "8.5", "pre": "#include <string>\nusing namespace std;\n", "compileOnly": true },
+  { "id": "8.5-run", "code": "8.5", "pre": "#include <iostream>\n#include <string>\nusing namespace std;\n", "post": "int main() { Node a(\"ito\"); cout << a.name << ' ' << (a.prev == NULL) << ' ' << (a.next == NULL) << endl; }\n", "in": "", "out": "ito 1 1\n" },
+  { "id": "8.6", "code": "8.6", "in": "", "out": "before: sato -> suzuki -> takahashi -> ito -> watanabe -> yamamoto -> \nafter: sato -> suzuki -> takahashi -> ito -> yamamoto -> \n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = { '8.5': A.src('src-8-5'), '8.6': A.src('src-8-6') };
+  // 本のコードの n 行めが想定どおりかを確かめて、行番号を返す（コードが変わったら、図とずれる前に例外で気づく）
+  const LN = (k, n, re) => { if (!re.test(SRC[k].lines[n - 1] || '')) throw new Error('code ' + k + ' の ' + n + ' 行めが ' + re + ' に合わない'); return n; };
+  // 値は載せたコードから読む（名前の一覧と、消す名前）
+  const NAMES = (/vector<string> names = \{([^}]*)\}/.exec(SRC['8.6'].text)[1].match(/"[^"]*"/g) || []).map((s) => s.slice(1, -1));
+  const NN = NAMES.length;
+  const TARGET = /names\[i\] == "(\w+)"/.exec(SRC['8.6'].lines[LN('8.6', 73, /names\[i\] == "\w+"/) - 1])[1];
+  LN('8.6', 79, new RegExp('erase\\(' + TARGET + '\\);'));
+  const OUTL = A.caseOf('8.6').out.replace(/\n$/, '').split('\n');
+
+  /* 標準出力の長い行を、 -> の切れ目で折り返す（2 行めからは「before: 」の幅だけ字下げ） */
+  function wrapOut(out, max) {
+    return out.split('\n').map((ln) => {
+      if (ln.length <= max) return ln;
+      const parts = ln.split(' -> '), rows = [''];
+      parts.forEach((pt, k) => {
+        const piece = pt + (k < parts.length - 1 ? ' -> ' : '');
+        if (!piece) return;
+        const last = rows[rows.length - 1];
+        if (last.length + piece.length > max + 1 && last.trim()) rows.push('        ' + piece); else rows[rows.length - 1] = last + piece;
+      });
+      return rows.join('\n');
+    }).join('\n');
+  }
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace({ q: 0 });
+  OUTL.forEach((ln, k) => { IO.ev(null, (s) => { s.q = k + 1; }, { op: 'q', k }); IO.tag('q' + k); });
+  IO.tag('all');
+  const TOKEN = OUTL.join('\n').split(/\s+/).filter(Boolean).indexOf(TARGET);   // 出力の中で、消す名前の語の番号
+  /* 縦長（スマートフォン）は、箱を小さくして 6 つを幅 500 に収め、標準出力は長い行を折り返す */
+  const LAY1 = {
+    wide: { w: 960, ttl: [101, 84], cells: [101, 104, { w: 118, h: 64, gap: 10, name: null, cls: 't-xl', idxCls: 't-sm t-dim t-mono' }], out: [101, 270, 758, 140, 46], wrap: 0 },
+    tall: { w: 500, ttl: [14, 22], cells: [14, 36, { w: 76, h: 48, gap: 3, cls: 't-md', idxCls: 't-sm t-dim t-mono' }], out: [10, 124, 480, 190, 22], wrap: 46 }
+  };
+  const IOW = (L, k) => OUTL.slice(0, k).map((ln) => (L.wrap ? wrapOut(ln, L.wrap) : ln));
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY1.tall : LAY1.wide;
+    S.text(L.ttl[0], L.ttl[1], 'names（main の 56〜61 行め。この順に入れる）', { cls: 't-md t-mid' }, g);
+    V.a = A.cells(g, L.cells[0], L.cells[1], NN, L.cells[2]);
+    V.a.vals(NAMES);
+    V.out = A.term(g, ...L.out.slice(0, 4), '標準出力', { cls: 't-lg', lh: L.out[4] });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.out[1] + L.out[3] + 8));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.out.set(IOW(V.L, s.q).join('\n'));
+    V.out.read(0, s.q > 0 ? TOKEN : -1);
+    for (let i = 0; i < NN; i++) V.a.mark(i, NAMES[i] === TARGET ? 'cur' : '');
+  }
+  const s1 = A.scene({
+    trace: IO, per: 1.2, tall: true,
+    steps: [
+      { where: 'names', title: '入れる名前は 6 つ', to: 'start',
+        text: '入力は標準入力ではなく、main の 56〜61 行めの 6 つの名前である。{d|yamamoto} から {d|sato} の順に、リストの先頭へ 1 つずつ入れる。64・73 行めで、{x|watanabe} の箱を覚えておく。' },
+      { where: '77〜78 行め', title: '削除の前を出す', to: 'q0',
+        text: '77 行めが before: を出し、78 行めがリストの全体を出す。入れた順と逆で、{d|sato} から {d|yamamoto} まで 6 つが並ぶ。{x|watanabe} は、このあと消す箱である。' },
+      { where: '79〜81 行め', title: '削除の後を出す', to: 'q1',
+        text: '79 行めで {x|watanabe} を削除し、80〜81 行めが after: に続けてリストを出す。watanabe だけが無く、ほかの 5 つは同じ順に残る。出力は 2 行で終わる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     連結リストの箱（A.list）。箱は nil から、入れ終えたときの順に縦に並べる。next は列の片側を下り、prev は反対側を上る。
+     まだ作っていない箱の場所は空けておく（新しい箱は、いつも今の先頭の 1 つ上に現れる）
+     ============================================================ */
+  const IDS = ['nil'].concat(NAMES.slice().reverse());
+  const LG = { nw: 104, pw: 28, h: 36 };
+  function mkList(g, X, Y0, pitch) {
+    const pos = {}, side = {};
+    IDS.forEach((id, k) => { pos[id] = [X, Y0 + k * pitch]; side[id] = k === 0 ? 'top' : k === IDS.length - 1 ? 'bottom' : 'left'; });
+    return A.list(g, pos, Object.assign({ prev: true, side }, LG));
+  }
+
+  /* ============================================================
+     場面2 手で削除（片方向なら前の箱を先頭から探す。双方向なら prev で分かる。そのあと前後の 2 本を付け替える）
+     状態: show・nx・pv リスト、hide prev を使わない段階か、cur 前の箱を探して進む印、walked next をたどった回数、
+           a・b v の前と後ろの箱、c1・c2 付け替えたあとの前の箱の next と後ろの箱の prev、dim たどれなくなった箱
+     ============================================================ */
+  const TI = IDS.indexOf(TARGET), PRE = IDS[TI - 1], POST = IDS[TI + 1];
+  const hBase = () => {
+    const nx = {}, pv = {};
+    IDS.forEach((id, k) => { nx[id] = IDS[(k + 1) % IDS.length]; pv[id] = IDS[(k + IDS.length - 1) % IDS.length]; });
+    return { show: IDS.slice(), nx, pv, hide: false, v: TARGET, cur: null, found: false, walked: null, a: null, b: null, c1: '', c2: '', dim: [] };
+  };
+  const T2 = A.trace(hBase());
+  for (let k = 0; k < TI; k++) T2.ev(null, (s) => { s.hide = true; s.cur = IDS[k]; s.walked = k; s.found = s.nx[IDS[k]] === TARGET; }, { op: 'walk', k });
+  T2.tag('walked');
+  T2.ev(null, (s) => { s.hide = false; s.cur = null; s.found = false; s.walked = 0; s.a = s.pv[s.v]; s.b = s.nx[s.v]; }, { op: 'know' }); T2.tag('know');
+  T2.ev(null, (s) => { s.nx[s.a] = s.nx[s.v]; s.c1 = s.nx[s.a]; }, { op: 'l1' }); T2.tag('l1');
+  T2.ev(null, (s) => { s.pv[s.b] = s.pv[s.v]; s.c2 = s.pv[s.b]; s.dim = [s.v]; }, { op: 'l2' }); T2.tag('l2');
+  T2.ev(null, (s) => { s.show = s.show.filter((id) => id !== s.v); delete s.nx[s.v]; delete s.pv[s.v]; s.dim = []; }, { op: 'del' }); T2.tag('del');
+
+  const HLAY = {
+    wide: { w: 960, X: 60, Y0: 52, pitch: 58, vars: [330, 64, 330, 150, 38, 8, 't-lg'], say: [330, 400, 620, 64] },
+    tall: { w: 500, X: 60, Y0: 52, pitch: 58, vars: [10, 452, 480, 160, 30, 6, 't-md'], say: [10, 676, 480, 64] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? HLAY.tall : HLAY.wide;
+    V.lv = mkList(g, L.X, L.Y0, L.pitch);
+    V.vars = A.vars(g, L.vars[0], L.vars[1], [['v', 'v（消す箱）'], ['walk', 'next をたどった回数'], ['a', 'v の前の箱'], ['b', 'v の後ろの箱'], ['c1', '前の箱の next'], ['c2', '後ろの箱の prev']],
+      { cols: 1, cw: L.vars[2], nw: L.vars[3], h: L.vars[4], gy: L.vars[5], cls: L.vars[6], ncls: 't-md' });
+    V.say = A.say(g, ...L.say, '操作', { lines: 2 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + (L.say[1] + L.say[3] + 8));
+    return V;
+  }
+  function viewHand(ev) {
+    const s = ev.s, kind = {}, tags = {}, field = {}, hot = [];
+    if (ev.op !== 'l2') tags[s.v] = 'v';   // l2 では、yamamoto の prev の弧が watanabe の札の位置を通る
+    if (ev.op === 'walk') {
+      for (let k = 0; k < ev.k; k++) kind[IDS[k]] = 'done';
+      kind[s.cur] = s.found ? 'hit' : 'cur';
+      tags[s.cur] = 'p';
+      if (ev.k > 0) hot.push([IDS[ev.k - 1], 'next']);
+    }
+    if (ev.op === 'know') { kind[s.a] = kind[s.b] = 'hit'; hot.push([s.v, 'prev'], [s.v, 'next']); }
+    if (ev.op === 'l1') { kind[s.a] = 'cur'; field[s.a] = 'next'; }
+    if (ev.op === 'l2') { kind[s.b] = 'cur'; field[s.b] = 'prev'; }
+    return { show: s.show, next: s.nx, prev: s.hide ? {} : s.pv, kind, tags, field, hot, dim: s.dim };
+  }
+  function sayHand(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'walk': return ev.k === 0 ? 'prev は使わない。前の箱を知るために、\nnil から next をたどっていく'
+        : s.found ? 'p は ' + s.cur + '。その next が ' + TARGET + ' なので、\n前の箱は ' + s.cur + '（next を ' + s.walked + ' 回たどった）'
+        : 'p は ' + s.cur + '。その next は ' + s.nx[s.cur] + ' で、\n' + TARGET + ' ではないので、次へ進む';
+      case 'know': return TARGET + ' の prev から ' + s.a + '、next から ' + s.b + ' が、\nたどらずに分かる';
+      case 'l1': return s.a + ' の next を ' + s.b + ' に向け直す。\n' + TARGET + ' を飛ばして、' + s.b + ' へつなぐ';
+      case 'l2': return s.b + ' の prev を ' + s.a + ' に向け直す。\n' + TARGET + ' へは、どちら向きにもたどれなくなった';
+      case 'del': return TARGET + ' の箱を消す。\n付け替えた矢印は 2 本だけ';
+    }
+    return TARGET + ' を消す。前後の箱を\nつなぎ直せばよい';
+  }
+  const handVals = (s) => ({ v: s.v, walk: s.walked == null ? '' : s.walked + ' 回', a: s.a || '', b: s.b || '', c1: s.c1, c2: s.c2 });
+  function drawHand(V, cur, prev, f) {
+    const a = viewHand(cur), b = cur === prev ? a : viewHand(prev), s = f >= 0.5 ? cur.s : prev.s, vals = handVals(s);
+    V.lv.set(a, b, f);
+    V.vars.set(vals, cur !== prev && f >= 0.5 ? A.changed(handVals(prev.s), handVals(cur.s), Object.keys(vals)) : []);
+    V.say.set(sayHand(f >= 0.5 ? cur : prev));
+  }
+  const s2 = A.scene({
+    trace: T2, per: 0.9, tall: true,
+    steps: [
+      { where: 'リスト', title: '消す箱は watanabe', to: 'start',
+        text: 'nil、sato、suzuki、takahashi、ito、watanabe、yamamoto の順に並ぶリストから、{x|watanabe} を消す。どの箱も、次の箱を指す next と、前の箱を指す prev を持つ。nil は先頭の前と末尾の後ろを兼ねる。' },
+      { where: 'prev が無いと', title: '前の箱は先頭から探す', to: 'walked', per: 0.75,
+        text: 'prev が無い片方向のリストなら、{x|watanabe} の前の箱を知る手段は、nil から next をたどることだけである。{d|ito} の next が watanabe だと分かるまでに、next を 4 回たどる。v が後ろにあるほど、回数も増える。' },
+      { where: 'prev があると', title: 'prev で前後が分かる', to: 'know', per: 1.1,
+        text: '双方向なら、watanabe の prev が前の {d|ito}、next が後ろの {d|yamamoto} を指している。たどる回数は 0 回で、リストが長くても変わらない。付け替える相手が、すぐに分かった。' },
+      { where: '前の next', title: '前の next を後ろへ', to: 'l1', per: 1.2,
+        text: 'ito の next を、watanabe から {x|yamamoto} に向け直す。これが 1 本め。nil から next をたどると、ito の次は yamamoto になり、watanabe を飛ばす。ただし prev をたどれば、まだ watanabe に着く。' },
+      { where: '後ろの prev', title: '後ろの prev を前へ', to: 'l2', per: 1.2,
+        text: 'yamamoto の prev を、watanabe から {x|ito} に向け直す。これが 2 本め。nil からどちら向きにたどっても watanabe には着かなくなり、箱が薄くなる。ほかの箱の矢印は、動かしていない。' },
+      { where: '箱を消す', title: 'watanabe の箱を片付ける', to: 'del', per: 1.2,
+        text: 'どこからもたどれなくなった watanabe の箱は、もう使わないので消す。リストは nil、sato、suzuki、takahashi、ito、yamamoto の順になる。付け替えたのは 2 本だけで、箱が何個あっても変わらない。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 構造体（code 8.5。2・3・5・6 行めを写した追跡）
+     状態: vst 欄を見せた段階、name 名前、pn・nn prev・next が NULL になったか
+     ============================================================ */
+  const X5 = 'ito';
+  function run85() {
+    const T = A.trace({ vst: 0, name: '', pn: false, nn: false });
+    T.ev(LN('8.5', 2, /Node \*prev, \*next;/), (s) => { s.vst = 1; }, { op: 'fprev' });
+    T.ev(2, (s) => { s.vst = 2; }, { op: 'fnext' }); T.tag('f-ptr');
+    T.ev(LN('8.5', 3, /string name;/), (s) => { s.vst = 3; }, { op: 'fname' }); T.tag('f-name');
+    T.ev(LN('8.5', 5, /Node\(string name_ = ""\) :/), null, { op: 'ctorcall' }); T.tag('ctorcall');
+    T.ev(LN('8.5', 6, /prev\(NULL\), next\(NULL\), name\(name_\)/), (s) => { s.vst = 4; s.name = X5; s.pn = s.nn = true; }, { op: 'ctor' }); T.tag('ctor');
+    // 作った Node の状態を、本のコードを動かした出力（ito 1 1）と比べる
+    A.check('code 8.5', T.s.name + ' ' + (T.s.pn ? 1 : 0) + ' ' + (T.s.nn ? 1 : 0) + '\n', A.caseOf('8.5-run').out);
+    return T;
+  }
+  const T85 = run85();
+  const LAY3 = {
+    wide: { w: 960, box: [110, 150], g: { nw: 150, pw: 44, h: 56 }, say: [14, 290, 442, 64], code: [466, 14, 488] },
+    tall: { w: 500, box: [131, 60], g: { nw: 150, pw: 44, h: 56 }, say: [10, 190, 480, 64], code: [6, 276, 488] }
+  };
+  function setupNode(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY3.tall : LAY3.wide, G = L.g, bx = L.box[0], by = L.box[1];
+    V.lv = A.list(g, { [X5]: L.box }, Object.assign({ prev: true, side: { [X5]: 'bottom' } }, G));
+    [['Node*', G.pw / 2], ['string', G.pw + G.nw / 2], ['Node*', G.pw + G.nw + G.pw / 2]].forEach(([t, dx]) => S.text(bx + dx, by + G.h + 22, t, { cls: 't-c t-mono t-sm t-mid' }, g));
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2 });
+    V.code = A.code(g, ...L.code, SRC['8.5'], { title: 'codes/' + LIST.file('8.5'), cls: 't-lg', lh: 18 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function viewNode(ev) {
+    const s = ev.s, field = {};
+    if (ev.op === 'fprev') field[X5] = 'prev';
+    if (ev.op === 'fnext') field[X5] = 'next';
+    if (ev.op === 'fname') field[X5] = 'name';
+    if (ev.op === 'ctor') field[X5] = ['prev', 'name', 'next'];
+    return { show: [X5], next: { [X5]: s.nn ? null : undefined }, prev: { [X5]: s.pn ? null : undefined }, label: { [X5]: s.name }, field, flabel: [X5] };
+  }
+  function sayNode(ev) {
+    switch (ev.op) {
+      case 'fprev': return 'Node *prev\n  → 前の Node を指す欄 prev';
+      case 'fnext': return 'Node *next\n  → 次の Node を指す欄 next';
+      case 'fname': return 'string name\n  → 名前を入れる欄 name';
+      case 'ctorcall': return 'Node(string name_ = "")\n  → Node("' + X5 + '") と呼ぶと、name_ は ' + X5;
+      case 'ctor': return 'prev(NULL), next(NULL), name(name_)\n  → prev・next は NULL、name は ' + X5;
+    }
+    return '';
+  }
+  const s3 = A.scene({
+    trace: T85, per: 1, tall: true,
+    steps: [
+      { where: '2 行め', title: 'prev と next の欄', to: 'f-ptr', per: 1.1,
+        text: '2 行めの `Node *prev, *next;` は、Node を指すポインタの欄を 2 つ宣言する。{x|prev} は前の Node、{x|next} は次の Node の場所を入れる欄で、図では黒丸から矢印が出る。' },
+      { where: '3 行め', title: '名前の欄', to: 'f-name',
+        text: '3 行めの `string name;` は、Node に付ける名前の欄である。連結リストの値は、この欄に入る。insert や erase は、name を書き換えず、prev と next だけを付け替える。' },
+      { where: '5〜6 行め', title: '作った直後は NULL', to: 'ctor', per: 1.2,
+        text: 'コンストラクタは、引数を name に入れ、prev と next を {x|NULL}（どこも指さない）にする。`Node("ito")` で作った直後の箱は、前にも後ろにもつながっていない。図では斜線で描く。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupNode(ctx, tall); },
+    draw(ctx, cur, prev, f) {
+      const V = ctx.state.V, a = viewNode(cur), b = cur === prev ? a : viewNode(prev);
+      V.code.at(cur.line);
+      V.lv.set(a, b, f);
+      V.say.set(sayNode(f >= 0.5 ? cur : prev));
+    }
+  });
+
+  /* ============================================================
+     code 8.6 の追跡（init・insert・erase・printList・main の 52〜81 行め）
+     状態: nodes 作った箱（id は name。番兵は 'nil'）、nx・pv 各箱の next・prev（null は NULL、無いのは作っていない）、
+           i・node・v・p・cur 変数（箱の id）、wp watanabe の変数、wd その宣言を実行したか、out 標準出力、dim たどれなくなった箱
+     ============================================================ */
+  function run86() {
+    const T = A.trace({ nodes: [], nx: {}, pv: {}, i: null, node: null, v: null, p: null, cur: null, wp: null, wd: false, out: '', dim: [] });
+    T.ev(LN('8.6', 52, /init\(\);/), null, { op: 'initcall' });
+    T.ev(LN('8.6', 20, /nil = new Node\(\);/), (s) => { s.nodes.push('nil'); s.nx.nil = null; s.pv.nil = null; }, { op: 'nilnew' });
+    T.ev(LN('8.6', 21, /nil->prev = nil;/), (s) => { s.pv.nil = 'nil'; }, { op: 'nilprev' });
+    T.ev(LN('8.6', 22, /nil->next = nil;/), (s) => { s.nx.nil = 'nil'; }, { op: 'nilnext' }); T.tag('init');
+    T.ev(LN('8.6', 64, /Node \*watanabe;/), (s) => { s.wd = true; }, { op: 'wdecl' }); T.tag('wdecl');
+    for (let i = 0; ; i++) {
+      const go = i < NN, k = 'i' + i;
+      T.ev(LN('8.6', 65, /for \(int i = 0; i < \(int\)names\.size\(\); \+\+i\)/), (s) => { s.i = i; s.node = s.v = s.p = null; }, { op: go ? 'loop' : 'exit', it: i });
+      if (!go) { T.tag('end'); break; }
+      const id = NAMES[i];
+      T.ev(LN('8.6', 67, /Node\* node = new Node\(names\[i\]\)/), (s) => { s.nodes.push(id); s.nx[id] = null; s.pv[id] = null; s.node = id; }, { op: 'new', it: i }); T.tag(k + ':new');
+      T.ev(LN('8.6', 70, /insert\(node\);/), (s) => { s.v = s.node; s.p = 'nil'; }, { op: 'call', it: i }); T.tag(k + ':call');
+      T.ev(LN('8.6', 36, /v->next = p->next;/), (s) => { s.nx[s.v] = s.nx[s.p]; }, { op: 'l1', it: i });
+      T.ev(LN('8.6', 37, /p->next->prev = v;/), (s) => { s.pv[s.nx[s.p]] = s.v; }, { op: 'l2', it: i });
+      T.ev(LN('8.6', 38, /p->next = v;/), (s) => { s.nx[s.p] = s.v; }, { op: 'l3', it: i });
+      T.ev(LN('8.6', 39, /v->prev = p;/), (s) => { s.pv[s.v] = s.p; }, { op: 'l4', it: i }); T.tag(k + ':l4');
+      T.ev(LN('8.6', 73, /if \(names\[i\] == "\w+"\) \w+ = node;/), (s) => { s.v = s.p = null; }, { op: 'wchk', it: i, eq: id === TARGET });
+      if (id === TARGET) T.ev(73, (s) => { s.wp = id; }, { op: 'wset', it: i });
+      T.tag(k + ':end');
+    }
+    // printList（26〜31 行め）。which は削除の前（b）か後（a）、line は呼んだ行
+    const printList = (which, line) => {
+      T.ev(LN('8.6', 27, /Node\* cur = nil->next;/), (s) => { s.cur = s.nx.nil; }, { op: 'plinit', which }); T.tag(which + ':init');
+      for (let first = true, n = 0; ; first = false, n++) {
+        const nxt = first ? T.s.cur : T.s.nx[T.s.cur], more = nxt !== 'nil';
+        T.ev(LN('8.6', 28, /for \(; cur != nil; cur = cur->next\)/), (s) => { s.cur = nxt; }, { op: more ? 'plloop' : 'plexit', first, which }); T.tag(which + ':h' + n);
+        if (!more) break;
+        T.ev(LN('8.6', 29, /cout << cur->name << " -> ";/), (s) => { s.out += s.cur + ' -> '; }, { op: 'plprint', which }); T.tag(which + ':p' + n);
+      }
+      T.ev(LN('8.6', 31, /cout << endl;/), (s) => { s.out += '\n'; }, { op: 'plend', which }); T.tag(which + ':end');
+      T.ev(line, (s) => { s.cur = null; }, { op: 'plret', which }); T.tag(which + ':ret');   // main の続きへ戻ると、cur は無くなる
+    };
+    T.ev(LN('8.6', 77, /cout << "before: ";/), (s) => { s.out += 'before: '; }, { op: 'cout', which: 'b' }); T.tag('b:cout');
+    T.ev(LN('8.6', 78, /printList\(\);/), null, { op: 'plcall', which: 'b' }); T.tag('b:call');
+    printList('b', 78);
+    T.ev(LN('8.6', 79, /erase\(watanabe\);/), (s) => { s.v = s.wp; }, { op: 'ecall' }); T.tag('e:call');
+    T.ev(LN('8.6', 44, /if \(v == nil\) return;/), null, { op: 'eguard' }); T.tag('e:guard');
+    T.ev(LN('8.6', 45, /v->prev->next = v->next;/), (s) => { s.nx[s.pv[s.v]] = s.nx[s.v]; }, { op: 'el1' }); T.tag('e:l1');
+    T.ev(LN('8.6', 46, /v->next->prev = v->prev;/), (s) => { s.pv[s.nx[s.v]] = s.pv[s.v]; s.dim = [s.v]; }, { op: 'el2' }); T.tag('e:l2');
+    T.ev(LN('8.6', 47, /delete v;/), (s) => { s.nodes = s.nodes.filter((id) => id !== s.v); delete s.nx[s.v]; delete s.pv[s.v]; s.dim = []; }, { op: 'edel' }); T.tag('e:del');
+    T.ev(LN('8.6', 80, /cout << "after: ";/), (s) => { s.v = null; s.out += 'after: '; }, { op: 'cout', which: 'a' }); T.tag('a:cout');   // erase から戻ると、v は無くなる
+    T.ev(LN('8.6', 81, /printList\(\);/), null, { op: 'plcall', which: 'a' }); T.tag('a:call');
+    printList('a', 81);
+    A.check('code 8.6', T.s.out, A.caseOf('8.6').out);
+    return T;
+  }
+  const T86 = run86();
+  const nm = (id) => (id == null ? 'NULL' : id);
+  const code86 = (g, x, y, w, show, opt) => A.code(g, x, y, w, SRC['8.6'], Object.assign({ title: 'codes/' + LIST.file('8.6'), cls: 't-lg', lh: 18, show, tailGap: false }, opt || {}));
+  const LAY4 = {
+    wide: { w: 960, X: 60, Y0: 52, pitch: 58, vars: [284, 52, 172, 74], say: [14, 476, 442, 64], code: [466, 14, 488] },
+    tall: { w: 500, X: 60, Y0: 52, pitch: 58, vars: [284, 52, 206, 74], say: [10, 476, 480, 64], code: [6, 556, 488] }
+  };
+  /* 場面4〜6 共通の組み立て。which: 4 作る、5 削除、6 出力。5・6 は標準出力の箱も持つ */
+  function setupCode86(ctx, tall, which) {
+    const g = ctx.svg, V = {}, L = tall ? LAY4.tall : LAY4.wide;
+    V.lv = mkList(g, L.X, L.Y0, L.pitch);
+    const names = which === 4 ? ['i', ['ni', 'names[i]'], ['wp', 'watanabe']] : which === 5 ? ['v', ['pv', 'v->prev'], ['nx', 'v->next']] : ['cur'];
+    V.vars = A.vars(g, L.vars[0], L.vars[1], names, { cols: 1, cw: L.vars[2], nw: L.vars[3], h: 28, cls: 't-md', ncls: 't-sm' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2 });
+    const show = which === 4 ? [[19, 23], [35, 40], [52, 52], [64, 74]] : which === 5 ? [[43, 48], [77, 82]] : [[26, 32], [77, 82]];
+    const OH = 150;
+    if (which === 4) {
+      V.code = code86(g, ...L.code, show);
+    } else if (tall) {
+      V.out = A.term(g, 10, L.code[1], 480, OH, '標準出力', { cls: 't-lg', lh: 21 });
+      V.code = code86(g, L.code[0], L.code[1] + OH + 12, L.code[2], show);
+    } else {
+      V.code = code86(g, ...L.code, show);
+      V.out = A.term(g, L.code[0], L.code[1] + V.code.h + 16, L.code[2], OH, '標準出力', { cls: 't-lg', lh: 21 });
+    }
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil((which === 4 ? L.code[1] : L.code[1] + OH + 12) + V.code.h + 8));
+    V.L = L;
+    return V;
+  }
+
+  /* ---------- 場面4 作る ---------- */
+  const BUILD = new Set(['initcall', 'nilnew', 'nilprev', 'nilnext', 'wdecl', 'loop', 'exit', 'new', 'call', 'l1', 'l2', 'l3', 'l4', 'wchk', 'wset']);
+  function viewBuild(ev) {
+    const s = ev.s, kind = {}, tags = {}, field = {};
+    if (ev.op === 'nilnew') { kind.nil = 'cur'; field.nil = ['prev', 'next']; }
+    if (ev.op === 'nilprev') { kind.nil = 'cur'; field.nil = 'prev'; }
+    if (ev.op === 'nilnext') { kind.nil = 'cur'; field.nil = 'next'; }
+    if (ev.op === 'new') kind[s.node] = 'cur';
+    if (ev.op === 'call') kind[s.v] = 'cur';
+    if (ev.op === 'l1') { kind[s.v] = 'cur'; field[s.v] = 'next'; }
+    if (ev.op === 'l2') { kind[s.nx[s.p]] = 'cur'; field[s.nx[s.p]] = 'prev'; }
+    if (ev.op === 'l3') { kind[s.p] = 'cur'; field[s.p] = 'next'; }
+    if (ev.op === 'l4') { kind[s.v] = 'cur'; field[s.v] = 'prev'; }
+    if (ev.op === 'wset') kind[s.wp] = 'hit';
+    if (ev.op === 'exit') s.nodes.forEach((id) => { kind[id] = 'hit'; });
+    if (s.node) tags[s.node] = 'node';
+    if (s.v) tags[s.v] = 'v';
+    if (s.p) tags[s.p] = 'p';
+    return { show: s.nodes, next: s.nx, prev: s.pv, kind, tags, field };
+  }
+  function sayBuild(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'initcall': return 'init()\n  → 初期化の関数を呼ぶ';
+      case 'nilnew': return 'nil = new Node()\n  → name が空の Node を作り、nil に入れる';
+      case 'nilprev': return 'nil->prev = nil\n  → nil の prev を nil 自身にする';
+      case 'nilnext': return 'nil->next = nil\n  → nil の next を nil 自身にする';
+      case 'wdecl': return 'Node *watanabe\n  → watanabe の箱を覚える変数（まだ空）';
+      case 'loop': return 'i < names.size()\n  → ' + s.i + ' < ' + NN + ' は true';
+      case 'exit': return 'i < names.size()\n  → ' + s.i + ' < ' + NN + ' は false、ループを出る';
+      case 'new': return 'node = new Node(names[' + s.i + '])\n  → ' + s.node + ' の Node を作る';
+      case 'call': return 'insert(node)\n  → v は ' + s.v + '、p は省いた引数で nil';
+      case 'l1': return 'v->next = p->next\n  → ' + s.v + ' の next を ' + nm(s.nx[s.v]) + ' にする';
+      case 'l2': return 'p->next->prev = v\n  → ' + s.nx[s.p] + ' の prev を ' + s.v + ' にする';
+      case 'l3': return 'p->next = v\n  → nil の next を ' + s.v + ' にする';
+      case 'l4': return 'v->prev = p\n  → ' + s.v + ' の prev を nil にする';
+      case 'wchk': return 'names[i] == "' + TARGET + '"\n  → ' + NAMES[s.i] + ' == ' + TARGET + ' は ' + (ev.eq ? 'true' : 'false');
+      case 'wset': return TARGET + ' = node\n  → ' + TARGET + ' は ' + s.wp + ' の箱を指す';
+    }
+    return '';
+  }
+  const buildVals = (s) => ({ i: s.i, ni: s.i != null && s.i < NN ? NAMES[s.i] : '', wp: !s.wd ? '' : s.wp == null ? '未設定' : s.wp });
+  const s4 = A.scene({
+    trace: T86, per: 0.8, tall: true,
+    only: (e) => BUILD.has(e.op),
+    steps: [
+      { where: '52・19〜22 行め', title: '空のリストは nil だけ', to: 'init', per: 1.1,
+        text: '52 行めの init() が、20 行めで nil を作り、21 行めで nil の prev、22 行めで nil の next を nil 自身に向ける。先頭の前も末尾の後ろも nil なので、空のリストは nil 1 つで表せる。' },
+      { where: '64〜70・36〜39 行め', title: '1 つめ: yamamoto', to: 'i0:end', per: 1,
+        text: '64 行めで watanabe の変数を用意し、67 行めが yamamoto の箱を作る。70 行めの insert(node) は、p を省いて nil にする。36〜39 行めで、v の next、nil の prev、nil の next、v の prev を付け替える。' },
+      { where: '37・73 行め', title: '2 つめ: watanabe', to: 'i1:end', per: 0.9,
+        text: '今度は nil の next が yamamoto なので、37 行めは yamamoto の prev を watanabe に書き換える。片方向に無い、後ろの箱の prev の付け替えである。73 行めが、watanabe の箱を覚える。' },
+      { where: 'i = 2〜5', title: '同じ 4 行のくり返し', to: 'i5:end', per: 0.3,
+        text: 'ito、takahashi、suzuki、sato と入れるたびに、36〜39 行めが 4 つのポインタを付け替える。新しい名前は、いつも先頭に入る。73 行めは、watanabe 以外の名前では何もしない。' },
+      { where: '65 行め', title: 'ループを出る', to: 'end', per: 0.8,
+        text: 'i が 6 になって 65 行めの条件が false になり、ループを出る。リストは nil → sato → … → yamamoto → nil と 1 周し、prev で逆向きにもたどれる。watanabe の変数は、リストの中の 1 つの箱を指す。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode86(ctx, tall, 4); },
+    draw(ctx, cur, prev, f) {
+      const V = ctx.state.V, a = viewBuild(cur), b = cur === prev ? a : viewBuild(prev);
+      V.code.at(cur.line);
+      V.lv.set(a, b, f);
+      const vals = buildVals(f >= 0.5 ? cur.s : prev.s);
+      V.vars.set(vals, cur !== prev && f >= 0.5 ? A.changed(buildVals(prev.s), buildVals(cur.s), ['i', 'ni', 'wp']) : []);
+      V.say.set(sayBuild(f >= 0.5 ? cur : prev));
+    }
+  });
+
+  /* ---------- 場面5 削除 ---------- */
+  const ERASE = (e) => ['ecall', 'eguard', 'el1', 'el2', 'edel'].indexOf(e.op) >= 0 || (e.op === 'plret' && e.which === 'a');
+  function viewErase(ev) {
+    const s = ev.s, kind = {}, tags = {}, field = {};
+    if (ev.op === 'ecall' || ev.op === 'eguard') kind[s.v] = 'cur';
+    if (ev.op === 'el1') { kind[s.pv[s.v]] = 'cur'; field[s.pv[s.v]] = 'next'; }
+    if (ev.op === 'el2') { kind[s.nx[s.v]] = 'cur'; field[s.nx[s.v]] = 'prev'; }
+    if (s.v && ev.op !== 'el2') tags[s.v] = 'v';   // el2 では、後ろの箱の prev の弧が v の札の位置を通る
+    return { show: s.nodes, next: s.nx, prev: s.pv, kind, tags, field, dim: s.dim };
+  }
+  function sayErase(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'ecall': return 'erase(watanabe)\n  → v は ' + s.v;
+      case 'eguard': return 'v == nil\n  → ' + s.v + ' == nil は false。先へ進む';
+      case 'el1': return 'v->prev->next = v->next\n  → ' + s.pv[s.v] + ' の next を ' + s.nx[s.v] + ' にする';
+      case 'el2': return 'v->next->prev = v->prev\n  → ' + s.nx[s.v] + ' の prev を ' + s.pv[s.v] + ' にする';
+      case 'edel': return 'delete v\n  → ' + s.v + ' の箱を解放する';
+      case 'plret': return 'printList()\n  → 削除の後のリストを出す（場面6）';
+    }
+    return '';
+  }
+  const eraseVals = (s) => ({ v: s.v || '', pv: s.v && s.pv[s.v] ? s.pv[s.v] : '', nx: s.v && s.nx[s.v] ? s.nx[s.v] : '' });
+  const s5 = A.scene({
+    trace: T86, per: 0.9, tall: true,
+    only: ERASE,
+    steps: [
+      { where: '79・44 行め', title: 'erase を呼ぶ', to: 'e:guard', per: 1.1,
+        text: '79 行めが、覚えておいた {x|watanabe} の箱を渡して erase を呼ぶ。44 行めは v が nil かを調べ、nil なら何もしない。今回は違うので、先へ進む。nil は、消してはいけない番兵である。' },
+      { where: '45 行め', title: '前の next を後ろへ', to: 'e:l1', per: 1.2,
+        text: '`v->prev->next = v->next` は、v の前の {d|ito} の next を、v の後ろの {d|yamamoto} にする。v の prev で前の箱が分かるので、nil から探す必要が無い。' },
+      { where: '46 行め', title: '後ろの prev を前へ', to: 'e:l2', per: 1.2,
+        text: '`v->next->prev = v->prev` は、v の後ろの yamamoto の prev を、v の前の ito にする。watanabe は、nil からどちら向きにたどっても着かなくなり、薄くなる。' },
+      { where: '47 行め', title: 'v を delete する', to: 'e:del', per: 1.2,
+        text: '`delete v` で、watanabe の箱のメモリを解放する。リストは nil、sato、suzuki、takahashi、ito、yamamoto の順で、ito と yamamoto が互いを指す。付け替えたのは 2 本だけである。' },
+      { where: '80・81 行め', title: '削除の後を出す', to: 'a:ret', per: 1.2,
+        text: '80〜81 行めが after: に続けてリストを出す。出力は watanabe を飛ばし、sato から yamamoto まで 5 つが並ぶ。printList の動きは、次の場面で見る。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode86(ctx, tall, 5); },
+    draw(ctx, cur, prev, f) {
+      const V = ctx.state.V, a = viewErase(cur), b = cur === prev ? a : viewErase(prev), s = f >= 0.5 ? cur.s : prev.s;
+      V.code.at(cur.line);
+      V.lv.set(a, b, f);
+      V.out.set(wrapOut(s.out, 46));
+      const vals = eraseVals(s);
+      V.vars.set(vals, cur !== prev && f >= 0.5 ? A.changed(eraseVals(prev.s), eraseVals(cur.s), ['v', 'pv', 'nx']) : []);
+      V.say.set(sayErase(f >= 0.5 ? cur : prev));
+    }
+  });
+
+  /* ---------- 場面6 出力 ---------- */
+  const PRINT = new Set(['cout', 'plcall', 'plinit', 'plloop', 'plprint', 'plexit', 'plend', 'plret']);
+  const visited = (s) => { const r = []; let k = s.nx.nil; while (s.cur != null && k && k !== 'nil' && k !== s.cur) { r.push(k); k = s.nx[k]; } return r; };
+  function viewPrint(ev, prevEv) {
+    const s = ev.s, kind = {}, tags = {}, hot = [];
+    visited(s).forEach((id) => { kind[id] = 'done'; });
+    if (s.cur) { kind[s.cur] = 'cur'; tags[s.cur] = 'cur'; }
+    if (ev.op === 'plinit') hot.push(['nil', 'next']);
+    if ((ev.op === 'plexit' || (ev.op === 'plloop' && !ev.first)) && prevEv.s.cur) hot.push([prevEv.s.cur, 'next']);
+    return { show: s.nodes, next: s.nx, prev: s.pv, kind, tags, hot };
+  }
+  function sayPrint(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'cout': return 'cout << "' + (ev.which === 'b' ? 'before' : 'after') + ': "\n  → "' + (ev.which === 'b' ? 'before' : 'after') + ': " を出す';
+      case 'plcall': return 'printList()\n  → リストを出す関数を呼ぶ';
+      case 'plinit': return 'cur = nil->next\n  → cur は先頭の ' + s.cur;
+      case 'plloop': return ev.first ? 'cur != nil\n  → ' + s.cur + ' != nil は true' : 'cur = cur->next; cur != nil\n  → cur は ' + s.cur + '。' + s.cur + ' != nil は true';
+      case 'plexit': return 'cur = cur->next; cur != nil\n  → cur は nil。nil != nil は false';
+      case 'plprint': return 'cout << cur->name << " -> "\n  → ' + s.cur + ' -> を出す';
+      case 'plend': return 'cout << endl\n  → 改行して、1 行を終える';
+      case 'plret': return 'printList() が終わる\n  → main の次の行へ戻る';
+    }
+    return '';
+  }
+  const s6 = A.scene({
+    trace: T86, per: 0.5, tall: true,
+    only: (e) => PRINT.has(e.op),
+    steps: [
+      { where: '77・78・27 行め', title: '削除の前: 先頭から', to: 'b:init', per: 0.9,
+        text: '77 行めが before: を出し、78 行めが printList を呼ぶ。27 行めで cur を nil の next、つまり先頭の {d|sato} にする。nil 自身の name は出さない。' },
+      { where: '28〜29 行め', title: '名前を出して進む', to: 'b:p4', per: 0.45,
+        text: 'cur が nil でない間、29 行めが cur の name と -> を出し、28 行めの cur = cur->next が次の箱へ進む。sato、suzuki、takahashi、ito、watanabe の順に出していく。' },
+      { where: '28・31 行め', title: 'nil に戻って終わる', to: 'b:ret', per: 0.7,
+        text: '最後の yamamoto を出したあと、その next は nil なので cur が nil に戻る。28 行めの条件が false になってループを出て、31 行めの endl が 1 行を終える。' },
+      { where: '80・81 行め', title: '削除の後: watanabe は無い', to: 'a:ret', per: 0.35,
+        text: '削除の後の呼び出しでは、ito の next が yamamoto なので、cur は ito から yamamoto へ進み、watanabe を通らない。同じ printList が、5 つだけを出す。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode86(ctx, tall, 6); },
+    draw(ctx, cur, prev, f) {
+      const V = ctx.state.V, a = viewPrint(cur, prev), b = cur === prev ? a : viewPrint(prev, prev), s = f >= 0.5 ? cur.s : prev.s;
+      V.code.at(cur.line);
+      V.lv.set(a, b, f);
+      V.out.set(wrapOut(s.out, 46));
+      V.vars.set({ cur: s.cur }, cur !== prev && f >= 0.5 && cur.s.cur !== prev.s.cur ? ['cur'] : []);
+      V.say.set(sayPrint(f >= 0.5 ? cur : prev));
+    }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5, s6 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

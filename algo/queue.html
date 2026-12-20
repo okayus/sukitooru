@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>キュー（リングバッファ） — アルゴリズム — 透き通る</title>
+<meta name="description" content="先に入れた値から先に取り出すキューを、配列と head・tail の 2 つの添字で作る。端まで来たら 0 に戻すリングバッファを、手の操作と本のコード（code 9.2）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="キュー（リングバッファ） — アルゴリズム — 透き通る">
+<meta property="og:description" content="配列と head・tail で作るキューと、端で 0 に戻るリングバッファを、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">キュー（リングバッファ）</h1>
+    <p class="standfirst">キューは、先に入れた値から先に取り出す入れ物である。このページでは、本の code 9.2 が配列 qu と 2 つの添字 head・tail だけで enqueue と dequeue を作る様子を、手の操作とコードの 1 行ずつの実行で見る。添字が配列の端に来たら 0 に戻して配列を使い回すので、リングバッファと呼ぶ。後に入れた値から先に出る<a href="stack.html">スタック</a>とは、出る順が逆になる。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>main の 6 回の操作と、出力の 2 行。入れた順に出てくる。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で動かす</a><p>配列と head・tail で、入れる・取り出すを手でたどる。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>端で戻る</a><p>MAX を 5 に縮めて、添字が 0 に戻る様子と、満杯・空を見る。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>コードにする</a><p>code 9.2 を 1 行ずつ実行する。main の 6 回の操作を順に。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 入れた順に出てくる</h2>
+    <p class="sh-meta"><span class="chip">標準入力なし</span><span class="chip">操作 6 回</span><span class="chip">出力 2 行</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">キューには、末尾へ値を足す enqueue と、先頭の値を取り出す dequeue がある。code 9.2 は入力を読まず、main が 3 つ入れて 2 つ取り出し、もう 1 つ入れる。取り出した値が出力になる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">取り出すたびに配列の残りを前へ詰める作り方もあるが、その手間は中身の数に比例する。code 9.2 は詰めずに、先頭の位置を表す head を 1 進めるだけで済ませる（場面2）。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="main の 6 回の操作と、取り出して返る値。キューの中身は入れた順に先頭から並ぶ。取り出した値は標準出力に 1 行ずつ出る"></svg></div>
+    <figcaption>図1　6 回の操作を順に実行したときのキューの中身（入れた順）。値の札は、入れる値が末尾へ、取り出す値が先頭から標準出力へ動く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で動かす ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で動かす" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で動かす — 入れる位置と取り出す位置を進める</h2>
+    <p class="sh-meta"><span class="chip">配列 qu</span><span class="chip">head = 取り出す位置</span><span class="chip">tail = 入れる位置</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">値を入れる配列 qu のほかに、2 つの添字を持つ。head は次に取り出す位置、tail は次に入れる位置で、値は head から tail の手前までに並ぶ。2 つが同じなら空である。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">取り出した箱の値は、消さなくてよい。head より前の箱は中身に数えないだけで、tail がその箱へ戻ってきたときに、新しい値で上書きされる（場面3）。値を消したり詰めたりしないので、1 回の操作で触る箱は 1 つで済む。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="配列 qu の先頭 6 個の箱と最後の添字、次に入れる箱を指す tail の札と、次に取り出す箱を指す head の札。いまの操作の説明、変数の表、標準出力"></svg></div>
+    <figcaption>図2　配列 qu は MAX = 100000 個の箱で、先頭の 6 個と最後の添字だけを描いた。中身（head から tail の手前まで）はデータの色の箱で、取り出し済みの値は薄い字で示す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 端で戻る ================= -->
+<section class="scene sc-anim" id="s3" data-tab="端で戻る" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>端で戻る — MAX を 5 に縮めて見る</h2>
+    <p class="sh-meta"><span class="chip">MAX = 5（本のコードは 100000）</span><span class="chip">MAX になったら 0</span><span class="chip">入るのは MAX − 1 個</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">本のコードの MAX は 100000 で、main の操作では端に届かない。この場面だけ MAX を 5 に縮め、同じ操作の続きで、端での戻り方と、満杯・空の見分け方を見る。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">本のコードの MAX は 100000 なので、main の 6 回の操作では、満杯にも端での折り返しにもならない（場面4）。この場面の値は、MAX を 5 に縮めた場合に限る。入るのは MAX − 1 個までである。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="5 個の箱の配列 qu と、配列の外を表す破線の箱。tail の札と head の札が、端から 0 へ戻る 2 本の弧に沿って動く。いまの操作の説明、変数の表、標準出力"></svg></div>
+    <figcaption>図3　MAX を 5 に縮めた配列 qu。破線の箱は、tail や head が MAX になった一瞬の位置で、2 本の弧が 0 への戻りを示す。取り出し済みの値は薄い字で残る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 コードにする ================= -->
+<section class="scene sc-anim" id="s4" data-tab="コードにする" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>コードにする — code 9.2 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 9.2</span><span class="chip">qu・head・tail</span><span class="chip">enqueue・dequeue</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 9.2 である。配列 qu と head・tail はグローバル変数で、init・enqueue・dequeue が書き換える。main は 6 回の操作を順に呼ぶ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">isFull は enqueue の 26 行めで、isEmpty は dequeue の 37 行めで呼ぶ。27〜28 行めと 38〜39 行めの error の分岐は、この main では通らない（満杯にも空にもならない）。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 9.2 の板と、実行中の行の照らし。いまの呼び出し、標準出力、配列 qu と tail・head の札、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 9.2（段階ごとに、動く関数と main の呼び出しだけを板に出し、省いた行は「…」にした）と、その行を実行した後の配列・変数。配列は、MAX = 100000 個のうち先頭の 6 個と最後の添字だけを描く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 入れる位置と取り出す位置を進める</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>キューは、先に入れた値から先に取り出す。末尾へ足す enqueue と、先頭から取り出す dequeue で使う。後に入れた値から出るスタックとは、出る順が逆になる（<a class="xref" href="#s1" data-go="1">1</a>）。</li>
+      <li>配列 qu と 2 つの添字で持つ。enqueue は qu[tail] に置いて tail を進め、dequeue は qu[head] を返して head を進める。値は head から tail の手前までで、取り出しても詰め直さない（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>head == tail なら空、head == (tail + 1) % MAX なら満杯。1 つ空けないと、満杯のときも head == tail になって空と見分けられないので、入るのは MAX − 1 個までである（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>tail や head が MAX になったら 0 に戻す。配列の端と端をつないだ輪のように使うので、リングバッファと呼ぶ（<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>どちらの操作も、箱を 1 つ書くか読むかして添字を 1 進めるだけなので、手間は中身の数に依らず O(1) である。この main の 6 回の操作では、満杯にも端での折り返しにもならない（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>キュー</th><td>先に入れた値から先に取り出すデータ構造。先入れ先出し（FIFO）という。</td></tr>
+        <tr><th>enqueue・dequeue</th><td>キューの末尾へ値を足す操作と、先頭の値を取り出して返す操作。</td></tr>
+        <tr><th>head・tail</th><td>code 9.2 の添字。head は次に取り出す箱、tail は次に入れる箱。値は head から tail の手前まで。</td></tr>
+        <tr><th>リングバッファ</th><td>配列の端に来た添字を 0 に戻し、端と端がつながった輪のように使う作り方。</td></tr>
+        <tr><th>剰余 %</th><td>割り算の余り。(tail + 1) % MAX は、tail + 1 が MAX なら 0、そうでなければ tail + 1 のまま。</td></tr>
+        <tr><th>空・満杯</th><td>head == tail が空、head == (tail + 1) % MAX が満杯。満杯のとき、箱を 1 つ使わずに残す。</td></tr>
+        <tr><th>O(1)</th><td>手間が中身の数に依らず、一定であること。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-9-2" data-code="9.2">
+#include <iostream>
+#include <vector>
+using namespace std;
+const int MAX = 100000; // キュー配列の最大サイズ
+
+int qu[MAX]; // キューを表す配列
+int tail = 0, head = 0; // キューの要素区間を表す変数
+
+// キューを初期化する
+void init() {
+    head = tail = 0;
+}
+
+// キューが空かどうかを判定する
+bool isEmpty() {
+    return (head == tail);
+}
+
+// キューが満杯かどうかを判定する
+bool isFull() {
+    return (head == (tail + 1) % MAX);
+}
+
+// enqueue
+void enqueue(int x) {
+    if (isFull()) {
+        cout << "error: queue is full." << endl;
+        return;
+    }
+    qu[tail] = x;
+    ++tail;
+    if (tail == MAX) tail = 0; // リングバッファの終端に来たら 0 に
+}
+
+// dequeue
+int dequeue() {
+    if (isEmpty()) {
+        cout << "error: queue is empty." << endl;
+        return -1;
+    }
+    int res = qu[head];
+    ++head;
+    if (head == MAX) head = 0; // リングバッファの終端に来たら 0 に
+    return res;
+}
+
+int main() {
+    init(); // キューを初期化
+
+    enqueue(3); // キューに 3 を挿入する {} -> {3}
+    enqueue(5); // キューに 5 を挿入する {3} -> {3, 5}
+    enqueue(7); // キューに 7 を挿入する {3, 5} -> {3, 5, 7}
+
+    cout << dequeue() << endl; // {3, 5, 7} -> {5, 7} で 3 を出力
+    cout << dequeue() << endl; // {5, 7} -> {7} で 5 を出力
+
+    enqueue(9); // 新たに 9 を挿入する {7} -> {7, 9}
+}
+</script>
+<!-- 例（code 9.2 は入力を読まない。out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "9.2", "code": "9.2", "in": "", "out": "3\n5\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-9-2');
+  // MAX（4 行め）と main の呼び出し（47〜58 行め）は、載せたコードから読む
+  const MAXC = Number(/const int MAX = (\d+);/.exec(SRC.text)[1]);
+  const MAINLN = SRC.lines.findIndex((s) => /^int main\(\)/.test(s)) + 1;
+  const OPS = [];   // main の呼び出し { ln, kind: 'init' | 'enq' | 'deq', x }
+  SRC.lines.forEach((s, k) => {
+    if (k + 1 <= MAINLN) return;
+    const m = /^\s*enqueue\((-?\d+)\);/.exec(s);
+    if (/^\s*init\(\);/.test(s)) OPS.push({ ln: k + 1, kind: 'init' });
+    else if (m) OPS.push({ ln: k + 1, kind: 'enq', x: Number(m[1]) });
+    else if (/^\s*cout << dequeue\(\) << endl;/.test(s)) OPS.push({ ln: k + 1, kind: 'deq' });
+  });
+
+  /* ============================================================
+     追跡: init・enqueue・dequeue（9〜45 行め）と main の呼び出しを 1 行ずつ写したもの
+     状態: MAX、head・tail、qu（書いた箱だけ { 添字: 値 }。MAX が大きくても写しが重くならない）、out 標準出力、
+           call いまの呼び出し、x（enqueue の引数）、res（dequeue の res）、ret 返す値、log 操作ごとの結果
+     MAXV を変えて同じ関数を動かせる（場面3 は MAX = 5）。ops の行 ln が null なら main の行は無い
+     ============================================================ */
+  const LN = { init: 11, isEmpty: 16, isFull: 21, eIf: 26, eErr: 27, eRet: 28, ePut: 30, eInc: 31, eWrap: 32,
+    dIf: 37, dErr: 38, dRet0: 39, dTake: 41, dInc: 42, dWrap: 43, dRet: 44 };
+  const LNRE = { init: /head = tail = 0/, isEmpty: /return \(head == tail\)/, isFull: /return \(head == \(tail \+ 1\) % MAX\)/, eIf: /if \(isFull\(\)\)/,
+    eErr: /error: queue is full/, eRet: /return;/, ePut: /qu\[tail\] = x/, eInc: /\+\+tail/, eWrap: /if \(tail == MAX\) tail = 0/,
+    dIf: /if \(isEmpty\(\)\)/, dErr: /error: queue is empty/, dRet0: /return -1/, dTake: /int res = qu\[head\]/, dInc: /\+\+head/,
+    dWrap: /if \(head == MAX\) head = 0/, dRet: /return res/ };
+  Object.keys(LN).forEach((k) => { if (!LNRE[k].test(SRC.lines[LN[k] - 1] || '')) console.error('[algo] 追跡の行番号 ' + k + '（' + LN[k] + ' 行め）が本のコードと合わない'); });
+
+  // head から tail の手前までの値（輪の順）
+  const itemsOf = (s) => { const r = []; for (let i = s.head; i !== s.tail; i = (i + 1) % s.MAX) r.push(s.qu[i]); return r; };
+
+  function runQ(MAXV, ops) {
+    const T = A.trace({ MAX: MAXV, head: 0, tail: 0, qu: {}, out: '', call: null, x: null, res: null, ret: null, log: [] });
+    ops.forEach((op, k) => {
+      if (op.kind === 'init') {
+        T.ev(op.ln, (s) => { s.call = 'init()'; s.ret = null; }, { op: 'call', fn: 'init' });
+        T.ev(LN.init, (s) => { s.head = s.tail = 0; }, { op: 'init' });
+        T.ev(op.ln, null, { op: 'back' });
+      } else if (op.kind === 'enq') {
+        const full = T.s.head === (T.s.tail + 1) % MAXV;
+        T.ev(op.ln, (s) => { s.call = 'enqueue(' + op.x + ')'; s.x = op.x; s.ret = null; }, { op: 'call', fn: 'enq' });
+        T.ev(LN.eIf, null, { op: 'ask', fn: 'isFull' });
+        T.ev(LN.isFull, null, { op: 'test', fn: 'isFull', v: full });
+        T.ev(LN.eIf, null, { op: 'branch', fn: 'isFull', v: full });
+        if (full) {
+          T.ev(LN.eErr, (s) => { s.out += 'error: queue is full.\n'; }, { op: 'error', fn: 'enq' });
+          T.ev(LN.eRet, null, { op: 'return', fn: 'enq' });
+        } else {
+          T.ev(LN.ePut, (s) => { s.qu[s.tail] = op.x; }, { op: 'put' });
+          T.ev(LN.eInc, (s) => { s.tail++; }, { op: 'inc', p: 'tail' });
+          const w = T.s.tail === MAXV;
+          T.ev(LN.eWrap, null, { op: 'wtest', p: 'tail', v: w });
+          if (w) T.ev(LN.eWrap, (s) => { s.tail = 0; }, { op: 'wrap', p: 'tail' });
+        }
+        // main に戻ると、enqueue の中の x は無くなる
+        T.ev(op.ln, (s) => { s.x = null; s.log.push({ kind: 'enq', ln: op.ln, x: op.x, ret: null, full, items: itemsOf(s) }); }, { op: 'back' });
+      } else {
+        const empty = T.s.head === T.s.tail;
+        let ret = -1, idx = null;
+        T.ev(op.ln, (s) => { s.call = 'dequeue()'; s.ret = null; }, { op: 'call', fn: 'deq' });
+        T.ev(LN.dIf, null, { op: 'ask', fn: 'isEmpty' });
+        T.ev(LN.isEmpty, null, { op: 'test', fn: 'isEmpty', v: empty });
+        T.ev(LN.dIf, null, { op: 'branch', fn: 'isEmpty', v: empty });
+        if (empty) {
+          T.ev(LN.dErr, (s) => { s.out += 'error: queue is empty.\n'; }, { op: 'error', fn: 'deq' });
+          T.ev(LN.dRet0, (s) => { s.ret = -1; }, { op: 'ret', err: true });
+        } else {
+          idx = T.s.head; ret = T.s.qu[idx];
+          T.ev(LN.dTake, (s) => { s.res = ret; }, { op: 'take', idx });
+          T.ev(LN.dInc, (s) => { s.head++; }, { op: 'inc', p: 'head' });
+          const w = T.s.head === MAXV;
+          T.ev(LN.dWrap, null, { op: 'wtest', p: 'head', v: w });
+          if (w) T.ev(LN.dWrap, (s) => { s.head = 0; }, { op: 'wrap', p: 'head' });
+          T.ev(LN.dRet, (s) => { s.ret = ret; }, { op: 'ret' });
+        }
+        // main に戻ると、dequeue の中の res は無くなる。返った値を出す
+        T.ev(op.ln, (s) => { s.out += ret + '\n'; s.res = null; s.log.push({ kind: 'deq', ln: op.ln, x: null, ret, empty, items: itemsOf(s) }); }, { op: 'out', from: idx, val: ret });
+      }
+      T.tag('o' + k + ':end');
+    });
+    return T;
+  }
+  const R = runQ(MAXC, OPS);
+  A.check('code 9.2', R.s.out, A.caseOf('9.2').out);
+
+  // 場面3 の MAX = 5。main の 7 回の呼び出し（OPS。init を含む）のあとに、11・13・15 を入れ、4 回取り出す。
+  // 出力は、本のコードの MAX を 5 に書き換えて同じ呼び出しを g++ で動かしたもの
+  const DEMO_OPS = OPS.concat([{ ln: null, kind: 'enq', x: 11 }, { ln: null, kind: 'enq', x: 13 }, { ln: null, kind: 'enq', x: 15 },
+    { ln: null, kind: 'deq' }, { ln: null, kind: 'deq' }, { ln: null, kind: 'deq' }, { ln: null, kind: 'deq' }]);
+  const D = runQ(5, DEMO_OPS);
+  A.check('MAX = 5 の例', D.s.out, '3\n5\nerror: queue is full.\n7\n9\n11\n13\n');
+
+  /* ============================================================
+     場面1 入力と出力（6 回の操作と、操作のあとのキューの中身。追跡 R の結果を使う）
+     ============================================================ */
+  const LOG = R.s.log;
+  const IO = A.trace({ q: 0 });
+  const firstDeq = LOG.findIndex((r) => r.kind === 'deq'), lastDeq = LOG.map((r) => r.kind).lastIndexOf('deq');
+  LOG.forEach((r, k) => {
+    IO.ev(null, (s) => { s.q = k + 1; }, { op: 'q', k });
+    if (k === firstDeq - 1) IO.tag('enq');
+    if (k === lastDeq) IO.tag('deq');
+  });
+  IO.tag('all');
+  const outLines = (n) => LOG.slice(0, n).filter((r) => r.kind === 'deq').map((r) => r.ret).join('\n');
+  // 配置。縦読み（tall）は幅 500 の 1 列に組み替える
+  const IOL = {
+    wide: { w: 960, t1: [84, 56], r: { y0: 92, dy: 64, ln: 84, call: 96, arrow: 278, box: 308 }, qt: [480, 56], q: { x: 480, y: 112, w: 92, h: 72, gap: 12 }, term: [480, 300, 404, 190] },
+    tall: { w: 500, t1: [10, 204], r: { y0: 220, dy: 50, ln: 62, call: 74, arrow: 236, box: 262 }, qt: [10, 28], q: { x: 22, y: 76, w: 104, h: 64, gap: 12 }, term: [10, 528, 480, 112] }
+  };
+  const IOFS = 19, IOLH = 34, IOQN = 4;
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? IOL.tall : IOL.wide, R_ = L.r;
+    V.L = L;
+    S.text(L.t1[0], L.t1[1], 'main の 6 回の操作', { cls: 't-md t-mid' }, g);
+    V.rows = LOG.map((r, k) => {
+      const y = R_.y0 + k * R_.dy, o = { y };
+      o.g = S.g({}, g);
+      S.text(R_.ln, y + 22, r.ln + ' 行め', { cls: 't-end t-xs t-dim t-mono' }, o.g);
+      o.call = S.text(R_.call, y + 24, r.kind === 'enq' ? 'enqueue(' + r.x + ')' : 'dequeue()', { cls: 't-xl t-mono' }, o.g);
+      if (r.kind === 'deq') {
+        S.text(R_.arrow, y + 24, '→', { cls: 't-xl t-mid' }, o.g);
+        o.box = S.rect(R_.box, y, 72, 36, { rx: 4, cls: 'f-sf s-rule w15' }, o.g);
+        o.val = S.text(R_.box + 36, y + 26, '', { cls: 't-c t-xl t-mono' }, o.g);
+      }
+      return o;
+    });
+    S.text(L.qt[0], L.qt[1], 'キューの中身（入れた順）', { cls: 't-md t-mid' }, g);
+    V.q = A.cells(g, L.q.x, L.q.y, IOQN, { w: L.q.w, h: L.q.h, gap: L.q.gap, idx: false, cls: 't-xxl' });
+    V.head = A.pointer(g, '先頭', { cls: 't-md' });
+    V.tail = A.pointer(g, '末尾', { up: false, cls: 't-md' });
+    V.out = A.term(g, ...L.term, '標準出力', { cls: 't-xl', fs: IOFS, lh: IOLH });
+    V.fly = A.flyer(g, { cls: 't-xl', arc: 36 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + (L.term[1] + L.term[3] + 10));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const moving = cur.op === 'q', s = moving && f < 1 ? prev.s : cur.s;
+    const r = moving ? LOG[cur.k] : null, L = V.L, Q = L.q, T = L.term;
+    V.rows.forEach((o, k) => {
+      const on = k < s.q || (moving && cur.k === k);
+      o.g.style.display = on ? '' : 'none';
+      o.call.setAttribute('class', 't-xl t-mono' + (moving && cur.k === k ? ' t-b' : ''));
+      if (o.box) {
+        const done = k < s.q;
+        o.val.textContent = done ? LOG[k].ret : '';
+        o.box.setAttribute('class', done ? 'f-d-soft s-d w15' : 'f-sf s-rule w15');
+      }
+    });
+    const items = s.q > 0 ? LOG[s.q - 1].items : [];
+    for (let i = 0; i < IOQN; i++) {
+      let m = i < items.length ? 'hit' : 'empty';
+      if (r && r.kind === 'deq' && f < 1 && i === 0) m = 'cur';
+      if (r && r.kind === 'enq' && f >= 1 && i === items.length - 1) m = 'cur';
+      V.q.val(i, items[i]).mark(i, m);
+    }
+    V.head.show(items.length > 0);
+    V.tail.show(items.length > 0);
+    if (items.length > 0) {
+      V.head.at(V.q.cx(0), Q.y + Q.h + 8);
+      V.tail.at(V.q.cx(items.length - 1), Q.y - 6);
+    }
+    V.out.set(outLines(s.q));
+    // 値の札: enqueue は操作の行から末尾の箱へ、dequeue は先頭の箱から標準出力の次の行へ
+    let fly = null;
+    if (r && f > 0 && f < 1) {
+      const row = V.rows[cur.k], my = Q.y + Q.h / 2;
+      if (r.kind === 'enq') fly = [String(r.x), L.r.call + 140, row.y + 18, V.q.cx(r.items.length - 1), my];
+      else fly = [String(r.ret), V.q.cx(0), my, T[0] + 24, T[1] + 22 + IOFS - 7 + outLines(cur.k).split('\n').filter(Boolean).length * IOLH];
+    }
+    if (fly) V.fly.at(fly[0], fly[1], fly[2], fly[3], fly[4], f); else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 1.4, tall: true,
+    steps: [
+      { where: '入れる', title: 'enqueue は末尾に足す', to: 'enq',
+        text: 'enqueue(x) は、キューの末尾に値 x を足す。3、5、7 の順に 3 回呼ぶと、キューには入れた順に {d|3}、{d|5}、{d|7} が並ぶ。取り出すときに出てくるのは、先頭の 3 である。' },
+      { where: '取り出す', title: 'dequeue は先頭から取り出す', to: 'deq',
+        text: 'dequeue() は、先頭の値を取り出して返す。先頭から出るので、返る値は入れた順の {d|3}、{d|5} になり、main がそのまま 1 行ずつ出力する。7 はキューに残る。' },
+      { where: 'もう 1 つ入れる', title: 'enqueue(9) で末尾へ', to: 'all',
+        text: '最後の enqueue(9) は、末尾に 9 を足す。キューの中身は先頭から 7、9 になる。この後に取り出す呼び出しは無いので、7 と 9 は出力に出ず、出力は 3 と 5 の 2 行になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     キューの絵（配列 qu の箱と、tail・head の札）。場面2・3・4 が使う
+     c: { x, y, w, h, gap, n（描く箱の数）, ell（最後に「…」の箱を足し、最後の添字を書く）, ring（配列の外の箱と、端から先頭への弧）,
+          MAX, cls, ncls, idxCls, pcls（札の字） }
+     draw(cur, prev, f, o) は cur・prev・f だけから描く。o.fly が真なら、取り出した値を出す事象で元の箱を照らす
+     ============================================================ */
+  const inQ = (s, i) => (s.head <= s.tail ? i >= s.head && i < s.tail : i >= s.head || i < s.tail);
+  function mkQ(g, c) {
+    const V = { c };
+    V.cells = A.cells(g, c.x, c.y, c.n + (c.ell ? 1 : 0), { w: c.w, h: c.h, gap: c.gap, name: 'qu', cls: c.cls, ncls: c.ncls, idxCls: c.idxCls });
+    const cx = (i) => V.cells.cx(i);
+    if (c.ell) { V.cells.val(c.n, '…').mark(c.n, 'dim'); V.cells.I[c.n].textContent = String(c.MAX - 1); }
+    const yT = c.y - 3, yH = c.y + c.h + 26, yA = c.y - 46, yB = c.y + c.h + 72;   // tail の札の先端、head の札の先端、弧の始点・終点の高さ
+    if (c.ring) {
+      S.rect(cx(c.n) - c.w / 2, c.y, c.w, c.h, { rx: 4, cls: 'f-none s-dim w1 dash' }, g);
+      S.text(cx(c.n), c.y + c.h / 2 + 4, '配列の外', { cls: 't-c t-sm t-dim' }, g);
+      S.text(cx(c.n), c.y + c.h + 15, String(c.MAX), { cls: 't-c t-dim ' + c.idxCls }, g);
+      V.arcs = A.links(g);
+    }
+    V.tl = A.pointer(g, 'tail', { up: false, cls: c.pcls });
+    V.hd = A.pointer(g, 'head', { cls: c.pcls });
+    V.draw = (cur, prev, f, o) => {
+      o = o || {};
+      const post = f >= 0.5, s = post ? cur.s : prev.s;
+      // 今の操作で書く・読む箱は x、中身は d、取り出し済みの値は薄く、まだ書いていない箱は空
+      const hot = (i) => {
+        if (cur.op === 'put' || (cur.op === 'error' && cur.fn === 'enq')) return post && i === cur.s.tail;
+        if (cur.op === 'take') return post && i === cur.idx;
+        if (cur.op === 'out') return !!o.fly && f < 1 && i === cur.from;
+        return false;
+      };
+      for (let i = 0; i < c.n; i++) {
+        const v = s.qu[i];
+        V.cells.val(i, v === undefined ? '' : v).mark(i, hot(i) ? 'cur' : inQ(s, i) ? 'hit' : v !== undefined ? 'done' : '');
+      }
+      // 札は、添字が進む事象で前の箱から次の箱へすべる。端から 0 への戻りは、弧に沿って回り込む
+      const move = (p, ptr, tipY, sign) => {
+        const a = prev.s[p], b = cur.s[p];
+        let x = cx(post ? b : a), y = tipY;
+        if (a !== b) {
+          if (cur.op === 'wrap') { const t = U.ease.inOut(U.clamp(f / 0.8, 0, 1)); x = U.lerp(cx(a), cx(b), t); y = tipY + sign * 52 * Math.sin(Math.PI * t); }
+          else x = U.lerp(cx(a), cx(b), U.ease.inOut(U.clamp(f / 0.6, 0, 1)));
+        }
+        ptr.at(x, y).label(p + ' = ' + (post ? b : a));
+      };
+      move('tail', V.tl, yT, -1);
+      move('head', V.hd, yH, 1);
+      if (V.arcs) {
+        const w = cur.op === 'wrap' ? cur.p : null;
+        V.arcs.set([
+          { x1: cx(c.n), y1: yA, x2: cx(0), y2: yA, c: w === 'tail' ? 'x' : 'dim', bend: -70, dash: true, label: 'tail → 0' },
+          { x1: cx(c.n), y1: yB, x2: cx(0), y2: yB, c: w === 'head' ? 'x' : 'dim', bend: 80, dash: true, label: 'head → 0' }
+        ]);
+      }
+    };
+    return V;
+  }
+
+  /* ============================================================
+     場面2・3 手で動かす（コードを見ずに、箱への書き込み・読み出しと、添字の移動だけを見せる）
+     場面2 は main の操作（MAX = 100000）、場面3 は MAX = 5 にした続き
+     ============================================================ */
+  const handOnly = (e) => ['init', 'put', 'take', 'inc', 'wrap', 'out', 'error'].indexOf(e.op) >= 0;
+  // 配置。縦読み（tall）は幅 500 の 1 列に組み替える（説明は 2 行、標準出力は下）
+  const HAND = {
+    plain: {
+      MAX: MAXC, n: 6, ell: true, ring: false,
+      note: ['配列 qu は MAX = ' + MAXC + ' 個の箱。', '先頭の 6 個と、最後の添字だけを描く。'],
+      wide: { w: 960, op: [360, 50], say: [360, 90], q: { x: 96, y: 206, w: 76, h: 72, gap: 8 }, term: [700, 40, 240, 112], vars: [60, 420, 4, 176, 78, 10, 44], note: [60, 516] },
+      tall: { w: 500, op: [250, 30], say: [250, 62], q: { x: 50, y: 170, w: 56, h: 60, gap: 6 }, term: [10, 452, 480, 100], vars: [10, 300, 2, 236, 78, 8, 40], note: [10, 412] }
+    },
+    ring: {
+      MAX: 5, n: 5, ell: false, ring: true,
+      note: ['本のコードの MAX は ' + MAXC + '。この場面だけ', 'MAX = 5 に縮めて、同じコードの動きを見る。'],
+      wide: { w: 960, op: [360, 50], say: [360, 90], q: { x: 96, y: 206, w: 88, h: 72, gap: 10 }, term: [700, 40, 240, 214], vars: [60, 420, 4, 176, 78, 10, 44], note: [60, 516] },
+      tall: { w: 500, op: [250, 30], say: [250, 62], q: { x: 38, y: 214, w: 64, h: 60, gap: 8 }, term: [10, 576, 480, 200], vars: [10, 424, 2, 236, 78, 8, 40], note: [10, 536] }
+    }
+  };
+  function setupHand(ctx, cfg, tall) {
+    const g = ctx.svg, V = {}, L = tall ? cfg.tall : cfg.wide;
+    V.L = L; V.tall = tall;
+    V.op = S.text(L.op[0], L.op[1], '', { cls: 't-c t-xl t-mono t-b' }, g);
+    V.say = [S.text(L.say[0], L.say[1], '', { cls: 't-c t-lg' }, g)];
+    if (tall) V.say.push(S.text(L.say[0], L.say[1] + 22, '', { cls: 't-c t-lg' }, g));
+    V.q = mkQ(g, Object.assign({ MAX: cfg.MAX, n: cfg.n, ell: cfg.ell, ring: cfg.ring, cls: tall ? 't-xl' : 't-xxl', ncls: 't-lg', idxCls: 't-sm t-dim t-mono', pcls: 't-md' }, L.q));
+    const v = L.vars;
+    V.vars = A.vars(g, v[0], v[1], [['MAX', 'MAX'], ['head', 'head'], ['tail', 'tail'], ['n', '中身の数']], { cols: v[2], cw: v[3], nw: v[4], gx: v[5], h: v[6], cls: tall ? 't-lg' : 't-xl', ncls: 't-md' });
+    V.out = A.term(g, ...L.term, '標準出力', { cls: 't-lg', lh: 22 });
+    V.fly = A.flyer(g, { cls: 't-lg', arc: 30 });
+    if (tall) cfg.note.forEach((t, k) => S.text(L.note[0], L.note[1] + k * 20, t, { cls: 't-md t-mid' }, g));
+    else S.text(L.note[0], L.note[1], cfg.note.join(' '), { cls: 't-md t-mid' }, g);
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + (L.term[1] + L.term[3] + 10));
+    return V;
+  }
+  function sayHand(ev) {
+    const s = ev.s, M = s.MAX;
+    switch (ev.op) {
+      case 'init': return 'head と tail を 0 にする。キューは空';
+      case 'put': return 'tail = ' + s.tail + ' の qu[' + s.tail + '] に ' + s.x + ' を置く';
+      case 'inc': return ev.p + ' を 1 進めて ' + s[ev.p] + ' にする' + (s[ev.p] === M ? '。MAX と同じ' : '');
+      case 'wrap': return ev.p + ' が MAX = ' + M + ' と同じなので、0 に戻す';
+      case 'take': return 'head = ' + s.head + ' の qu[' + s.head + '] から ' + s.res + ' を取り出す';
+      case 'out': return '取り出した ' + ev.val + ' を出力する';
+      case 'error': return ev.fn === 'enq' ? 'head == (tail + 1) % MAX\n→ ' + s.head + ' == (' + s.tail + ' + 1) % ' + M + ' は true。満杯で入れない'
+        : 'head == tail\n→ ' + s.head + ' == ' + s.tail + ' は true。空で取り出せない';
+    }
+    return '';
+  }
+  const handVals = (s) => ({ MAX: s.MAX, head: s.head, tail: s.tail, n: ((s.tail - s.head + s.MAX) % s.MAX) + ' 個' });
+  function drawHand(V, cur, prev, f) {
+    const post = f >= 0.5, s = post ? cur.s : prev.s, e = post ? cur : prev;
+    V.q.draw(cur, prev, f, { fly: true });
+    V.op.textContent = s.call || '';
+    const lines = sayHand(e).split('\n');
+    if (V.tall) { V.say[0].textContent = lines[0]; V.say[1].textContent = lines[1] || ''; } else V.say[0].textContent = lines.join('  ');
+    const vals = handVals(s);
+    V.vars.set(vals, post && cur !== prev ? A.changed(handVals(prev.s), vals, ['head', 'tail', 'n']) : []);
+    const so = cur.op === 'out' && f < 1 ? prev.s : cur.s;
+    V.out.set(so.out);
+    // 値の札: 取り出した箱から標準出力の次の行へ
+    const c = V.q.c, T = V.L.term;
+    if (cur.op === 'out' && f > 0 && f < 1) {
+      const n = prev.s.out.split('\n').filter(Boolean).length;
+      V.fly.at(String(cur.val), V.q.cells.cx(cur.from), c.y + c.h / 2, T[0] + 24, T[1] + 22 + 15 - 5 + n * 22, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s2 = A.scene({
+    trace: R, only: handOnly, per: 0.9, tall: true,
+    steps: [
+      { where: '初め', title: '空のキュー', to: 'o0:end',
+        text: '初めは head = tail = 0 で、キューは空。MAX は 100000 なので、図には qu の先頭の 6 個と、最後の添字だけを描く。配列の大きさは、入れても取り出しても変わらない。' },
+      { where: '3 つ入れる', title: 'tail に置いて、tail を進める', to: 'o3:end',
+        text: 'enqueue は、tail の位置に値を置いて tail を 1 進める。{d|3}、{d|5}、{d|7} を入れると qu[0]〜qu[2] に並び、tail は 3 になる。中身は head = 0 から tail の手前までの 3 個。' },
+      { where: '取り出す', title: 'head から取って、head を進める', to: 'o4:end',
+        text: 'dequeue は、head の位置の値を取り出して head を 1 進める。先頭の {d|3} が出て、head は 1 になる。qu[0] の 3 は消さずに残るが、head より前なので、もう中身ではない。' },
+      { where: 'もう 1 つ取り出す', title: '5 が出て、head は 2', to: 'o5:end',
+        text: 'もう 1 度取り出すと、qu[1] の {d|5} が出て head は 2 になる。標準出力は 3、5 の順で、入れた順と同じになる。中身は、head から tail の手前までの qu[2] の 7 だけが残る。' },
+      { where: '9 を入れる', title: '残りの続きに入る', to: 'o6:end',
+        text: 'enqueue(9) は、tail = 3 の qu[3] に {d|9} を置いて tail を 4 にする。中身は qu[2] と qu[3] の 7、9。どの操作も、箱を 1 つ書くか読むかして添字を 1 進めるだけで済む。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, HAND.plain, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+  const s3 = A.scene({
+    trace: D, only: handOnly, per: 0.9, tall: true,
+    steps: [
+      { where: '続きから', title: '3 つ入れて 2 つ取り出した後', to: 'o5:end', per: 0.3,
+        text: 'MAX = 5 の配列で、場面2 と同じく 3、5、7 を入れて 2 つ取り出すと、head = 2、tail = 3 になり、中身は qu[2] の 7 だけになる。ここから続ける。' },
+      { where: 'tail が端に着く', title: 'tail が 5 になったら 0 に戻す', to: 'o7:end',
+        text: '9 を入れて tail が 4 になり、11 を入れると、tail は 5 になる。5 は MAX と同じで配列の外なので、{x|0} に戻す。qu[0] は取り出し済みの箱なので、次の値はそこへ入れられる。' },
+      { where: '端をまたぐ', title: '先頭の箱へ戻って入れる', to: 'o8:end',
+        text: '13 は tail = 0 の qu[0] に入る。中身は head = 2 から tail = 1 の手前まで、qu[2]・qu[3]・qu[4]・qu[0] の順に 7、9、11、13 となり、配列の端をまたいで続く。' },
+      { where: '満杯', title: '1 つ空けて満杯と判定する', to: 'o9:end',
+        text: 'enqueue(15) は、head == (tail + 1) % MAX が 2 == 2 で成り立つので、満杯と判定されて入らない。qu[1] は中身の外だが、ここへ入れると tail が 2 になって head と等しくなり、空と区別できない。' },
+      { where: 'head も端に着く', title: 'head も 5 で 0 に戻す', to: 'o12:end', per: 0.7,
+        text: '7、9、11 を取り出すと、head は 3、4、5 と進み、5 になったところで {x|0} に戻る。取り出す側も、入れる側と同じに、端で 0 に戻す。中身は qu[0] の 13 だけになる。' },
+      { where: '空', title: 'head == tail で空', to: 'o13:end',
+        text: '13 を取り出すと、head は 1 になって tail と等しくなる。head == tail は空の印である。空のときの dequeue は、38〜39 行めで error を出して -1 を返す。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, HAND.ring, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 コードにする（main の 6 回の操作を順に）。板は段階ごとに、動く関数と main の呼び出しだけを見せる
+     ============================================================ */
+  const SHOW = { I: [[4, 7], [10, 12], [47, 48]], E: [[20, 22], [25, 33], [47, 52], [57, 57]], D: [[15, 17], [36, 47], [54, 55]] };
+  const LAY = {
+    wide: { w: 960, call: [14, 14, 300, 58], out: [328, 14, 128, 86], q: { x: 46, y: 162, w: 52, h: 56, gap: 6 }, vars: [14, 292, 144, 56, 8], say: [14, 430, 442, 76], code: [466, 14, 488] },
+    tall: { w: 500, call: [10, 10, 300, 58], out: [320, 10, 170, 86], q: { x: 50, y: 140, w: 56, h: 52, gap: 6 }, vars: [10, 264, 236, 70, 8], say: [10, 376, 480, 76], code: [6, 470, 488] }
+  };
+  function setupCode(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY.tall : LAY.wide;
+    V.call = A.say(g, ...L.call, 'いまの呼び出し', { cls: 't-lg' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg', lh: 22 });
+    V.q = mkQ(g, Object.assign({ MAX: MAXC, n: 6, ell: true, ring: false, cls: 't-lg', ncls: 't-lg', idxCls: 't-xs t-dim t-mono', pcls: 't-sm' }, L.q));
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['head', 'tail', 'x', 'res', 'MAX'], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { cls: 't-lg', lines: 2 });
+    V.boards = {}; V.hh = {};
+    Object.keys(SHOW).forEach((k) => {
+      V.boards[k] = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('9.2'), cls: 't-lg', lh: 18, show: SHOW[k] });
+      V.hh[k] = Math.ceil(L.code[1] + V.boards[k].h + 8);   // 縦読みの図の高さ（段階の板に合わせる）
+      if (!tall && L.code[1] + V.boards[k].h > 556) console.error('[algo] code 9.2 の板 ' + k + ' が図の高さ（560）からはみ出す: ' + Math.round(L.code[1] + V.boards[k].h));
+    });
+    V.svg = g; V.tall = tall; V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + V.hh.E);
+    return V;
+  }
+  function sayCode(ev) {
+    const s = ev.s, M = s.MAX;
+    switch (ev.op) {
+      case 'call': return ev.fn === 'init' ? 'init() を呼ぶ' : ev.fn === 'enq' ? 'enqueue(' + s.x + ') を呼ぶ' : 'dequeue() を呼ぶ';
+      case 'init': return 'head = tail = 0\n→ head も tail も 0（キューは空）';
+      case 'ask': return ev.fn === 'isFull' ? 'isFull() を呼んで、満杯かを確かめる' : 'isEmpty() を呼んで、空かを確かめる';
+      case 'test': return ev.fn === 'isFull'
+        ? 'head == (tail + 1) % MAX\n→ ' + s.head + ' == (' + s.tail + ' + 1) % ' + M + ' は ' + ev.v
+        : 'head == tail\n→ ' + s.head + ' == ' + s.tail + ' は ' + ev.v;
+      case 'branch': return (ev.fn === 'isFull' ? 'isFull()' : 'isEmpty()') + ' は ' + ev.v + (ev.v ? '\n→ error を出して戻る' : '\n→ if の中は飛ばす');
+      case 'put': return 'qu[tail] = x\n→ qu[' + s.tail + '] = ' + s.qu[s.tail];
+      case 'inc': return '++' + ev.p + '\n→ ' + ev.p + ' は ' + s[ev.p];
+      case 'wtest': return ev.p + ' == MAX\n→ ' + s[ev.p] + ' == ' + M + ' は ' + ev.v;
+      case 'wrap': return ev.p + ' = 0\n→ ' + ev.p + ' は 0 に戻る';
+      case 'take': return 'res = qu[head]\n→ res = qu[' + ev.idx + '] = ' + s.res;
+      case 'ret': return ev.err ? 'return -1\n→ -1 を返す' : 'return res\n→ ' + s.ret + ' を返す';
+      case 'out': return 'cout << dequeue()\n→ ' + ev.val + ' を出す';
+      case 'error': return ev.fn === 'enq' ? 'cout << "error: queue is full."' : 'cout << "error: queue is empty."';
+      case 'return': return 'return\n→ enqueue を終える';
+      case 'back': return s.call + ' が終わり、main に戻る';
+    }
+    return '';
+  }
+  const codeVals = (s) => ({ head: s.head, tail: s.tail, x: s.x, res: s.res, MAX: s.MAX });
+  function drawCode(V, cur, prev, f, info) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s, bd = info.st.board;
+    Object.keys(V.boards).forEach((k) => { V.boards[k].g.style.display = k === bd ? '' : 'none'; });
+    const B = V.boards[bd];
+    if (V.tall) { const vb = '0 0 ' + V.L.w + ' ' + V.hh[bd]; if (V.svg.getAttribute('viewBox') !== vb) V.svg.setAttribute('viewBox', vb); }
+    if (cur.line != null && B.y(cur.line) == null) console.error('[algo] ' + cur.line + ' 行めが板 ' + bd + ' に無い');
+    B.at(cur.line);
+    V.call.set(c.call ? c.call + (c.ret != null ? '  → ' + c.ret : '') : '');
+    V.out.set(s.out);
+    V.q.draw(cur, prev, f);
+    V.say.set(sayCode(cur));
+    const vals = codeVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)) : []);
+  }
+  const s4 = A.scene({
+    trace: R, per: 0.5, tall: true,
+    steps: [
+      { where: '4〜12・48 行め', title: '空のキューを用意する', to: 'o0:end', per: 0.6, board: 'I',
+        text: '4〜7 行めが配列 qu と head・tail を用意し、48 行めの init() が 11 行めで head と tail を 0 にする。2 つが等しいとき、キューは空である。qu は int の箱を MAX 個持つ。' },
+      { where: '50・26〜32 行め', title: 'enqueue(3) — 満杯でなければ置く', to: 'o1:end', per: 0.55, board: 'E',
+        text: 'enqueue(3) は、26 行めで isFull() を呼ぶ。21 行めの head == (tail + 1) % MAX は 0 == 1 で false なので、30 行めの qu[tail] = x で qu[0] に 3 を置き、31 行めで tail を 1 にする。' },
+      { where: '51・52 行め', title: '5 と 7 も同じ手順', to: 'o3:end', per: 0.4, board: 'E',
+        text: '5 と 7 も同じ手順で、qu[1]・qu[2] に入る。3 回入れた後は head = 0、tail = 3 で、head から tail の手前までの 3 個がキューの中身になる。32 行めの tail == MAX は、どの回も false である。' },
+      { where: '54・37〜44 行め', title: 'dequeue — 先頭から取る', to: 'o4:end', per: 0.5, board: 'D',
+        text: 'dequeue は、37 行めで isEmpty()（head == tail）が false と確かめ、41 行めで qu[head] の 3 を res に取り、head を 1 進める。44 行めが 3 を返し、54 行めが出力する。' },
+      { where: '55 行め', title: '2 回めの dequeue', to: 'o5:end', per: 0.5, board: 'D',
+        text: '2 回めの dequeue は、qu[1] の 5 を取り出して head を 2 にし、55 行めが 5 を出力する。qu[0]・qu[1] の値は残っているが、head より前なので、もう中身ではない。' },
+      { where: '57 行め', title: 'enqueue(9) — 続きに入る', to: 'o6:end', per: 0.55, board: 'E',
+        text: '最後の enqueue(9) は、tail = 3 の qu[3] に 9 を置いて、tail を 4 にする。中身は qu[2] と qu[3] の 7、9。この後に出力は無いので、標準出力は 3 と 5 の 2 行のままである。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawCode(ctx.state.V, cur, prev, f, info); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

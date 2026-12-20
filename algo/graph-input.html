@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>グラフを隣接リストで持つ — アルゴリズム — 透き通る</title>
+<meta name="description" content="頂点 5 個・辺 7 本の入力から、辺を 1 本読むたびに出発点の行へ行き先を足して隣接リストを作る様子を、手の操作と本のコード（code 10.3・10.4）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="グラフを隣接リストで持つ — アルゴリズム — 透き通る">
+<meta property="og:description" content="辺を 1 本読むたびに、出発点の頂点の行へ行き先を足す。隣接リストを作るコードを、手の操作と 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">グラフを隣接リストで持つ</h1>
+    <p class="standfirst">グラフは、頂点ごとに「そこから 1 本の辺で行ける頂点」を並べた行で持てる。この持ち方が隣接リストである。このページでは、頂点 5 個・辺 7 本の入力から本のコード（code 10.3）が行を作る様子を、手で作る手順と 1 行ずつの実行で見る。続けて、辺に重みを付けた形（code 10.4）を見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>頂点数 N、辺数 M と、辺の行。何も出力せず、行の集まり G が残る。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で作る</a><p>辺を入力の順に読み、出発点の行の末尾に行き先を足す。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 10.3 を 1 行ずつ実行する。無向グラフなら、逆向きも足す形も見る。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>重み付き</a><p>code 10.4。行の箱が、行き先だけの int から、行き先と重みの Edge になる。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。2 つのコードは何も出力しないので、g++ 15.2 でコンパイルして例の入力を読み切って終わることを確かめ、G の中身は、本のコードを 1 行ずつ写した追跡から描いた。例の入力はこのページで選んだ。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 頂点数・辺数と、辺の行</h2>
+    <p class="sh-meta"><span class="chip">N = 5</span><span class="chip">M = 7</span><span class="chip">出力なし</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">グラフを入力にするとき、1 行めに頂点の数 N と辺の数 M、続く M 行に辺が 1 本ずつ並ぶ。本の code 10.3 は、これを読んで頂点ごとの行 G を作り、何も出力しない。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">本のコードは、頂点番号が 0 から N − 1 までの入力を前提にしている。G(N) の添字が 0 から N − 1 だからである。1 から始まる問題では、読んだ値から 1 を引くなどの調整が要る。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 8 行、5 つの頂点を 7 本の矢印の辺で結んだグラフ、頂点ごとの行 G[0] から G[4]、何も出力しない標準出力"></svg></div>
+    <figcaption>図1　標準入力の 1 行めが頂点数と辺数、続く行が辺になる。辺の脇の #1〜#7 は、入力の行の順。隣接リスト G はプログラムの中に残るだけで、出力はされない。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で作る ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で作る" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で作る — 辺を読むたびに、出発点の行へ足す</h2>
+    <p class="sh-meta"><span class="chip">辺 7 本</span><span class="chip">箱 7 個</span><span class="chip">G[a] の末尾</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ入力から隣接リストを手で作る。辺を入力の順に 1 本ずつ読み、出発点の行の末尾に行き先を足す。行は頂点ごとに別々で、初めはすべて空である。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">隣接リストの箱は、辺 1 本につき 1 個だけ作る。N × N の表（隣接行列）で持つ方法は、辺が少なくても N² 個のマスを持つので、辺の少ないグラフでは隣接リストのほうが小さく済む。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="5 つの頂点を 7 本の矢印の辺で結んだグラフ、頂点ごとの行 G[0] から G[4]。いまの辺の行き先の札が、出発点の行の末尾へ飛んで箱になる"></svg></div>
+    <figcaption>図2　読んでいる辺の出発点と行を照らし、行き先の札が行の末尾の破線の箱へ飛ぶ。辺の脇の #1〜#7 は入力の順で、並びが行の中の順になる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 10.3 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 10.3</span><span class="chip">vector&lt;vector&lt;int&gt;&gt;</span><span class="chip">push_back</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 10.3 である。G は vector&lt;vector&lt;int&gt;&gt; で、for 文の 1 回が辺 1 本ぶんになり、その中の 16 行めが「行の末尾に足す」にあたる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">G の添字は 0 から N − 1 までなので、a がこの範囲を出る入力では、<code>G[a]</code> が範囲の外を触ってしまう。本のコードは入力が正しいと仮定していて、確かめる行を持たない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 10.3 の 4 行め以降と、実行中の行の照らし。標準入力、頂点ごとの行 G[0] から G[4]、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 10.3（1〜3 行めの #include などは省いた）と、その行を実行した後の標準入力・G・変数。「この行でしたこと」は、その行の式を具体的な値で書いたもの。最後の段階だけ、19 行めのコメントを外した場合を見せる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 重み付き ================= -->
+<section class="scene sc-anim" id="s4" data-tab="重み付き" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>重み付き — 行の箱が Edge になる</h2>
+    <p class="sh-meta"><span class="chip">code 10.4</span><span class="chip">struct Edge</span><span class="chip">long long w</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 10.4 は、辺に重みが付いたグラフを読む。行の箱を int から Edge（行き先 to と重み w の組）に替えるだけで、辺を読んで足す流れは code 10.3 と同じである。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">Edge の 2 つの値は、行き先 to が int、重み w が long long と、型が違ってもよい。重みの型は問題に合わせて決める。5 行めのコメントも、ここでは long long にすると言っている。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 10.4 の 5 行め以降と、実行中の行の照らし。標準入力、頂点ごとの行 G[0] から G[4]（箱は行き先と重みの組）、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 10.4（1〜4 行めの #include などは省いた）と、その行を実行した後の標準入力・G・変数。箱の (to, w) は、Edge の行き先と重み。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 辺を読むたびに、出発点の行へ足す</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>隣接リストは、頂点ごとに、そこから出る辺の行き先を並べた行で持つ。本のコードでは、G[v] が頂点 v の行である（<a class="xref" href="#s1" data-go="1">1</a>・<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>入力は、頂点数 N と辺数 M、続く M 行の辺 a b。辺を 1 本読むたびに、G[a] の末尾に b を足す。行の中の並びは、辺が入力に出てきた順になる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>有向グラフでは 1 本の辺につき箱が 1 個で、箱の合計は M になる。無向グラフでは G[b] にも a を足し、合計は 2M になる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>重み付きグラフは、行の箱を行き先 to と重み w を持つ Edge にする。読んで足す流れは変わらない（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>出る辺が無い頂点の行は空のまま残る。G[v] を端から読めば、v から 1 本の辺で行ける頂点がすべて分かる（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>push_back は 1 回あたりならして一定の手間で済む。辺ごとに 1 回（無向なら 2 回）足すだけの組み立ては、N + M に比例する手間で終わる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>隣接リスト</th><td>頂点ごとに、その頂点から出る辺の行き先を並べて持つ表し方。本のコードでは G[v] は vector で、<a href="linked-list.html">連結リスト</a>ではない。</td></tr>
+        <tr><th>有向・無向</th><td>辺に向きがあるグラフと、無いグラフ。無向グラフは、辺 1 本を a の行と b の行の両方に足して表す。</td></tr>
+        <tr><th>頂点・辺</th><td>グラフの点と、点どうしを結ぶ線。頂点の数を N、辺の数を M と書く。</td></tr>
+        <tr><th>push_back</th><td>vector の末尾に値を 1 つ足す操作。<code>G[a].push_back(b)</code> は、a の行の末尾に b を足す。</td></tr>
+        <tr><th>Graph</th><td><code>vector&lt;vector&lt;int&gt;&gt;</code> に <code>using</code> で付けた別名（code 10.4 では <code>vector&lt;vector&lt;Edge&gt;&gt;</code>）。<code>Graph G(N)</code> は空の行を N 個持つ。</td></tr>
+        <tr><th>Edge</th><td>行き先 to と重み w を持つ構造体。code 10.4 では、行の箱になる。</td></tr>
+        <tr><th>重み</th><td>辺に付いた値。code 10.4 では long long 型で持つ。</td></tr>
+        <tr><th>O(N + M)</th><td>手間が頂点数と辺数の和に比例して増えること。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-10-3" data-code="10.3">
+#include <iostream>
+#include <vector>
+using namespace std;
+using Graph = vector<vector<int>>;
+
+int main() {
+    // 頂点数と辺数
+    int N, M;
+    cin >> N >> M;
+
+    // グラフ
+    Graph G(N);
+    for (int i = 0; i < M; ++i) {
+        int a, b;
+        cin >> a >> b;
+        G[a].push_back(b);
+
+        // 無向グラフの場合は以下を追加
+        // G[b].push_back(a);
+    }
+}
+</script>
+<script type="text/plain" id="src-10-4" data-code="10.4">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+// ここでは重みを表す型を long long 型とする
+struct Edge {
+    int to; // 隣接頂点番号
+    long long w; // 重み
+    Edge(int to, long long w) : to(to), w(w) {}
+};
+    
+// 各頂点の隣接リストを，辺集合で表す
+using Graph = vector<vector<Edge>>;
+
+int main() {
+    // 頂点数と辺数
+    int N, M;
+    cin >> N >> M;
+
+    // グラフ
+    Graph G(N);
+    for (int i = 0; i < M; ++i) {
+        int a, b;
+        long long w;
+        cin >> a >> b >> w;
+        G[a].push_back(Edge(b, w));
+    }
+}
+</script>
+<!-- 例（どちらのコードも何も出力しない。out は本のコードの標準出力そのまま = 空） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "10.3", "code": "10.3", "in": "5 7\n0 1\n1 3\n2 3\n0 2\n3 4\n1 2\n2 4\n", "out": "" },
+  { "id": "10.4", "code": "10.4", "in": "5 7\n0 1 4\n1 3 2\n2 3 7\n0 2 1\n3 4 5\n1 2 3\n2 4 6\n", "out": "" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = { '10.3': A.src('src-10-3'), '10.4': A.src('src-10-4') };
+  const C3 = A.caseOf('10.3'), C4 = A.caseOf('10.4');
+  // 行番号が本のコードと合っているかを確かめる（合わなければ console.error）
+  const LN = (code, n, re) => { if (!re.test(SRC[code].lines[n - 1] || '')) console.error('[algo] code ' + code + ' の ' + n + ' 行めが ' + re + ' に合わない'); return n; };
+  const L3 = {
+    type: LN('10.3', 4, /^using Graph = vector<vector<int>>;/), decl: LN('10.3', 8, /int N, M;/), cin: LN('10.3', 9, /cin >> N >> M;/),
+    g: LN('10.3', 12, /Graph G\(N\);/), loop: LN('10.3', 13, /for \(int i = 0; i < M; \+\+i\)/), da: LN('10.3', 14, /int a, b;/),
+    rd: LN('10.3', 15, /cin >> a >> b;/), push: LN('10.3', 16, /G\[a\]\.push_back\(b\);/), und: LN('10.3', 19, /\/\/ G\[b\]\.push_back\(a\);/)
+  };
+  const L4 = {
+    edge: LN('10.4', 6, /struct Edge \{/), ctor: LN('10.4', 9, /Edge\(int to, long long w\)/), type: LN('10.4', 13, /using Graph = vector<vector<Edge>>;/),
+    decl: LN('10.4', 17, /int N, M;/), cin: LN('10.4', 18, /cin >> N >> M;/), g: LN('10.4', 21, /Graph G\(N\);/),
+    loop: LN('10.4', 22, /for \(int i = 0; i < M; \+\+i\)/), da: LN('10.4', 23, /int a, b;/), dw: LN('10.4', 24, /long long w;/),
+    rd: LN('10.4', 25, /cin >> a >> b >> w;/), push: LN('10.4', 26, /G\[a\]\.push_back\(Edge\(b, w\)\);/)
+  };
+
+  /* ============================================================
+     入力（例の in）から、頂点数・辺数・辺を読む。図の頂点の数と辺は、ここから決める（値の出どころを 1 つにする）
+     ============================================================ */
+  function parse(c, wt) {
+    const io = A.cin(c.in), N = io.int(), M = io.int(), E = [];
+    for (let i = 0; i < M; i++) E.push(wt ? [io.int(), io.int(), io.int()] : [io.int(), io.int()]);
+    return { N, M, E };
+  }
+  const P3 = parse(C3, false), P4 = parse(C4, true);
+  const N = P3.N, M = P3.M, EDGES = P3.E, WTS = P4.E.map((e) => e[2]);
+  if (P4.N !== N || P4.M !== M || JSON.stringify(P4.E.map((e) => e.slice(0, 2))) !== JSON.stringify(EDGES)) console.error('[algo] 例 10.3 と 10.4 の頂点・辺が違う');
+  // 頂点から出る辺の数の最大（有向）と、辺の向きを無視したときの最大（無向）。行の箱の数に使う
+  const outDeg = (v) => EDGES.filter((e) => e[0] === v).length, allDeg = (v) => EDGES.filter((e) => e[0] === v || e[1] === v).length;
+  const MAXOUT = Math.max(...Array.from({ length: N }, (_, v) => outDeg(v))), MAXALL = Math.max(...Array.from({ length: N }, (_, v) => allDeg(v)));
+
+  /* ============================================================
+     追跡: code 10.3・10.4 の main を 1 行ずつ写したもの。どちらも何も出力しない
+     状態: k 読んだ語の数、N・M、i、a・b・w（ループの中の変数）、G 隣接リスト（頂点ごとの配列）、out 標準出力（空のまま）
+     ============================================================ */
+  function build(c, L, wt, types) {
+    const io = A.cin(c.in), T = A.trace({ k: 0, N: null, M: null, i: null, a: null, b: null, w: null, G: null, out: '' });
+    types.forEach(([line, what]) => T.ev(line, null, { op: 'type', what }));   // 型の宣言。実行する行ではない
+  T.tag('types');
+    T.ev(L.decl, null, { op: 'decl' });
+    T.ev(L.cin, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: io.k });
+    T.ev(L.cin, (s) => { s.M = io.int(); s.k = io.k; }, { op: 'read', to: 'M', tok: io.k });
+    T.tag('read');
+    T.ev(L.g, (s) => { s.G = Array.from({ length: s.N }, () => []); }, { op: 'alloc' }); T.tag('alloc');
+    for (let i = 0; ; ++i) {
+      const go = i < T.s.M;
+      T.ev(L.loop, (s) => { s.i = i; s.a = s.b = s.w = null; }, { op: go ? 'loop' : 'exit' });   // a・b・w はループの中の変数なので、条件を見る時点では無い
+      if (!go) { T.tag('end'); break; }
+      T.ev(L.da, null, { op: 'decl2', vars: 'a, b' });
+      if (wt) T.ev(L.dw, null, { op: 'decl2', vars: 'w' });
+      T.ev(L.rd, (s) => { s.a = io.int(); s.k = io.k; }, { op: 'read', to: 'a', tok: io.k });
+      T.ev(L.rd, (s) => { s.b = io.int(); s.k = io.k; }, { op: 'read', to: 'b', tok: io.k });
+      if (wt) T.ev(L.rd, (s) => { s.w = io.int(); s.k = io.k; }, { op: 'read', to: 'w', tok: io.k });
+      const a = T.s.a, b = T.s.b, w = T.s.w;
+      T.ev(L.push, (s) => { s.G[a].push(wt ? { to: b, w } : b); }, { op: 'push', row: a, col: T.s.G[a].length });
+      T.tag('e' + i);
+    }
+    return T;
+  }
+  const T3 = build(C3, L3, false, [[L3.type, 'graph']]);
+  const T4 = build(C4, L4, true, [[L4.edge, 'edge'], [L4.ctor, 'ctor'], [L4.type, 'graph']]);
+  A.check('code 10.3', T3.s.out, C3.out);
+  A.check('code 10.4', T4.s.out, C4.out);
+  // G の中身は出力されないので、入力の辺から別の道で作った隣接リストと比べる
+  const want = (wt) => { const G = Array.from({ length: N }, () => []); EDGES.forEach(([a, b], j) => G[a].push(wt ? { to: b, w: WTS[j] } : b)); return JSON.stringify(G); };
+  A.check('code 10.3 の G（辺を入力の順に足した隣接リスト）', JSON.stringify(T3.s.G), want(false));
+  A.check('code 10.4 の G（辺を入力の順に足した隣接リスト）', JSON.stringify(T4.s.G), want(true));
+
+  /* ============================================================
+     図の部品（ページの中で使い回す）: 頂点ごとの行（隣接リスト）とグラフ
+     ============================================================ */
+  /* 頂点 v の行。箱は足したときに現れる。o: { x, y, pitch, w, h, gap, n（箱の最大数）, cls } */
+  function makeRows(g, o) {
+    const grp = S.g({}, g), rows = [];
+    for (let v = 0; v < N; v++) {
+      const y = o.y + v * o.pitch;
+      const c = A.cells(grp, o.x, y, o.n, { w: o.w, h: o.h, gap: o.gap, idx: false, cls: o.cls });
+      const nm = S.text(o.x - 12, y + o.h / 2 + 5.4, 'G[' + v + ']', { cls: 't-end t-mono t-lg t-mid' }, grp);
+      const em = S.text(o.x + 8, y + o.h / 2 + 4, '（空）', { cls: 't-mono t-md t-dim' }, grp);
+      rows.push({ c, nm, em });
+    }
+    const api = {
+      g: grp,
+      cx: (j) => rows[0].c.cx(j),
+      cy: (v) => o.y + v * o.pitch + o.h / 2,
+      /* G: 頂点ごとの配列（null なら全体を隠す）。st: { hot（名前を照らす行）, slot: [行, 位置]（これから足す所の薄い箱）, cur: [行, 位置]（足したばかりの箱）, fmt（箱の字） } */
+      set(G, st) {
+        st = st || {};
+        grp.style.display = G ? '' : 'none';
+        if (!G) return api;
+        const fmt = st.fmt || ((x) => x);
+        rows.forEach((r, v) => {
+          const L = G[v];
+          for (let j = 0; j < o.n; j++) {
+            const has = j < L.length, slot = !!st.slot && st.slot[0] === v && st.slot[1] === j, cur = !!st.cur && st.cur[0] === v && st.cur[1] === j;
+            r.c.R[j].style.display = r.c.T[j].style.display = has || slot ? '' : 'none';
+            r.c.val(j, has ? fmt(L[j]) : '').mark(j, cur ? 'cur' : slot && !has ? 'empty' : '');
+            if (slot && !has) { r.c.R[j].setAttribute('class', 'f-in s-mid w15'); r.c.R[j].setAttribute('stroke-dasharray', '5 4'); } else r.c.R[j].removeAttribute('stroke-dasharray');   // これから足す所は破線の枠
+          }
+          r.em.style.display = L.length === 0 && !(st.slot && st.slot[0] === v) ? '' : 'none';
+          r.nm.setAttribute('class', 't-end t-mono t-lg ' + (st.hot === v ? 't-x t-b' : 't-mid'));
+        });
+        return api;
+      }
+    };
+    return api;
+  }
+  const fmtE = (e) => '(' + e.to + ', ' + e.w + ')';
+
+  // 頂点の位置（辺が交わらない並べ方。0〜4 の 5 頂点）
+  const GBASE = [[0, 125], [115, 20], [115, 230], [235, 125], [350, 190]];
+  if (GBASE.length !== N) console.error('[algo] 頂点の位置の数 ' + GBASE.length + ' が N = ' + N + ' と違う');
+  /* 辺の脇の字は、既定では入力の順（#1〜）。重みの入力では重みに替える */
+  function makeGraph(g, ox, oy, sc) {
+    const nodes = GBASE.map(([x, y], id) => ({ id, x: ox + x * sc, y: oy + y * sc }));
+    const edges = EDGES.map(([u, v], j) => ({ u, v, w: '#' + (j + 1) }));
+    const G = A.graph(g, { nodes, edges, directed: true, r: 20, cls: 't-lg', wcls: 't-md' });
+    const ch = G.g.firstChild.children;   // 辺ごとに 線・字の下地・字 の 3 つ
+    /* fn: { node(v) → 印, edge(j) → 印（null なら辺を隠す）, label(j) → 辺の脇の字 } */
+    G.paint = (fn) => {
+      const ns = {}, es = {};
+      for (let v = 0; v < N; v++) ns[v] = { kind: fn.node(v) };
+      for (let j = 0; j < M; j++) {
+        const k = fn.edge(j);
+        for (let q = 0; q < 3; q++) ch[3 * j + q].style.display = k === null ? 'none' : '';
+        es[j] = { kind: k || '', w: fn.label(j) };
+      }
+      G.set({ nodes: ns, edges: es });
+    };
+    return G;
+  }
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace({ k: 0, ne: 0, rows: false, wt: false });
+  IO.ev(null, (s) => { s.k = 2; }, { op: 'hdr' }); IO.tag('hdr');
+  EDGES.forEach((e, j) => IO.ev(null, (s) => { s.k = 2 + 2 * (j + 1); s.ne = j + 1; }, { op: 'edge', j }));
+  IO.tag('edges');
+  IO.ev(null, (s) => { s.rows = true; }, { op: 'rows' }); IO.tag('rows');
+  IO.ev(null, (s) => { s.wt = true; s.k = 0; }, { op: 'wedit' }); IO.tag('wt');
+  const LAY1 = {
+    wide: { w: 960, inp: [30, 60, 240, 312, 19, 36, 't-xl'], out: [30, 392, 240, 84], gr: [320, 130, 1], rows: { x: 790, y: 120, pitch: 66, h: 44, w: 72, gap: 8, n: MAXOUT, cls: 't-lg' }, rt: [736, 96] },
+    tall: { w: 500, inp: [10, 10, 200, 248, 15, 26, 't-lg'], out: [10, 270, 200, 64], gr: [36, 372, 1.15], rows: { x: 330, y: 44, pitch: 50, h: 40, w: 62, gap: 8, n: MAXOUT, cls: 't-lg' }, rt: [250, 24] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY1.tall : LAY1.wide;
+    V.inp = A.term(g, L.inp[0], L.inp[1], L.inp[2], L.inp[3], '標準入力', { cls: L.inp[6], fs: L.inp[4], lh: L.inp[5] });
+    V.inp.set(C3.in);
+    // 行ごとの名前（入力の右端）。1 行め以外は何本めの辺か
+    const y0 = L.inp[1] + 22 + L.inp[4];
+    for (let r = 0; r < M + 1; r++) S.text(L.inp[0] + L.inp[2] - 10, y0 + r * L.inp[5], r === 0 ? '頂点数 N・辺数 M' : r + ' 本め', { cls: 't-end t-sm t-dim' }, g);
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    V.outNote = S.text(L.out[0] + 14, L.out[1] + L.out[3] / 2 + 14, '（何も出力しない）', { cls: 't-md t-dim' }, g);
+    V.gr = makeGraph(g, ...L.gr);
+    V.rt = S.text(L.rt[0], L.rt[1], 'G（隣接リスト。出力はされない）', { cls: 't-md t-mid' }, g);
+    V.rows = makeRows(g, L.rows);
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.gr[1] + 230 * L.gr[2] + 30));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s;
+    V.inp.set(s.wt ? C4.in : C3.in).read(s.k, -1);
+    // いま読んでいる語（x）。1 行め、辺の行、重みの入力では重みの語
+    const lit = cur.op === 'hdr' ? [0, 1] : cur.op === 'edge' ? [2 + 2 * cur.j, 3 + 2 * cur.j] : cur.op === 'wedit' ? EDGES.map((e, j) => 4 + 3 * j) : [];
+    lit.forEach((t) => { const tk = V.inp.tok(t); if (tk) tk.el.setAttribute('class', 't-x t-b'); });
+    V.out.set('');
+    V.outNote.style.display = s.rows ? '' : 'none';
+    // グラフ: 読んだ辺だけを引く。いまの辺は x、読み終えた辺は done
+    const ca = cur.op === 'edge' ? EDGES[cur.j] : [];
+    V.gr.paint({
+      node: (v) => (ca.indexOf(v) >= 0 ? 'cur' : ''),
+      edge: (j) => (j >= s.ne ? null : cur.op === 'edge' && cur.j === j ? 'cur' : 'done'),
+      label: (j) => (s.wt ? String(WTS[j]) : '#' + (j + 1))
+    });
+    V.rt.style.display = s.rows ? '' : 'none';
+    V.rows.set(s.rows ? (s.wt ? T4.s.G : T3.s.G) : null, { fmt: s.wt ? fmtE : null });
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.6, tall: true,
+    steps: [
+      { where: '1 行め', title: '頂点数 N と辺数 M', to: 'hdr',
+        text: '1 行めの {d|5} と {d|7} は、頂点の数 N と辺の数 M である。頂点には 0 から N − 1 までの番号が付くので、この例の頂点は 0〜4 の 5 個。辺は、この時点ではまだ 1 本も読んでいない。' },
+      { where: '2〜8 行め', title: '1 行が 1 本の辺', to: 'edges',
+        text: '続く M 行が辺で、1 行に整数 a と b が 1 つずつ並び、a から b へ向かう辺 1 本を表す。向きがあるので、「0 1」は 0 から 1 への辺で、1 から 0 への辺ではない。' },
+      { where: '結果', title: '出力は無く、G が残る', to: 'rows',
+        text: 'このコードは何も出力しない。作るのは頂点ごとの行 G[v] の集まりで、G[v] は v から出る辺の行き先を、入力に出てきた順に並べたもの。4 から出る辺は無いので、G[4] は空である。' },
+      { where: '別の入力', title: '重みが付くと 3 つ組', to: 'wt',
+        text: 'code 10.4 の入力は、各辺の行に重み w が 3 つめの整数として付く。辺の脇の数字は重みになり、G の箱は行き先だけの値から、行き先と重みの組 (to, w) に変わる。辺と行の並びは同じである。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で作る（T3 のうち、行を作る・辺を読む・足す だけを見せる）
+     ============================================================ */
+  const LAY2 = {
+    wide: { w: 960, say: [480, 54], gr: [60, 116, 1.2], rows: { x: 706, y: 130, pitch: 70, h: 48, w: 64, gap: 10, n: MAXOUT, cls: 't-xl' }, rt: [650, 104] },
+    tall: { w: 500, say: [250, 30], gr: [38, 60, 1.15], rows: { x: 176, y: 392, pitch: 54, h: 44, w: 60, gap: 8, n: MAXOUT, cls: 't-xl' }, rt: [30, 368] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY2.tall : LAY2.wide;
+    V.say = S.text(L.say[0], L.say[1], '', { cls: 't-c t-xl' }, g);
+    V.gr = makeGraph(g, ...L.gr);
+    S.text(L.rt[0], L.rt[1], 'G（隣接リスト）', { cls: 't-md t-mid' }, g);
+    V.rows = makeRows(g, L.rows);
+    V.fly = A.flyer(g, { cls: 't-lg', arc: 36 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.rows.y + 4 * L.rows.pitch + L.rows.h + 16));
+    return V;
+  }
+  function sayHand(ev) {
+    const s = ev.s;
+    if (ev.op === 'alloc') return '頂点 0〜' + (N - 1) + ' の行を、空で ' + N + ' 本作る';
+    if (ev.op === 'read') return '入力の ' + (s.i + 1) + ' 本め: ' + s.a + ' から ' + s.b + ' へ';
+    if (ev.op === 'push') return 'G[' + s.a + '] の末尾に ' + s.b + ' を足す';
+    if (ev.op === 'exit') return M + ' 本とも読み終えた';
+    return '';
+  }
+  function drawHand(V, cur, prev, f) {
+    const push = cur.op === 'push', c = cur.s, s = push ? (f >= 1 ? cur.s : prev.s) : (f >= 0.5 ? cur.s : prev.s);
+    const act = (cur.op === 'read' || push) && c.a != null;   // 辺を 1 本読んでいる間
+    V.gr.paint({
+      node: (v) => (act && v === c.a ? 'cur' : act && v === c.b ? 'hit' : ''),
+      edge: (j) => (act && j === c.i ? 'cur' : c.i != null && j < c.i ? 'done' : ''),
+      label: (j) => '#' + (j + 1)
+    });
+    V.rows.set(s.G, { hot: act ? c.a : -1, slot: act && !(push && f >= 1) ? [c.a, s.G[c.a].length] : null, cur: push && f >= 1 ? [cur.row, cur.col] : null });
+    V.say.textContent = sayHand(cur);
+    if (push) { const p = V.gr.pos(c.b); V.fly.at(String(c.b), p[0], p[1], V.rows.cx(cur.col), V.rows.cy(cur.row), f); } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s2 = A.scene({
+    trace: T3, per: 1.0, tall: true,
+    only: (e) => e.op === 'alloc' || e.op === 'push' || (e.op === 'read' && e.to === 'b'),
+    steps: [
+      { where: '準備', title: '頂点ごとに空の行', to: 'alloc',
+        text: '隣接リストは、頂点 0〜4 のそれぞれに、そこから出る辺の行き先を並べる行を 1 本ずつ持つ。初めはどの行も空で、辺を読むたびに、その辺の出発点の行へ行き先を足していく。足す先の行は、辺の出発点だけで決まる。' },
+      { where: '1 本め', title: '0 から 1 へ', to: 'e0',
+        text: '最初の辺は 0 から 1 へ。出発点 0 の行 G[0] の末尾に、行き先の {d|1} を足す。足すのは行き先だけで、出発点は行の名前が表している。ほかの行は変わらず、1 の行にも 0 は足さない。' },
+      { where: '2・3 本め', title: '出発点が違えば別の行', to: 'e2',
+        text: '次の 2 本は 1 から 3 へ、2 から 3 へ。出発点が違うので、{d|3} は G[1] と G[2] にそれぞれ足される。行は頂点ごとに独立していて、同じ行き先が別の行に入ってよい。' },
+      { where: '4 本め', title: '同じ行の末尾に足す', to: 'e3',
+        text: '4 本めは 0 から 2 へ。G[0] にはもう 1 があるので、{d|2} はその後ろに入る。行の中の並びは、小さい順ではなく、辺が入力に出てきた順になる。並べ替える処理は無く、足す位置は常に末尾である。' },
+      { where: '5〜7 本め', title: '残りの 3 本', to: 'e6',
+        text: '残りの 3→4、1→2、2→4 も同じに足す。G[1] は 3 のあとに 2 が入って {d|3、2} の順に、G[2] は {d|3、4} になる。出発点ごとに行を分けて持つのが、隣接リストである。' },
+      { where: '結果', title: '箱は辺と同じ 7 個', to: 'end',
+        text: '7 本とも足し終えた。出る辺が無い 4 の行は、空のままである。行の長さの合計は 2 + 2 + 2 + 1 + 0 = 7 で、辺の数と同じになる。1 本の辺は、ちょうど 1 つの箱になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3・4 コードの場面（広い画面は左に標準入力・G・変数、右にコード。スマートフォンは縦長）
+     ============================================================ */
+  const LAYC = {
+    wide: { w: 960, inp: [14, 14, 150, 236], rt: [186, 30], vars: [14, 296, 140, 36, 8], say: [14, 378, 442, 68], code: [466, 14, 488] },
+    tall: { w: 500, inp: [10, 10, 150, 236], rt: [176, 30], vars: [10, 296, 152, 36, 12], say: [10, 378, 480, 68], code: [6, 466, 488] }
+  };
+  // Edge の箱の説明（code 10.4 の型の宣言の段階で、G の代わりに見せる）
+  function makeEdgeDef(g, x, y) {
+    const d = S.g({}, g);
+    S.text(x, y, 'Edge（辺 1 本ぶんの箱）', { cls: 't-md t-mid' }, d);
+    S.rect(x + 10, y + 30, 90, 46, { rx: 4, cls: 'f-sf s-rule w15' }, d);
+    S.rect(x + 106, y + 30, 90, 46, { rx: 4, cls: 'f-sf s-rule w15' }, d);
+    S.text(x + 55, y + 60, 'to', { cls: 't-c t-mono t-xl' }, d);
+    S.text(x + 151, y + 60, 'w', { cls: 't-c t-mono t-xl' }, d);
+    S.text(x + 55, y + 96, '行き先の頂点', { cls: 't-c t-sm t-mid' }, d);
+    S.text(x + 151, y + 96, '重み', { cls: 't-c t-sm t-mid' }, d);
+    S.text(x, y + 134, 'G[v] は、この Edge を並べた行', { cls: 't-md t-mid' }, d);
+    return d;
+  }
+  function setupCode(ctx, tall, K) {
+    const g = ctx.svg, V = { K }, L = tall ? LAYC.tall : LAYC.wide;
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg', fs: 15, lh: 26 });
+    V.inp.set(K.input);
+    V.rt = S.text(L.rt[0], L.rt[1], 'G（隣接リスト）', { cls: 't-md t-mid' }, g);
+    V.rows = makeRows(g, { x: K.rx[tall ? 1 : 0], y: 44, pitch: 48, h: 38, w: K.rw, gap: 6, n: K.rn, cls: 't-lg' });
+    if (K.def) V.def = makeEdgeDef(g, L.rt[0], L.rt[1]);
+    V.vars = A.vars(g, L.vars[0], L.vars[1], K.vars, { cols: 3, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4], h: 30, cls: 't-lg', ncls: 't-md' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2, cls: 't-md' });
+    V.code = A.code(g, ...L.code, SRC[K.code], { title: 'codes/' + LIST.file(K.code), cls: 't-lg', lh: K.lh, show: K.show });
+    V.fly = A.flyer(g, { cls: 't-lg', arc: 26 });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  // この行でしたこと。型の宣言（実行する行ではない）・変数の宣言・読む・行を作る・ループ・足す
+  function sayCode(ev, K) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'type': return K.type[ev.what];
+      case 'decl': return 'int N, M;  → 整数の箱 N と M を用意する';
+      case 'read': return 'cin >> ' + ev.to + '  → ' + s[ev.to] + ' を読む';
+      case 'alloc': return 'Graph G(N)\n  → 空の行を ' + s.N + ' 本（G[0]〜G[' + (s.N - 1) + ']）作る';
+      case 'loop': return s.i === 0 ? 'int i = 0  → i < M は 0 < ' + s.M + ' で true' : '++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.M + ' で true';
+      case 'exit': return '++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.M + ' で false、ループを出る';
+      case 'decl2': return K.decl2[ev.vars];
+      case 'push': return K.push(ev, s);
+    }
+    return '';
+  }
+  function drawCode(V, cur, prev, f) {
+    const K = V.K, read = cur.op === 'read', push = cur.op === 'push';
+    const s = (read || push ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.code.at(cur.line);
+    V.inp.set(K.input).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.rt.style.display = s.G ? '' : 'none';
+    if (V.def) V.def.style.display = s.G ? 'none' : '';
+    V.rows.set(s.G, { hot: push ? cur.row : -1, slot: push && f < 1 ? [cur.row, cur.col] : null, cur: push && f >= 1 ? [cur.row, cur.col] : null, fmt: K.fmt });
+    const vals = K.vals(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(K.vals(prev.s), vals, Object.keys(vals)) : []);
+    V.say.set(sayCode(cur, K));
+    // 飛ぶ札: 読む語は入力から変数の箱へ、足す値は変数の箱から行の箱へ
+    if (read) {
+      const tk = V.inp.tok(cur.tok), to = V.vars.center(cur.to);
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else if (push) {
+      const from = V.vars.center(cur.und ? 'a' : 'b'), e = cur.s.G[cur.row][cur.col];
+      V.fly.at(String(K.fmt ? K.fmt(e) : e), from[0], from[1], V.rows.cx(cur.col), V.rows.cy(cur.row), f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const codeScene = (K, def) => A.scene(Object.assign({
+    tall: true,
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, K); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  }, def));
+
+  // 19 行めのコメントを外した場合（辺 1 本ごとに 16 行めと 19 行めを実行する。ほかの行は同じなので省く）
+  function buildUnd() {
+    const T = A.trace({ k: 2, N, M, i: null, a: null, b: null, w: null, G: Array.from({ length: N }, () => []), out: '' });
+    EDGES.forEach(([a, b], i) => {
+      T.ev(L3.push, (s) => { s.i = i; s.a = a; s.b = b; s.k = 2 + 2 * (i + 1); s.G[a].push(b); }, { op: 'push', row: a, col: T.s.G[a].length, und: false });
+      T.ev(L3.und, (s) => { s.G[b].push(a); }, { op: 'push', row: b, col: T.s.G[b].length, und: true });
+    });
+    T.tag('uend');
+    return T;
+  }
+  const TU = buildUnd();
+  const wantU = Array.from({ length: N }, () => []); EDGES.forEach(([a, b]) => { wantU[a].push(b); wantU[b].push(a); });
+  A.check('19 行めを有効にした G（辺ごとに両向きに足した隣接リスト）', JSON.stringify(TU.s.G), JSON.stringify(wantU));
+
+  const K3 = {
+    code: '10.3', input: C3.in, show: [[4, SRC['10.3'].lines.length]], lh: 21, rx: [240, 250], rw: 44, rn: MAXALL,
+    vars: ['N', 'M', 'i', 'a', 'b'], vals: (s) => ({ N: s.N, M: s.M, i: s.i, a: s.a, b: s.b }), fmt: null,
+    type: { graph: 'using Graph = vector<vector<int>>\n  → G[v] は int の列になる（型に名前を付ける宣言）' },
+    decl2: { 'a, b': 'int a, b;  → 整数の箱 a と b を用意する' },
+    push: (ev, s) => (ev.und ? 'G[b].push_back(a)  ※ 19 行めのコメントを外した場合\n  → G[' + s.b + '] の末尾に ' + s.a + ' を足す' : 'G[a].push_back(b)\n  → G[' + s.a + '] の末尾に ' + s.b + ' を足す')
+  };
+  const s3 = codeScene(K3, {
+    trace: T3, per: 0.45,
+    steps: [
+      { where: '4・8〜9 行め', title: '型と、頂点数・辺数', to: 'read', per: 0.8,
+        text: '4 行めの `Graph` は、int の列の列に付けた名前で、G[v] が int の列になる（実行する行ではない）。9 行めの `cin >> N >> M` が 1 行めの 2 語を読み、N は {d|5}、M は {d|7} になる。' },
+      { where: '12 行め', title: 'G(N) で空の行を作る', to: 'alloc', per: 1.2,
+        text: '12 行めの `Graph G(N)` が、N 個の空の行を作る。G[0]〜G[4] の 5 本が、すべて空の状態で並ぶ。場面2 の最初の姿と同じで、辺は 1 本も足していない。行の長さは、足すたびに 1 ずつ増える。' },
+      { where: '13〜16 行め', title: 'i = 0: 0 から 1 へ', to: 'e0', per: 0.6,
+        text: 'for 文が i を 0 にし、15 行めが 1 本めの辺を a = {d|0}、b = {d|1} に読む。16 行めの `G[a].push_back(b)` が、a の行の末尾に b を足す。場面2 の「足す」は、この 1 行である。' },
+      { where: '13〜16 行め', title: 'i = 1, 2: 別の行に入る', to: 'e2', per: 0.4,
+        text: '`++i` で次の辺へ進み、15〜16 行めをくり返す。i = 1 の辺は 1 から 3、i = 2 の辺は 2 から 3 で、a が違うので、G[1] と G[2] に別々に足される。' },
+      { where: '16 行め', title: 'i = 3: 同じ行の後ろへ', to: 'e3', per: 0.6,
+        text: 'i = 3 の辺は 0 から 2。a は 0 で、G[0] にはすでに 1 が入っているので、`push_back` は {d|2} をその後ろに足す。行の中の並びは、辺を読んだ順になる。足す位置は常に末尾である。' },
+      { where: '13 行め', title: 'i = 7 でループを出る', to: 'end', per: 0.35,
+        text: '残りの 3 本も同じに足し、i が 7 になると `i < M`（7 < 7）が false になって for 文を出る。G[4] は空のままで、箱は全部で 7 個、辺の数 M と同じである。' },
+      { where: '18〜19 行め', title: '無向なら逆向きも足す', trace: TU, to: 'uend', per: 0.5,
+        text: 'コメントの 19 行めを有効にすると、辺 1 本ごとに `G[b].push_back(a)` も実行され、逆向きにも足される。同じ 7 本で箱は 14 個になり、G[1] は 0・3・2、G[2] は 3・0・1・4 になる。' }
+    ]
+  });
+
+  const K4 = {
+    code: '10.4', input: C4.in, show: [[5, SRC['10.4'].lines.length]], lh: 19, rx: [252, 252], rw: 76, rn: MAXOUT, def: true,
+    vars: ['N', 'M', 'i', 'a', 'b', 'w'], vals: (s) => ({ N: s.N, M: s.M, i: s.i, a: s.a, b: s.b, w: s.w }), fmt: fmtE,
+    type: {
+      edge: 'struct Edge { int to; long long w; }\n  → 行き先 to と重み w を持つ型（宣言）',
+      ctor: 'Edge(int to, long long w)\n  → Edge(b, w) と書くと、to = b、w = w の Edge ができる',
+      graph: 'using Graph = vector<vector<Edge>>\n  → G[v] は Edge の列になる（宣言）'
+    },
+    decl2: { 'a, b': 'int a, b;  → 整数の箱 a と b を用意する', w: 'long long w;  → 整数の箱 w を用意する' },
+    push: (ev, s) => 'G[a].push_back(Edge(b, w))\n  → G[' + s.a + '] の末尾に Edge(' + s.b + ', ' + s.w + ') を足す'
+  };
+  const s4 = codeScene(K4, {
+    trace: T4, per: 0.3,
+    steps: [
+      { where: '5〜13 行め', title: 'Edge と Graph を決める', to: 'types', per: 1.0,
+        text: '6〜10 行めの `Edge` は、行き先 `to` と重み `w` を持つ型で、9 行めのコンストラクタのおかげで `Edge(b, w)` と書いて作れる。13 行めで、G[v] は Edge の列になる。' },
+      { where: '17〜21 行め', title: 'N と M を読み、G を作る', to: 'alloc', per: 0.8,
+        text: '17〜18 行めで N と M を読み、21 行めで空の行を N 本作る。ここまでは code 10.3 と同じで、違うのは、行に入る箱が int でなく Edge になることだけである。' },
+      { where: '22〜26 行め', title: 'i = 0: 0 から 1 へ、重み 4', to: 'e0', per: 0.5,
+        text: '辺の行が 3 つの整数になり、25 行めの `cin >> a >> b >> w` が a = {d|0}、b = {d|1}、w = {d|4} を読む。26 行めが `Edge(b, w)` を作り、G[a] の末尾に足す。' },
+      { where: '22〜26 行め', title: '行き先と重みが組になる', to: 'e3', per: 0.3,
+        text: 'i = 1〜3 の 3 本も同じに足す。G[0] は (1, 4) のあとに (2, 1) が入る。行き先が同じ 3 でも、1 から出る辺と 2 から出る辺では重みが違い、別々の箱になる。' },
+      { where: '22 行め', title: 'i = 7 でループを出る', to: 'end', per: 0.3,
+        text: '残りの 3 本を足すと、i = 7 で for 文を出る。G[1] は (3, 2)、(2, 3)、G[2] は (3, 7)、(4, 6) になる。箱は 7 個のままで、重みは箱の中に持つだけである。' }
+    ]
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

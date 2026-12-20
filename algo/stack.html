@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>スタック — アルゴリズム — 透き通る</title>
+<meta name="description" content="最後に入れた値から先に取り出すスタックを、配列 st と添字 top で作る本のコード（code 9.1）で、push と pop の 1 行ずつの実行と、pop した後も配列に残る値を見る。">
+<meta property="og:title" content="スタック — アルゴリズム — 透き通る">
+<meta property="og:description" content="配列 st と添字 top で作るスタックの push と pop を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">スタック</h1>
+    <p class="standfirst">スタックは、最後に入れた値から先に取り出す入れ物である。このページでは、本の code 9.1 が配列 st と添字 top でスタックを作り、push と pop を決まった順に呼ぶ様子を、手で解く手順とコードの 1 行ずつの実行で見る。pop した後の配列に値が残ることにも注目する。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>入力は無い。main が決まった順に呼ぶ 7 つの操作と、出力の 7・5。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>箱を下から積み、いちばん上から取り出す。出し入れの順を追う。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>push</a><p>code 9.1 の init と push。top の位置に入れて、top を進める。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>pop</a><p>top を戻して、その位置の値を返す。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>残る値</a><p>pop した値は配列に残り、次の push が上書きする。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 入力は無く、操作の列が決まっている</h2>
+    <p class="sh-meta"><span class="chip">操作 7 つ</span><span class="chip">MAX = 100000</span><span class="chip">出力 2 行</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">スタックは、値を入れる push と、取り出す pop の 2 つの操作で使う。本の code 9.1 は入力を読まず、main に書かれた 7 つの操作を順に行って、pop が返した値を 1 行ずつ出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">51・52 行めのコメントにも、出力は 7 と 5 と書いてある。g++ 15.2 でコンパイルして動かした出力も、この 2 行だった。入力を読まないので、実行するたびに出力は同じになる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="main の 7 つの呼び出しが行番号つきで順に並び、pop の行には返った値が付く。標準出力に 7 と 5 の 2 行が出る"></svg></div>
+    <figcaption>図1　main の 7 つの呼び出し（行番号はコードのもの）と標準出力。pop の戻り値だけが標準出力に 1 行ずつ出て、値の札は返した行から出力へ動く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — いちばん上の箱だけを出し入れする</h2>
+    <p class="sh-meta"><span class="chip">後入れ先出し</span><span class="chip">push</span><span class="chip">pop</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ 7 つの操作を手で追う。箱を下から積み、取り出すときは、必ずいちばん上の箱から取る。途中や下の箱だけを出し入れすることはできない。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">push も pop も、いちばん上の箱を 1 つ動かすだけなので、スタックに何個入っていても手間は一定である。これを O(1) と書く。3 個でも 100000 個でも、1 回の操作で動かす箱は 1 つである。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="いまの操作の欄、箱を積み重ねたスタック、いちばん上の箱の印、標準出力、スタックの中身を下から順に書いた欄"></svg></div>
+    <figcaption>図2　積み重ねた箱がスタックで、いちばん上の箱に印が付く。値の札は、push では操作の欄から箱へ、pop では箱から標準出力へ動く。スタックの欄は、中身を下から順に書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 push ================= -->
+<section class="scene sc-anim" id="s3" data-tab="push" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>push — code 9.1 の init と push を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 9.1</span><span class="chip">st[top] = x</span><span class="chip">++top</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 9.1 である。スタックは配列 st と添字 top で表し、top は次に入れる位置になる。main は init のあと、push を 3 回呼ぶ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">st は MAX = 100000 個の配列だが、図には st[4] までだけを出した。この main が使うのは st[2] までで、top は最大でも 3 になる。残りの箱は、一度も読み書きされない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 9.1 の 6〜7・10〜11・20〜21・25〜32・45〜49 行めと、実行中の行の照らし。いまの呼び出し、標準出力、st の先頭 5 個の箱と top の印、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 9.1（6〜7・10〜11・20〜21・25〜32・45〜49 行めを出した）と、その行を実行した後の st と top。薄い箱は top 以上で、スタックの中身ではない。「この行でしたこと」は、式を例の値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 pop ================= -->
+<section class="scene sc-anim" id="s4" data-tab="pop" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>pop — top を戻して、その位置の値を返す</h2>
+    <p class="sh-meta"><span class="chip">code 9.1</span><span class="chip">--top</span><span class="chip">return st[top]</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">pop は、top を 1 つ戻してから、その位置の値を返す。push とは逆の順に動く。main の 51・52 行めが pop を 2 回呼び、返った値を cout が 1 行ずつ出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">空のスタックに pop すると、36 行めの isEmpty() が true になり、37 行めが error を出し、38 行めが -1 を返す。この main は 3 つ入れて 2 つしか取り出さないので、通らない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 9.1 の 6〜7・15〜17・35〜42・47〜52 行めと、実行中の行の照らし。いまの呼び出し、標準出力、st の先頭 5 個の箱と top の印、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 9.1（6〜7・15〜17・35〜42・47〜52 行めを出した）と、その行を実行した後の st と top。pop の戻り値は、st[top] の箱から、いまの呼び出しの欄へ動く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 残る値 ================= -->
+<section class="scene sc-anim" id="s5" data-tab="残る値" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>残る値 — pop した値は配列に残り、push が上書きする</h2>
+    <p class="sh-meta"><span class="chip">code 9.1</span><span class="chip">push(9)</span><span class="chip">top 以上は使わない</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">pop した後も、st の箱には値が残る。残った値は、top 以上にある間は読まれず、次の push が上書きする。54 行めの push(9) で、これを見る。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">pop は箱の値を消さず、top を 1 つ戻してから、その位置の値を読むだけである。箱を 0 に戻す処理は、本のコードのどこにも無い。値を残しても、top 以上の箱は読まれないので、スタックとしての動きは変わらない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 9.1 の 6〜7・20〜22・25〜32・51〜55 行めと、実行中の行の照らし。いまの呼び出し、標準出力、st の先頭 5 個の箱と top の印、その行でしたことの説明"></svg></div>
+    <figcaption>図5　本の code 9.1（6〜7・20〜22・25〜32・51〜55 行めを出した）と、その行を実行した後の st と top。st[2] の薄い 7 は、pop した後に残った値。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 まとめ ================= -->
+<section class="scene sc-wrap" id="s6" data-tab="まとめ" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>まとめ — 入れた順の逆に取り出す</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>スタックは、最後に入れた値から先に取り出す（後入れ先出し）。手で解くと、いちばん上の箱だけを出し入れする（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>code 9.1 は、配列 st と添字 top で表す。top は次に入れる位置であり、入っている個数でもある（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>push は st[top] に入れてから top を増やし、pop は top を減らしてから st[top] を返す。順序が逆になる（<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>pop した後も st に値は残る。top 以上の箱は使わず、次の push が上書きする（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>満杯（top == MAX）と空（top == 0）は、push と pop が先に調べる。この main では、どちらの error の行も通らない（<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>push も pop も、st の 1 か所と top を動かすだけで、スタックの大きさによらず手間は一定である（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>スタック</th><td>最後に入れた値から先に取り出す入れ物。後入れ先出し（LIFO）とも呼ぶ。出し入れできるのは、いちばん上の値だけ。先に入れた値から先に出すのは<a href="queue.html">キュー</a>。</td></tr>
+        <tr><th>push・pop</th><td>push は値を 1 つ入れる操作、pop はいちばん上の値を取り出して返す操作。</td></tr>
+        <tr><th>top</th><td>code 9.1 で、次に入れる位置の添字。入っている値の個数に等しく、0 なら空。</td></tr>
+        <tr><th>isEmpty・isFull</th><td>空か（top == 0）、満杯か（top == MAX）を返す関数。pop と push が、先に呼んで調べる。</td></tr>
+        <tr><th>MAX</th><td>st の大きさ。code 9.1 では 100000 で、満杯になる個数の上限。</td></tr>
+        <tr><th>大域変数</th><td>関数の外で宣言した変数。st と top はどの関数からも読み書きでき、st は最初から全部 0 になっている。</td></tr>
+        <tr><th>呼び出しのスタック</th><td>関数を呼ぶたびに積み、戻るたびに下ろす記録。最後に呼んだ関数から先に戻る。<a href="recursion-sum.html">再帰関数のページ</a>で、積み重なる様子を見られる。</td></tr>
+        <tr><th>O(1)</th><td>手間が入力の大きさによらず一定であること。push と pop は、st の 1 か所と top だけを動かす。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-9-1" data-code="9.1">
+#include <iostream>
+#include <vector>
+using namespace std;
+const int MAX = 100000; // スタック配列の最大サイズ
+
+int st[MAX]; // スタックを表す配列
+int top = 0; // スタックの先頭を表す添字
+
+// スタックを初期化する
+void init() {
+    top = 0; // スタックの添字を初期位置に
+}
+
+// スタックが空かどうかを判定する
+bool isEmpty() {
+    return (top == 0); // スタックサイズが 0 かどうか
+}
+
+// スタックが満杯かどうかを判定する
+bool isFull() {
+    return (top == MAX); // スタックサイズが MAX かどうか
+}
+
+// push
+void push(int x) {
+    if (isFull()) {
+        cout << "error: stack is full." << endl;
+        return;
+    }
+    st[top] = x; // x を格納して
+    ++top; // top を進める
+}
+
+// pop
+int pop() {
+    if (isEmpty()) {
+        cout << "error: stack is empty." << endl;
+        return -1;
+    }
+    --top; // top をデクリメントして
+    return st[top]; // top の位置にある要素を返す
+}
+
+int main() {
+    init(); // スタックを初期化
+
+    push(3); // スタックに 3 を挿入する {} -> {3}
+    push(5); // スタックに 5 を挿入する {3} -> {3, 5}
+    push(7); // スタックに 7 を挿入する {3, 5} -> {3, 5, 7}
+
+    cout << pop() << endl; // {3, 5, 7} -> {3, 5} で 7 を出力
+    cout << pop() << endl; // {3, 5} -> {3} で 5 を出力
+
+    push(9); // 新たに 9 を挿入する {3} -> {3, 9}
+}
+</script>
+<!-- 例（code 9.1 は入力を読まない。out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "9.1", "code": "9.1", "in": "", "out": "7\n5\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-9-1');
+  // 行番号は、その行が思った行かを確かめてから使う（載せたコードと追跡がずれたらここで落ちる）
+  const LN = (n, re) => { if (!re.test(SRC.lines[n - 1] || '')) throw new Error('code 9.1 の ' + n + ' 行めが ' + re + ' に合わない'); return n; };
+  // MAX と main の呼び出し（init・push・pop）は、載せたコードから読む
+  const MAX = +/const int MAX = (\d+);/.exec(SRC.text)[1];
+  const CALLS = [];
+  SRC.lines.forEach((s, k) => {
+    const m = /^\s*(init\(\)|push\((-?\d+)\)|cout << pop\(\))/.exec(s);
+    if (m) CALLS.push({ ln: k + 1, kind: /^init/.test(m[1]) ? 'init' : /^push/.test(m[1]) ? 'push' : 'pop', x: m[2] == null ? null : +m[2] });
+  });
+  const R = 5;   // 図に出す st の先頭の個数（st[0]〜st[R-1]）。main が使うのは st[2] まで
+
+  /* ============================================================
+     追跡: init・isEmpty・isFull・push・pop・main（11〜55 行め）を 1 行ずつ写したもの
+     状態: st 先頭 R 個（大域変数の配列は最初すべて 0）、top、call いまの呼び出し、x push の引数、ret pop の戻り値、
+           w 読み書きした添字、out 標準出力
+     この main では isFull()・isEmpty() が true にならないので、27〜28 行め・37〜38 行めの error は通らない
+     ============================================================ */
+  const T = A.trace({ st: new Array(R).fill(0), top: 0, call: '', x: null, ret: null, w: null, out: '' });
+  CALLS.forEach((c, k) => {
+    const tg = 'c' + k + ':';
+    if (c.kind === 'init') {
+      T.ev(c.ln, (s) => { s.call = 'init()'; }, { op: 'call', fn: 'init', k }); T.tag(tg + 'call');
+      T.ev(LN(11, /top = 0;/), (s) => { s.top = 0; }, { op: 'init', k }); T.tag(tg + 'init');
+    } else if (c.kind === 'push') {
+      T.ev(c.ln, (s) => { s.call = 'push(' + c.x + ')'; s.x = c.x; s.ret = null; s.w = null; }, { op: 'call', fn: 'push', k }); T.tag(tg + 'call');
+      T.ev(LN(26, /if \(isFull\(\)\)/), null, { op: 'ifcall', fn: 'push', k });
+      const full = T.s.top === MAX;
+      T.ev(LN(21, /return \(top == MAX\);/), null, { op: 'cmp', fn: 'push', val: full, k });
+      T.ev(26, null, { op: 'if', fn: 'push', val: full, k }); T.tag(tg + 'if');
+      if (full) throw new Error('この main では満杯にならない（27〜28 行めを写していない）');
+      if (T.s.top >= R) throw new Error('図に出した st の個数を超えた');
+      T.ev(LN(30, /st\[top\] = x;/), (s) => { s.w = s.top; s.st[s.top] = c.x; }, { op: 'store', k }); T.tag(tg + 'store');
+      T.ev(LN(31, /\+\+top;/), (s) => { s.top++; }, { op: 'inc', k }); T.tag(tg + 'inc');
+    } else {
+      T.ev(c.ln, (s) => { s.call = 'pop()'; s.x = null; s.ret = null; s.w = null; }, { op: 'call', fn: 'pop', k }); T.tag(tg + 'call');
+      T.ev(LN(36, /if \(isEmpty\(\)\)/), null, { op: 'ifcall', fn: 'pop', k });
+      const empty = T.s.top === 0;
+      T.ev(LN(16, /return \(top == 0\);/), null, { op: 'cmp', fn: 'pop', val: empty, k });
+      T.ev(36, null, { op: 'if', fn: 'pop', val: empty, k }); T.tag(tg + 'if');
+      if (empty) throw new Error('この main では空にならない（37〜38 行めを写していない）');
+      T.ev(LN(40, /--top;/), (s) => { s.top--; }, { op: 'dec', k }); T.tag(tg + 'dec');
+      T.ev(LN(41, /return st\[top\];/), (s) => { s.w = s.top; s.ret = s.st[s.top]; }, { op: 'ret', k }); T.tag(tg + 'ret');
+      T.ev(c.ln, (s) => { s.out += s.ret + '\n'; }, { op: 'out', fn: 'pop', k }); T.tag(tg + 'out');
+    }
+  });
+  T.ev(LN(55, /^}/), (s) => { s.call = ''; s.w = null; }, { op: 'end' }); T.tag('end');
+  A.check('code 9.1', T.s.out, A.caseOf('9.1').out);
+  LN(27, /error: stack is full/); LN(28, /return;/); LN(37, /error: stack is empty/); LN(38, /return -1;/);
+  const RET = {};   // pop の呼び出し（CALLS の番号）が返した値
+  T.evs.forEach((e) => { if (e.op === 'out') RET[e.k] = e.s.ret; });
+  const OUT = A.caseOf('9.1').out.replace(/\n$/, '').split('\n');
+
+  /* ============================================================
+     場面1 入力と出力（main の 7 つの呼び出しを、上の追跡の結果と並べる）
+     ============================================================ */
+  const FIRSTPOP = CALLS.findIndex((c) => c.kind === 'pop');
+  const IO = A.trace({ q: 0 });
+  CALLS.forEach((c, k) => { IO.ev(null, (s) => { s.q = k + 1; }, { op: 'q', k }); if (k === FIRSTPOP - 1) IO.tag('pushes'); });
+  IO.tag('all');
+  const LAY1 = {
+    wide: { w: 960, ttl: [60, 56], row: [90, 58], ln: 100, call: 112, arrow: 290, box: [316, 82], out: [540, 90, 300, 130, 40] },
+    tall: { w: 500, ttl: [14, 28], row: [50, 46], ln: 64, call: 76, arrow: 232, box: [256, 82], out: [10, 396, 480, 96, 34] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY1.tall : LAY1.wide;
+    S.text(L.ttl[0], L.ttl[1], 'main の操作（コードの 45〜54 行め。この順に行う）', { cls: 't-md t-mid' }, g);
+    V.rows = CALLS.map((c, k) => {
+      const y = L.row[0] + k * L.row[1], r = { y, kind: c.kind };
+      r.g = S.g({}, g);
+      S.text(L.ln, y + 22, c.ln + ' 行め', { cls: 't-end t-xs t-dim t-mono' }, r.g);
+      r.call = S.text(L.call, y + 23, c.kind === 'init' ? 'init()' : c.kind === 'push' ? 'push(' + c.x + ')' : 'pop()', { cls: 't-lg t-mono' }, r.g);
+      if (c.kind === 'pop') {
+        S.text(L.arrow, y + 23, '→', { cls: 't-lg t-mid' }, r.g);
+        r.box = S.rect(L.box[0], y, L.box[1], 34, { rx: 4, cls: 'f-sf s-rule w15' }, r.g);
+        r.val = S.text(L.box[0] + L.box[1] / 2, y + 23, '', { cls: 't-c t-lg t-mono' }, r.g);
+      } else {
+        r.note = S.text(L.arrow, y + 23, '値を返さない', { cls: 't-sm t-dim' }, r.g);
+      }
+      return r;
+    });
+    V.out = A.term(g, L.out[0], L.out[1], L.out[2], L.out[3], '標準出力', { cls: 't-lg', lh: L.out[4] });
+    V.fly = A.flyer(g, { cls: 't-lg', arc: 24 });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + (L.out[1] + L.out[3] + 8));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const L = V.L, moving = cur.op === 'q', s = moving && f < 1 ? prev.s : cur.s;
+    V.rows.forEach((r, k) => {
+      const on = k < s.q || (moving && cur.k === k);
+      r.g.style.display = on ? '' : 'none';
+      r.call.setAttribute('class', 't-lg t-mono' + (moving && cur.k === k ? ' t-b' : ''));
+      if (r.box) {
+        const done = k < s.q;
+        r.val.textContent = done ? RET[k] : '';
+        r.box.setAttribute('class', done ? 'f-d-soft s-d w15' : 'f-sf s-rule w15');
+      }
+    });
+    // 出力は、pop の戻り値が着いた時点（f = 1）で 1 行増える
+    const n = CALLS.slice(0, s.q).filter((c) => c.kind === 'pop').length;
+    V.out.set(OUT.slice(0, n).join('\n'));
+    // 札: pop の行の戻り値の箱から、標準出力の新しい行の頭へ
+    const k = moving ? cur.k : -1, r = V.rows[Math.max(k, 0)];
+    if (moving && CALLS[k].kind === 'pop' && f > 0 && f < 1) {
+      V.fly.at(String(RET[k]), L.box[0] + L.box[1] / 2, r.y + 17, L.out[0] + 30, L.out[1] + 22 + 15 + n * L.out[4] - 6, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 1.0, tall: true,
+    steps: [
+      { where: '操作', title: '最後に入れた値から先に出す', to: 'start',
+        text: 'スタックは、最後に入れた値から先に取り出す入れ物で、後入れ先出し（LIFO）と呼ぶ。入れる操作が push、取り出す操作が pop。main は、これに init を加えた 7 つの操作を決まった順に呼ぶ。' },
+      { where: '45〜49 行め', title: 'init のあと、3・5・7 を入れる', to: 'pushes',
+        text: 'init() でスタックを空にし、{d|3}、{d|5}、{d|7} の順に push で入れる。init と push は戻り値の型が void で、値を返さず、何も出力しない。出力するのは、pop が返した値を受け取る main の cout である。' },
+      { where: '51〜54 行め', title: '2 回取り出し、また入れる', to: 'all',
+        text: 'pop を 2 回呼ぶと、入れた順と逆に {d|7}、{d|5} が返り、main の 51・52 行めが 1 行ずつ出す。54 行めの push(9) は何も出力しないので、出力は 7 と 5 の 2 行になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で解く（init・push の完了・pop の結果だけを見せる。値の出どころは追跡のまま）
+     ============================================================ */
+  const LAYH = {
+    wide: { w: 960, op: [40, 34, 420, 56], tower: [110, 116, 170, 52], out: [560, 116, 340, 130, 40], vars: [40, 452, 520] },
+    tall: { w: 500, op: [10, 10, 480, 56], tower: [30, 90, 150, 50], out: [300, 90, 190, 120, 34], vars: [10, 392, 480] }
+  };
+  // 手の場面の箱は、st の添字 i（0 が底）の箱を、下から i 番めに置く
+  const GAP = 6;
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAYH.tall : LAYH.wide, [tx, ty, tw, th] = L.tower;
+    V.op = A.say(g, ...L.op, 'いまの操作', { cls: 't-lg' });
+    V.st = A.grid(g, tx, ty, R, 1, { w: tw, h: th, gap: GAP, cls: 't-xxl' });
+    S.text(tx + tw / 2, ty + V.st.height + 18, '底', { cls: 't-c t-sm t-mid' }, g);
+    V.mk = S.g({}, g);
+    S.path('M0,0 L12,-7 L12,7 Z', { cls: 'f-x' }, V.mk);
+    S.text(18, 5, 'いちばん上', { cls: 't-md t-x t-b' }, V.mk);
+    V.out = A.term(g, L.out[0], L.out[1], L.out[2], L.out[3], '標準出力', { cls: 't-lg', lh: L.out[4] });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], [['stk', 'スタック']], { cols: 1, cw: L.vars[2], nw: 100, h: 46, cls: 't-xl', ncls: 't-md' });
+    V.fly = A.flyer(g, { cls: 't-xl', arc: 30 });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + (L.vars[1] + 46 + 10));
+    return V;
+  }
+  const slotY = (V, i) => V.st.cy(R - 1 - i);   // st の添字 i の箱の中心の y
+  const stackText = (s) => '{' + s.st.slice(0, s.top).join(', ') + '}';
+  function sayHand(ev) {
+    const s = ev.s;
+    if (ev.op === 'init') return 'init()  → スタックを空にする';
+    if (ev.op === 'inc') return 'push(' + s.x + ')  → ' + s.x + ' を、いちばん上に載せる';
+    return 'pop()  → いちばん上の ' + s.ret + ' を取り出す';
+  }
+  function drawHand(V, cur, prev, f) {
+    const L = V.L, c = cur.s, p = prev.s, push = cur.op === 'inc', pop = cur.op === 'out';
+    // 箱は、push では札が着いた時点（f = 1）、pop では札が箱を離れた時点（f > 0）で変わる
+    const s = push ? (f >= 1 ? c : p) : pop ? (f > 0 ? c : p) : (f >= 0.5 ? c : p);
+    for (let i = 0; i < R; i++) {
+      const on = i < s.top;
+      V.st.val(R - 1 - i, 0, on ? s.st[i] : null);
+      V.st.mark(R - 1 - i, 0, !on ? 'empty' : push && i === c.top - 1 && f >= 1 ? 'cur' : '');
+    }
+    // いちばん上の印は、箱の移り変わりに合わせて動く
+    const sh = (f >= 0.5 ? c : p).top > 0;
+    V.mk.style.display = sh ? '' : 'none';
+    if (sh) V.mk.setAttribute('transform', 'translate(' + (L.tower[0] + L.tower[2] + 8) + ',' + U.lerp(slotY(V, Math.max(p.top - 1, 0)), slotY(V, Math.max(c.top - 1, 0)), f).toFixed(1) + ')');
+    V.op.set(sayHand(cur));
+    // 標準出力は、値が着いた時点（f = 1）で 1 行増える
+    V.out.set((f >= 1 ? c : p).out);
+    // 札: push は操作の欄から箱へ、pop は箱から標準出力の新しい行へ
+    if (push) V.fly.at(String(c.x), L.op[0] + L.op[2] / 2, L.op[1] + L.op[3] / 2, L.tower[0] + L.tower[2] / 2, slotY(V, c.top - 1), f);
+    else if (pop) {
+      const li = p.out ? p.out.replace(/\n$/, '').split('\n').length : 0;
+      V.fly.at(String(c.ret), L.tower[0] + L.tower[2] / 2, slotY(V, c.top), L.out[0] + 30, L.out[1] + 22 + 15 + li * L.out[4] - 6, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+    const vals = { stk: stackText(s) };
+    V.vars.set(vals, cur !== prev && f >= (push ? 1 : 0.01) ? A.changed({ stk: stackText(p) }, vals, ['stk']) : []);
+  }
+  const s2 = A.scene({
+    trace: T, per: 1.0, tall: true,
+    only: (e) => e.op === 'init' || e.op === 'inc' || e.op === 'out',
+    steps: [
+      { where: '3 つ入れる', title: '入れた順に下から積む', to: 'c3:inc', per: 0.9,
+        text: '空のスタックに {d|3}、{d|5}、{d|7} の順に入れると、箱は下から積み上がる。出し入れに使えるのは、いつもいちばん上の箱だけである。{d|5} を取り出すには、先に、後から入れた {d|7} を取り出さなければならない。' },
+      { where: '1 回め', title: '取り出すのは、最後に入れた 7', to: 'c4:out',
+        text: 'pop は、いちばん上の箱を取り出して、その値を返す。最後に入れた {d|7} が先に出て、スタックは {3, 5} に戻る。main はこの値を標準出力に出す。取り出した箱の分だけ、積み重ねは低くなる。' },
+      { where: '2 回め', title: 'もう 1 回で 5 が出る', to: 'c5:out',
+        text: 'もう一度 pop すると、いまいちばん上の {d|5} が出る。入れた順の逆（7、5）に出るので、後入れ先出しと呼ぶ。スタックには 3 だけが残る。3 を取り出せるのは、さらにもう 1 回 pop した後である。' },
+      { where: '入れ直す', title: '9 は 3 の上に載る', to: 'c6:inc',
+        text: '取り出した後に push(9) をすると、{d|9} は {d|3} の上に載り、スタックは {3, 9} になる。手で解くと、取り出した 5 と 7 の箱は、スタックからなくなっている。この結果を、コードの st と見比べる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3〜5 コードにする（push・pop・残る値。同じ追跡を、場面ごとに板に出す行を変えて見せる）
+     ============================================================ */
+  const LAY = {
+    wide: { w: 960, call: [14, 14, 300, 56], out: [328, 14, 128, 92], tower: [112, 134, 112, 46], note: [14, 414], say: [14, 430, 442, 76], code: [466, 14, 488] },
+    tall: { w: 500, call: [10, 10, 300, 56], out: [320, 10, 170, 92], tower: [112, 134, 112, 46], note: [10, 414], say: [10, 430, 480, 76], code: [6, 526, 488] }
+  };
+  function setupCode(ctx, tall, show) {
+    const g = ctx.svg, V = {}, L = tall ? LAY.tall : LAY.wide, [tx, ty, tw, th] = L.tower;
+    V.call = A.say(g, ...L.call, 'いまの呼び出し', { cls: 't-lg' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg', lh: 22 });
+    // st の箱は縦に積む（st[0] が底）。先頭の R 個だけを出し、残りを省いたことを書く
+    S.text(tx, ty - 9, '… st[' + R + ']〜st[' + (MAX - 1) + '] は省略（MAX = ' + MAX + '）', { cls: 't-sm t-mid' }, g);
+    V.st = A.grid(g, tx, ty, R, 1, { w: tw, h: th, gap: GAP, cls: 't-xl', rowNames: Array.from({ length: R }, (_, r) => 'st[' + (R - 1 - r) + ']'), hcls: 't-md t-mid t-mono' });
+    V.top = S.g({}, g);
+    S.path('M0,0 L12,-7 L12,7 Z', { cls: 'f-x' }, V.top);
+    V.topT = S.text(18, 5, 'top = 0', { cls: 't-lg t-mono t-x t-b' }, V.top);
+    S.text(L.note[0], L.note[1], '薄い箱は top 以上で、スタックの中身ではない', { cls: 't-sm t-mid' }, g);
+    V.fly = A.flyer(g, { cls: 't-lg', arc: 0 });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2 });
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('9.1'), cls: 't-lg', lh: 18, show });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayCode(ev) {
+    const s = ev.s, top = s.top;
+    switch (ev.op) {
+      case 'call':
+        if (ev.fn === 'init') return 'init()\n  → top を 0 にする関数を呼ぶ';
+        if (ev.fn === 'push') return 'push(' + s.x + ')\n  → 引数 x は ' + s.x;
+        return 'cout << pop()\n  → 先に pop() を呼び、返った値を出す';
+      case 'init': return 'top = 0\n  → top は 0（スタックは空）';
+      case 'ifcall': return ev.fn === 'push' ? 'if (isFull())\n  → isFull() を呼んで、満杯かを調べる' : 'if (isEmpty())\n  → isEmpty() を呼んで、空かを調べる';
+      case 'cmp': return ev.fn === 'push' ? 'return (top == MAX)\n  → ' + top + ' == ' + MAX + ' は ' + ev.val : 'return (top == 0)\n  → ' + top + ' == 0 は ' + ev.val;
+      case 'if': return 'if (' + ev.val + ')\n  → ' + (ev.fn === 'push' ? '27〜28 行めは飛ばして、30 行めへ' : '37〜38 行めは飛ばして、40 行めへ');
+      case 'store': return 'st[top] = x\n  → st[' + s.w + '] に ' + s.x + ' を入れる';
+      case 'inc': return '++top\n  → top は ' + (top - 1) + ' から ' + top + ' になる';
+      case 'dec': return '--top\n  → top は ' + (top + 1) + ' から ' + top + ' になる';
+      case 'ret': return 'return st[top]\n  → st[' + top + '] の ' + s.ret + ' を返す';
+      case 'out': return 'cout << ' + s.ret + '\n  → ' + s.ret + ' を出す';
+      case 'end': return '}\n  → main が終わる。スタックの中身は ' + s.st.slice(0, top).join(' と ');
+    }
+    return '';
+  }
+  function drawCode(V, cur, prev, f) {
+    const L = V.L, c = cur.s, p = prev.s;
+    // 値を切り替える時点: 多くの事象は f = 0.5、値が箱へ飛ぶ（store）・箱から飛ぶ（ret）事象は f = 1
+    const s = f >= (cur.op === 'store' || cur.op === 'ret' ? 1 : 0.5) ? c : p;
+    V.code.at(cur.line);
+    V.call.set(s.call ? s.call + (s.ret != null ? '  → ' + s.ret : '') : '');
+    V.out.set(s.out);
+    for (let i = 0; i < R; i++) {
+      const hit = c.w === i && (cur.op === 'ret' || cur.op === 'out');
+      V.st.val(R - 1 - i, 0, s.st[i]);
+      V.st.mark(R - 1 - i, 0, c.w === i && cur.op === 'store' ? 'cur' : hit ? 'hit' : i < s.top ? '' : 'dim');
+    }
+    // top の印は、top が変わる事象で 1 つ隣の箱へ動く。字は f = 0.5 で書き換わる
+    const rowY = (i) => V.st.cy(R - 1 - i);
+    V.top.setAttribute('transform', 'translate(' + (L.tower[0] + L.tower[2] + 6) + ',' + U.lerp(rowY(p.top), rowY(c.top), f).toFixed(1) + ')');
+    V.topT.textContent = 'top = ' + (f >= 0.5 ? c : p).top;
+    // 札: push は呼び出しの欄から st[top] の箱へ x が、pop は st[top] の箱から呼び出しの欄へ戻り値が飛ぶ
+    const cc = [L.call[0] + L.call[2] / 2, L.call[1] + L.call[3] / 2], cell = c.w == null ? null : [L.tower[0] + L.tower[2] / 2, rowY(c.w)];
+    if (cur.op === 'store') V.fly.at(String(c.x), cc[0], cc[1], cell[0], cell[1], f);
+    else if (cur.op === 'ret') V.fly.at(String(c.ret), cell[0], cell[1], cc[0], cc[1], f);
+    else V.fly.at(null, 0, 0, 0, 0, 0);
+    V.say.set(sayCode(cur));
+  }
+  const codeScene = (show, o) => A.scene({
+    trace: T, per: 0.5, tall: true, ...o,
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, show); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+  const s3 = codeScene([[6, 7], [10, 11], [20, 21], [25, 32], [45, 49]], { steps: [
+    { where: '45・11 行め', title: 'init で top を 0 にする', to: 'c0:init', per: 0.9,
+      text: 'main は init() を呼び、11 行めで top を 0 にする。top は、次に入れる箱の添字である。top が 0 のとき、スタックは空になる。st は大域変数なので、箱の値は最初からすべて 0 になっている。' },
+    { where: '47・26・21 行め', title: 'push(3) は満杯かを調べる', to: 'c1:if', per: 0.8,
+      text: '47 行めが push(3) を呼ぶ。push は 26 行めで isFull() を呼び、満杯かを調べる。top == MAX は 0 == 100000 で false なので、error を出す 27〜28 行めは飛ばす。この main では、この 2 行は通らない。' },
+    { where: '30・31 行め', title: '入れて、top を進める', to: 'c1:inc', per: 0.9,
+      text: '30 行めが st[top]、つまり st[0] に {d|3} を入れ、31 行めが top を 1 にする。top は、次に入れる位置であり、入っている個数でもある。スタックは {3} になる。' },
+    { where: '48・49 行め', title: '5 と 7 も同じ手順', to: 'c3:inc', per: 0.35,
+      text: 'push(5)、push(7) も同じ手順で、満杯でないと確かめてから st[top] に入れ、top を進める。st[1] = 5、st[2] = 7 になり、top は 3 になる。最後に入れた 7 は、top の 1 つ下の st[2] にある。' }
+  ] });
+  const s4 = codeScene([[6, 7], [15, 17], [35, 42], [47, 52]], { steps: [
+    { where: '51・36・16 行め', title: 'pop は空かを調べる', from: 'c4:call', to: 'c4:if', per: 0.8,
+      text: 'pop() も、先に isEmpty() で空かを調べる。top == 0 は 3 == 0 で false なので、error を出して -1 を返す 37〜38 行めは飛ばす。ここでも、この 2 行は通らない。' },
+    { where: '40・41 行め', title: 'top を戻して、値を返す', to: 'c4:ret', per: 0.9,
+      text: '40 行めが top を 3 から 2 にし、41 行めが st[top]、つまり st[2] の {d|7} を返す。push とは逆に、先に top を戻してから、その位置の箱を読む。' },
+    { where: '51 行め', title: '7 を出す。値は残る', to: 'c4:out', per: 0.9,
+      text: '返った 7 を、51 行めの cout が出し、出力は 1 行になる。st[2] の 7 は消えず、薄い箱で残る。top 以上の箱はスタックの中身ではないので、次に書かれるまで読まれることは無い。' },
+    { where: '52 行め', title: '2 回めの pop は 5', to: 'c5:out', per: 0.35,
+      text: '2 回めの pop も同じ手順で、top は 2 から 1 になり、st[1] の {d|5} を返す。出力は 7、5 の 2 行で、入れた順（3、5、7）の逆になる。st には 3、5、7 がまだ残っている。' }
+  ] });
+  const s5 = codeScene([[6, 7], [20, 22], [25, 32], [51, 55]], { steps: [
+    { where: '54・26・21 行め', title: 'push(9) も満杯ではない', from: 'c6:call', to: 'c6:if', per: 0.8,
+      text: '54 行めが push(9) を呼ぶ。top は 1 なので、top == MAX は 1 == 100000 で false となり、error の行は通らない。push は何も出力しないので、出力は 7 と 5 のまま変わらない。' },
+    { where: '30・31 行め', title: '残っていた 5 を上書きする', to: 'c6:inc', per: 0.9,
+      text: '30 行めが st[top]、つまり st[1] に {d|9} を書く。5 が残っていた箱が、そのまま上書きされる。31 行めで top は 2 になり、スタックは {3, 9} になる。' },
+    { where: '55 行め', title: 'st[2] の 7 は、使われない', to: 'end', per: 0.9,
+      text: 'st の先頭は 3、9、7 になったが、スタックの中身は top 未満の st[0] と st[1]、つまり 3 と 9 だけである。st[2] の 7 は top 以上なので使われず、手で解いた {3, 9} と同じ結果になる。' }
+  ] });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>
