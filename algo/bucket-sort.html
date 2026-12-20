@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>バケットソート — アルゴリズム — 透き通る</title>
+<meta name="description" content="8 個の整数を小さい順に並べる例で、値ごとの個数を数え、足して置き場所を決め、後ろから置くバケットソートを、手の操作と本のコード（code 12.5）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="バケットソート — アルゴリズム — 透き通る">
+<meta property="og:description" content="値ごとの個数を数え、足して置き場所を決め、後ろから置くバケットソートを、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">バケットソート</h1>
+    <p class="standfirst">値が 0 以上 100000 未満の整数と決まっていれば、値どうしを比べずに並べ替えられる。値ごとの個数を数え、足して置き場所を決め、後ろから順に置く。これが本の code 12.5 のバケットソートである。このページでは、8 個の整数を並べる例で、手の操作とコードの 1 行ずつの実行を見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>8 個の整数を読み、小さい順に並べ替える。何も出力しない。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>値ごとに個数を数え、足して置き場所を決め、後ろから置く。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>個数と累積和</a><p>code 12.5 の 8〜25 行めを 1 行ずつ。num と sum を作る。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>後ろから置く</a><p>29〜33 行め。a2 に置き、a に写す。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。コードは何も出力しないので、g++ 15.2 でコンパイルして例の入力を読み切って終わることを確かめ、並べた後の a は、a を 1 行に出す main を足して動かした出力で確かめた。例の入力はこのページで選んだ。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 8 個の整数を小さい順に並べる</h2>
+    <p class="sh-meta"><span class="chip">N = 8</span><span class="chip">値は 0 以上 100000 未満</span><span class="chip">出力は無い</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">バケットソートは、配列 a を小さい順に並べ替える。本の code 12.5 は、整数を読んで BucketSort(a) を呼ぶだけで、何も出力しない。a の値は 0 以上 100000 未満と決めてある。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">main は並べた a を出力しない。このページでは、BucketSort の後で a を 1 行に出す main を足して g++ 15.2 で動かし、1 2 3 3 5 6 7 8 になることを確かめた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 2 行、何も出力しない標準出力、読んだ語が入る N の箱と配列 a の 8 個の箱、BucketSort の後に小さい順に並んだ a の 8 個の箱"></svg></div>
+    <figcaption>図1　読んだ語は N と a の箱に入り、入力の各語には名前（N と添字）が付く。BucketSort(a) の後の a が並べ終えた姿で、2 つの 3 に添えた a[…] は、その 3 が入力の何番めだったか。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 数えて、足して、後ろから置く</h2>
+    <p class="sh-meta"><span class="chip">num・sum・a2</span><span class="chip">値を比べない</span><span class="chip">安定</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">値の大きさがそのまま箱の番号になる。値ごとの個数を数え、足して「その値以下がいくつあるか」を出し、それを使って a を後ろから a2 に置く。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">図の num と sum は 0〜9 だけを描いた。本のコードは MAX = 100000 個の箱を作るが、この入力では、10 以上の箱は num が 0、sum が 8 のまま変わらない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="入力の a、値ごとの個数 num、その値以下の個数 sum、並べた結果 a2 の 4 つの行。a の値が num の箱を数え、sum が置き場所を決めて、a2 に値が入る"></svg></div>
+    <figcaption>図2　a の値は num の箱へ飛んで数えられ、sum が置き場所を決めて、a2 に入る。破線の箱は 10 以上の値をまとめたもの。a2 の各箱に添えた a[…] は、その値が入力の何番めだったか。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 個数と累積和 ================= -->
+<section class="scene sc-anim" id="s3" data-tab="個数と累積和" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — 個数を数え、累積和をとる</h2>
+    <p class="sh-meta"><span class="chip">code 12.5</span><span class="chip">num</span><span class="chip">sum</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">個数を数える所と足す所が、BucketSort の 13〜25 行めである。num と sum は MAX 個の配列で、for 文が 2 つ、値ごとの個数と累積和を作る。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">13・21 行めは MAX 個の 0 を作り、23〜25 行めのループは 99999 回まわる。a が 8 個でも、この回数は MAX で決まる。図の num と sum は v = 0〜9 だけを描いた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 12.5 の 5 行めと 8〜25 行めと、実行中の行の照らし。配列 a、値ごとの個数 num、その値以下の個数 sum、並べた結果 a2 の 4 つの行、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 12.5（1〜4・6〜7 行めと 26 行め以降は省いた）と、その行を実行した後の a・num・sum・a2。数えた値は、飛ぶ札で a から num の箱へ移る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 後ろから置く ================= -->
+<section class="scene sc-anim" id="s4" data-tab="後ろから置く" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>コードにする — 後ろから置く</h2>
+    <p class="sh-meta"><span class="chip">code 12.5</span><span class="chip">a2[--sum[a[i]]]</span><span class="chip">安定</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">置く所が 29〜33 行めである。31 行めの 1 行が、sum[a[i]] を 1 減らし、その値を番号にして a2 に a[i] を入れる。a を後ろから回し、最後に a2 を a に写す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">ループを前から回すと、同じ値のうち前にあるものが a2 の後ろ側に入り、入力の順が逆になる。後ろから回すので、等しい値の順が保たれる。置き場所は sum で決まり、値どうしは比べない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 12.5 の 27〜34 行めと、実行中の行の照らし。配列 a、値ごとの個数 num、その値以下の個数 sum、並べた結果 a2 の 4 つの行、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 12.5（1〜26 行めと 35 行め以降は省いた）と、その行を実行した後の a・num・sum・a2。置く値は、飛ぶ札で a から a2 の箱へ移る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 数えて、足して、後ろから置く</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>バケットソートは、値ごとの個数を数え（num）、足して置き場所を決め（sum）、a を後ろから a2 に置いて、小さい順に並べる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>値が 0 以上 MAX 未満の整数と決まっているので、値がそのまま箱の番号になる。値どうしを比べる操作は無い（<a class="xref" href="#s1" data-go="1">1</a>・<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>sum[v] は v 以下の値の個数。a2 のうち v が入るのは、a2[sum[v − 1]] から a2[sum[v] − 1] までである（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>31 行めは、sum[a[i]] を 1 減らしてから、その番号の a2 に a[i] を入れる。後ろから回すので、等しい値の順が入力のまま保たれる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>ループの回数は、数える N 回、足す MAX − 1 回、置く N 回。num・sum・a2 を作る手間も合わせて、手間は O(N + MAX) になる。N が小さくても、MAX に比例する分は省けない（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>値の範囲が広いと、num と sum に MAX 個ずつの箱が要り、足すループも MAX − 1 回まわる。使えるのは、範囲が分かっている整数の列である（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>バケットソート</th><td>値ごとの個数を数え、その個数から置き場所を決めて並べる方法。本ではこの名前だが、計数ソート（counting sort）とも呼ばれる。</td></tr>
+        <tr><th>num・sum・a2</th><td>num[v] は値 v の個数、sum[v] は v 以下の値の個数、a2 は並べた結果の置き場。どれも code 12.5 の変数名。</td></tr>
+        <tr><th>累積和</th><td>先頭から順に足していった和。code 12.5 では sum[v] = sum[v − 1] + num[v]。</td></tr>
+        <tr><th>安定</th><td>等しい値の前後が、並べた後も入力のままである性質。code 12.5 は後ろから置くので安定である。</td></tr>
+        <tr><th>参照渡し</th><td>vector&lt;int&gt; &amp;a と書くと、関数の中で a を書き換えたとき、呼んだ側の a も変わる。BucketSort が main の a を並べ替えるのはこのため。</td></tr>
+        <tr><th>O(N + MAX)</th><td>手間が N と MAX の和に比例して増えること。MAX は値の範囲の大きさで、code 12.5 では 100000。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-12-5" data-code="12.5">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+const int MAX = 100000; // ここでは配列の値は 100000 未満とする
+
+// バケットソート
+void BucketSort(vector<int> &a) {
+    int N = (int)a.size();
+    
+    // 各要素の個数をカウントする
+    // num[v]: v の個数
+    vector<int> num(MAX, 0);
+    for (int i = 0; i < N; ++i) {
+        ++num[a[i]]; // a[i] をカウントする
+    }
+
+    // num の累積和をとる
+    // sum[v]: v 以下の値の個数
+    // 値 a[i] が全体の中で何番目に小さいかを求める
+    vector<int> sum(MAX, 0);
+    sum[0] = num[0];
+    for (int v = 1; v < MAX; ++v) {
+        sum[v] = sum[v - 1] + num[v];
+    }
+
+    // sum をもとにソート処理
+    // a2: a をソートしたもの
+    vector<int> a2(N);
+    for (int i = N - 1; i >= 0; --i) {
+        a2[--sum[a[i]]] = a[i];
+    }
+    a = a2;
+}
+
+int main() {
+    // 入力
+    int N; // 要素数
+    cin >> N;
+    vector<int> a(N);
+    for (int i = 0; i < N; ++i) cin >> a[i];
+
+    // バケットソート
+    BucketSort(a);
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま。12.5-f は BucketSort の後の a を 1 行に出す main を足して動かしたもの。12.5-f2 は値の範囲の端（0 と 99999）を確かめる例で、図には出さない） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "12.5", "code": "12.5", "in": "8\n6 2 8 3 5 1 7 3\n", "out": "" },
+  { "id": "12.5-f", "code": "12.5",
+    "pre": "#define main book_main\n",
+    "post": "#undef main\nint main() {\n  int N;\n  cin >> N;\n  vector<int> a(N);\n  for (int i = 0; i < N; ++i) cin >> a[i];\n  BucketSort(a);\n  for (int i = 0; i < N; ++i) cout << a[i] << ' ';\n  cout << endl;\n}\n",
+    "in": "8\n6 2 8 3 5 1 7 3\n", "out": "1 2 3 3 5 6 7 8 \n" },
+  { "id": "12.5-f2", "code": "12.5",
+    "pre": "#define main book_main\n",
+    "post": "#undef main\nint main() {\n  int N;\n  cin >> N;\n  vector<int> a(N);\n  for (int i = 0; i < N; ++i) cin >> a[i];\n  BucketSort(a);\n  for (int i = 0; i < N; ++i) cout << a[i] << ' ';\n  cout << endl;\n}\n",
+    "in": "6\n0 99999 5 5 0 99998\n", "out": "0 0 5 5 99998 99999 \n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-12-5');
+  const MAX = Number((/const int MAX = (\d+);/.exec(SRC.text) || [])[1]);   // 5 行め
+  const W = 10;   // 図に出す値の範囲（0〜9）。10 以上の値は 1 つの薄い箱にまとめる
+
+  /* 追跡で使う行は、載せたコードで確かめる（行がずれていれば console.error） */
+  const LN = {};
+  [['N', /int N = \(int\)a\.size\(\)/], ['numNew', /vector<int> num\(MAX, 0\)/], ['cfor', /for \(int i = 0; i < N; \+\+i\)/], ['cnt', /\+\+num\[a\[i\]\]/],
+   ['sumNew', /vector<int> sum\(MAX, 0\)/], ['sum0', /sum\[0\] = num\[0\]/], ['sfor', /for \(int v = 1; v < MAX; \+\+v\)/], ['sadd', /sum\[v\] = sum\[v - 1\] \+ num\[v\]/],
+   ['a2New', /vector<int> a2\(N\)/], ['pfor', /for \(int i = N - 1; i >= 0; --i\)/], ['put', /a2\[--sum\[a\[i\]\]\] = a\[i\]/], ['copy', /a = a2;/]
+  ].forEach(([k, re]) => { const n = SRC.lines.findIndex((s) => re.test(s)) + 1; if (!n) console.error('[algo] 行が見つからない（' + k + '）'); LN[k] = n; });
+
+  /* ============================================================
+     追跡: BucketSort（8〜34 行め）を 1 行ずつ写したもの。入力は main が読んだ a
+     状態: a（main の a。33 行めで並んだ姿になる）、N、i・v（ループの変数）、num・sum（v = 0〜9 の窓。10 以上は num が 0 のまま）、
+           sc（sum を作り終えた添字）、rest（v = 10〜MAX-1 を 1 つにまとめた事象を過ぎた）、tail（そのときの sum[MAX-1]）、
+           a2・placed・from（a2 の値、置いたか、入力での添字）、pos（置いた番号）
+     num・sum の全部（MAX 個）は、追跡の中で本当に計算する（図に出すのは窓だけ）
+     ============================================================ */
+  function run(inText, fig) {
+    const io = A.cin(inText), N = io.int(), arr = [];
+    for (let i = 0; i < N; i++) arr.push(io.int());
+    arr.forEach((x) => { if (x < 0 || x >= MAX) throw new Error('値が 0 以上 MAX 未満でない: ' + x); });
+    if (fig && arr.some((x) => x >= W)) console.error('[algo] 図に出す入力の値は 0〜' + (W - 1) + ' に収まること（10 以上は 1 つの箱にまとめて描く）');
+    const T = A.trace({ a: arr.slice(), N: null, i: null, v: null, num: null, sum: null, sc: -1, rest: false, tail: 0, a2: null, placed: [], from: [], pos: null });
+    const numF = new Int32Array(MAX), sumF = new Int32Array(MAX), win = (F) => Array.from(F.subarray(0, W));
+    T.ev(LN.N, (s) => { s.N = N; }, { op: 'N' }); T.tag('N');
+    T.ev(LN.numNew, (s) => { s.num = win(numF); }, { op: 'numNew' }); T.tag('numNew');
+    for (let i = 0; ; ++i) {                       // 14〜16 行め
+      const go = i < N;
+      T.ev(LN.cfor, (s) => { s.i = i; }, { op: go ? 'loop' : 'exit' });
+      if (!go) break;
+      const x = arr[i];
+      T.ev(LN.cnt, (s) => { numF[x]++; s.num = win(numF); }, { op: 'count', val: x });
+      T.tag('i' + i);
+    }
+    T.tag('cEnd');
+    T.ev(LN.sumNew, (s) => { s.i = null; s.sum = win(sumF); }, { op: 'sumNew' }); T.tag('sumNew');
+    T.ev(LN.sum0, (s) => { sumF[0] = numF[0]; s.sum = win(sumF); s.sc = 0; }, { op: 'sum0' }); T.tag('sum0');
+    for (let v = 1; v < W; ++v) {                  // 23〜25 行めのうち v = 1〜9
+      T.ev(LN.sfor, (s) => { s.v = v; }, { op: 'vloop' });
+      T.ev(LN.sadd, (s) => { sumF[v] = sumF[v - 1] + numF[v]; s.sum = win(sumF); s.sc = v; }, { op: 'sum' });
+      T.tag('v' + v);
+    }
+    for (let u = W; u < MAX; u++) sumF[u] = sumF[u - 1] + numF[u];   // v = 10〜MAX-1 は、図では 1 つの事象にまとめる
+    T.ev(LN.sadd, (s) => { s.v = MAX - 1; s.sum = win(sumF); s.sc = MAX - 1; s.rest = true; s.tail = sumF[MAX - 1]; }, { op: 'rest' }); T.tag('rest');
+    T.ev(LN.sfor, (s) => { s.v = MAX; }, { op: 'vexit' }); T.tag('sEnd');
+    T.ev(LN.a2New, (s) => { s.v = null; s.a2 = new Array(N).fill(0); s.placed = new Array(N).fill(false); s.from = new Array(N).fill(null); }, { op: 'a2New' }); T.tag('a2New');
+    const a2 = new Array(N).fill(0);
+    for (let i = N - 1; ; --i) {                   // 30〜32 行め
+      const go = i >= 0;
+      T.ev(LN.pfor, (s) => { s.i = i; s.pos = null; }, { op: go ? 'ploop' : 'pexit' });
+      if (!go) break;
+      const x = arr[i];
+      let pos = -1;
+      T.ev(LN.put, (s) => { pos = --sumF[x]; s.sum = win(sumF); s.pos = pos; }, { op: 'dec', val: x });
+      T.ev(LN.put, (s) => { a2[pos] = x; s.a2[pos] = x; s.placed[pos] = true; s.from[pos] = i; }, { op: 'put', val: x });
+      T.tag('p' + i);
+    }
+    T.tag('pEnd');
+    T.ev(LN.copy, (s) => { s.a = a2.slice(); s.i = null; s.pos = null; }, { op: 'copy' }); T.tag('copy');
+    return T;
+  }
+  const C0 = A.caseOf('12.5'), CF = A.caseOf('12.5-f');
+  const T = run(C0.in, true);
+  const asOut = (a) => a.map((x) => x + ' ').join('') + '\n';
+  A.check('code 12.5（例 12.5。何も出力しない）', '', C0.out);
+  A.check('code 12.5（例 12.5-f。並べた a）', asOut(T.s.a), CF.out);
+  A.check('code 12.5（例 12.5-f2。値の範囲の端）', asOut(run(A.caseOf('12.5-f2').in, false).s.a), A.caseOf('12.5-f2').out);
+  const SORTED = T.s.a, FROM = T.s.from;   // 並べ終えた a と、各位置の値が入力で何番めだったか
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IN = (() => {
+    const io = A.cin(C0.in), N = io.int(), a = [];
+    for (let i = 0; i < N; i++) a.push(io.int());
+    return { text: C0.in, N, a, n: N };
+  })();
+  const N = IN.n;
+  const IO = A.trace({ k: 0, N: null, a: [], sorted: false, threes: false });
+  {
+    const io = A.cin(C0.in);
+    IO.ev(null, (s) => { s.N = io.int(); s.k = io.k; s.a = new Array(N).fill(null); }, { op: 'read', to: 'N', tok: 0 });
+    for (let i = 0; i < N; i++) IO.ev(null, (s) => { s.a[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'a', idx: i, tok: i + 1 });
+    IO.tag('read');
+    IO.ev(null, (s) => { s.sorted = true; }, { op: 'sorted' }); IO.tag('sorted');
+    IO.ev(null, (s) => { s.threes = true; }, { op: 'threes' }); IO.tag('threes');
+  }
+  const IOL = {
+    wide: { w: 960, inp: [40, 34, 330, 130, 26, 52, 't-xxl'], out: [598, 34, 322, 130, 26, 52], prog: true, c: { x0: 112, w: 64, h: 56, gap: 12, cls: 't-xxl' }, ny: 206, ay: 300, sy: 420, tokName: (t) => (t === 0 ? 'N' : 'a[' + (t - 1) + ']') },
+    tall: { w: 500, inp: [10, 10, 480, 120, 20, 40, 't-xl'], out: [10, 138, 480, 56, 20, 40], prog: false, c: { x0: 58, w: 46, h: 44, gap: 6, cls: 't-xl' }, ny: 226, ay: 316, sy: 430, tokName: (t) => (t === 0 ? 'N' : String(t - 1)) }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? IOL.tall : IOL.wide, C = L.c;
+    V.L = L;
+    V.inp = A.term(g, L.inp[0], L.inp[1], L.inp[2], L.inp[3], '入力（標準入力）', { cls: L.inp[6], fs: L.inp[4], lh: L.inp[5] });
+    V.inp.set(IN.text);
+    if (L.prog) {
+      S.arrow(g, 374, 92, 398, 92, 'mid');
+      S.rect(402, 62, 160, 60, { rx: 8, cls: 'f-in s-mid w15' }, g);
+      S.text(482, 89, 'プログラム', { cls: 't-c t-md t-b' }, g);
+      S.text(482, 108, 'code 12.5', { cls: 't-c t-xs t-dim t-mono' }, g);
+      S.arrow(g, 566, 92, 594, 92, 'mid');
+    }
+    V.out = A.term(g, L.out[0], L.out[1], L.out[2], L.out[3], '出力（標準出力）', { cls: 't-xxl', fs: L.out[4], lh: L.out[5] });
+    V.outNote = S.text(L.out[0] + 14, L.out[1] + L.out[3] / 2 + 12, '（何も出力しない）', { cls: 't-md t-dim' }, g);
+    V.names = [];
+    for (let t = 0; t <= N; t++) V.names.push(S.text(0, 0, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    V.N = A.cells(g, C.x0, L.ny, 1, { w: C.w, h: C.h, idx: false, name: 'N', cls: C.cls, ncls: 't-xl' });
+    S.text(C.x0, L.ay - 14, 'BucketSort(a) を呼ぶ前の a', { cls: 't-md t-mid' }, g);
+    V.a = A.cells(g, C.x0, L.ay, N, { w: C.w, h: C.h, gap: C.gap, name: 'a', cls: C.cls, ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    V.sg = S.g({}, g);
+    S.text(C.x0, L.sy - 14, 'BucketSort(a) の後の a', { cls: 't-md t-mid' }, V.sg);
+    V.b = A.cells(V.sg, C.x0, L.sy, N, { w: C.w, h: C.h, gap: C.gap, name: 'a', cls: C.cls, ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    V.b.vals(SORTED);
+    V.src = [];
+    for (let k = 0; k < N; k++) V.src.push(S.text(V.b.cx(k), L.sy + C.h + 36, '', { cls: 't-c t-sm t-mono t-x t-b' }, V.sg));
+    V.fly = A.flyer(g, { cls: C.cls, arc: 40 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + (L.sy + C.h + 56));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const moving = cur.op === 'read', L = V.L;
+    const s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(IN.text).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t <= N; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + 19, text: L.tokName(t) });
+    }
+    V.out.set('');
+    V.N.val(0, s.N);
+    for (let i = 0; i < N; i++) V.a.val(i, s.a[i] == null ? '' : s.a[i]).mark(i, moving && cur.to === 'a' && cur.idx === i && f < 1 ? 'cur' : s.threes && s.a[i] === 3 ? 'cur' : '');
+    V.sg.style.display = s.sorted ? '' : 'none';
+    for (let k = 0; k < N; k++) {
+      const three = s.threes && SORTED[k] === 3;
+      V.b.mark(k, three ? 'cur' : 'hit');
+      V.src[k].textContent = three ? 'a[' + FROM[k] + ']' : '';
+    }
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'N' ? V.N : V.a, j = cur.to === 'a' ? cur.idx : 0;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.6, tall: true,
+    steps: [
+      { where: '入力', title: '2 行の入力を読む', to: 'read',
+        text: '1 行めの {d|8} は整数の個数 N。2 行めの 8 個が、a[0]、a[1]、… に入る。値は 0 以上 100000 未満と 5 行めの MAX が決めていて、この入力の値は 1〜8 に収まり、3 が 2 つある。' },
+      { where: '出力', title: '何も出力しない', to: 'sorted', per: 0.9,
+        text: 'BucketSort(a) は、引数の a そのものを小さい順に書き換える。並べ終えた a は 1 2 3 3 5 6 7 8。値を返さず、main も何も出力しないので、標準出力は空のままである。' },
+      { where: '2 つの 3', title: '等しい値の順', to: 'threes', per: 0.9,
+        text: '3 は a[3] と a[7] の 2 つある。並べた後も、a[3] の 3 が先、a[7] の 3 が後で、入力と同じ順になる。この性質を安定といい、このコードの並べ方は安定である。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     a・num・sum・a2 の 4 行（場面2・3・4 で共通。同じ列が同じ番号）
+     num・sum は v = 0〜9 の箱と、10 以上をまとめた破線の箱
+     ============================================================ */
+  const FIGL = {
+    hand: {
+      wide: { W: 960, x0: 150, cw: 54, ch: 54, gap: 8, cls: 't-xl', ya: 104, yn: 242, ys: 334, y2: 434, gloss: true, say: [[480, 44], [480, 72]], sayCls: 't-c t-xl' },
+      tall: { W: 500, x0: 56, cw: 36, ch: 40, gap: 4, cls: 't-lg', ya: 92, yn: 192, ys: 270, y2: 358, gloss: false, say: [[250, 26], [250, 50]], sayCls: 't-c t-lg' }
+    }
+  };
+  function tailBox(g, L, y) {
+    const x = L.x0 + W * (L.cw + L.gap), fs = A.FS[L.cls] || 15;
+    const r = S.rect(x, y, L.cw, L.ch, { rx: 4, cls: 'f-in s-soft w1', 'stroke-dasharray': '4 3' }, g);
+    const t = S.text(x + L.cw / 2, y + L.ch / 2 + fs * 0.36, '', { cls: 't-c t-mono t-dim ' + L.cls }, g);
+    return {
+      cx: x + L.cw / 2,
+      set(txt, kind) {
+        if (t.textContent !== String(txt)) t.textContent = txt;
+        r.setAttribute('class', kind === 'cur' ? 'f-x-soft s-x w2' : 'f-in s-soft w1');
+        t.setAttribute('class', 't-c t-mono ' + L.cls + (kind === 'cur' ? ' t-b' : ' t-dim'));
+      }
+    };
+  }
+  function mkFig(g, L) {
+    const V = { L }, base = { w: L.cw, h: L.ch, gap: L.gap, cls: L.cls, ncls: 't-md', idxCls: 't-sm t-dim t-mono' };
+    V.a = A.cells(g, L.x0, L.ya, N, Object.assign({ name: 'a' }, base));
+    V.num = A.cells(g, L.x0, L.yn, W, Object.assign({ name: 'num', idx: false }, base));
+    V.sum = A.cells(g, L.x0, L.ys, W, Object.assign({ name: 'sum', idx: false }, base));
+    V.a2 = A.cells(g, L.x0, L.y2, N, Object.assign({ name: 'a2' }, base));
+    V.tn = tailBox(g, L, L.yn);
+    V.ts = tailBox(g, L, L.ys);
+    for (let v = 0; v < W; v++) S.text(V.num.cx(v), L.yn - 8, String(v), { cls: 't-c t-sm t-dim t-mono' }, g);
+    S.text(V.tn.cx, L.yn - 8, '10〜', { cls: 't-c t-sm t-dim t-mono' }, g);
+    S.text(L.x0 - 10, L.yn - 8, 'v', { cls: 't-end t-sm t-dim t-mono' }, g);
+    V.src = [];
+    for (let k = 0; k < N; k++) V.src.push(S.text(V.a2.cx(k), L.y2 + L.ch + 32, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    if (L.gloss) {
+      const ex = L.x0 + N * (L.cw + L.gap) + 6, tx = L.x0 + (W + 1) * (L.cw + L.gap) + 6;
+      S.text(ex, L.ya + L.ch / 2 + 5, '入力。並べる前', { cls: 't-md t-mid' }, g);
+      S.text(tx, L.yn + L.ch / 2 + 5, '値ごとの個数', { cls: 't-md t-mid' }, g);
+      S.text(tx, L.ys + L.ch / 2 + 5, 'その値以下の個数', { cls: 't-md t-mid' }, g);
+      S.text(ex, L.y2 + L.ch / 2 + 5, '並べた結果', { cls: 't-md t-mid' }, g);
+    }
+    V.links = A.links(g);
+    V.fly = A.flyer(g, { cls: L.cls, arc: 36 });
+    return V;
+  }
+  const inRange = (i) => i != null && i >= 0 && i < N;
+  /* 4 行を、いまの事象 cur・1 つ前 prev・移り具合 f から描く。hand が真なら手の場面（まだ作っていない値は空欄）、偽ならコードの場面（作った直後の 0 も見せる） */
+  function drawFig(V, cur, prev, f, hand, st) {
+    const op = cur.op, c = cur.s, L = V.L;
+    const fly = op === 'count' || op === 'put';
+    const s = (fly ? f >= 1 : f >= 0.5) ? c : prev.s;
+    const landed = !fly || f >= 1;
+    const cnt = op === 'loop' || op === 'count' || op === 'exit', plc = op === 'ploop' || op === 'dec' || op === 'put' || op === 'pexit';
+    const stage3 = plc || op === 'a2New' || op === 'copy';   // 数え終え、足し終えた後（num は使わない）
+    // a
+    for (let i = 0; i < N; i++) {
+      let m = '';
+      if (op === 'copy') m = 'hit';
+      else if (cnt) m = c.i === i && op !== 'exit' ? 'cur' : i < c.i ? 'done' : '';
+      else if (plc) m = c.i === i ? 'cur' : i > c.i ? 'done' : '';
+      if (st.hl === 'threes') m = s.a[i] === 3 ? 'cur' : '';
+      V.a.val(i, s.a[i]).mark(i, m);
+    }
+    // num
+    for (let v = 0; v < W; v++) {
+      let m = s.num ? (stage3 ? 'done' : '') : 'empty';
+      if (op === 'count' && cur.val === v) m = 'cur';
+      if ((op === 'sum' && c.v === v) || (op === 'sum0' && v === 0)) m = 'done';
+      V.num.val(v, s.num ? s.num[v] : '').mark(v, m);
+    }
+    V.tn.set(s.num ? 0 : '', stage3 ? 'done' : '');
+    // sum（手の場面は、足し終えた所だけ。コードの場面は、作った直後の 0 から）
+    const shown = (j) => !!s.sum && (!hand || j <= s.sc);
+    for (let j = 0; j < W; j++) {
+      let m = shown(j) ? '' : 'empty';
+      if (op === 'sum') m = j === c.v ? 'cur' : j === c.v - 1 ? 'done' : m;
+      if (op === 'sum0' && j === 0) m = 'cur';
+      if ((op === 'dec' || op === 'put') && cur.val === j) m = 'cur';
+      if (st.hl === 'range' && (j === 2 || j === 3)) m = 'cur';
+      V.sum.val(j, shown(j) ? s.sum[j] : '').mark(j, m);
+    }
+    V.ts.set(s.rest ? s.tail : !hand && s.sum ? 0 : '', op === 'rest' ? 'cur' : '');
+    // a2
+    const all = !!s.a2 && s.placed.every(Boolean);
+    for (let k = 0; k < N; k++) {
+      const placed = !!s.a2 && s.placed[k];
+      let m = placed ? '' : 'empty';
+      if (all && !(op === 'put' && !landed)) m = 'hit';
+      if ((op === 'dec' || op === 'put') && c.pos === k) m = 'cur';
+      if (op === 'copy') m = 'hit';
+      if (st.hl === 'range' && (k === 2 || k === 3)) m = 'cur';
+      if (st.hl === 'threes' && placed && s.a2[k] === 3) m = 'cur';
+      V.a2.val(k, placed ? s.a2[k] : !hand && s.a2 ? 0 : '').mark(k, m);
+      V.src[k].textContent = placed && landed ? 'a[' + s.from[k] + ']' : '';
+      V.src[k].setAttribute('class', 't-c t-sm t-mono ' + (st.hl === 'threes' && s.a2 && s.a2[k] === 3 ? 't-x t-b' : 't-mid'));
+    }
+    // 矢印（手の場面の足し算）: num[v] から sum[v]、sum[v − 1] から sum[v]
+    const AR = [];
+    if (hand && (op === 'sum' || op === 'sum0')) {
+      const v = op === 'sum0' ? 0 : c.v;
+      AR.push({ x1: V.num.cx(v), y1: V.num.y + V.num.h, x2: V.sum.cx(v), y2: V.sum.y, p1: 2, p2: 4, c: 'x' });
+      if (v > 0) AR.push({ x1: V.sum.cx(v - 1), y1: V.sum.y + V.sum.h, x2: V.sum.cx(v), y2: V.sum.y + V.sum.h, bend: -22, p1: 2, p2: 4, c: 'x' });
+    }
+    V.links.set(AR);
+    // 飛ぶ札: a[i] の値が、num の箱か a2 の箱へ
+    if (fly) {
+      const to = op === 'count' ? [V.num.cx(cur.val), V.num.y + V.num.h / 2] : [V.a2.cx(c.pos), V.a2.y + V.a2.h / 2];
+      V.fly.at(String(cur.val), V.a.cx(c.i), V.a.y + V.a.h / 2, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+
+  /* ============================================================
+     場面2 手で解く（追跡のうち、箱を用意する・数える・足す・減らす・置く だけを見せる）
+     ============================================================ */
+  const HAND_OPS = ['numNew', 'count', 'sum0', 'sum', 'rest', 'dec', 'put'];
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, L = FIGL.hand[tall ? 'tall' : 'wide'], V = {};
+    V.say = L.say.map((p) => S.text(p[0], p[1], '', { cls: L.sayCls }, g));
+    V.fig = mkFig(g, L);
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.W + ' ' + (L.y2 + L.ch + 50));
+    return V;
+  }
+  function sayHand(cur) {
+    const s = cur.s, v = cur.val;
+    switch (cur.op) {
+      case 'numNew': return ['値ごとの箱 num を用意する', 'v 番めの箱が、値 v の個数。はじめは全部 0'];
+      case 'count': return ['a[' + s.i + '] は ' + v, 'num[' + v + '] を 1 増やして ' + s.num[v] + ' にする'];
+      case 'sum0': return ['sum[0] = num[0]', 'sum[0] は ' + s.sum[0]];
+      case 'sum': return ['sum[' + s.v + '] = sum[' + (s.v - 1) + '] + num[' + s.v + ']', '= ' + s.sum[s.v - 1] + ' + ' + s.num[s.v] + ' = ' + s.sum[s.v]];
+      case 'rest': return ['v = 10〜' + (MAX - 1) + ' も同じ足し算', 'num[v] が 0 なので、sum[v] は ' + s.tail + ' のまま'];
+      case 'dec': return ['a[' + s.i + '] は ' + v + '。sum[' + v + '] を 1 減らす', 'sum[' + v + '] は ' + (s.sum[v] + 1) + ' から ' + s.sum[v] + ' になる'];
+      case 'put': return ['a2[' + s.pos + '] に ' + v + ' を置く', '番号 ' + s.pos + ' は、減らした sum[' + v + '] の値'];
+    }
+    return ['', ''];
+  }
+  const s2 = A.scene({
+    trace: T, per: 0.8, tall: true,
+    only: (e) => HAND_OPS.indexOf(e.op) >= 0,
+    steps: [
+      { where: 'num', title: '値ごとの箱を 0 で用意する', to: 'numNew', per: 1,
+        text: '値の大きさがそのまま箱の番号になる。値 v の個数を入れる箱 num[v] を、すべて 0 にして用意する。本のコードは 0〜99999 の 100000 個で、図には 0〜9 の箱を描いた。' },
+      { where: 'a[0]', title: 'a[0] の 6 を数える', to: 'i0', per: 1.2,
+        text: 'a を左から読む。a[0] は {d|6} なので、num[6] を 1 増やして 1 にする。ほかの箱は変わらない。値を別の値と比べる操作は無く、値そのものがどの箱かを決めるので、a の並び順には左右されない。' },
+      { where: 'a[1]〜a[7]', title: '8 個とも数える', to: 'cEnd', per: 0.8,
+        text: 'a[1]〜a[7] も同じに数える。3 は 2 回出るので、num[3] は {x|2} になる。数え終えた num は、1〜8 の箱が 1・1・2・0・1・1・1・1 で、0 と 9 の箱は 0 のまま。' },
+      { where: 'sum', title: '小さい値から足す', to: 'sEnd', per: 0.55,
+        text: 'num を小さい番号から足して、sum[v] = sum[v − 1] + num[v] を作る。sum[v] は v 以下の値の個数で、sum[3] は 2 + 2 = {x|4}。10 以上の箱は num が 0 なので、sum は 8 のまま。' },
+      { where: 'a2 の範囲', title: 'sum が置き場所を決める', to: 'sEnd', hl: 'range', say: ['3 が入る範囲', 'a2[sum[2]]〜a2[sum[3] − 1] = a2[2]〜a2[3]'],
+        text: 'v 以下が sum[v] 個なので、a2 のうち v が入るのは、a2[sum[v − 1]] から a2[sum[v] − 1] まで。3 なら a2[2]〜a2[3] で、2 つの 3 の置き場所が決まる。' },
+      { where: 'a[7]〜a[5]', title: '後ろの a[7] から置く', to: 'p5', per: 0.9,
+        text: 'a を後ろから読む。a[7] は {d|3}。sum[3] を 4 から 1 減らして 3 にし、その番号の a2[3] に置く。a[6] の 7 は a2[6]、a[5] の 1 は a2[0] に入る。' },
+      { where: 'a[4]・a[3]', title: '2 つめの 3 は 1 つ前へ', to: 'p3', per: 0.9,
+        text: 'a[4] の 5 は a2[4]。a[3] も 3 だが、sum[3] は 3 に減っているので、さらに 1 減らして 2 にし、a2[2] に置く。2 つの 3 が a2[2] と a2[3] に並んだ。' },
+      { where: 'a[2]〜a[0]', title: '残りの 3 個を置く', to: 'pEnd', per: 0.9,
+        text: 'a[2] の 8 は a2[7]、a[1] の 2 は a2[1]、a[0] の 6 は a2[5] に入る。8 個とも置き終えて、a2 は 1 2 3 3 5 6 7 8 になった。' },
+      { where: '安定', title: '等しい値の順は保たれる', to: 'pEnd', hl: 'threes', say: ['2 つの 3', 'a[3] が a2[2]、a[7] が a2[3] に入った'],
+        text: '同じ値は、入力で後ろのものから先に、a2 の後ろ側の番号を取る。a[7] の 3 が a2[3]、前の a[3] の 3 が a2[2] に入ったので、入力の順のまま並んだ。等しい値の順を保つこの性質が、安定である。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f, info) {
+      const V = ctx.state.V, st = info.st, fly = cur.op === 'count' || cur.op === 'put';
+      drawFig(V.fig, cur, prev, f, true, st);
+      const done = fly ? f >= 1 : f >= 0.5;
+      const lines = st.say && info.n === 0 ? st.say : sayHand(done || !fly ? cur : prev);
+      V.say[0].textContent = lines[0];
+      V.say[1].textContent = lines[1];
+    }
+  });
+
+  /* ============================================================
+     場面3・4 コードにする（左に 4 行・変数・説明、右にコードの板）
+     ============================================================ */
+  FIGL.code = {
+    wide: { W: 960, x0: 50, cw: 34, ch: 32, gap: 3, cls: 't-lg', ya: 44, yn: 124, ys: 192, y2: 262 },
+    tall: { W: 500, x0: 56, cw: 36, ch: 34, gap: 4, cls: 't-lg', ya: 44, yn: 124, ys: 194, y2: 264 }
+  };
+  const CODEL = {
+    wide: { vars: [14, 346, 214, 74, 12], say: [14, 454, 440, 66], code: [466, 14, 488] },
+    tall: { vars: [10, 364, 236, 74, 8], say: [10, 464, 480, 66], code: [6, 542, 488] }
+  };
+  function setupCode(ctx, tall, o) {
+    const g = ctx.svg, V = {}, F = FIGL.code[tall ? 'tall' : 'wide'], L = CODEL[tall ? 'tall' : 'wide'];
+    V.fig = mkFig(g, F);
+    V.pi = A.pointer(g, 'i', { up: false });
+    V.pv = A.pointer(g, 'v', { up: false });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], o.vars, { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2 });
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('12.5'), cls: 't-lg', lh: 21, show: o.show });
+    V.F = F;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + F.W + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayCode(ev) {
+    const s = ev.s, v = ev.val;
+    switch (ev.op) {
+      case 'N': return 'N = (int)a.size()\n→ N は ' + s.N;
+      case 'numNew': return 'vector<int> num(MAX, 0)\n→ 0 が ' + MAX + ' 個の num を作る（図は v = 0〜9）';
+      case 'loop': return (s.i === 0 ? 'int i = 0;  i < N' : '++i;  i < N') + '\n→ i = ' + s.i + '、' + s.i + ' < ' + s.N + ' は true';
+      case 'exit': return '++i;  i < N\n→ i = ' + s.i + '、' + s.i + ' < ' + s.N + ' は false。ループを出る';
+      case 'count': return '++num[a[i]]\n→ a[' + s.i + '] は ' + v + '。num[' + v + '] が ' + (s.num[v] - 1) + ' から ' + s.num[v] + ' になる';
+      case 'sumNew': return 'vector<int> sum(MAX, 0)\n→ 0 が ' + MAX + ' 個の sum を作る';
+      case 'sum0': return 'sum[0] = num[0]\n→ sum[0] は ' + s.sum[0];
+      case 'vloop': return (s.v === 1 ? 'int v = 1;  v < MAX' : '++v;  v < MAX') + '\n→ v = ' + s.v + '、' + s.v + ' < ' + MAX + ' は true';
+      case 'sum': return 'sum[v] = sum[v - 1] + num[v]\n→ sum[' + s.v + '] = ' + s.sum[s.v - 1] + ' + ' + s.num[s.v] + ' = ' + s.sum[s.v];
+      case 'rest': return 'sum[v] = sum[v - 1] + num[v]（v = ' + W + '〜' + (MAX - 1) + '）\n→ num[v] はどれも 0。sum[v] は ' + s.tail + ' のまま';
+      case 'vexit': return '++v;  v < MAX\n→ v = ' + s.v + '、' + s.v + ' < ' + MAX + ' は false。ループを出る';
+      case 'a2New': return 'vector<int> a2(N)\n→ 0 が ' + N + ' 個の a2 を作る';
+      case 'ploop': return (s.i === N - 1 ? 'int i = N - 1;  i >= 0' : '--i;  i >= 0') + '\n→ i = ' + s.i + '、' + s.i + ' >= 0 は true';
+      case 'pexit': return '--i;  i >= 0\n→ i = ' + s.i + '、' + s.i + ' >= 0 は false。ループを出る';
+      case 'dec': return '--sum[a[i]]\n→ a[' + s.i + '] は ' + v + '。sum[' + v + '] が ' + (s.sum[v] + 1) + ' から ' + s.sum[v] + ' になる';
+      case 'put': return 'a2[sum[a[i]]] = a[i]\n→ a2[' + s.pos + '] に a[' + s.i + '] の ' + v + ' を入れる';
+      case 'copy': return 'a = a2\n→ a は ' + s.a.join(' ') + ' になる';
+    }
+    return '';
+  }
+  const ixOf = (e) => (inRange(e.s.i) ? e.s.i : null);
+  const vOf = (e) => ((e.op === 'vloop' || e.op === 'sum') && e.s.v >= 1 && e.s.v < W ? e.s.v : null);
+  function drawCode(V, cur, prev, f, vals) {
+    const fly = cur.op === 'count' || cur.op === 'put';
+    const s = (fly ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.code.at(cur.line);
+    drawFig(V.fig, cur, prev, f, false, {});
+    const i1 = ixOf(cur), i0 = ixOf(prev) == null ? i1 : ixOf(prev);
+    V.pi.show(i1 != null);
+    if (i1 != null) V.pi.at(U.lerp(V.fig.a.cx(i0), V.fig.a.cx(i1), U.clamp(f / 0.5, 0, 1)), V.fig.a.y - 4);
+    const v1 = vOf(cur), v0 = vOf(prev) == null ? v1 : vOf(prev);
+    V.pv.show(v1 != null);
+    if (v1 != null) V.pv.at(U.lerp(V.fig.sum.cx(v0), V.fig.sum.cx(v1), U.clamp(f / 0.5, 0, 1)), V.fig.sum.y - 4);
+    V.say.set(sayCode(cur));
+    const now = vals(s);
+    V.vars.set(now, s === cur.s && cur !== prev ? A.changed(vals(prev.s), now, Object.keys(now)) : []);
+  }
+  const VARS3 = [['MAX', 'MAX'], 'N', 'i', ['ai', 'a[i]'], 'v', ['sv', 'sum[v]']];
+  const vals3 = (s) => ({ MAX, N: s.N, i: s.i, ai: inRange(s.i) ? s.a[s.i] : '', v: s.v, sv: s.v != null && s.v >= 1 && s.v < W ? s.sum[s.v] : s.rest && s.v === MAX - 1 ? s.tail : '' });
+  const VARS4 = ['N', 'i', ['ai', 'a[i]'], ['sv', 'sum[a[i]]']];
+  const vals4 = (s) => ({ N: s.N, i: s.i, ai: inRange(s.i) ? s.a[s.i] : '', sv: inRange(s.i) && s.sum ? s.sum[s.a[s.i]] : '' });
+
+  const s3 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    steps: [
+      { where: '8〜9 行め', title: 'BucketSort(a) が始まる', to: 'N', per: 0.9,
+        text: 'main の 44 行めが BucketSort(a) を呼ぶ。9 行めの N は a の要素数で {x|8}。a は参照で受け取るので、関数の中の a は main の a そのものである。' },
+      { where: '13 行め', title: 'num を 0 で作る', to: 'numNew', per: 0.9,
+        text: 'num[v] は、値 v がいくつあるかを入れる配列。13 行めが MAX 個（100000 個）の 0 で作る。a の値は 0〜99999 なので、どの値にも箱がある。図は v = 0〜9 を描く。' },
+      { where: '14〜15 行め', title: 'i = 0: a[0] の 6 を数える', to: 'i0', per: 0.8,
+        text: 'for 文が i を 0 にし、15 行めの ++num[a[i]] が、a[0] = 6 の箱 num[6] を 0 から 1 に増やす。a[i] の値がそのまま num の添字になるので、値どうしの比べは要らない。' },
+      { where: '14〜15 行め', title: 'i = 1〜7 も数える', to: 'cEnd', per: 0.45,
+        text: 'i を 1 ずつ増やして同じ行をくり返す。3 は a[3] と a[7] で 2 回出るので、num[3] は {x|2} になる。i が 8 になると i < N が false になり、ループを出る。' },
+      { where: '21〜22 行め', title: 'sum を作り、sum[0] を決める', to: 'sum0', per: 0.8,
+        text: 'sum[v] は、v 以下の値の個数。21 行めが MAX 個の 0 で sum を作り、22 行めが sum[0] = num[0] を入れる。0 は a に無いので、sum[0] は {x|0}。' },
+      { where: '23〜24 行め', title: 'v = 1〜9 を足していく', to: 'v9', per: 0.4,
+        text: '24 行めの sum[v] = sum[v − 1] + num[v] を、v = 1 から順にくり返す。sum[1] = 1、sum[2] = 2、sum[3] は 2 + 2 = {x|4}。前の sum に num[v] を足すだけである。' },
+      { where: '23 行め', title: 'v = 10〜99999 は変わらない', to: 'sEnd', per: 1.1,
+        text: 'v が 10 以上では num[v] がどれも 0 なので、sum[v] は 8 のまま 99999 まで続く。v が 100000 になると v < MAX が false になり、ループを出る。a が 8 個でも、このループは 99999 回まわる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, { vars: VARS3, show: [[5, 5], [8, 25]] }); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f, vals3); }
+  });
+
+  const s4 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    steps: [
+      { where: '29 行め', title: 'a2 を 0 で作る', from: 'a2New', to: 'a2New', per: 0.9,
+        text: '29 行めが、a と同じ N = 8 個の箱 a2 を 0 で作る。置き場所は sum が決めるので、a2 は端から詰めず、決まった番号に値を入れていく。ここでの 0 は、まだ置いていない箱の初期値である。' },
+      { where: '30〜31 行め', title: 'i = 7: a[7] の 3 を置く', to: 'p7', per: 0.9,
+        text: 'for 文は i を N − 1 = 7 にして後ろから始める。31 行めは、まず --sum[a[i]] で sum[3] を 4 から {x|3} に減らし、その値を番号にして a2[3] に a[7] の 3 を入れる。' },
+      { where: '30〜31 行め', title: 'i = 6〜4 も置く', to: 'p4', per: 0.45,
+        text: 'a[6] の 7 は sum[7] が 6 になって a2[6]、a[5] の 1 は sum[1] が 0 になって a2[0]、a[4] の 5 は sum[5] が 4 になって a2[4] に入る。' },
+      { where: '30〜31 行め', title: 'i = 3: 2 つめの 3', to: 'p3', per: 0.9,
+        text: 'a[3] も 3 で、sum[3] はすでに 3 に減っている。さらに 1 減らして {x|2} にし、a2[2] に入れる。a[3] の 3 が a2[2]、a[7] の 3 が a2[3] で、入力の順のままである。' },
+      { where: '30〜31 行め', title: 'i = 2〜0 も置く', to: 'p0', per: 0.45,
+        text: 'a[2] の 8 は a2[7]、a[1] の 2 は a2[1]、a[0] の 6 は a2[5] に入る。8 個とも置き終えると、a2 は 1 2 3 3 5 6 7 8 になる。' },
+      { where: '30・33 行め', title: 'a = a2 で a に写す', to: 'copy', per: 1,
+        text: 'i が -1 になると i >= 0 が false になり、ループを出る。33 行めの a = a2 が a2 の中身を a に写し、main の a が並べ終わる。num・sum・a2 は関数を出ると消える。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, { vars: VARS4, show: [[27, 34]] }); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f, vals4); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

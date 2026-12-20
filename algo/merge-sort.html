@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>マージソート — アルゴリズム — 透き通る</title>
+<meta name="description" content="8 個の整数を小さい順に並べる例で、半分に分けて並んだ 2 つをまとめるマージソートを、手の操作と本のコード（code 12.2）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="マージソート — アルゴリズム — 透き通る">
+<meta property="og:description" content="半分に分け、並んだ 2 つをまとめる整列を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">マージソート</h1>
+    <p class="standfirst">配列を半分に分け、それぞれを並べ替えてから、並んだ 2 つを 1 つにまとめる。これを再帰でくり返す整列が、マージソートである。このページでは、8 個の整数を小さい順に並べる例で、分けてまとめる手順を手で行い、それを書いた本のコード（code 12.2）が 1 行ずつ何をするかを見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>8 個の整数を読み、小さい順に並べ替える。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で並べる</a><p>半分に分け、並んだ列をまとめる。分ける 3 段、まとめる 3 段。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>手でまとめる</a><p>並んだ 2 つの列の先頭を比べ、小さいほうを取る。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>再帰で分ける</a><p>code 12.2 の MergeSort。15 回の呼び出しを、木で順に追う。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>併合する</a><p>buf に写し、両端から小さいほうを a に戻す。7 回の併合を見る。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 並べ替える前と後</h2>
+    <p class="sh-meta"><span class="chip">N = 8</span><span class="chip">小さい順</span><span class="chip">出力は無い</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">マージソートは、N 個の整数の配列 a を小さい順に並べ替える。本のコードは、入力を読み、a を並べ替える関数を呼ぶだけで、何も出力しない。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">出力が無いので、並べ替えた a を 1 行出す main をこのページで足し、g++ 15.2 で動かして確かめた。出力は 1 2 3 3 5 6 7 8 で、図の並べ替えた後の a と同じだった。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 2 行と、何も出力しない標準出力の箱。読んだ語が 8 個の箱の配列 a に移り、並べ替えた後の a が現れる"></svg></div>
+    <figcaption>図1　標準入力と標準出力（本のコードは何も出力しない）。読んだ語は箱（N と配列 a）へ移り、最後に並べ替えた後の a が出る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で並べる ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で並べる" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で並べる — 半分に分け、並んだ列をまとめる</h2>
+    <p class="sh-meta"><span class="chip">分ける 3 段</span><span class="chip">まとめる 3 段</span><span class="chip">O(N log N)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">8 個をいきなり並べず、半分に分けた 2 つを先に並べ、並んだ 2 つを 1 つにまとめる。分ける相手も同じやり方で並べるので、1 個になるまで分け続ける。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">8 個を 1 個ずつに分けるのは 3 段で、これは 8 を 1 になるまで半分にする回数 log₂ 8 に当たる。分ける回数は 7 回、まとめる回数も 7 回で、1 個の区間 8 個と合わせて木の節は 15 個になる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="8 個の区間が半分ずつに分かれて 15 個の節の木になり、1 個ずつの節から順に、並んだ列にまとまっていく。分けた回数・まとめた回数・置いた個数の欄がある"></svg></div>
+    <figcaption>図2　節は区間の中の値の列で、そばの字は区間 [left, right)。根から 3 段に分け、葉から 3 段でまとめる。まとめる段ごとの「8 個 × 1 回」などは、その段で置く個数の内訳。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 手でまとめる ================= -->
+<section class="scene sc-anim" id="s3" data-tab="手でまとめる" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>手でまとめる — 先頭どうしを比べて小さいほうを取る</h2>
+    <p class="sh-meta"><span class="chip">2 3 6 8</span><span class="chip">1 3 5 7</span><span class="chip">8 回で置く</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">並んだ 2 つの列をまとめるには、各列の先頭どうしを比べ、小さいほうを結果に移す。どちらの列も小さい順なので、先頭が、その列に残った中の最小になる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">長さ 4 と 4 の列をまとめる手間は、結果に置く個数の 8 に比例する。手で比べるのは片方が空になるまでの 7 回で、8 個めは比べずに置ける。コードは 8 個めも比べる（場面5）。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="並んだ 2 つの列の先頭に印があり、小さいほうの値が結果の列へ 1 つずつ移る。比べた回数と置いた個数の欄がある"></svg></div>
+    <figcaption>図3　並んだ 2 つの列（左半分・右半分）の ▲ が、その列の先頭。小さいほうを結果の列へ移す。3 は、入力での添字を添えて区別した。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 コードにする（1）再帰で分ける ================= -->
+<section class="scene sc-anim" id="s4" data-tab="再帰で分ける" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>コードにする（1）— 再帰で半分に分ける</h2>
+    <p class="sh-meta"><span class="chip">code 12.2</span><span class="chip">7〜15 行め</span><span class="chip">区間 [left, right)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">場面2 で手で分けた手順は、code 12.2 の MergeSort の前半になる。区間 [left, right) を受け取り、長さが 1 になるまで、半分に分けた 2 つを自分で呼ぶ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">17〜34 行めの併合は、この場面では飛ばし、場面5 で 1 行ずつ見る。区間が戻るたびに a が並ぶのは、その併合が済んでいるからである。左半分が全部戻ってから、右半分を呼ぶ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="MergeSort の呼び出しの木、配列 a と今の区間の括弧、変数の表、その行でしたことの説明、実行中の行を照らしたコード"></svg></div>
+    <figcaption>図4　本の code 12.2 の 7〜15 行めと main（37〜46 行め）。1〜6 行めと 16〜36 行めは省いた。木の節は MergeSort の呼び出し 1 回で、字は区間 [left, right)。left・mid・right は、いま動いている呼び出しの値で、戻った直後は呼んだ側の値になる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 コードにする（2）併合 ================= -->
+<section class="scene sc-anim" id="s5" data-tab="併合する" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>コードにする（2）— buf を使って並んだ 2 つをまとめる</h2>
+    <p class="sh-meta"><span class="chip">17〜34 行め</span><span class="chip">buf</span><span class="chip">index_left・index_right</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">場面3 の手のまとめ方が、17〜34 行めの併合である。左半分と、右半分の逆順を buf に写し、buf の両端から小さいほうを選んで a に戻す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">右半分を逆順に写すので、index_right は buf の末尾から前へ進む。手の操作で「右半分の先頭」だった最小の値が、buf では末尾に来る。両端を比べるのは、2 つの列の先頭どうしを比べる手の操作と同じことである。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="配列 a と今の区間の括弧と添字 i、作業用の配列 buf と index_left・index_right の印、変数の表、その行でしたことの説明、実行中の行を照らしたコード"></svg></div>
+    <figcaption>図5　本の code 12.2 の 7 行めと 17〜35 行め。8〜16 行めと main は省いた。buf の破線は、左半分と右半分（逆順）の境目。値の札は、a から buf へ、buf から a へ動く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 まとめ ================= -->
+<section class="scene sc-wrap" id="s6" data-tab="まとめ" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>まとめ — 分けて、並んだ 2 つをまとめる</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>マージソートは、区間を半分に分け、それぞれを並べ替えてから、並んだ 2 つを 1 つにまとめる。区間が 1 個になるまで分ける（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>並んだ 2 つのまとめ方は、先頭どうしを比べて小さいほうを取ること。コードは右半分を逆順に buf へ写し、buf の両端から比べる（<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>片方が尽きても、その側の添字が相手側の最大の値を指すので、番兵を足さずに最後まで同じ 27 行めで比べられる（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>27 行めが <code>&lt;=</code> なので、左右の半分の値が等しいときは左半分が先に置かれ、この入力では 2 つの 3 が入力の順のまま並んだ。ただし左半分が先に尽きると、右半分に残った等しい値は後ろのものから置かれる。たとえば 1 3 3 では、2 つの 3 の前後が入れ替わる（<a class="xref" href="#s1" data-go="1">1</a>・<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>8 個では、分ける段もまとめる段も 3 つで、どのまとめる段も合わせて 8 個を置く。段の数は N が 2 倍になると 1 つ増えるので、手間は O(N log N) になる（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>MergeSort の呼び出しは 15 回で、1 個の区間が 8 回、分ける区間が 7 回。併合には、その区間と同じ長さの buf が要る（<a class="xref" href="#s4" data-go="4">4</a>・<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>マージソート</th><td>配列を半分に分け、それぞれを並べ替えてから、並んだ 2 つを 1 つにまとめる整列。</td></tr>
+        <tr><th>区間 [left, right)</th><td>left 番から right − 1 番までの範囲。left 番は含み、right 番は含まない。長さは right − left。</td></tr>
+        <tr><th>再帰</th><td>関数が、自分自身を引数を変えて呼ぶこと。MergeSort は半分の区間で自分を 2 回呼び、長さ 1 で止まる。<a href="recursion-sum.html">再帰関数</a>のページにも例がある。</td></tr>
+        <tr><th>併合（マージ）</th><td>並んだ 2 つの列を、小さい順を保ったまま 1 つの列にまとめること。code 12.2 の 17〜34 行め。</td></tr>
+        <tr><th>buf</th><td>併合のために、区間の値を写しておく作業用の配列。左半分はそのまま、右半分は逆順に入れる。</td></tr>
+        <tr><th>番兵</th><td>列の端に置いて、比べる相手が尽きないようにする値。code 12.2 は、右半分を逆順にすることで要らなくしている。</td></tr>
+        <tr><th>O(N log N)</th><td>手間が N に、半分にする段の数 log N を掛けた程度で増えること。定数倍は省いて書く。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-12-2" data-code="12.2">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+// 配列 a の区間 [left, right) をソートする
+// [left, right) は，left, left+1, ..., right-1 番目を表す
+void MergeSort(vector<int> &a, int left, int right) {
+    if (right - left == 1) return;
+    int mid = left + (right - left) / 2;
+
+    // 左半分 [left, mid) をソート
+    MergeSort(a, left, mid);
+
+    // 右半分 [mid, right) をソート
+    MergeSort(a, mid, right);
+
+    // いったん「左」と「右」のソート結果をコピーしておく (右側は左右反転)
+    vector<int> buf;
+    for (int i = left; i < mid; ++i) buf.push_back(a[i]);
+    for (int i = right - 1; i >= mid; --i) buf.push_back(a[i]);
+
+    // 併合する
+    int index_left = 0;                    // 左側の添字
+    int index_right = (int)buf.size() - 1; // 右側の添字
+    for (int i = left; i < right; ++i) {
+        // 左側採用
+        if (buf[index_left] <= buf[index_right]) {
+            a[i] = buf[index_left++];
+        }
+        // 右側採用
+        else {
+            a[i] = buf[index_right--];
+        }
+    }
+}
+
+int main() {
+    // 入力
+    int N; // 要素数
+    cin >> N;
+    vector<int> a(N);
+    for (int i = 0; i < N; ++i) cin >> a[i];
+
+    // マージソート
+    MergeSort(a, 0, N);
+}
+</script>
+<!-- 例（本のコードは何も出力しないので、1 つめの out は空。2 つめは、#define main で本の main を別名にし、並べ替えた a を 1 行出す main を後ろに足す） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "12.2", "code": "12.2", "in": "8\n6 2 8 3 5 1 7 3\n", "out": "" },
+  { "id": "12.2-f", "code": "12.2", "pre": "#define main book_main\n", "post": "#undef main\nint main() {\n    int N;\n    cin >> N;\n    vector<int> a(N);\n    for (int i = 0; i < N; ++i) cin >> a[i];\n    MergeSort(a, 0, N);\n    for (int i = 0; i < N; ++i) cout << a[i] << (i + 1 < N ? ' ' : '\\n');\n}\n", "in": "8\n6 2 8 3 5 1 7 3\n", "out": "1 2 3 3 5 6 7 8\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-12-2');
+  const CF = A.caseOf('12.2-f'), C0 = A.caseOf('12.2');
+  if (C0.in !== CF.in) console.error('[algo] 例 12.2 と 12.2-f の入力が違う');
+  // N と a は、例の入力から読む（値の出どころを 1 つにする）
+  const io0 = A.cin(CF.in), N = io0.int(), ARR = [];
+  for (let i = 0; i < N; i++) ARR.push(io0.int());
+
+  // 追跡の行番号は、載せたコードから探す（行を決め打ちしない）
+  const ln = (re) => { const k = SRC.lines.findIndex((s) => re.test(s)); if (k < 0) console.error('[algo] コードに ' + re + ' の行が無い'); return k + 1; };
+  const LN = {
+    head: ln(/^void MergeSort\(/), cmp8: ln(/if \(right - left == 1\) return;/), mid: ln(/int mid = left/),
+    callL: ln(/MergeSort\(a, left, mid\);/), callR: ln(/MergeSort\(a, mid, right\);/),
+    bufnew: ln(/vector<int> buf;/), l19: ln(/for \(int i = left; i < mid; \+\+i\) buf/), l20: ln(/for \(int i = right - 1; i >= mid; --i\) buf/),
+    il0: ln(/int index_left = 0;/), ir0: ln(/int index_right = /), l25: ln(/for \(int i = left; i < right; \+\+i\) \{/),
+    c27: ln(/if \(buf\[index_left\] <= buf\[index_right\]\)/), tkL: ln(/a\[i\] = buf\[index_left\+\+\];/), tkR: ln(/a\[i\] = buf\[index_right--\];/),
+    decl: ln(/int N; \/\/ 要素数/), cinN: ln(/cin >> N;/), vec: ln(/vector<int> a\(N\);/), cinA: ln(/cin >> a\[i\]/), main: ln(/MergeSort\(a, 0, N\);/)
+  };
+  LN.end = SRC.lines.findIndex((s, k) => k + 1 > LN.tkR && /^}$/.test(s)) + 1;   // MergeSort の閉じ括弧
+  LN.mainEnd = SRC.lines.length;
+  // 本文の「27 行め」などと、載せたコードの行がずれたら知らせる
+  [[LN.head, 7], [LN.cmp8, 8], [LN.mid, 9], [LN.callL, 12], [LN.callR, 15], [LN.bufnew, 18], [LN.l19, 19], [LN.l20, 20], [LN.il0, 23], [LN.ir0, 24], [LN.l25, 25],
+    [LN.c27, 27], [LN.tkL, 28], [LN.tkR, 32], [LN.end, 35], [LN.main, 45], [LN.mainEnd, 46]].forEach(([got, want]) => { if (got !== want) console.error('[algo] 行番号が本文と違う: ' + got + ' ≠ ' + want); });
+
+  /* ============================================================
+     呼び出しの木（MergeSort の呼び出し 1 回が節 1 つ）。節 id は呼ぶ順（先行順）。節: { id, parent, label, left, right, depth }
+     ============================================================ */
+  const NODES = [];
+  (function mk(left, right, par, depth) {
+    const id = NODES.length;
+    NODES.push({ id, parent: par, label: '[' + left + ',' + right + ')', left, right, depth });
+    if (right - left === 1) return;
+    const mid = left + Math.trunc((right - left) / 2);
+    mk(left, mid, id, depth + 1);
+    mk(mid, right, id, depth + 1);
+  })(0, N, null, 0);
+  const NN = NODES.length;   // 呼び出しの回数（N = 8 で 15）
+  const DEPTH = Math.max(...NODES.map((n) => n.depth));
+
+  /* ============================================================
+     追跡: code 12.2 を 1 行ずつ写したもの
+     状態: k 読んだ語の数、N、a 配列、o a の各箱の値がもとの何番めだったか（等しい値を区別する印）、
+           st 呼び出しのスタック（下から。{ id, left, right, mid }）、called・done・order 節ごとの呼んだか・戻ったか・何回めの呼び出しか、calls 呼んだ回数、
+           buf・bo 併合の作業用の列（値と、もとの添字）、il・ir index_left・index_right、i ループの i、cmp 27 行めの結果、src 直前に写した buf の添字
+     事象: call 呼ぶ／ enter 関数に入る／ cmp8 8 行め／ mid 9 行め／ ret 戻る（葉は 8 行め、それ以外は 35 行め）／
+           bufnew・lh19・push19・lx19・lh20・push20・lx20 buf に写す／ il0・ir0 添字の初め／ lh25・c27・take・lx25 併合のループ
+     ============================================================ */
+  const blank = (more) => Object.assign({ k: 0, N: null, a: [], o: [], st: [], called: NODES.map(() => false), done: NODES.map(() => false), order: NODES.map(() => 0), calls: 0,
+    buf: [], bo: [], il: null, ir: null, i: null, cmp: null, src: null }, more);
+  function readInput(T, io) {
+    T.ev(LN.decl, null, { op: 'decl' });
+    T.ev(LN.cinN, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    T.ev(LN.vec, (s) => { s.a = new Array(s.N).fill(null); s.o = s.a.map((x, i) => i); }, { op: 'alloc' });
+    for (let i = 0; i < T.s.N; i++) T.ev(LN.cinA, (s) => { s.a[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'a', idx: i, tok: io.k });
+    T.tag('read');
+  }
+  function run(c) {
+    const T = A.trace(blank());
+    readInput(T, A.cin(c.in));
+    let seq = 0;
+    function merge(id, left, mid, right) {
+      const tg = (k) => T.tag('m:' + id + ':' + k);
+      T.ev(LN.bufnew, (s) => { s.buf = []; s.bo = []; s.il = s.ir = s.i = null; s.cmp = null; s.src = null; }, { op: 'bufnew', id });
+      for (let i = left; i < mid; ++i) {
+        T.ev(LN.l19, (s) => { s.i = i; }, { op: 'lh19', id });
+        T.ev(LN.l19, (s) => { s.buf.push(s.a[i]); s.bo.push(s.o[i]); s.src = i; }, { op: 'push19', id, from: i });
+      }
+      T.ev(LN.l19, (s) => { s.i = mid; s.src = null; }, { op: 'lx19', id });
+      for (let i = right - 1; i >= mid; --i) {
+        T.ev(LN.l20, (s) => { s.i = i; }, { op: 'lh20', id });
+        T.ev(LN.l20, (s) => { s.buf.push(s.a[i]); s.bo.push(s.o[i]); s.src = i; }, { op: 'push20', id, from: i });
+      }
+      T.ev(LN.l20, (s) => { s.i = mid - 1; s.src = null; }, { op: 'lx20', id }); tg('copy');
+      T.ev(LN.il0, (s) => { s.i = null; s.il = 0; }, { op: 'il0', id });
+      T.ev(LN.ir0, (s) => { s.ir = s.buf.length - 1; }, { op: 'ir0', id }); tg('ready');
+      for (let i = left; i < right; ++i) {
+        T.ev(LN.l25, (s) => { s.i = i; s.cmp = null; s.src = null; }, { op: 'lh25', id });
+        const goL = T.s.buf[T.s.il] <= T.s.buf[T.s.ir];
+        T.ev(LN.c27, (s) => { s.cmp = goL; }, { op: 'c27', id, goL });
+        if (goL) T.ev(LN.tkL, (s) => { s.src = s.il; s.a[i] = s.buf[s.il]; s.o[i] = s.bo[s.il]; s.il++; }, { op: 'take', id, side: 'L' });
+        else T.ev(LN.tkR, (s) => { s.src = s.ir; s.a[i] = s.buf[s.ir]; s.o[i] = s.bo[s.ir]; s.ir--; }, { op: 'take', id, side: 'R' });
+        tg('i' + (i - left));
+      }
+      T.ev(LN.l25, (s) => { s.i = right; s.cmp = null; s.src = null; }, { op: 'lx25', id }); tg('end');
+    }
+    function ms(left, right, line) {
+      const id = seq++, n = NODES[id];
+      if (n.left !== left || n.right !== right) console.error('[algo] 節 ' + id + ' が追跡の MergeSort(' + left + ', ' + right + ') と違う');
+      T.ev(line, (s) => { s.st.push({ id, left, right, mid: null }); s.called[id] = true; s.order[id] = ++s.calls; }, { op: 'call', id }); T.tag('call:' + id);
+      T.ev(LN.head, null, { op: 'enter', id });
+      const leaf = right - left === 1;
+      T.ev(LN.cmp8, null, { op: 'cmp8', id, yes: leaf }); T.tag('cmp:' + id);
+      if (leaf) {
+        T.ev(LN.cmp8, (s) => { s.st.pop(); s.done[id] = true; }, { op: 'ret', id, leaf: true }); T.tag('ret:' + id);
+        return;
+      }
+      const mid = left + Math.trunc((right - left) / 2);
+      T.ev(LN.mid, (s) => { s.st[s.st.length - 1].mid = mid; }, { op: 'mid', id }); T.tag('mid:' + id);
+      ms(left, mid, LN.callL);
+      ms(mid, right, LN.callR);
+      merge(id, left, mid, right);
+      T.ev(LN.end, (s) => { s.st.pop(); s.done[id] = true; s.buf = []; s.bo = []; s.il = s.ir = s.i = null; s.cmp = null; s.src = null; }, { op: 'ret', id }); T.tag('ret:' + id);
+    }
+    ms(0, T.s.N, LN.main);
+    T.ev(LN.mainEnd, null, { op: 'end' }); T.tag('end');
+    return T;
+  }
+  const T = run(CF);
+  A.check('code 12.2（例 12.2-f）', T.s.a.join(' ') + '\n', CF.out);
+  A.check('code 12.2（例 12.2。何も出力しない）', '', C0.out);
+  if (T.s.calls !== NN) console.error('[algo] 呼び出しの回数 ' + T.s.calls + ' が木の節の数 ' + NN + ' と違う');
+  const SORTED = T.s.a.slice(), SO = T.s.o.slice();   // 並べ替えた後の a と、もとの添字
+
+  /* ============================================================
+     場面1 入力と出力（読む → 並べ替えた後）
+     ============================================================ */
+  const T0 = A.trace({ k: 0, N: null, a: [], text: CF.in, sorted: null, so: null });
+  T0.ev(null, (s) => { s.N = N; s.k = 1; }, { op: 'read', to: 'N', tok: 0 });
+  ARR.forEach((v, i) => T0.ev(null, (s) => { s.a[i] = v; s.k = i + 2; }, { op: 'read', to: 'a', idx: i, tok: i + 1 }));
+  T0.tag('read');
+  T0.ev(null, (s) => { s.sorted = SORTED.slice(); s.so = SO.slice(); }, { op: 'sort' }); T0.tag('sort');
+  function setupIO(ctx) {
+    const g = ctx.svg, V = {};
+    V.inp = A.term(g, 40, 30, 330, 122, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    S.arrow(g, 374, 91, 398, 91, 'mid');
+    S.rect(402, 61, 160, 60, { rx: 8, cls: 'f-in s-mid w15' }, g);
+    S.text(482, 88, 'プログラム', { cls: 't-c t-md t-b' }, g);
+    S.text(482, 107, 'code 12.2', { cls: 't-c t-xs t-dim t-mono' }, g);
+    S.arrow(g, 566, 91, 594, 91, 'mid');
+    V.out = A.term(g, 598, 30, 322, 122, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    S.text(759, 100, '何も出力しない', { cls: 't-c t-lg t-dim' }, g);
+    V.names = [];
+    for (let t = 0; t < 1 + N; t++) V.names.push(S.text(0, 0, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    V.N = A.cells(g, 112, 186, 1, { w: 84, h: 56, idx: false, name: 'N', cls: 't-xxl', ncls: 't-xl' });
+    V.a = A.cells(g, 112, 282, N, { w: 84, h: 60, gap: 10, name: 'a', cls: 't-xxl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    S.text(102, 361, '添字', { cls: 't-end t-xs t-dim' }, g);
+    V.sg = S.g({}, g);
+    S.text(112, 418, '並べ替えた後の a（MergeSort(a, 0, N) を呼んだ後）', { cls: 't-md t-mid' }, V.sg);
+    V.s = A.cells(g, 112, 432, N, { w: 84, h: 60, gap: 10, name: 'a', idx: false, cls: 't-xxl', ncls: 't-xl' });
+    V.so = [];
+    for (let i = 0; i < N; i++) V.so.push(S.text(V.s.cx(i), 432 + 60 + 20, '', { cls: 't-c t-sm t-mono t-d' }, V.sg));
+    V.sg.appendChild(V.s.g);
+    V.fly = A.flyer(g, { cls: 't-xxl', arc: 40 });
+    return V;
+  }
+  const TOKNAME = (t) => (t === 0 ? 'N' : 'a[' + (t - 1) + ']');
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'read', s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(cur.s.text).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t < V.names.length; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + 17, text: TOKNAME(t) });
+    }
+    V.N.val(0, s.N);
+    V.a.g.style.display = s.a.length ? '' : 'none';
+    const three = !!info.st.three && !!s.sorted;
+    for (let i = 0; i < N; i++) V.a.val(i, s.a[i]).mark(i, moving && cur.idx === i && f < 1 ? 'cur' : three && s.a[i] === 3 ? 'hit' : '');
+    V.sg.style.display = s.sorted ? '' : 'none';
+    for (let i = 0; i < N; i++) {
+      V.s.val(i, s.sorted ? s.sorted[i] : null).mark(i, three && s.sorted[i] === 3 ? 'hit' : '');
+      V.so[i].textContent = three && s.sorted[i] === 3 ? '入力の a[' + s.so[i] + ']' : '';
+    }
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'a' ? V.a : V.N, j = cur.to === 'a' ? cur.idx : 0;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: T0, per: 0.6,
+    steps: [
+      { where: '入力', title: '2 行の文字を読む', to: 'read',
+        text: '1 行めの {d|8} は個数 N、2 行めは N 個の整数で、左から a[0]、a[1]、… に入る。添字は 0 から数える。値は 6 2 8 3 5 1 7 3 で、3 が 2 つある（a[3] と a[7]）。' },
+      { where: '結果', title: '小さい順に並べ替える', to: 'sort',
+        text: 'MergeSort(a, 0, N) を呼んだ後の a は {x|1 2 3 3 5 6 7 8}。本の main は a を出力しないので標準出力は空のままで、結果は配列 a の中身として残る。' },
+      { where: '3 が 2 つ', title: '等しい値の前後', to: 'sort', three: true,
+        text: '並べ替えた後も、2 つの 3 はどちらも残る。この入力では、入力で先だった a[3] の 3 が先、a[7] の 3 が後に並ぶ。どの行がそうさせるかは、場面3 と場面5 で見る。' }
+    ],
+    setup(ctx) { ctx.state.V = setupIO(ctx); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     手の操作で使う、並んだ 2 つの列のまとめ方（先頭どうしを比べて、小さいほう。等しければ左半分から）
+     ============================================================ */
+  function mergeTwo(L, R) {
+    const out = [];
+    let li = 0, ri = 0;
+    while (li < L.length || ri < R.length) {
+      if (ri >= R.length || (li < L.length && L[li] <= R[ri])) out.push(L[li++]);
+      else out.push(R[ri++]);
+    }
+    return out;
+  }
+  const OV = NODES.map((n) => ARR.slice(n.left, n.right));                       // 節ごとの、並べ替える前の値
+  const SV = [];                                                                   // 節ごとの、まとめた後の値（葉は 1 個）
+  const kids = (id) => NODES.filter((n) => n.parent === id).map((n) => n.id);
+  (function fill(id) {
+    const k = kids(id);
+    k.forEach(fill);
+    SV[id] = k.length ? mergeTwo(SV[k[0]], SV[k[1]]) : OV[id].slice();
+  })(0);
+  A.check('手の操作（並べ替えた結果）', SV[0].join(' '), SORTED.join(' '));
+
+  /* ============================================================
+     場面2 手で並べる（分ける 3 段 → 1 個は並んでいる → まとめる 3 段 → 各段で置く個数）
+     状態: shown 節を見せるか、shownDepth 分けた段、sd この段より深い節（葉まで）は並んでいる（DEPTH + 1 は、まだ無い）、split・merge・put 回数、cost 段ごとの個数を見せるか
+     ============================================================ */
+  const H = A.trace({ shown: NODES.map((n) => n.depth === 0), shownDepth: 0, sd: DEPTH + 1, split: 0, merge: 0, put: 0, cost: 0 });
+  for (let d = 1; d <= DEPTH; d++) {
+    H.ev(null, (s) => {
+      NODES.forEach((n) => { if (n.depth === d) s.shown[n.id] = true; });
+      s.shownDepth = d; s.split += NODES.filter((n) => n.depth === d - 1 && kids(n.id).length).length;
+    }, { op: 'split', d }); H.tag('div' + d);
+  }
+  H.ev(null, (s) => { s.sd = DEPTH; }, { op: 'one' }); H.tag('one');
+  for (let d = DEPTH - 1; d >= 0; d--) {
+    H.ev(null, (s) => {
+      const ms = NODES.filter((n) => n.depth === d && kids(n.id).length);
+      s.sd = d; s.merge += ms.length; s.put += ms.reduce((t, n) => t + (n.right - n.left), 0);
+    }, { op: 'merge', d }); H.tag('mg' + d);
+  }
+  H.ev(null, (s) => { s.cost = 1; }, { op: 'cost' }); H.tag('cost');
+  // コードの追跡と数えたものが同じか（置いた個数 = 代入 a[i] = … の回数、まとめた回数 = 併合の回数）
+  A.check('手の操作（置いた個数）', H.s.put, T.evs.filter((e) => e.op === 'take').length);
+  A.check('手の操作（まとめた回数）', H.s.merge, T.evs.filter((e) => e.op === 'bufnew').length);
+  A.check('手の操作（分けた回数）', H.s.split, T.evs.filter((e) => e.op === 'mid').length);
+
+  const YD = (d) => 84 + d * 100;   // 段 d の節の中心の高さ
+  function setupHand(ctx) {
+    const g = ctx.svg, V = {};
+    V.say = S.text(380, 34, '', { cls: 't-c t-lg' }, g);
+    V.tree = A.tree(g, 30, 66, 700, NODES.map((n) => ({ id: n.id, parent: n.parent, label: OV[n.id].join(' ') })), { dy: 100, r: 18, cls: 't-lg', subPos: 'right' });
+    V.cost = S.g({}, g);
+    const lines = [[2, '1 段め', '2 個 × 4 回 = 8 個'], [1, '2 段め', '4 個 × 2 回 = 8 個'], [0, '3 段め', '8 個 × 1 回 = 8 個']];
+    lines.forEach(([d, t1, t2]) => {
+      S.text(752, YD(d) - 8, 'まとめる ' + t1, { cls: 't-sm t-mid' }, V.cost);
+      S.text(752, YD(d) + 14, t2, { cls: 't-md t-mono t-b' }, V.cost);
+    });
+    V.vars = A.vars(g, 40, 468, [['split', '分けた回数'], ['merge', 'まとめた回数'], ['put', '置いた個数']], { cols: 3, cw: 280, nw: 112, gx: 16, h: 44, cls: 't-xl', ncls: 't-md' });
+    return V;
+  }
+  function sayHand(ev) {
+    switch (ev.op) {
+      case 'split': return ev.d === 1 ? '[0, 8) を [0, 4) と [4, 8) の 2 つに分ける' : ev.d === 2 ? '4 個の区間を、2 個ずつの 4 つに分ける' : '2 個の区間を、1 個ずつの 8 つに分ける';
+      case 'one': return '1 個だけの区間は、そのまま並んでいる';
+      case 'merge': return ev.d === 2 ? '1 個どうしをまとめて、2 個の並んだ区間にする' : ev.d === 1 ? '2 個どうしをまとめて、4 個の並んだ区間にする' : '4 個どうしをまとめて、8 個の並んだ区間にする';
+      case 'cost': return 'どの段も、合わせて 8 個を置く（3 段 × 8 個 = 24 個）';
+    }
+    return '8 個の区間 [0, 8) を並べ替える';
+  }
+  const handVals = (s) => ({ split: s.split + ' 回', merge: s.merge + ' 回', put: s.put + ' 個' });
+  function drawHand(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    const map = {};
+    NODES.forEach((n) => {
+      const sorted = n.depth >= s.sd;
+      const kind = sorted ? (n.depth === s.sd ? 'hit' : 'done') : n.depth === s.shownDepth && s.shown[n.id] && s.shownDepth > 0 ? 'cur' : '';
+      map[n.id] = { show: s.shown[n.id], kind, ekind: kind === 'cur' ? 'cur' : '', label: (sorted ? SV[n.id] : OV[n.id]).join(' '), sub: n.label };
+    });
+    V.tree.set(map, { show: false });
+    V.cost.style.display = s.cost ? '' : 'none';
+    V.say.textContent = sayHand(f >= 0.5 ? cur : prev);
+    const vals = handVals(s);
+    V.vars.set(vals, f >= 0.5 && cur !== prev ? A.changed(handVals(prev.s), vals, ['split', 'merge', 'put']) : []);
+  }
+  const s2 = A.scene({
+    trace: H, per: 1.6,
+    steps: [
+      { where: '8 個', title: '全体を 1 つの区間として見る', to: 'start',
+        text: '並べ替える対象は、区間 [0, 8) の 8 個。right の 8 は含まない。区間を半分に分け、分けた 2 つを並べてからまとめる、という考え方で進める。分けた区間にも、同じことをくり返す。' },
+      { where: '分ける', title: '半分ずつに分ける', to: 'div2',
+        text: '[0, 8) を [0, 4) と [4, 8) に分け、それぞれをまた 2 個ずつに分ける。分けるだけで、値は動かさない。分けた区間は、それぞれ別に並べ替える。分ける段は、ここまでで 2 段である。' },
+      { where: '1 個', title: '1 個になったら並んでいる', to: 'one',
+        text: '分けるのは、区間が 1 個になるまで。1 個だけの区間は、並べ替えなくても小さい順になっている。分ける段は 3 段で、8 個が 8 つの区間になった。ここから、並んだ区間をまとめていく。' },
+      { where: 'まとめる 1 段め', title: '2 個ずつまとめる', to: 'mg2',
+        text: '並んだ 2 つの区間を、先頭どうしを比べて小さいほうから取り、1 つの並んだ区間にまとめる。6 と 2 は 2 6、8 と 3 は 3 8、5 と 1 は 1 5、7 と 3 は 3 7 になる。' },
+      { where: 'まとめる 2・3 段め', title: '4 個、8 個にまとめる', to: 'mg0',
+        text: '2 6 と 3 8 は 2 3 6 8、1 5 と 3 7 は 1 3 5 7 になる。最後に 2 3 6 8 と 1 3 5 7 をまとめると、8 個がすべて小さい順に並ぶ。まとめ方は場面3 で見る。' },
+      { where: '手間', title: '3 段 × 8 個', to: 'cost',
+        text: 'まとめる段は 3 つで、どの段も合わせて 8 個を置く。N が 2 倍になっても段は 1 つ増えるだけなので、手間は N に段の数を掛けたもの、つまり O(N log N) になる。' }
+    ],
+    setup(ctx) { ctx.state.V = setupHand(ctx); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 手でまとめる（最後の併合。2 3 6 8 と 1 3 5 7。先頭どうしを比べて取る）
+     列は、コードの追跡が併合の前に buf へ写した値から作る（buf の前半が左半分、後半が右半分の逆順）
+     ============================================================ */
+  const bs = T.evs[T.at('m:0:ready')].s, KH = bs.buf.length / 2;
+  const LV = bs.buf.slice(0, KH), LO = bs.bo.slice(0, KH), RV = bs.buf.slice(KH).reverse(), RO = bs.bo.slice(KH).reverse();
+  const M = A.trace({ li: 0, ri: 0, out: [], oo: [], cmp: 0 });
+  while (M.s.out.length < 2 * KH) {
+    const { li, ri } = M.s, both = li < KH && ri < KH, goL = both ? LV[li] <= RV[ri] : li < KH;
+    M.ev(null, (s) => {
+      if (both) s.cmp++;
+      if (goL) { s.out.push(LV[li]); s.oo.push(LO[li]); s.li++; } else { s.out.push(RV[ri]); s.oo.push(RO[ri]); s.ri++; }
+    }, { op: 'take', side: goL ? 'L' : 'R', both, lv: li < KH ? LV[li] : null, rv: ri < KH ? RV[ri] : null, li, ri, to: M.s.out.length });
+    M.tag('p' + (M.s.out.length - 1));
+  }
+  A.check('手のまとめ方（最後の併合）', M.s.out.join(' '), SORTED.join(' '));
+  A.check('手のまとめ方（等しい値の順）', M.s.oo.join(' '), SO.join(' '));
+  const TWO = (v, o) => (v === 3 ? '入力の a[' + o + ']' : '');
+  function setupMerge(ctx) {
+    const g = ctx.svg, V = {};
+    S.text(40, 28, '左半分（a[0]〜a[3]、並んでいる）', { cls: 't-md t-mid' }, g);
+    S.text(548, 28, '右半分（a[4]〜a[7]、並んでいる）', { cls: 't-md t-mid' }, g);
+    V.L = A.cells(g, 40, 62, KH, { w: 84, h: 62, gap: 12, cls: 't-xxl', idxCls: 't-sm t-dim t-mono' });
+    V.R = A.cells(g, 548, 62, KH, { w: 84, h: 62, gap: 12, cls: 't-xxl', idxCls: 't-sm t-dim t-mono' });
+    V.Lt = [], V.Rt = [];
+    for (let i = 0; i < KH; i++) { V.Lt.push(S.text(V.L.cx(i), 54, '', { cls: 't-c t-sm t-mono t-d' }, g)); V.Rt.push(S.text(V.R.cx(i), 54, '', { cls: 't-c t-sm t-mono t-d' }, g)); }
+    V.pl = A.pointer(g, '先頭'); V.pr = A.pointer(g, '先頭');
+    V.say = S.text(480, 208, '', { cls: 't-c t-xl' }, g);
+    S.text(110, 262, '結果（小さい順に、1 つずつ置く）', { cls: 't-md t-mid' }, g);
+    V.O = A.cells(g, 110, 274, 2 * KH, { w: 84, h: 62, gap: 10, name: 'a', idx: false, cls: 't-xxl', ncls: 't-xl' });
+    V.Ot = [];
+    for (let i = 0; i < 2 * KH; i++) V.Ot.push(S.text(V.O.cx(i), 358, '', { cls: 't-c t-sm t-mono t-d' }, g));
+    V.vars = A.vars(g, 40, 448, [['cmp', '比べた回数'], ['put', '置いた個数']], { cols: 2, cw: 280, nw: 112, gx: 16, h: 44, cls: 't-xl', ncls: 't-md' });
+    V.fly = A.flyer(g, { cls: 't-xxl', arc: 30 });
+    return V;
+  }
+  function sayMerge(ev, done) {
+    if (!ev.op) return '先頭は 2 と 1。結果は空';
+    if (!ev.both) return ev.side === 'L' ? '右半分は空。左半分の残り ' + ev.lv + ' をそのまま置く' : '左半分は空。右半分の残り ' + ev.rv + ' をそのまま置く';
+    const cmp = ev.lv + ' と ' + ev.rv + ' を比べる';
+    if (!done) return cmp;
+    return cmp + (ev.lv === ev.rv ? '（等しい）→ 左半分の ' + ev.lv + ' を置く' : ' → 小さい ' + (ev.side === 'L' ? ev.lv : ev.rv) + ' を置く');
+  }
+  const mergeVals = (s) => ({ cmp: s.cmp + ' 回', put: s.out.length + ' 個' });
+  function drawMerge(V, cur, prev, f) {
+    const moving = cur.op === 'take', s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    // 比べている間（動きの前半）は、比べる 2 つの先頭を照らす
+    const comparing = moving && cur.both && f < 1;
+    for (let i = 0; i < KH; i++) {
+      const lt = i < s.li, rt = i < s.ri;
+      V.L.val(i, LV[i]).mark(i, lt ? 'dim' : comparing && i === cur.li ? 'cur' : '');
+      V.R.val(i, RV[i]).mark(i, rt ? 'dim' : comparing && i === cur.ri ? 'cur' : '');
+      V.Lt[i].textContent = TWO(LV[i], LO[i]); V.Rt[i].textContent = TWO(RV[i], RO[i]);
+    }
+    V.pl.show(s.li < KH); V.pr.show(s.ri < KH);
+    V.pl.at(V.L.cx(Math.min(s.li, KH - 1)), V.L.y + V.L.h + 22);
+    V.pr.at(V.R.cx(Math.min(s.ri, KH - 1)), V.R.y + V.R.h + 22);
+    for (let i = 0; i < 2 * KH; i++) {
+      const on = i < s.out.length;
+      V.O.val(i, on ? s.out[i] : null).mark(i, on ? (moving && i === cur.to && f >= 1 ? 'hit' : '') : 'empty');
+      V.Ot[i].textContent = on ? TWO(s.out[i], s.oo[i]) : '';
+    }
+    V.say.textContent = sayMerge(cur, f >= 0.5);
+    const vals = mergeVals(s);
+    V.vars.set(vals, moving && f >= 1 ? A.changed(mergeVals(prev.s), vals, ['cmp', 'put']) : []);
+    if (moving) {
+      const from = cur.side === 'L' ? V.L : V.R, fi = cur.side === 'L' ? cur.li : cur.ri;
+      V.fly.at(cur.side === 'L' ? cur.lv : cur.rv, from.cx(fi), from.y + from.h / 2, V.O.cx(cur.to), V.O.y + V.O.h / 2, U.clamp((f - 0.3) / 0.7, 0, 1));
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s3 = A.scene({
+    trace: M, per: 1.5,
+    steps: [
+      { where: '2 つの列', title: '並んだ 2 つと、空の結果', to: 'start',
+        text: 'まとめる相手は、小さい順に並んだ 2 つの列。ここでは、最後にまとめる 2 3 6 8 と 1 3 5 7 を使う。結果は 8 個分の空の列で、小さいほうから 1 つずつ置く。比べた回数と置いた個数を数える。' },
+      { where: '1 回め', title: '先頭どうしを比べる', to: 'p0',
+        text: '先頭の {d|2} と {d|1} を比べ、小さい 1 を結果の先頭に置く。列は小さい順なので、先頭より小さい値はその列のどこにも無く、置いた 1 は残りの中の最小である。取った列の先頭は 1 つ後ろへ進む。' },
+      { where: '2・3 回め', title: '等しいときは左半分から', to: 'p2',
+        text: '次は 2 と 3 で 2 を取る。その次は 3 と 3 が等しく、左半分の 3（入力の a[3]）を先に置く。等しいときに左半分を先にするので、入力の順が保たれる。右半分の 3（入力の a[7]）は、その次に置く。' },
+      { where: '4〜7 回め', title: '小さいほうを取り続ける', to: 'p6',
+        text: '6 と 3、6 と 5、6 と 7、8 と 7 を比べ、3（入力の a[7]）、5、6、7 を順に置く。取るのは 1 回に 1 個で、進むのは取った列の先頭だけである。右半分は、これで 4 個とも置き終わる。' },
+      { where: '8 回め', title: '片方が空なら残りをそのまま', to: 'p7',
+        text: '右半分が空になったので、左半分に残った {d|8} を、比べずに最後に置く。結果は 1 2 3 3 5 6 7 8。比べたのは 7 回、置いたのは 8 回で、手間は 2 つの列の長さの合計に比例する。' }
+    ],
+    setup(ctx) { ctx.state.V = setupMerge(ctx); },
+    draw(ctx, cur, prev, f) { drawMerge(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 コードにする（1）再帰で分ける（呼ぶ・入る・8 行め・mid・戻る だけを見せる。併合は場面5）
+     ============================================================ */
+  const REC = new Set(['call', 'enter', 'cmp8', 'mid', 'ret', 'end']);
+  const LAY4 = {
+    wide: { w: 960, tree: [14, 14, 442], ax: 58, ay: 262, vars: [14, 338, 214, 78, 12], say: [14, 418, 442, 66], code: [466, 14, 488] },
+    tall: { w: 500, tree: [10, 14, 480], ax: 60, ay: 262, vars: [10, 338, 236, 78, 8], say: [10, 418, 480, 66], code: [6, 506, 488] }
+  };
+  function setupRec(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY4.tall : LAY4.wide;
+    V.tree = A.tree(g, L.tree[0], L.tree[1], L.tree[2], NODES, { dy: 60, r: 14, cls: 't-sm', maxGap: 70 });
+    V.a = A.cells(g, L.ax, L.ay, N, { w: 42, h: 38, gap: 6, name: 'a', cls: 't-lg', ncls: 't-lg', idxCls: 't-xs t-dim t-mono' });
+    V.rg = A.range(g, V.a, { rn: 'right-1' });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['left', 'right', 'mid', ['calls', '呼んだ回数']], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4], h: 30, gy: 6, cls: 't-lg', ncls: 't-sm' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2 });
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('12.2'), cls: 't-lg', lh: 21, show: [[7, 15], [37, 46]] });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  const topOf = (s) => (s.st.length ? s.st[s.st.length - 1] : null);
+  const sorted2 = (s) => NODES.filter((n) => s.done[n.id] && n.right - n.left >= 2);
+  function sayRec(ev) {
+    const n = ev.id == null ? null : NODES[ev.id], rng = n ? '[' + n.left + ', ' + n.right + ')' : '';
+    switch (ev.op) {
+      case 'call': return (ev.id === 0 ? 'MergeSort(a, 0, N)' : n.parent != null && NODES[n.parent].left === n.left ? 'MergeSort(a, left, mid)' : 'MergeSort(a, mid, right)') + '\n  → MergeSort(a, ' + n.left + ', ' + n.right + ') を呼ぶ（' + ev.s.order[ev.id] + ' 回め）';
+      case 'enter': return 'MergeSort(a, left, right) に入る\n  → left = ' + n.left + '、right = ' + n.right + '、区間は ' + rng;
+      case 'cmp8': return 'right - left == 1  → ' + n.right + ' - ' + n.left + ' == 1 は ' + ev.yes + '\n  → ' + (ev.yes ? '1 個なので、return へ' : '2 個以上なので、先へ進む');
+      case 'mid': return 'mid = left + (right - left) / 2\n  → ' + n.left + ' + (' + n.right + ' - ' + n.left + ') / 2 = ' + (n.left + (n.right - n.left) / 2);
+      case 'ret': return ev.leaf ? 'return  → 1 個の区間は何もせず、呼んだ所へ戻る' : '35 行め  → 併合が済んで、' + rng + ' を並べて戻る\n  → a[' + n.left + ']〜a[' + (n.right - 1) + '] は ' + ev.s.a.slice(n.left, n.right).join(' ');
+      case 'end': return '46 行め  → main が終わる\n  → a は ' + ev.s.a.join(' ');
+    }
+    return '';
+  }
+  const recVals = (s) => { const fr = topOf(s); return { left: fr ? fr.left : '', right: fr ? fr.right : '', mid: fr && fr.mid != null ? fr.mid : '', calls: s.calls || '' }; };
+  function drawRec(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, top = topOf(s);
+    V.code.at(cur.line);
+    const map = {};
+    NODES.forEach((n) => {
+      const onStack = s.st.some((fr) => fr.id === n.id), isTop = !!top && top.id === n.id;
+      const kind = s.done[n.id] ? 'hit' : isTop ? 'cur' : onStack ? '' : 'dim';
+      map[n.id] = { kind, ekind: kind === 'hit' ? 'hit' : kind === 'dim' ? 'dim' : 'cur' };
+    });
+    V.tree.set(map);
+    const runs = sorted2(s);
+    for (let i = 0; i < N; i++) {
+      const done = runs.some((n) => i >= n.left && i < n.right), inTop = !!top && i >= top.left && i < top.right;
+      V.a.val(i, s.a[i]).mark(i, done ? 'hit' : inTop ? 'cur' : '');
+    }
+    V.rg.set(top ? top.left : null, top ? top.right - 1 : null);
+    V.say.set(sayRec(f >= 0.5 ? cur : prev));
+    const vals = recVals(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(recVals(prev.s), vals, Object.keys(vals)).filter((k) => vals[k] !== '') : []);
+  }
+  const s4 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    only: (e) => REC.has(e.op),
+    steps: [
+      { where: '45 行め', title: 'main が全体を呼ぶ', to: 'call:0',
+        text: '入力を読み終えた main は、45 行めの `MergeSort(a, 0, N)` で a の全体を並べ替えさせる。区間 [0, 8) は a[0]〜a[7] の 8 個で、右端の 8 は含まない。' },
+      { where: '8・9 行め', title: '長さが 1 でなければ半分に分ける', to: 'mid:0',
+        text: '8 行めの `right - left == 1` は 8 - 0 == 1 で false なので、先へ進む。9 行めで mid を 0 + (8 - 0) / 2 = 4 と求める。[0, 8) は [0, 4) と [4, 8) に分かれる。' },
+      { where: '12 行め', title: '左半分を呼び続ける', to: 'cmp:3', per: 0.4,
+        text: '12 行めが左半分を呼ぶたびに、区間は [0, 4)、[0, 2)、[0, 1) と半分になり、呼び出しが 4 段に積まれる。[0, 1) は長さ 1 なので、8 行めが true になる。' },
+      { where: '8 行め', title: '長さ 1 は何もせず戻る', to: 'ret:3',
+        text: '[0, 1) の呼び出しは、8 行めの `return` で戻る。1 個の区間は並んでいるので、a は変わらない。呼び出しの段は 4 段から 3 段に減り、呼んだ側の [0, 2) の 15 行めに進む。' },
+      { where: '15・35 行め', title: '右半分を呼び、戻る', to: 'ret:2',
+        text: '15 行めが右半分 [1, 2) を呼び、これも長さ 1 で戻る。左右が戻ったので、[0, 2) は併合（17〜34 行め）をして 35 行めで戻り、a[0]〜a[1] は 2 6 に並ぶ。' },
+      { where: '[0, 4) まで', title: '左半分が並ぶ', to: 'ret:1', per: 0.4,
+        text: '[2, 4) も同じ順で [2, 3) と [3, 4) を呼び、併合して 3 8 になる。左右が戻ると [0, 4) が併合され、a[0]〜a[3] は 2 3 6 8 に並ぶ。' },
+      { where: '[4, 8)', title: '右半分も同じ順', to: 'ret:8', per: 0.22,
+        text: '[4, 8) も、左半分と右半分を呼んで併合する。a[4]〜a[5] は 1 5、a[6]〜a[7] は 3 7、a[4]〜a[7] は 1 3 5 7 になる。[0, 4) の中身は、この間は動かない。' },
+      { where: '45・46 行め', title: '全部で 15 回呼ぶ', to: 'end',
+        text: '最後に [0, 8) が併合されて 45 行めの呼び出しが戻り、a は 1 2 3 3 5 6 7 8 になる。呼び出しは全部で 15 回で、1 個の区間が 8 回、分ける区間が 7 回である。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupRec(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawRec(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面5 コードにする（2）併合（buf に写す → 両端から比べて a に戻す。7 回の併合を順に）
+     ============================================================ */
+  const MRG = new Set(['bufnew', 'lh19', 'push19', 'lx19', 'lh20', 'push20', 'lx20', 'il0', 'ir0', 'lh25', 'c27', 'take', 'lx25']);
+  const LAY5 = {
+    wide: { w: 960, ax: 58, ay: 60, by: 224, vars: [14, 336, 214, 92, 12], say: [14, 448, 442, 69], code: [466, 14, 488] },
+    tall: { w: 500, ax: 60, ay: 60, by: 224, vars: [10, 336, 236, 92, 8], say: [10, 448, 480, 69], code: [6, 540, 488] }
+  };
+  function setupMrg(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY5.tall : LAY5.wide;
+    V.a = A.cells(g, L.ax, L.ay, N, { w: 42, h: 40, gap: 6, name: 'a', cls: 't-lg', ncls: 't-lg', idxCls: 't-xs t-dim t-mono' });
+    V.rg = A.range(g, V.a, { rn: 'right-1' });
+    V.pi = A.pointer(g, 'i');
+    V.buf = A.cells(g, L.ax, L.by, N, { w: 42, h: 40, gap: 6, name: 'buf', cls: 't-lg', ncls: 't-md', idxCls: 't-xs t-dim t-mono' });
+    V.div = S.line(0, V.buf.y - 5, 0, V.buf.y + V.buf.h + 5, { cls: 's-mid w15 dash' }, g);
+    V.pl = A.pointer(g, 'index_left');
+    V.pr = A.pointer(g, 'index_right', { up: false });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['left', 'right', 'mid', 'i', ['il', 'index_left'], ['ir', 'index_right']], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4], h: 28, gy: 6, cls: 't-lg', ncls: 't-sm' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2 });
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('12.2'), cls: 't-lg', lh: 18, show: [[7, 7], [17, 35]], tailGap: false });
+    V.fly = A.flyer(g, { cls: 't-lg', arc: 26 });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayMrg(ev) {
+    const s = ev.s, fr = topOf(s), nm = s.buf[s.src];
+    const head = (first, init, step, cond) => (first ? init : step) + '  → i = ' + s.i + '\n  ' + cond;
+    switch (ev.op) {
+      case 'bufnew': return 'vector<int> buf;\n  → 空の buf を作る';
+      case 'lh19': return head(s.i === fr.left, 'int i = left', '++i', 'i < mid  → ' + s.i + ' < ' + fr.mid + ' は true');
+      case 'push19': return 'buf.push_back(a[i])\n  → a[' + ev.from + '] の ' + s.a[ev.from] + ' を buf の末尾に足す';
+      case 'lx19': return '++i  → i = ' + s.i + '、i < mid は ' + s.i + ' < ' + fr.mid + ' で false\n  → 左半分を写し終えた';
+      case 'lh20': return head(s.i === fr.right - 1, 'int i = right - 1', '--i', 'i >= mid  → ' + s.i + ' >= ' + fr.mid + ' は true');
+      case 'push20': return 'buf.push_back(a[i])\n  → a[' + ev.from + '] の ' + s.a[ev.from] + ' を buf の末尾に足す（右半分は逆順）';
+      case 'lx20': return '--i  → i = ' + s.i + '、i >= mid は ' + s.i + ' >= ' + fr.mid + ' で false\n  → 右半分を逆順に写し終えた';
+      case 'il0': return 'index_left = 0\n  → 左側の添字は buf の先頭';
+      case 'ir0': return 'index_right = (int)buf.size() - 1  → ' + s.ir + '\n  → 右側の添字は buf の末尾';
+      case 'lh25': return head(s.i === fr.left, 'int i = left', '++i', 'i < right  → ' + s.i + ' < ' + fr.right + ' は true');
+      case 'c27': return 'buf[index_left] <= buf[index_right]\n  → buf[' + s.il + '] <= buf[' + s.ir + ']  → ' + s.buf[s.il] + ' <= ' + s.buf[s.ir] + ' は ' + ev.goL;
+      case 'take': return ev.side === 'L' ? 'a[i] = buf[index_left++]\n  → a[' + s.i + '] = buf[' + s.src + '] = ' + nm + '、index_left は ' + s.il
+        : 'a[i] = buf[index_right--]\n  → a[' + s.i + '] = buf[' + s.src + '] = ' + nm + '、index_right は ' + s.ir;
+      case 'lx25': return '++i  → i = ' + s.i + '、i < right は ' + s.i + ' < ' + fr.right + ' で false\n  → a[' + fr.left + ']〜a[' + (fr.right - 1) + '] が並んだ';
+    }
+    return '';
+  }
+  const mrgVals = (s) => { const fr = topOf(s); return { left: fr ? fr.left : '', right: fr ? fr.right : '', mid: fr && fr.mid != null ? fr.mid : '', i: s.i == null ? '' : s.i, il: s.il == null ? '' : s.il, ir: s.ir == null ? '' : s.ir }; };
+  function drawMrg(V, cur, prev, f) {
+    const copy = cur.op === 'push19' || cur.op === 'push20', take = cur.op === 'take', move = copy || take;
+    const s = (move ? f >= 1 : f >= 0.5) ? cur.s : prev.s, c = cur.s, top = topOf(c);
+    V.code.at(cur.line);
+    const loop = cur.op === 'lh25' || cur.op === 'c27' || take || cur.op === 'lx25';
+    const n = top.right - top.left;
+    for (let i = 0; i < N; i++) {
+      const inR = i >= top.left && i < top.right;
+      let m = inR ? '' : 'dim';
+      if (inR && loop) m = i < c.i ? 'hit' : i === c.i ? (take && f >= 1 ? 'hit' : 'cur') : '';
+      else if (inR && copy && i === cur.from && f < 1) m = 'cur';
+      V.a.val(i, s.a[i]).mark(i, m);
+    }
+    V.rg.set(top.left, top.right - 1);
+    for (let k = 0; k < N; k++) {
+      let m = k >= n || k >= s.buf.length ? 'empty' : '';
+      if (k < s.buf.length && k < n) {
+        if (s.il != null && s.ir != null && (k < s.il || k > s.ir)) m = 'done';
+        if (cur.op === 'c27' && (k === s.il || k === s.ir)) m = 'cur';
+        if (take && f < 1 && k === cur.s.src) m = 'hit';
+        if (copy && f >= 1 && k === s.buf.length - 1) m = 'cur';
+      }
+      V.buf.val(k, k < s.buf.length ? s.buf[k] : null).mark(k, m);
+    }
+    const half = top.mid - top.left, dv = s.buf.length > half;
+    V.div.style.display = dv ? '' : 'none';
+    if (dv) { const x = (V.buf.cx(half - 1) + V.buf.cx(half)) / 2; S.attrs(V.div, { x1: x, x2: x }); }
+    const pi = s.i != null && s.i < N && cur.op !== 'lx25';
+    V.pi.show(pi); if (pi) V.pi.at(V.a.cx(s.i), V.a.y + V.a.h + 22);
+    const pl = s.il != null && s.il >= 0 && s.il < s.buf.length, pr = s.ir != null && s.ir >= 0 && s.ir < s.buf.length;
+    V.pl.show(pl); if (pl) V.pl.at(V.buf.cx(s.il), V.buf.y + V.buf.h + 22);
+    V.pr.show(pr); if (pr) V.pr.at(V.buf.cx(s.ir), V.buf.y - 6);
+    V.say.set(sayMrg(cur));
+    const vals = mrgVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(mrgVals(prev.s), vals, Object.keys(vals)).filter((k) => vals[k] !== '') : []);
+    // 札: 写すときは a から buf へ、戻すときは buf から a へ
+    if (copy) V.fly.at(c.a[cur.from], V.a.cx(cur.from), V.a.y + V.a.h / 2, V.buf.cx(c.buf.length - 1), V.buf.y + V.buf.h / 2, f);
+    else if (take) V.fly.at(c.a[c.i], V.buf.cx(c.src), V.buf.y + V.buf.h / 2, V.a.cx(c.i), V.a.y + V.a.h / 2, f);
+    else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s5 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    only: (e) => MRG.has(e.op),
+    steps: [
+      { where: '18〜20 行め', title: 'buf に写す（[0, 2)）', to: 'm:2:copy', per: 0.6,
+        text: '1 回めの併合は [0, 2)。19 行めが左半分の a[0] の 6 を、20 行めが右半分の a[1] の 2 を buf に足す。右半分は末尾から逆順に写すので、長い区間では逆向きに並ぶ。' },
+      { where: '23〜34 行め', title: 'buf の両端から a に戻す', to: 'm:2:end', per: 0.55,
+        text: '23・24 行めで index_left を先頭、index_right を末尾に置く。25 行めのくり返しごとに、27 行めが両端の値を比べ、小さいほうを a[i] に戻す。6 と 2 では 2 が先になる。' },
+      { where: '[2, 4)・[0, 4)', title: '同じ手順で 4 個にする', to: 'm:1:end', per: 0.2,
+        text: '[2, 4) は 8 と 3 を 3 8 に、[0, 4) は 2 6 と 3 8 を 2 3 6 8 にまとめる。どの併合も、最後の 1 個では index_left と index_right が同じ箱を指し、27 行めは true になる。' },
+      { where: '[4, 6)・[6, 8)・[4, 8)', title: '右半分も 3 回の併合', to: 'm:8:end', per: 0.15,
+        text: '右半分は、[4, 6) で 5 1 を 1 5 に、[6, 8) で 7 3 を 3 7 に、[4, 8) で 1 3 5 7 にまとめる。ここまでの 6 回の併合で、a[0]〜a[3] と a[4]〜a[7] が、それぞれ並ぶ。' },
+      { where: '[0, 8)・18〜20 行め', title: '最後の併合：buf に写す', to: 'm:0:copy', per: 0.3,
+        text: '最後の併合 [0, 8)。左半分の 2 3 6 8 を先頭から、右半分の 1 3 5 7 を末尾から足すので、buf は 2 3 6 8 7 5 3 1 になる。両端が、それぞれの半分の最小の値である。' },
+      { where: '23〜32 行め', title: 'i = 0〜2：小さいほうを戻す', to: 'm:0:i2', per: 0.35,
+        text: 'i = 0 は 2 と 1 で右側の 1、i = 1 は 2 と 3 で左側の 2、i = 2 は 3 と 3 が等しいので左側の 3 を戻す。27 行めが <= なので、等しいときは左半分が先になる。' },
+      { where: '27〜32 行め', title: 'i = 3〜6：右側が続く', to: 'm:0:i6', per: 0.3,
+        text: 'i = 3 は 6 と 3 で右側の 3（入力の a[7]）、i = 4 は 6 と 5 で右側の 5、i = 5 は 6 と 7 で左側の 6、i = 6 は 8 と 7 で右側の 7 を戻す。右半分の 4 個が尽きた。' },
+      { where: '25〜34 行め', title: 'i = 7：同じ箱を比べる', to: 'm:0:end', per: 0.6,
+        text: '右半分が尽きたので、index_right は buf[3] の 8 を指し、index_left も buf[3]。同じ箱どうしを比べて 27 行めは true になり、8 が a[7] に戻って index_left が 4 に進む。25 行めが false になって終わる。' },
+      { where: '27 行め', title: '番兵を置かずに済む', to: 'm:0:end',
+        text: '片方が尽きると、その側の添字は相手の半分の最大を指すので、番兵を足さなくても比べは最後まで成り立つ。ただし左半分が先に尽きると、27 行めの <= で index_left の側が選ばれ、等しい値は右半分の後ろのものから置かれる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupMrg(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawMrg(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

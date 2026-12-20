@@ -26,7 +26,7 @@
 | 2（済み 2026-12-20） | fibonacci、subset-sum-rec、frog、knapsack、edit-distance、interval-partition |
 | 3（済み 2026-12-20） | binary-search-general、shooting-king、coins、interval-scheduling、multiple-array、linked-list |
 | 4（済み 2026-12-20） | doubly-linked-list、stack、queue、graph-input、heap、union-find |
-| 5 | insertion-sort、merge-sort、quick-sort、heap-sort、bucket-sort、dfs |
+| 5（済み 2026-12-20） | insertion-sort、merge-sort、quick-sort、heap-sort、bucket-sort、dfs |
 | 6 | bfs、bipartite、topological-sort、tree-dfs、bellman-ford、dijkstra |
 | 7 | floyd-warshall、kruskal、ford-fulkerson、tree-dp |
 
@@ -53,7 +53,14 @@
 - 図の説明に、板に出した行を書いた（union-find の図4・図5。図4 は段階に合わせて 2 枚の板を切り替える）。
 - 同じ波のページへのリンクを受け取るときに張った（queue の表紙のリードから stack、stack の用語表から queue、linked-list の用語表から doubly-linked-list、union-find の場面5 の補足から graph-input）。
 
-全ページを公開した形（説明の文は仮の 30 字）で一覧を測ると、場面1 は収まり、場面2 は 1280×688 で縦に 85px はみ出す。場面2 のページを公開して index.html の verify が ✗ になったら、場面2 を 4 段組みにするか、場面を分ける。
+第5波は約 25〜31 分で作り終え、利用上限にはかからなかった（1 人あたり 10〜37 万トークン）。頼む前に、整列の 5 ページの例の入力を同じ 8 個にそろえた（§3）。調整役が直したのは次のとおり。
+- 例の入力で起きたことを、コードの一般の性質として書いていた: dfs の「1 つの出発点から行けない頂点があるので」（例のグラフの事情。「行けない頂点もありうるので」にした）。merge-sort の担当は、本の code 12.2 が一般には安定でないことを自分で見つけ、ページには「この入力では」とだけ書いていた。調整役が、まとめに 1 3 3 で前後が入れ替わることを足した。
+- 不正確な所: merge-sort の場面5 の最後の段階の「左半分が尽きたときは、右側が先に選ばれる」（等しい値では 27 行めの <= で index_left の側が選ばれる）。heap-sort の場面4 の補足が、図の説明（呼び出しと戻りは別の段階）と食い違っていた。
+- 同じ行の範囲の書き違い: merge-sort の併合を「17〜34 行め」と「17〜35 行め」（35 行めは関数の閉じ括弧）で書いていた。
+- 言い回し: insertion-sort の「止まった回の最後の比べ（「大きくない」）」（担当が自信の無い点に挙げていた）、quick-sort の「理由は場面 3 で見る」（手で解く場面2 で先に見せている）、dfs の「グラフを隣接リストで持つと同じ形」（ページの題へのリンク）、bucket-sort の用語表の「本ではこの名前で」。
+- 同じ波のページへのリンクを受け取るときに張った（insertion-sort の用語表の O(N²) と quick-sort の用語表の O(N log N)・O(N²) から merge-sort と heap-sort、merge-sort の用語表の再帰から recursion-sum）。
+
+一覧（algo/index.html）の場面2（第8〜18章）は、32 ページを公開すると余りが −16px になった（見た目は切れず、verify は ✓）。残りの 10 ページはすべてこの場面の後半で、公開するたびに説明の行が増えるので、場面を第8〜12章（データ構造とソート）と第13〜18章（グラフ）に分けた（2026-12-20）。
 
 ### 部品に足す候補（担当の報告。まだ足していない）
 
@@ -62,23 +69,28 @@
 2026-12-20、第4波を頼む前に 3 つを足した（assets/algo.js。見本は docs/algo-parts.html の場面5 と場面1 の札）。`A.say` の `lines`（2 行以上。subset-sum-bit・recursion-sum・interval-partition・knapsack・fibonacci・linked-list の 6 ページが自前で描いた）、連結リストの `A.list`（linked-list の listView を元に、双方向の prev の欄と矢印、箱の位置からの道すじ、間の箱を弧で越すことを足した。doubly-linked-list が使う）、`A.pointer` の `label()` と `o.cls`（multiple-array・linked-list）。公開済みのページは自前の描き方のままにした（書き換えると、写真を撮り直して確かめ直すことになるため）。区間の帯（interval-partition・interval-scheduling・coins）は、残りのページで使わないので足さない。
 
 - `A.code` の `show` を段階ごとに切り替える（35 行前後のコードを、場面を分けずに全部見せる。closest-pair は 12〜17 行めを省いた。interval-partition・edit-distance・knapsack は場面を 2 つに分けた。queue は 3 枚の A.code を同じ位置に重ねて切り替え、union-find は 2 枚の板を切り替えた）。
-- `A.code` の先頭の「…」を出さない `headGap: false`（`tailGap` と対。1 行めから始めない show で 1 行ぶん取られる。heap）。板の幅 488 だと heap の 36 行めが 1 字ぶん折り返す（heap は幅 494 に広げた）。行の高さ lh が小さいと、「…」の行が隣の行に重なる（stack）。
+- `A.code` の先頭の「…」を出さない `headGap: false`（`tailGap` と対。1 行めから始めない show で 1 行ぶん取られる。heap）。板の幅 488 だと heap の 36 行めが 1 字ぶん折り返す（heap は幅 494 に広げた）。行の高さ lh が小さいと、「…」の行が隣の行に重なる（stack・dfs。lh 18 で直る）。第5波で heap-sort・quick-sort・merge-sort も headGap を欲しがった（4 ページになったので、第6波の前に足す）。
 - `A.grid` の行名・列名を照らす（今の i・j。loop-count は自前で描いた。pair-sum・edit-distance は見出しを 1 行・1 列の A.grid にして mark で照らした）。行と列で別の gap（knapsack）。
 - `A.links` の矢印を、マスの縁で止める（両端の縮め量をマスの大きさと向きから決める。knapsack の `dpArrow`・edit-distance の `arrow`・interval-partition）。弧の字の大きさと、弧の上に地の色を敷いて置く字（interval-partition・frog の `arcsSet`）。
-- `A.term` の「何も出力しない」の薄い字（出力の無いコード。loop-count・graph-input）。
+- `A.term` の「何も出力しない」の薄い字（出力の無いコード。loop-count・graph-input・insertion-sort・bucket-sort）。
 - `A.cells` の箱を 1 つだけ隠す（INF の番兵を後から足す。pair-sum）。箱を足すたびに 1 つずつ現し、次に足す先を破線の薄い箱で見せる（graph-input の makeRows。A.cells の R・T を直接触っている）。末尾の「…」の箱と、その下の最後の添字（queue）。縦に積む箱の列と、それを横から指す A.pointer（stack）。
 - `A.frames` の note の折り返しと、縦長の図で最大の段数ぶんの高さを先に取ること（gcd・recursion-sum・fibonacci）。fh が 44 より小さいと、名前（y + 17）と note（y + fh − 10）が重なる（union-find。docs/algo.md に最小値を書くか、部品で検査する）。
 - `A.tree` の辺の字の大きさと地の色、節ごとの `subPos`（subset-sum-rec）。子が 1 つの節で `sub` が辺に重なる（frog は見えない葉を足して避けた）。`scls`・`subPos` は作るときに決まり、[id, 親, 字] が同じだと作り直さないので、描く途中で字の置き方を変えられない（union-find は縦長の setup で別に作った）。
 - `A.term` の末尾の数行だけを見せ、題に全部の行数を出す窓（fibonacci の `tailSet`）と、長い行を区切りで折り返すこと（linked-list の `wrapOut`）。
 - 数直線の上の区間の帯（interval-partition の `bandsView`・interval-scheduling の `mkBands`・coins の場面4。残りのページで使わないので足さない）。
-- 区間 [left, right) の境目の目盛りと、left・right・mid の印（binary-search-general の `marks`）。
+- 区間 [left, right) の境目の目盛りと、left・right・mid の印（binary-search-general の `marks`・quick-sort の括弧・merge-sort は A.range に rn: 'right-1' を手で付けた）。
+- 箱の列の下の帯（quick-sort の < pivot・≥ pivot、heap-sort の木の部分と並んだ部分、insertion-sort の並んだ部分の `mkBar`）。
+- 入れ替える 2 つの値を、札を付けて飛ばす（quick-sort の `tagFly`・heap-sort。A.flyer に札、A.card に印）。等しい値を区別する ● ○ や「入力の a[3]」の札が、隣どうしで重なるときの段ずらし（insertion-sort）。
+- 空いた箱の破線の枠（insertion-sort）、10 以上の値をまとめた破線の箱と、同じ列にそろえた 4 段の箱（bucket-sort）。
+- `A.graph` の頂点の脇の s・t の札と、G[v] の行の字（dfs）。呼び出し木（A.tree）と配列の区間（A.cells）を同じ図に置く形（merge-sort。15 節で葉の間が 55px だと、t-sm の字でもきつい）。
+- 再帰の戻りを追跡に記録するときの `fr`（戻った呼び出し）の欄（heap-sort）。
 - 平面の点の図（closest-pair の `mkPlane`・shooting-king の `mkPlane`（時刻と高さのグラフ））。
 - `A.graph` の辺を 1 本ずつ現す（graph-input は、`G.g.firstChild.children` が辺ごとに線・字の下地・字の 3 つ並ぶことに頼って display を切り替えた。部品の中身が変わると壊れる）。
 - `A.list` の札（tags）が、縦の列の組み方で長い弧と重なる（doubly-linked-list）。札のずらし量か、長い弧を外へ逃がす値。
 - 配列の外を表す破線の箱と、端から 0 へ戻る弧に沿って札が回り込む動き（queue）。
 - main の呼び出しを 1 行ずつ並べ、今の行を照らして戻り値を添える表（union-find の ROWS・heap の場面1）。
 - tools/lencheck.mjs が、`codeScene(show, [` の形で書いた段階の本文を数えない（stack）。
-- 縦読み版の途中の段階を撮れない（verify.mjs の --shots は縦読み版を最初の段階だけ撮り、shot.mjs の --size は幅 1216 以上）。graph-input・union-find は段階の to を一時的に書き換えるか、自前の撮影スクリプトで撮った。shot.mjs に縦読み版の段階の指定があると、tall の確かめが楽になる。
+- 縦読み版の途中の段階を撮れない（verify.mjs の --shots は縦読み版を最初の段階だけ撮り、shot.mjs の --size は幅 1216 以上）。graph-input・union-find は段階の to を一時的に書き換えるか、自前の撮影スクリプトで撮った。shot.mjs に縦読み版の段階の指定があると、tall の確かめが楽になる。insertion-sort は shot.mjs を写して縦読み用に直したスクリプトで撮り、縦読み版で隣どうしの札が重なっていたのを見つけた（verify.mjs の --overlap は縦読み版を測らない）。
 
 ## 3. ページごとの差し込み
 
@@ -207,30 +219,32 @@
 - 中心は A.tree（森。arrows: 'up'、subPos: 'right'）と par・siz の配列（A.cells）。unite で根どうしをつなぎ、root の経路圧縮で途中の節が根に付け替わる（build で形を変える）。11.1 と 11.2 の違い（圧縮の有無）を、同じ呼び出しで並べて見せる。
 - 11.3 の main は入力を読まず、7 頂点で unite と issame を決まった順に呼ぶ（図もその順で動かし、呼び出しの値は載せたコードから読む）。11.4 の例は頂点 6〜8。
 
+整列の 5 ページ（insertion-sort〜bucket-sort）の場面1 の例は、同じ 8 個にする（2026-12-20、第5波を頼むときに決めた）。標準入力は `8` と `6 2 8 3 5 1 7 3` の 2 行で、並べた結果は 1 2 3 3 5 6 7 8。ページを読み比べられるうえ、2 つの 3 で安定かどうか（等しい値の前後が保たれるか）を比べられる。この入力では insertion-sort・merge-sort・bucket-sort が 2 つの 3 の前後を保ち、quick-sort・heap-sort は入れ替える。ただし本の code 12.2（merge-sort）は安定ではない。右半分を逆順に buf へ写すので、左半分が先に尽きると、右半分に残った等しい値が後ろのものから置かれる（1 3 3 で入れ替わる。merge-sort の担当が見つけた）。
+
 ### insertion-sort — 挿入ソート（第12章、code 12.1）
 - 何も出力しない（並べ替えるだけ）。例の out は空。関数の結果は docs/algo.md §3 の #define main の形で確かめ、追跡でも並べた配列を A.check で比べる。
 - 図: A.cells の上で、取り出した値 v を札（A.card）にし、v より大きい値を 1 つずつ右へずらして、空いた所に v を入れる。比べた回数を数える。
-- 例の N は 6〜7。ほとんど並んでいる入力では比べる回数が少ないこと（O(N) に近い）と、最悪 O(N²) に触れる。
+- 例は整列の 5 ページで共通の 8 個。ほとんど並んでいる入力では比べる回数が少ないこと（O(N) に近い）と、最悪 O(N²) に触れる。
 
 ### merge-sort — マージソート（第12章、code 12.2）
 - 何も出力しない（#define main で MergeSort の結果を確かめる）。再帰で半分に分け、並んだ 2 つをまとめる。本のコードは左半分をそのまま、右半分を逆順に buf に入れ、buf の両端から比べてまとめる形なので、そのまま見せる。
 - 図: 分ける様子は A.tree（区間 [left, right) の木）か A.frames、まとめる様子は A.cells の 2 段（buf と a）。
-- 例の N は 8（分け方がそろう）。手間 O(N log N) を「木の段の数 × 各段で N」で見せる。
+- 例は共通の 8 個（N = 8 なので分け方がそろう）。手間 O(N log N) を「木の段の数 × 各段で N」で見せる。
 
 ### quick-sort — クイックソート（第12章、code 12.3）
 - 何も出力しない（#define main で確かめる）。真ん中の値を pivot にして右端と入れ替え、pivot 未満の値を左に詰め、pivot を間に置いて、左右を再帰で並べる。
 - 図: A.cells の上で、pivot、pivot 未満を詰める位置 i、走査の j。入れ替え（swap）は札の移動で見せる。再帰の区間は A.range。
-- 例の N は 7〜8。平均 O(N log N)、pivot の選び方によっては最悪 O(N²) に触れる。
+- 例は共通の 8 個。平均 O(N log N)、pivot の選び方によっては最悪 O(N²) に触れる。
 
 ### heap-sort — ヒープソート（第12章、code 12.4）
 - 何も出力しない（#define main で確かめる）。配列をそのままヒープにし（Heapify を後ろから）、根（最大値）を末尾と入れ替えてヒープを 1 つ縮めることをくり返す。12.4 の Heapify は swap で入れ替えて再帰する（heap.html の 10.5 は入れ替えずに値を動かす書き方で、形が違う）。
-- 図: A.tree（heap: true）と A.cells。並べ終えた末尾は木から外すか dim にする。heap.html へリンクする（ファイルがあれば）。
-- 例の N は 6〜7。
+- 図: A.tree（heap: true）と A.cells。並べ終えた末尾は木から外すか dim にする。heap.html へリンクする。
+- 例は共通の 8 個。
 
 ### bucket-sort — バケットソート（第12章、code 12.5）
 - 何も出力しない（#define main で確かめる）。値ごとの個数 num を数え、累積和 sum（v 以下の値の個数）を作り、後ろから a2[--sum[a[i]]] = a[i] で置く（計数ソート）。
 - 図: 入力の A.cells、num と sum の表、出力の a2。MAX は 100000 なので、図では使う値の範囲だけを見せ、そのことを明示する。
-- 例の N は 6〜8、値は 0〜9 で同じ値を含める。値どうしを比べないので O(N + MAX) になることに触れる。
+- 例は共通の 8 個（値は 1〜8 で、3 が 2 つ）。値どうしを比べないので O(N + MAX) になることに触れる。
 
 ### dfs — 深さ優先探索（第13章、code 13.2・13.4）
 - 13.2 は何も出力しない（seen を立てるだけ。#define main で dfs の後の seen を出して確かめてよい）。13.4 は s から t へ行けるかを Yes / No で出す。

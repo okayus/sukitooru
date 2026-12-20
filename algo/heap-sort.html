@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>ヒープソート — アルゴリズム — 透き通る</title>
+<meta name="description" content="8 個の整数を小さい順に並べる例で、配列をヒープにして根の最大値を末尾へ送るヒープソートを、手の操作と本のコード（code 12.4）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="ヒープソート — アルゴリズム — 透き通る">
+<meta property="og:description" content="配列をヒープにして根の最大値を末尾へ送るヒープソートを、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">ヒープソート</h1>
+    <p class="standfirst">配列を、どの親も子以上になる二分木（ヒープ）に直し、根の最大値を末尾へ送ってヒープを縮める。これをくり返すと、配列が小さい順に並ぶ。このページでは、本の code 12.4 が 8 個の整数を並べ替える様子を、手の操作とコードの 1 行ずつの実行で見る。ヒープそのものの作り方は<a href="heap.html">ヒープ</a>のページにある。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>8 個の整数を読み、小さい順に並べ替える。本のコードは何も出力しない。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>全体をヒープにし、根の最大値を末尾へ送ることをくり返す。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>Heapify</a><p>code 12.4 の Heapify を 1 行ずつ。swap で入れ替えて、子へ再帰する。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>HeapSort</a><p>2 つのステップを、Heapify の呼び出しごとにまとめて見る。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 8 個を小さい順に並べる</h2>
+    <p class="sh-meta"><span class="chip">N = 8</span><span class="chip">並べ替え</span><span class="chip">出力なし</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">ヒープソートは、配列 a の整数を小さい順に並べ替える。本の code 12.4 は N と a を標準入力から読み、HeapSort(a) で a の中身を並べ替えるだけで、結果は出力しない。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">出力が空のままでは並べ替えを確かめられないので、並べ替えた a を 1 行に出す main を足して g++ 15.2 で動かし、1 2 3 3 5 6 7 8 になることを確かめた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 2 行の語が、N の箱と 8 個の箱の列 a に移る。a の下に、HeapSort(a) の後の a の 8 個の箱。標準出力は空で、確かめ用の main を足すと 1 行出る"></svg></div>
+    <figcaption>図1　読んだ語は箱（N と配列 a）へ移り、入力の語にその名前が付く。矢印の先の配列は、HeapSort(a) が終わった後の a。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — ヒープにして、最大値を末尾へ送る</h2>
+    <p class="sh-meta"><span class="chip">親 ≧ 子</span><span class="chip">根と末尾を入れ替え</span><span class="chip">O(N log N)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手で並べるには、a を二分木として見る。a[i] の子は a[2i + 1] と a[2i + 2] である。まず全体をどの親も子以上のヒープに直し、次に根の最大値を末尾へ送ることをくり返す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">木の節の番号は配列の添字と同じで、木と配列は同じ a を 2 通りに描いたもの。末尾へ送った値は並べ終わるので、木から外し、配列では別の色で区別する。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="ヒープを描いた二分木と、同じ値を並べた配列 a。大きいほうの子と親が入れ替わるたびに、2 つの値が位置を交換する。並べ終えた値は木から外れ、配列の後ろから並ぶ。説明の欄に、いましている操作"></svg></div>
+    <figcaption>図2　木と配列は同じ a を 2 通りに描いたもので、同じ添字の丸と箱が同じ値を持つ。括弧は、木に残る部分と、並べ終えた部分を示す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 Heapify ================= -->
+<section class="scene sc-anim" id="s3" data-tab="Heapify" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>Heapify — 子と比べて入れ替え、子へ再帰する</h2>
+    <p class="sh-meta"><span class="chip">code 12.4</span><span class="chip">swap</span><span class="chip">再帰</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">場面2 の「親を大きいほうの子と比べて入れ替え、下へ追う」操作が Heapify である。a[i] を根とする部分木を、入れ替えと再帰で、親が子以上になるように直す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note"><a href="heap.html">ヒープ</a>の code 10.5 は、値を入れ替えずに動かし、最後に x を置いた。ここは swap で毎回入れ替えるので、i が子へ移って呼び直される。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 12.4 の Heapify と、HeapSort の呼び出しの行の照らし。いまの呼び出し、木と配列の a、ヒープの大きさ N の境目、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 12.4 のうち、Heapify（7〜21 行め）と HeapSort の 28〜30・33〜35 行め。木と配列は同じ a で、点線がヒープの大きさ N の境目。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 HeapSort ================= -->
+<section class="scene sc-anim" id="s4" data-tab="HeapSort" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>HeapSort — ヒープを作り、最大値を末尾へ</h2>
+    <p class="sh-meta"><span class="chip">code 12.4</span><span class="chip">ステップ 1・2</span><span class="chip">O(N log N)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">HeapSort は Heapify を 2 つのステップで使う。a 全体をヒープにしたあと、根と a[i] を入れ替えて、ヒープを 1 節ずつ縮めながら、最大値を後ろから置いていく。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">Heapify の中の行は場面3 で見たので、ここでは呼び出しと戻りの間の行を飛ばす。色の付いた箱は、Heapify を呼ぶ前から値が変わった所で、1 回の呼び出しで動く値は、根から下への 1 本の道に並ぶ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 12.4 の HeapSort（24〜37 行め）と main の呼び出しの行（47 行め）、実行中の行の照らし。いまの呼び出し、木と配列の a、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 12.4 のうち、HeapSort（24〜37 行め）と main の呼び出し（47 行め）。Heapify の呼び出しは、呼び出しと戻りの 2 つの事象で示す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 親 ≧ 子を保ちながら、根を末尾へ送る</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>ヒープソートは、a 全体をヒープにし（28〜30 行め）、根の最大値を末尾へ送ってヒープを縮めること（33〜36 行め）をくり返して並べる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>Heapify(a, i, N) は、大きいほうの子が a[i] より大きければ swap し、その子を根にして再帰する。親が子以上になるか、子が無くなれば止まる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>3 つめの引数 N はヒープの大きさで、a.size() とは別。ステップ 2 では N が i になり、並べ終えた a[i] 以降は見ない（<a class="xref" href="#s3" data-go="3">3</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>ステップ 1 は、後ろの親 a[N / 2 - 1] から a[0] へ向かって直す。a[N / 2] 以降は子を持たない葉なので、直さなくてよい（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>1 回の Heapify で下がるのは、木の段数（log₂ N 程度）以下。N / 2 回と N − 1 回呼ぶので、手間は全体で O(N log N) である（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>並べ終えたあと、等しい値の前後が入力のままとは限らない。この入力では、a[7] の 3 が a[3] の 3 より前に来た（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>ヒープソート</th><td>配列をヒープにし、根の最大値を末尾へ送ってヒープを縮めることをくり返す整列。a の中だけで並べ替え、別の配列は使わない。</td></tr>
+        <tr><th>ヒープ</th><td>どの親も子以上になる二分木。配列では根が a[0]、a[i] の子が a[2i + 1] と a[2i + 2]。作り方は<a href="heap.html">ヒープ</a>のページ。</td></tr>
+        <tr><th>Heapify</th><td>a[i] を根とする部分木を、入れ替えと再帰でヒープに直す関数。code 12.4 では Heapify(a, i, N)。</td></tr>
+        <tr><th>葉</th><td>子を持たない節。N 個のヒープでは a[N / 2] 以降。</td></tr>
+        <tr><th>N（Heapify の引数）</th><td>ヒープの大きさ。a[0]〜a[N − 1] だけを木として扱い、a[N] 以降は見ない。</td></tr>
+        <tr><th>swap</th><td>2 つの値を入れ替える関数。Heapify の 17 行めと、根を末尾へ送る 34 行めで使う。</td></tr>
+        <tr><th>O(N log N)</th><td>手間が N と log N の積に比例して増えること。Heapify を約 1.5N 回呼び、1 回が O(log N)。</td></tr>
+        <tr><th>安定な整列</th><td>等しい値の前後が入力のまま保たれる整列。ヒープソートは安定とは限らない。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-12-4" data-code="12.4">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+// i 番目の頂点を根とする部分木について，ヒープ条件を満たすようにする
+// a のうち 0 番目から N-1 番目までの部分 a[0:N] についてのみ考える
+void Heapify(vector<int> &a, int i, int N) {
+    int child1 = i * 2 + 1; // 左の子供
+    if (child1 >= N) return; // 子供がないときは終了
+
+    // 子供同士を比較
+    if (child1 + 1 < N && a[child1 + 1] > a[child1]) ++child1;
+    
+    if (a[child1] <= a[i]) return; // 逆転がなかったら終了
+
+    // swap
+    swap(a[i], a[child1]);
+
+    // 再帰的に
+    Heapify(a, child1, N);
+}
+
+// 配列 a をソートする
+void HeapSort(vector<int> &a) {
+    int N = (int)a.size();
+
+    // ステップ 1: a 全体をヒープにするフェーズ
+    for (int i = N / 2 - 1; i >= 0; --i) {
+        Heapify(a, i, N);
+    }
+
+    // ステップ 2: ヒープから 1 個 1 個最大値を pop するフェーズ
+    for (int i = N - 1; i > 0; --i) {
+        swap(a[0], a[i]); // ヒープの最大値を左詰め
+        Heapify(a, 0, i); // ヒープサイズは i に
+    }
+}
+
+int main() {
+    // 入力
+    int N; // 要素数
+    cin >> N;
+    vector<int> a(N);
+    for (int i = 0; i < N; ++i) cin >> a[i];
+
+    // ヒープソート
+    HeapSort(a);
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま。12.4 は何も出力しない。12.4-f は、本の main を book_main に替え、並べた a を 1 行に出す main を足して動かしたもので、図の追跡と比べる） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "12.4", "code": "12.4", "in": "8\n6 2 8 3 5 1 7 3\n", "out": "" },
+  { "id": "12.4-f", "code": "12.4",
+    "pre": "#define main book_main\n",
+    "post": "#undef main\nint main() {\n  int N; cin >> N; vector<int> a(N);\n  for (int i = 0; i < N; ++i) cin >> a[i];\n  HeapSort(a);\n  for (int x : a) cout << x << ' ';\n  cout << endl;\n}\n",
+    "in": "8\n6 2 8 3 5 1 7 3\n", "out": "1 2 3 3 5 6 7 8 \n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-12-4');
+
+  /* 追跡で使う行は、載せたコードで確かめる（行がずれていれば console.error） */
+  const LN = {};
+  [['decl', 41, /int N;/], ['readN', 42, /cin >> N/], ['vec', 43, /vector<int> a\(N\)/], ['readA', 44, /cin >> a\[i\]/], ['hsCall', 47, /HeapSort\(a\)/],
+   ['c1', 8, /int child1 = i \* 2 \+ 1/], ['leaf', 9, /if \(child1 >= N\) return/], ['sib', 12, /child1 \+ 1 < N && a\[child1 \+ 1\] > a\[child1\]\) \+\+child1/],
+   ['inv', 14, /if \(a\[child1\] <= a\[i\]\) return/], ['swp', 17, /swap\(a\[i\], a\[child1\]\)/], ['rec', 20, /Heapify\(a, child1, N\)/], ['end', 21, /^\}/],
+   ['hsN', 25, /int N = \(int\)a\.size\(\)/], ['f1', 28, /for \(int i = N \/ 2 - 1; i >= 0; --i\)/], ['h1', 29, /Heapify\(a, i, N\)/],
+   ['f2', 33, /for \(int i = N - 1; i > 0; --i\)/], ['sw0', 34, /swap\(a\[0\], a\[i\]\)/], ['h2', 35, /Heapify\(a, 0, i\)/], ['hsEnd', 37, /^\}/]
+  ].forEach(([k, n, re]) => { if (!re.test(SRC.lines[n - 1] || '')) console.error('[algo] ' + n + ' 行めが想定と違う（' + k + '）: ' + SRC.lines[n - 1]); LN[k] = n; });
+
+  /* ============================================================
+     追跡: main の入力（41〜44 行め）、HeapSort（24〜37 行め）、Heapify（7〜21 行め）を 1 行ずつ写したもの
+     状態: k 読んだ語の数、a 配列、ids 各箱の値が入力で何番めだったか（等しい値の前後を見分ける印）、
+           hN・hi HeapSort の N と i、fixed 木に残す箱の数（これ以降は並べ終えた部分）、ph 1 = ステップ 1・2 = ステップ 2、
+           st Heapify の呼び出しの列（{ i, N, c }。c は child1）
+     印: lv = どの深さの事象か（0 = HeapSort の行、1 以上 = Heapify の中）、hand = 手の場面で見せる事象、op = 事象の種類、
+         fr = 戻る事象（leafret・invret・unwind）で、いま戻る呼び出し（その事象の状態では st から外れている）
+     ============================================================ */
+  const top = (st) => st[st.length - 1];
+  const swp = (arr, p, q) => { const t = arr[p]; arr[p] = arr[q]; arr[q] = t; };
+  function runHS(c) {
+    const io = A.cin(c.in);
+    const T = A.trace({ k: 0, text: c.in, N: null, a: [], ids: [], hN: null, hi: null, ph: 0, fixed: null, st: [] });
+    const ev = (line, f, extra) => T.ev(line, f, extra);
+    ev(LN.decl, null, { op: 'decl' });
+    ev(LN.readN, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    ev(LN.vec, (s) => { s.a = new Array(s.N).fill(null); s.ids = new Array(s.N).fill(null); }, { op: 'alloc' });
+    for (let i = 0; i < T.s.N; i++) ev(LN.readA, (s) => { s.a[i] = io.int(); s.ids[i] = i; s.k = io.k; }, { op: 'read', to: 'a', idx: i, tok: io.k });
+    T.tag('read');
+    const N0 = T.s.N;
+    let swaps = 0;   // いまの Heapify（一番外の呼び出し）で入れ替えた回数
+    /* Heapify(a, i, N)。line は呼んだ行、lv0 は呼んだ側の深さ */
+    function heapify(i, N, line, lv0) {
+      const lv = lv0 + 1, a = T.s.a;
+      ev(line, (s) => { s.st.push({ i, N, c: null }); }, { op: 'call', lv: lv0, i, N });
+      let ch = i * 2 + 1;
+      ev(LN.c1, (s) => { top(s.st).c = ch; }, { op: 'c1', lv });
+      if (ch >= N) { ev(LN.leaf, (s) => { s.st.pop(); }, { op: 'leafret', lv, hand: 1, node: i, N, ch, fr: { i, N, c: ch } }); return; }
+      ev(LN.leaf, null, { op: 'leafchk', lv });
+      const c2 = ch + 1, inB = c2 < N, gt = inB && a[c2] > a[ch];
+      ev(LN.sib, null, { op: 'sib', lv, c2, inB, gt });
+      if (gt) { ch = c2; ev(LN.sib, (s) => { top(s.st).c = ch; }, { op: 'inc', lv }); }
+      const stop = a[ch] <= a[i], k2 = i * 2 + 2 < N ? i * 2 + 2 : null;
+      ev(LN.inv, stop ? (s) => { s.st.pop(); } : null, { op: stop ? 'invret' : 'invchk', lv, hand: 1, node: i, big: ch, k2, N, stop, fr: stop ? { i, N, c: ch } : null });
+      if (stop) return;
+      const vf = a[i], vt = a[ch];
+      ev(LN.swp, (s) => { swp(s.a, i, ch); swp(s.ids, i, ch); swaps++; }, { op: 'swap', lv, hand: 1, from: i, to: ch, vf, vt });
+      heapify(ch, N, LN.rec, lv);
+      ev(LN.end, (s) => { s.st.pop(); }, { op: 'unwind', lv, i, N, fr: { i, N, c: ch } });
+    }
+    let cnt = 0;
+    /* HeapSort の 29・35 行めの Heapify の呼び出し 1 回ぶん（呼び出し・中身・戻り） */
+    function outer(i, N, line, ph) {
+      const tg = 'c' + cnt++ + ':';
+      swaps = 0;
+      T.tags[tg + 'call'] = T.evs.length;
+      heapify(i, N, line, 0);
+      T.tag(tg + 'ret');
+      ev(line, null, { op: 'back', lv: 0, i, N, sw: swaps, ph });
+      T.tag(tg + 'end');
+    }
+    ev(LN.hsCall, null, { op: 'hsCall', lv: 0 });
+    ev(LN.hsN, (s) => { s.hN = s.N; s.fixed = s.N; s.ph = 1; }, { op: 'hsN', lv: 0 });
+    T.tag('hsN');
+    // ステップ 1: a 全体をヒープにする（28〜30 行め）
+    for (let i = (N0 >> 1) - 1, first = true; ; first = false, i--) {
+      const go = i >= 0;
+      ev(LN.f1, (s) => { s.hi = go ? i : null; }, { op: go ? 'loop' : 'exit', lv: 0, ph: 1, first, i });
+      if (!go) break;
+      outer(i, N0, LN.h1, 1);
+    }
+    T.tag('built');
+    // ステップ 2: ヒープから最大値を 1 個ずつ取り出す（33〜36 行め）
+    for (let i = N0 - 1, first = true; ; first = false, i--) {
+      const go = i > 0;
+      ev(LN.f2, (s) => { s.hi = go ? i : null; if (go) s.ph = 2; }, { op: go ? 'loop' : 'exit', lv: 0, ph: 2, first, i });
+      if (!go) break;
+      const vf = T.s.a[0], vt = T.s.a[i];
+      ev(LN.sw0, (s) => { swp(s.a, 0, i); swp(s.ids, 0, i); s.fixed = i; }, { op: 'rswap', lv: 0, hand: 1, from: 0, to: i, vf, vt });
+      outer(0, i, LN.h2, 2);
+    }
+    T.tag('exit2');
+    ev(LN.hsEnd, (s) => { s.fixed = 0; }, { op: 'hsEnd', lv: 0 });   // 1 個だけ残ったヒープも、並べ終えた部分に入る
+    T.tag('sorted');
+    return T;
+  }
+  const CASE = A.caseOf('12.4');
+  const T = runHS(CASE);
+  A.check('code 12.4（本のコードは何も出力しない）', '', CASE.out);
+  A.check('code 12.4（並べ終えた a）', T.s.a.join(' ') + ' \n', A.caseOf('12.4-f').out);
+  const NUM = T.s.N;
+
+  /* ============================================================
+     場面1 入力と出力（入力を読み、並べ替えた結果を見せる）
+     ============================================================ */
+  const IO = A.trace({ k: 0, text: CASE.in, N: null, a: [], res: null, shown: false });
+  {
+    const io = A.cin(CASE.in);
+    IO.ev(null, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    IO.ev(null, (s) => { s.a = new Array(s.N).fill(null); }, { op: 'alloc' });
+    for (let i = 0; i < NUM; i++) IO.ev(null, (s) => { s.a[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'a', idx: i, tok: io.k });
+    IO.tag('read');
+    IO.ev(null, (s) => { s.res = T.s.a.slice(); }, { op: 'sorted' }); IO.tag('sorted');
+    IO.ev(null, (s) => { s.shown = true; }, { op: 'show' }); IO.tag('printed');
+  }
+  function setupIO(ctx) {
+    const g = ctx.svg, V = {};
+    V.inp = A.term(g, 40, 36, 330, 146, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    S.arrow(g, 374, 109, 398, 109, 'mid');
+    S.rect(402, 79, 160, 60, { rx: 8, cls: 'f-in s-mid w15' }, g);
+    S.text(482, 106, 'プログラム', { cls: 't-c t-md t-b' }, g);
+    S.text(482, 125, 'code 12.4', { cls: 't-c t-xs t-dim t-mono' }, g);
+    S.arrow(g, 566, 109, 594, 109, 'mid');
+    V.out = A.term(g, 598, 36, 322, 60, '本のコードの標準出力', { cls: 't-xxl', fs: 26, lh: 46 });
+    V.none = S.text(759, 76, '何も出力しない', { cls: 't-c t-md t-dim' }, g);
+    V.out2 = A.term(g, 598, 112, 322, 70, '確かめ用の main を足したとき', { cls: 't-xl', fs: 22, lh: 40 });
+    V.names = [];
+    for (let t = 0; t < NUM + 1; t++) V.names.push(S.text(0, 0, '', { cls: 't-c t-xs t-mono t-mid' }, g));
+    V.N = A.cells(g, 112, 214, 1, { w: 84, h: 52, idx: false, name: 'N', cls: 't-xxl', ncls: 't-xl' });
+    V.a = A.cells(g, 112, 290, NUM, { w: 72, h: 60, gap: 10, name: 'a', cls: 't-xxl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    V.res = S.g({}, g);
+    S.arrow(V.res, 435, 388, 435, 416, 'mid');
+    S.text(452, 407, 'HeapSort(a)', { cls: 't-lg t-mono t-mid' }, V.res);
+    V.r = A.cells(V.res, 112, 426, NUM, { w: 72, h: 60, gap: 10, name: 'a', cls: 't-xxl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    S.text(112, 530, 'HeapSort(a) が終わった後の a（a の中身がその場で入れ替わる）', { cls: 't-md t-mid' }, V.res);
+    V.fly = A.flyer(g, { cls: 't-xxl', arc: 40 });
+    return V;
+  }
+  const TOKNAME = (t) => (t === 0 ? 'N' : 'a[' + (t - 1) + ']');
+  function drawIO(V, cur, prev, f) {
+    const moving = cur.op === 'read', s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(cur.s.text).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t < V.names.length; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + 17, text: TOKNAME(t) });
+    }
+    V.N.val(0, s.N);
+    V.a.g.style.display = s.a.length ? '' : 'none';
+    for (let i = 0; i < V.a.n; i++) V.a.val(i, s.a[i]).mark(i, moving && cur.idx === i && f < 1 ? 'cur' : '');
+    V.res.style.display = s.res ? '' : 'none';
+    for (let i = 0; i < V.r.n; i++) V.r.val(i, s.res ? s.res[i] : '').mark(i, 'hit');
+    V.out.set('');
+    V.none.style.display = s.shown ? '' : 'none';
+    V.out2.g.style.display = s.shown ? '' : 'none';
+    V.out2.set(s.shown ? s.res.join(' ') + ' ' : '');
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'a' ? V.a : V.N, j = cur.to === 'a' ? cur.idx : 0;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.6,
+    steps: [
+      { where: '入力', title: '2 行を読む', to: 'read',
+        text: '1 行めの {d|8} は要素数 N、2 行めの 8 個の整数が、左から a[0]、a[1]、… と入る。値は並んでおらず、同じ {d|3} が a[3] と a[7] の 2 か所にある。' },
+      { where: '問い', title: '小さい順に並べ替える', to: 'sorted',
+        text: '問いは、a の 8 個を小さい順に並べ替えること。HeapSort(a) が終わると、a は {d|1 2 3 3 5 6 7 8} になる。a の中身をその場で書き換えるので、返す値は無い。' },
+      { where: '出力', title: '本のコードは何も出力しない', to: 'printed',
+        text: '本のコードの main は HeapSort(a) を呼ぶだけで、標準出力は空のまま。並べ替えの結果は、a を 1 行に出す main を足して動かし、{x|1 2 3 3 5 6 7 8} になることで確かめた。' }
+    ],
+    setup(ctx) { ctx.state.V = setupIO(ctx); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     木と配列の図（場面2・3・4 で共通）。木（A.tree の heap: true）と配列（A.cells）は同じ a を 2 通りに描いたもの。
+     fixed 以降の箱は並べ終えた部分で、木から外し、配列では hit の色にする。値が入れ替わる事象（swap・rswap）は、
+     f = 1 で切り替え、途中は 2 つの箱を空にして、値の札が行き違う
+     ============================================================ */
+  const NODES = Array.from({ length: NUM }, (_, i) => ({ id: i, parent: i ? Math.floor((i - 1) / 2) : null, label: '' }));
+  const FLY = { swap: 1, rswap: 1 };
+  const BL = {
+    hand: {
+      wide: { w: 960, say: [40, 14, 880, 72, 't-lg'], tree: [200, 100, 560], dy: 60, r: 24, tcls: 't-xl', cells: [118, 352, 80, 52, 12], acls: 't-xl', fly: 't-xl', idy: 446, band: 468 },
+      tall: { w: 500, say: [10, 10, 480, 72, 't-md'], tree: [20, 92, 460], dy: 54, r: 20, tcls: 't-lg', cells: [21, 322, 52, 46, 6], acls: 't-lg', fly: 't-lg', idy: 408, band: 430, h: 462 }
+    },
+    code: {
+      wide: { w: 960, call: [14, 14, 442, 52], tree: [30, 76, 400], dy: 50, r: 17, tcls: 't-lg', cells: [46, 280, 44, 40, 6], acls: 't-lg', fly: 't-lg', ptrI: 346, ptrC: 274,
+              vars: [14, 392, 142, 66, 8], say: [14, 462, 442, 66, 't-md'], code: [462, 14, 494] },
+      tall: { w: 500, call: [10, 10, 480, 52], tree: [30, 76, 440], dy: 50, r: 17, tcls: 't-lg', cells: [34, 280, 50, 40, 6], acls: 't-lg', fly: 't-lg', ptrI: 346, ptrC: 274,
+              vars: [10, 392, 154, 66, 8], say: [10, 462, 480, 66, 't-md'], code: [3, 542, 494] }
+    }
+  };
+  /* 配列の l〜r 番を括弧で囲み、真ん中に名前を書く */
+  function band(parent, C, y, label, cls) {
+    const g = S.g({}, parent);
+    const p = S.path('', { cls: 'f-none w15 ' + cls }, g);
+    const t = S.text(0, y + 22, label, { cls: 't-c t-sm t-mid' }, g);
+    return {
+      g,
+      set(l, r) {
+        const on = l <= r;
+        g.style.display = on ? '' : 'none';
+        if (!on) return;
+        const x1 = C.cx(l) - C.w / 2, x2 = C.cx(r) + C.w / 2;
+        p.setAttribute('d', 'M' + x1 + ',' + (y - 7) + ' L' + x1 + ',' + y + ' L' + x2 + ',' + y + ' L' + x2 + ',' + (y - 7));
+        S.attrs(t, { x: (x1 + x2) / 2 });
+      }
+    };
+  }
+  function setupBoard(g, L, o) {
+    const V = { L, mode: o.mode };
+    if (L.call) V.call = A.say(g, ...L.call, 'いまの呼び出し', { cls: 't-md' });
+    V.tree = A.tree(g, ...L.tree, NODES, { dy: L.dy, r: L.r, cls: L.tcls, scls: 't-sm t-dim t-mono', heap: true, subPos: 'right' });
+    V.a = A.cells(g, L.cells[0], L.cells[1], NUM, { w: L.cells[2], h: L.cells[3], gap: L.cells[4], name: 'a', cls: L.acls, ncls: 't-md', idxCls: 't-sm t-dim t-mono' });
+    if (o.mode === 'hand') {
+      V.idrow = S.g({}, g);
+      S.text(L.cells[0] - 10, L.idy, '入力での添字', { cls: 't-end t-xs t-dim' }, V.idrow);
+      V.ids = [];
+      for (let j = 0; j < NUM; j++) V.ids.push(S.text(V.a.cx(j), L.idy, '', { cls: 't-c t-md t-mono' }, V.idrow));
+      V.bH = band(g, V.a, L.band, '木の部分', 's-mid');
+      V.bS = band(g, V.a, L.band, '並べ終えた部分', 's-d');
+    } else {
+      const cy = L.cells[1], ch = L.cells[3];
+      V.bd = S.g({}, g);
+      S.line(0, cy - 8, 0, cy + ch + 6, { cls: 's-x w15 dash' }, V.bd);
+      V.bdT = S.text(0, cy + ch + 15, 'N', { cls: 't-c t-sm t-mono t-x t-b' }, V.bd);
+      V.pi = A.pointer(g, 'i', { cls: 't-md' });
+      V.pc = A.pointer(g, 'child1', { up: false });
+      V.vars = A.vars(g, L.vars[0], L.vars[1], o.vars, { cols: 3, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4], h: 26, cls: 't-md', ncls: 't-sm' });
+    }
+    V.say = A.say(g, L.say[0], L.say[1], L.say[2], L.say[3], o.mode === 'hand' ? '手でしていること' : 'この行でしたこと', { cls: L.say[4], lines: 2 });
+    V.f = [0, 1, 2, 3].map((k) => A.flyer(g, { cls: L.fly, arc: k % 2 ? -18 : 18 }));
+    return V;
+  }
+  /* 描く。戻り値は、f に合わせて選んだ状態 s */
+  function drawBoard(V, cur, prev, f) {
+    const L = V.L, mode = V.mode, fl = !!FLY[cur.op], c = cur.s, done = f >= 1, flying = fl && f > 0 && f < 1;
+    const s = (fl ? done : f >= 0.5) ? c : prev.s, n = s.fixed == null ? s.a.length : s.fixed;
+    // 今の事象が触る添字 hot と、親への辺を照らす節 edge
+    const hot = [], edge = [], t = top(c.st);
+    switch (cur.op) {
+      case 'call': hot.push(t.i); break;
+      case 'c1': case 'leafchk': hot.push(t.c); edge.push(t.c); break;
+      case 'leafret': hot.push(cur.node); break;
+      case 'sib': hot.push(t.c); edge.push(t.c); if (cur.inB) { hot.push(cur.c2); edge.push(cur.c2); } break;
+      case 'inc': hot.push(t.c); edge.push(t.c); break;
+      case 'invchk': case 'invret': hot.push(cur.node, cur.big); edge.push(cur.big); break;
+      case 'swap': hot.push(cur.from, cur.to); edge.push(cur.to); break;
+      case 'rswap': hot.push(0); if (!done) hot.push(cur.to); break;
+      case 'unwind': hot.push(cur.i); break;
+      case 'loop': hot.push(cur.i); break;
+      case 'back': prev.s.a.forEach((v, j) => { if (v !== c.a[j]) hot.push(j); }); break;
+    }
+    const map = {};
+    for (let j = 0; j < NUM; j++) {
+      const blank = flying && (j === cur.from || j === cur.to), on = hot.indexOf(j) >= 0;
+      map[j] = { show: j < n, label: blank ? '' : s.a[j], kind: on ? 'cur' : '', ekind: edge.indexOf(j) >= 0 ? 'cur' : '', sub: String(j) };
+      V.a.val(j, blank ? '' : s.a[j]).mark(j, on ? 'cur' : j >= n ? 'hit' : '');
+    }
+    V.tree.set(map);
+    // 入れ替わる 2 つの値の札（木の上と配列の上）
+    if (flying) {
+      const tp = (id) => V.tree.pos(id), cp = (j) => [V.a.cx(j), V.a.y + V.a.h / 2], p = tp(cur.from), q = tp(cur.to), u = cp(cur.from), w = cp(cur.to);
+      V.f[0].at(String(cur.vf), p[0], p[1], q[0], q[1], f);
+      V.f[1].at(String(cur.vt), q[0], q[1], p[0], p[1], f);
+      V.f[2].at(String(cur.vf), u[0], u[1], w[0], w[1], f);
+      V.f[3].at(String(cur.vt), w[0], w[1], u[0], u[1], f);
+    } else V.f.forEach((x) => x.at(null, 0, 0, 0, 0, 0));
+    return s;
+  }
+
+  /* ============================================================
+     場面2 手で解く（hand の印の事象だけを見せる）
+     ============================================================ */
+  function sayHand(ev) {
+    const s = ev.s, a = s.a;
+    switch (ev.op) {
+      case 'invchk': case 'invret': {
+        const i = ev.node, k1 = i * 2 + 1, big = a[ev.big];
+        const kids = ev.k2 == null ? '子は ' + a[k1] + ' だけ' : a[k1] === a[ev.k2] ? '子は ' + a[k1] + ' と ' + a[ev.k2] + '（等しい）' : '子 ' + a[k1] + ' と ' + a[ev.k2] + ' の大きいほうは ' + big;
+        return [kids, ev.stop ? (big === a[i] ? '親の ' + a[i] + ' と等しい。入れ替えずに止まる' : '親の ' + a[i] + ' 以下。入れ替えずに止まる') : '親の ' + a[i] + ' より大きい。入れ替える'];
+      }
+      case 'leafret': return ['a[' + ev.node + '] の ' + a[ev.node] + ' に、木の中の子は無い', 'ここで止まる'];
+      case 'swap': return ['a[' + ev.from + '] の ' + ev.vf + ' と、子 a[' + ev.to + '] の ' + ev.vt + ' を入れ替える', '大きい ' + ev.vt + ' が上へ、' + ev.vf + ' が下へ動く'];
+      case 'rswap': return ['根の最大値 ' + ev.vf + ' を、末尾 a[' + ev.to + '] の ' + ev.vt + ' と入れ替える', ev.vf + ' は並べ終わり。木から外す'];
+    }
+    return ['', ''];
+  }
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, L = tall ? BL.hand.tall : BL.hand.wide, V = setupBoard(g, L, { mode: 'hand' });
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + L.h);
+    return V;
+  }
+  function drawHand(V, cur, prev, f, info) {
+    const s = drawBoard(V, cur, prev, f), st = info.st, n = s.fixed == null ? s.a.length : s.fixed;
+    V.bH.set(0, n - 1);
+    V.bS.set(n, NUM - 1);
+    V.idrow.style.display = st.ident ? '' : 'none';
+    if (st.ident) {
+      const two = s.a.map((v, j) => (v === 3 ? j : -1)).filter((j) => j >= 0);
+      for (let j = 0; j < NUM; j++) {
+        V.ids[j].textContent = s.ids[j];
+        V.ids[j].setAttribute('class', 't-c t-md t-mono ' + (two.indexOf(j) >= 0 ? 't-x t-b' : 't-dim'));
+        if (two.indexOf(j) >= 0) V.a.mark(j, 'cur');
+      }
+    }
+    V.say.set((info.n ? sayHand(cur) : st.say).join('\n'));
+  }
+  const s2 = A.scene({
+    trace: T, per: 0.8, tall: true,
+    only: (e) => !!e.hand,
+    steps: [
+      { where: '配列を木として', title: '子の添字は 2i + 1 と 2i + 2', to: 'read', say: ['a を、根から段ごとに並べた木として見る', '根の 6 より、子の 8 のほうが大きい'],
+        text: '木の根は a[0]、その子は a[1] と a[2]、a[1] の子は a[3] と a[4]、… と並ぶ。いまの a は、根の 6 より子の 8 のほうが大きいので、ヒープになっていない。' },
+      { where: 'i = 3, 2, 1', title: '後ろの親から直す', to: 'c2:end',
+        text: 'a[4] 以降は子を持たない葉なので、最後の親 a[3] から前へ直す。a[3] の 3 は子の 3 と等しく、a[2] の 8 は大きいほうの子 7 より大きいので、動かない。a[1] の 2 は、大きいほうの子 5 と入れ替える。' },
+      { where: 'i = 0', title: '根の 6 が 2 段下がる', to: 'c3:end',
+        text: '根の 6 は、大きいほうの子 8 と入れ替える。下がった先の 6 も、子 1 と 7 の大きいほう 7 より小さいので入れ替える。a は 8 5 7 3 2 1 6 3 になり、ヒープができた。' },
+      { where: 'i = 7', title: '最大値を末尾へ送る', to: 'c4:end',
+        text: '根の 8 は最大値なので、末尾 a[7] の 3 と入れ替え、木から外す。根に来た 3 は、大きいほうの子 7、続いて 6 と入れ替えて 2 段下がり、残りの 7 個がまたヒープに戻る。' },
+      { where: 'i = 6, 5, 4', title: '同じことをくり返す', to: 'c7:end', per: 0.55,
+        text: '根の 7、6、5 が順に末尾へ送られ、並べ終えた部分が後ろから伸びる。送るたびに、根に来た値だけが逆転しているので、それを下げればヒープに戻る。' },
+      { where: 'i = 3, 2, 1', title: '最後の 3 つを送る', to: 'c10:end', per: 0.55,
+        text: '残りの木が小さくなるまで同じことをくり返し、根の 3、3、2 を順に送る。木に a[0] だけが残ったら、1 個のヒープは並んでいるので、全体が小さい順になる。' },
+      { where: '2 つの 3', title: '等しい値の前後は変わる', to: 'sorted', ident: true, say: ['小さい順に並んだ。a の下は入力での添字', 'a[2] の 3 は入力の a[7]、a[3] の 3 は入力の a[3]'],
+        text: 'この入力では、2 つの 3 のうち、入力で後ろにあった a[7] のほうが前に出た。ヒープソートは、等しい値の前後が入力のままとは限らない（安定とは限らない）。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawHand(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面3・4 コードにする（Heapify、HeapSort）。木と配列・変数の表・「この行でしたこと」に、コードの板を添える
+     mode: 'hf' = Heapify の呼び出しの中を 1 行ずつ、'hs' = HeapSort の行と、Heapify の呼び出しと戻り
+     ============================================================ */
+  function setupCode(ctx, tall, o) {
+    const g = ctx.svg, L = tall ? BL.code.tall : BL.code.wide, V = setupBoard(g, L, { mode: o.mode, vars: o.vars });
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('12.4'), cls: 't-lg', lh: o.lh, show: o.show });
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayCode(ev) {
+    const s = ev.s, t = top(s.st), a = s.a;
+    switch (ev.op) {
+      case 'hsCall': return ['HeapSort(a) を呼ぶ', 'a は参照なので、main の a が直接変わる'];
+      case 'hsN': return ['N = a.size()  → N = ' + s.hN, 'a の要素数が、ヒープの大きさの初めの値'];
+      case 'loop': return ev.ph === 1
+        ? [(ev.first ? 'int i = N / 2 - 1  → i = ' : '--i  → i = ') + ev.i + '、i >= 0 は true', ev.first ? 'a[' + (ev.i + 1) + '] 以降は葉。後ろの親から直す' : 'a[' + ev.i + '] を根とする部分木を直す']
+        : [(ev.first ? 'int i = N - 1  → i = ' : '--i  → i = ') + ev.i + '、i > 0 は true', 'a[0] の最大値を a[' + ev.i + '] へ送る回'];
+      case 'exit': return ev.ph === 1 ? ['--i  → i = -1、i >= 0 は false', 'ステップ 1 が終わり、a はヒープ'] : ['--i  → i = 0、i > 0 は false', 'ステップ 2 が終わり、a は小さい順'];
+      case 'call': return ev.lv === 0
+        ? ['Heapify(a, ' + ev.i + ', ' + ev.N + ') を呼ぶ', s.ph === 2 ? 'a[0]〜a[' + (ev.N - 1) + '] だけをヒープに直す' : 'a[' + ev.i + '] を根とする部分木を直す']
+        : ['Heapify(a, child1, N)  → (a, ' + ev.i + ', ' + ev.N + ')', 'child1 を新しい i にして、続けて直す'];
+      case 'c1': return ['child1 = i * 2 + 1  → ' + t.i + ' * 2 + 1 = ' + t.c, '左の子の添字'];
+      case 'leafchk': return ['child1 >= N  → ' + t.c + ' >= ' + t.N + ' は false', '左の子があるので、先へ進む'];
+      case 'leafret': return ['child1 >= N  → ' + ev.ch + ' >= ' + ev.N + ' は true', '子が無いので、return で戻る'];
+      case 'sib': return ev.inB
+        ? [ev.c2 + ' < ' + t.N + ' && ' + a[ev.c2] + ' > ' + a[t.c] + '  → ' + ev.gt, ev.gt ? '右の子 a[' + ev.c2 + '] のほうが大きい' : '右の子 a[' + ev.c2 + '] は左の子以下']
+        : [ev.c2 + ' < ' + t.N + '  → false（&& の後半は評価しない）', '右の子が無い。child1 は左の子のまま'];
+      case 'inc': return ['++child1  → child1 = ' + t.c, '大きいほうの子（右）を選ぶ'];
+      case 'invchk': return ['a[child1] <= a[i]  → ' + a[t.c] + ' <= ' + a[t.i] + ' は false', '子のほうが大きい。親と入れ替える'];
+      case 'invret': return ['a[child1] <= a[i]  → ' + a[ev.big] + ' <= ' + a[ev.node] + ' は true', a[ev.big] === a[ev.node] ? '等しいので入れ替えず、return で戻る' : '逆転が無いので、return で戻る'];
+      case 'swap': return ['swap(a[i], a[child1])  → a[' + ev.from + '] と a[' + ev.to + ']', ev.vf + ' と ' + ev.vt + ' を入れ替える'];
+      case 'unwind': return ['Heapify(a, ' + ev.i + ', ' + ev.N + ') の最後（21 行め）', '20 行めのあとに文は無いので、戻る'];
+      case 'back': return ['Heapify(a, ' + ev.i + ', ' + ev.N + ') から戻る', (ev.sw ? '入れ替え ' + ev.sw + ' 回。' : '入れ替えなし。') + (ev.ph === 1 ? (ev.sw ? '部分木が親 >= 子 になった' : '部分木は、もとから親 >= 子') : 'a[0]〜a[' + (ev.N - 1) + '] がヒープ')];
+      case 'rswap': return ['swap(a[0], a[i])  → a[0] と a[' + ev.to + ']', 'a[0] の最大値 ' + ev.vf + ' が a[' + ev.to + '] に着く'];
+      case 'hsEnd': return ['}  → HeapSort が終わる', 'a は小さい順に並んだ'];
+    }
+    return ['', ''];
+  }
+  const callText = (s, mode) => {
+    if (mode === 'hs') return 'HeapSort(a)' + (s.st.length ? ' → Heapify(a, ' + s.st[0].i + ', ' + s.st[0].N + ')' : '');
+    if (!s.st.length) return 'HeapSort(a)';
+    return 'HeapSort(a) → ' + s.st.map((fr, k) => (k ? '(' + fr.i + ', ' + fr.N + ')' : 'Heapify(a, ' + fr.i + ', ' + fr.N + ')')).join(' → ');
+  };
+  const codeVals = (s, mode) => {
+    if (mode === 'hs') return { hN: s.hN, hi: s.hi };
+    const t = top(s.st);
+    return t ? { i: t.i, N: t.N, c: t.c, ai: s.a[t.i], ac: t.c != null && t.c < t.N ? s.a[t.c] : '' } : {};
+  };
+  /* 戻る事象は、いま戻る呼び出し（fr）がまだ見えている姿にする（呼び出しの表・変数・添字の札） */
+  const view = (e) => (e.fr ? Object.assign({}, e.s, { st: e.s.st.concat([e.fr]) }) : e.s);
+  function drawCode(V, cur, prev, f) {
+    const L = V.L, mode = V.mode, c = view(cur), p = U.clamp(f / 0.5, 0, 1);
+    const s0 = drawBoard(V, cur, prev, f), n = s0.fixed == null ? s0.a.length : s0.fixed;
+    const s = s0 === cur.s ? c : view(prev);
+    V.code.at(cur.line);
+    V.call.set(callText(c, mode));
+    // 添字の札: i は箱の下、child1 は箱の上。動く間は、前の添字から今の添字へ滑る
+    const ip = (e) => (mode === 'hf' && e.st.length ? top(e.st).i : e.hi);
+    const cp = (e) => { const t = mode === 'hf' ? top(e.st) : null; return t && t.c != null && t.c < NUM ? t.c : null; };
+    const pv = view(prev), i1 = ip(c), i0 = ip(pv), c1 = cp(c), c0 = cp(pv);
+    const slide = (mode === 'hf' ? c.st.length > 0 : true) === (mode === 'hf' ? pv.st.length > 0 : true);   // HeapSort の i と Heapify の i は別の変数なので、行き来では滑らせない
+    V.pi.show(i1 != null);
+    if (i1 != null) V.pi.at(U.lerp(V.a.cx(i0 == null || !slide ? i1 : i0), V.a.cx(i1), p), L.ptrI);
+    V.pc.show(c1 != null);
+    if (c1 != null) V.pc.at(U.lerp(V.a.cx(c0 == null || !slide ? c1 : c0), V.a.cx(c1), p), L.ptrC);
+    // ヒープの大きさ N の境目（Heapify の中だけ）
+    const showB = s.st.length > 0 && s.fixed != null;
+    V.bd.style.display = showB ? '' : 'none';
+    if (showB) V.bd.setAttribute('transform', 'translate(' + (V.a.cx(n - 1) + (L.cells[2] + L.cells[4]) / 2) + ',0)');
+    const vals = codeVals(s, mode), keys = mode === 'hs' ? ['hN', 'hi'] : ['i', 'N', 'c', 'ai', 'ac'];
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(codeVals(pv, mode), vals, keys) : []);
+    V.say.set(sayCode(cur).join('\n'));
+  }
+
+  /* ============================================================
+     場面3 Heapify（7〜21 行め。呼び出しは 29・35 行め）
+     ============================================================ */
+  const s3 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    only: (e) => e.lv >= 1 || e.op === 'call' || e.op === 'rswap',
+    steps: [
+      { where: '29・8〜14 行め', title: 'a[3]: 子と等しいので動かない', to: 'c0:ret', per: 0.8,
+        text: '29 行めが Heapify(a, 3, 8) を呼ぶ。8 行めで左の子 child1 = 7 を求め、9 行めで子があると分かる。12 行めは右の子が無いので child1 のまま。14 行めは 3 <= 3 が true で、return で戻る。' },
+      { where: '12・14 行め', title: 'a[2]: 大きいほうの子を選ぶ', to: 'c1:ret', per: 0.7,
+        text: '子は a[5] の 1 と a[6] の 7。12 行めが 6 < 8 かつ 7 > 1 で ++child1 を実行し、大きい右の子の添字 6 を child1 にする。14 行めは 7 <= 8 が true なので、return で戻る。' },
+      { where: '17・20 行め', title: 'a[1]: 入れ替えて、子へ再帰する', to: 'c2:ret', per: 0.55,
+        text: '子 a[3] の 3 と a[4] の 5 では右が大きい。14 行めで 5 <= 2 が false なので、17 行めが a[1] と a[4] を swap し、20 行めが Heapify(a, 4, 8) を呼ぶ。a[4] の子は無く、9 行めで戻る。' },
+      { where: '20・21 行め', title: 'a[0]: 再帰が 2 段つながる', to: 'c3:ret', per: 0.4,
+        text: 'a[0] の 6 は、大きい子 a[2] の 8 と swap して、Heapify(a, 2, 8) を呼ぶ。そこでも 6 は a[6] の 7 に負けて swap し、Heapify(a, 6, 8) が戻ると、呼んだ側も 21 行めで戻る。' },
+      { where: '34・35・12 行め', title: 'N が 6 のとき', from: T.tags['c5:call'] - 1, to: 'c5:ret', per: 0.5,
+        text: 'a[7] の 8 が決まった後の i = 6 の回。35 行めは Heapify(a, 0, 6) を呼ぶので、N = 6 である。a[2] の子は a[5] と a[6] だが、12 行めの 6 < 6 が false で、並べ終えた a[6] は見ない。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, { mode: 'hf', vars: ['i', 'N', ['c', 'child1'], ['ai', 'a[i]'], ['ac', 'a[child1]']], lh: 18, show: [[7, 21], [28, 30], [33, 35]] }); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 HeapSort（24〜37 行め、呼び出しは 47 行め）。Heapify の中は見せず、呼び出しと戻りを 1 つずつ
+     ============================================================ */
+  const s4 = A.scene({
+    trace: T, per: 0.6, tall: true,
+    only: (e) => e.lv === 0,
+    steps: [
+      { where: '47・25 行め', title: 'HeapSort(a) を呼ぶ', to: 'hsN', per: 0.9,
+        text: 'main の 47 行めが HeapSort(a) を呼ぶ。a は参照で渡されるので、並べ替えは main の a に直接起きる。25 行めが a の要素数 8 を N に取り、N はヒープの大きさの初めの値になる。' },
+      { where: '28〜30 行め', title: 'ステップ 1: a 全体をヒープにする', to: 'built', per: 0.5,
+        text: '28 行めの for 文が i を N / 2 - 1 = 3 から 0 まで減らし、29 行めが Heapify(a, i, N) を呼ぶ。a[4] 以降は葉なので、後ろの親から直す。終わると a は 8 5 7 3 2 1 6 3 で、ヒープになる。' },
+      { where: '33〜35 行め', title: 'ステップ 2: 最大値を末尾へ（i = 7）', to: 'c4:end', per: 0.7,
+        text: '33 行めの i は 7 から始まる。34 行めが根 a[0] と a[7] を入れ替えて、最大の 8 を a[7] に置く。35 行めの Heapify(a, 0, 7) は、N = 7 なので a[7] を見ずに、a[0]〜a[6] だけをヒープに直す。' },
+      { where: '33〜35 行め', title: 'i = 6〜1 で、同じことをくり返す', to: 'exit2', per: 0.4,
+        text: 'i を 6 から 1 まで減らし、そのたびに根の最大値を a[i] へ送って、残りを直す。ヒープは 1 節ずつ小さくなり、並べ終えた部分が後ろから伸びる。i が 0 になると、33 行めの条件が false になる。' },
+      { where: '37 行め', title: '並べ終わり', to: 'sorted', per: 0.9,
+        text: 'a は 1 2 3 3 5 6 7 8 で、小さい順に並んだ。Heapify は 1 回の呼び出しで、木の段数（log₂ N 程度）以下しか下がらない。N / 2 回と N − 1 回呼ぶので、全体で O(N log N) である。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, { mode: 'hs', vars: [['hN', 'N'], ['hi', 'i']], lh: 21, show: [[24, 37], [47, 47]] }); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

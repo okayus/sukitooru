@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>クイックソート — アルゴリズム — 透き通る</title>
+<meta name="description" content="8 個の整数 6 2 8 3 5 1 7 3 を並べる例で、pivot を決めて区間を左右に分け、左右を再帰で並べるクイックソートを、手の操作と本のコード（code 12.3）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="クイックソート — アルゴリズム — 透き通る">
+<meta property="og:description" content="pivot で区間を左右に分け、それぞれを再帰で並べるクイックソートを、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">クイックソート</h1>
+    <p class="standfirst">クイックソートは、区間から pivot を 1 つ選び、pivot 未満を左へ、それ以外を右へ分けてから、左右の区間を同じ方法で並べる整列である。このページでは、8 個の整数を並べる例で、手の操作と本のコード（code 12.3）の 1 行ずつの実行を見て、最後に手間が増える入力も見る。関数が自分を呼ぶ動きは、<a href="recursion-sum.html">再帰関数</a>のページで先に見られる。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>8 個の整数を読み、a を小さい順に書き換える。出力は無い。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>pivot で分けて、左右を並べる。手の操作で最後まで。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 12.3 を 1 行ずつ実行する。呼び出しの積み重ねと i・j を見る。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>最悪の入力</a><p>同じ値ばかりだと、区間が 1 個ずつしか縮まない。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — a を小さい順に書き換える</h2>
+    <p class="sh-meta"><span class="chip">N = 8</span><span class="chip">a を書き換える</span><span class="chip">出力は無い</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">クイックソートは、N 個の整数 a を小さい順に並べ替える。本の code 12.3 は N と a を標準入力から読み、a の中で値を入れ替えて並べるだけで、何も出力しない。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">本のコードを動かしても画面には何も出ない。このページでは、並べた a を 1 行で出す main を足したものも g++ で動かし、図の結果と同じ 1 2 3 3 5 6 7 8 になることを確かめた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 2 行の語が、N と 8 個の箱の配列 a に移る。標準出力は空。並べ替えた後、a の箱の値が小さい順になる。値 3 の 2 つの箱には、入力での位置を表す黒丸と白丸の目印が付く"></svg></div>
+    <figcaption>図1　標準入力の語が N と配列 a の箱へ移る。本のコードは何も出力しない。箱の ● と ○ は、入力で a[3] と a[7] にあった 3 の目印（同じ値 3 の区別のために付けた）。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — pivot で分けて、左右を並べる</h2>
+    <p class="sh-meta"><span class="chip">pivot</span><span class="chip">区間を分ける</span><span class="chip">O(N log N)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">同じ入力を手で並べる。区間から pivot を選んで右端によけ、pivot 未満を左へ詰めて、pivot を間に置く。左右の区間には、もう一度同じことをする。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">この入力で、値を pivot と比べたのは 13 回。区間が毎回ほぼ半分に分かれれば、深さは log₂N ほどで、各深さで比べる回数は N 回以下なので、手間は O(N log N) になる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="8 個の箱の列 a。箱の上の札が pivot で、括弧が今並べている区間。左から順に見る箱を指す矢印と、pivot 未満を詰める位置を指す矢印がある。箱の下の帯は、詰めた箱と、pivot 以上と分かった箱。色の付いた箱は最終の位置に着いた値。下に pivot の値、比べた回数、確定した数"></svg></div>
+    <figcaption>図2　札が pivot で、括弧が今並べている区間 [left, right)。帯の &lt; pivot は詰めた箱、≥ pivot は pivot 以上と分かった箱。色の付いた箱は最終の位置に着いた値で、薄い箱は今の区間の外。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 12.3 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 12.3</span><span class="chip">left・right・i・j</span><span class="chip">再帰</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 12.3 の QuickSort である。区間を left と right、詰める所を i、見る値を j で持ち、左右の区間は自分自身を呼んで並べる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">区間 [left, right) の right は含まない。8 行めの right - left &lt;= 1 が、再帰の止まる条件になる。pivot は左右どちらの区間にも入れず、20 行めで置いた箱に残す。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 12.3 の 7〜20 行め・23・24 行め・35 行めと、実行中の行の照らし。呼び出しの積み重ね、変数の表、8 個の箱の列 a と区間の括弧、pivot の札、j と i の矢印、帯、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 12.3（1〜6 行め・21・22 行め・25〜34 行め・36 行めは省いた）と、その行を実行した後の呼び出しの積み重ね・箱・変数。「この行でしたこと」は、その行の式を具体的な値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 最悪の入力 ================= -->
+<section class="scene sc-anim" id="s4" data-tab="最悪の入力" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>最悪の入力 — 同じ値ばかりだと 1 個ずつしか縮まない</h2>
+    <p class="sh-meta"><span class="chip">N = 8</span><span class="chip">すべて 4</span><span class="chip">O(N²)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">16 行めは pivot 未満だけを詰めるので、等しい値は右に残る。値がすべて同じ配列では、どの値も pivot 未満にならず、区間は 1 個ずつしか縮まない。8 個の 4 で試す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">毎回ほぼ半分に分かれれば O(N log N) で、値の並びが無作為なら平均してそうなることが知られている。偏りが続くと O(N²) まで増える。本のコードは真ん中の値を選ぶが、同じ値ばかりの入力は偏る。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="8 個の 4 を並べる QuickSort の呼び出しが 1 行ずつ現れる。各行は 8 個の箱で、置かれた pivot の箱に色が付き、区間の外の箱は薄い。行の端に、その呼び出しで比べた回数が書かれる。下に比べた回数の合計と、呼び出しの深さ"></svg></div>
+    <figcaption>図4　1 行が 1 回の呼び出しで、[left, right) が区間。色の付いた箱は置いた pivot、薄い箱は区間の外。回数は、その呼び出しで a[j] &lt; pivot を比べた回数。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 分けてから、左右を同じ方法で並べる</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>クイックソートは、区間から pivot を選び、pivot 未満を左、それ以外を右へ分けてから、左右の区間を同じ方法で並べる。分けた後の pivot は、もう動かさない（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>code 12.3 は、真ん中の値を pivot にして右端へ入れ替え、j で左から見て pivot 未満だけを i の位置へ詰め、最後に pivot を a[i] に置く（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>左右の区間は [left, i) と [i + 1, right) で、pivot はどちらにも入れない。区間が 0 個か 1 個になると 8 行めで止まる。この入力では QuickSort が 9 回呼ばれた（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>pivot と等しい値は詰めずに右へ残り、swap は離れた箱どうしを入れ替える。等しい値の前後は保たれず、この入力では 3 の前後が入れ替わった（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>毎回ほぼ半分に分かれれば O(N log N) で、無作為な並びなら平均してそうなることが知られている。同じ値ばかりだと 1 個ずつしか縮まず、O(N²) になる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>本のコードは何も出力せず、並べた結果は a に残る。呼び出した側は、並んだ a をそのまま使う（<a class="xref" href="#s1" data-go="1">1</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>クイックソート</th><td>区間を pivot で左右に分け、それぞれを同じ方法で並べる整列法。</td></tr>
+        <tr><th>pivot</th><td>区間を分ける基準の値。code 12.3 では、区間の真ん中の添字の値。</td></tr>
+        <tr><th>区間 [left, right)</th><td>left 番めから right − 1 番めまで。right 番めは含まない。<a href="binary-search-general.html">二分探索の一般形</a>でも同じ書き方をする。</td></tr>
+        <tr><th>再帰</th><td>関数が、より小さい区間で自分自身を呼ぶこと。呼び出しは積み重なり、8 行めの条件で止まる。<a href="recursion-sum.html">再帰関数</a>のページにも例がある。</td></tr>
+        <tr><th>swap</th><td>2 つの箱の値を入れ替える C++ の関数。同じ箱どうしなら何も変わらない。</td></tr>
+        <tr><th>安定な整列</th><td>等しい値の前後が、入力のまま保たれる整列。code 12.3 は安定ではない。</td></tr>
+        <tr><th>O(N log N)・O(N²)</th><td>手間の増え方。N が 2 倍になると、O(N²) は約 4 倍になるが、O(N log N) は 2 倍と少しで済む。<a href="merge-sort.html">マージソート</a>と<a href="heap-sort.html">ヒープソート</a>は、どの入力でも O(N log N) である。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-12-3" data-code="12.3">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+// 配列 a の区間 [left, right) をソートする
+// [left, right) は，left, left+1, ..., right-1 番目を表す
+void QuickSort(vector<int> &a, int left, int right) {
+    if (right - left <= 1) return;
+
+    int pivot_index = (left + right) / 2;  // 適当にここでは中点とします
+    int pivot = a[pivot_index];
+    swap(a[pivot_index], a[right - 1]);    // pivot と右端を swap
+
+    int i = left; // i は左詰めされた pivot 未満要素の右端を表す
+    for (int j = left; j < right - 1; ++j) {
+        if (a[j] < pivot) { // pivot 未満のものがあったら左に詰めていく
+            swap(a[i++], a[j]);
+        }
+    }
+    swap(a[i], a[right - 1]); // pivot を適切な場所に挿入
+
+    // 再帰的に解く
+    QuickSort(a, left, i);    // 左半分 (pivot 未満)
+    QuickSort(a, i + 1, right); // 右半分 (pivot 以上)
+}
+
+int main() {
+    // 入力
+    int N; // 要素数
+    cin >> N;
+    vector<int> a(N);
+    for (int i = 0; i < N; ++i) cin >> a[i];
+
+    // クイックソート
+    QuickSort(a, 0, N);
+}
+</script>
+<!-- 例（code 12.3 は何も出力しない。12.3 は本のコードそのまま、out は空。12.3-sorted と 12.3-same は、本の main を #define で別の名前にして、並べた a を 1 行で出す main を足したもの。図の追跡が並べた a と比べる） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "12.3", "code": "12.3", "in": "8\n6 2 8 3 5 1 7 3\n", "out": "" },
+  { "id": "12.3-sorted", "code": "12.3",
+    "pre": "#define main book_main\n",
+    "post": "#undef main\nint main() {\n  int N; cin >> N;\n  vector<int> a(N);\n  for (int i = 0; i < N; ++i) cin >> a[i];\n  QuickSort(a, 0, N);\n  for (int x : a) cout << x << ' ';\n  cout << endl;\n}\n",
+    "in": "8\n6 2 8 3 5 1 7 3\n", "out": "1 2 3 3 5 6 7 8 \n" },
+  { "id": "12.3-same", "code": "12.3",
+    "pre": "#define main book_main\n",
+    "post": "#undef main\nint main() {\n  int N; cin >> N;\n  vector<int> a(N);\n  for (int i = 0; i < N; ++i) cin >> a[i];\n  QuickSort(a, 0, N);\n  for (int x : a) cout << x << ' ';\n  cout << endl;\n}\n",
+    "in": "8\n4 4 4 4 4 4 4 4\n", "out": "4 4 4 4 4 4 4 4 \n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-12-3');
+
+  /* 追跡で使う行は、載せたコードで確かめる（行がずれていれば console.error） */
+  const LN = {};
+  [['chk', 8, /if \(right - left <= 1\) return;/], ['pidx', 10, /int pivot_index = \(left \+ right\) \/ 2;/], ['pvt', 11, /int pivot = a\[pivot_index\];/],
+   ['out', 12, /swap\(a\[pivot_index\], a\[right - 1\]\);/], ['ihead', 14, /int i = left;/], ['for', 15, /for \(int j = left; j < right - 1; \+\+j\)/],
+   ['cmp', 16, /if \(a\[j\] < pivot\)/], ['pack', 17, /swap\(a\[i\+\+\], a\[j\]\);/], ['place', 20, /swap\(a\[i\], a\[right - 1\]\);/],
+   ['lc', 23, /QuickSort\(a, left, i\);/], ['rc', 24, /QuickSort\(a, i \+ 1, right\);/], ['main', 35, /QuickSort\(a, 0, N\);/]
+  ].forEach(([k, n, re]) => { if (!re.test(SRC.lines[n - 1] || '')) console.error('[algo] ' + n + ' 行めが想定と違う（' + k + '）: ' + SRC.lines[n - 1]); LN[k] = n; });
+
+  /* ============================================================
+     追跡: QuickSort（7〜25 行め）と main の呼び出し（35 行め）を 1 行ずつ写したもの
+     状態: a 配列（値）、ord a の各箱にいる値が、入力で何番めにあったか（同じ値の区別に使う）、fixed 最終の位置に着いた箱、
+           st 呼び出しの積み重ね（下が最初。上の 1 つが動いている呼び出しで、left・right・pivot_index（pi）・pivot・i・j を持つ）、
+           cmpN a[j] < pivot を比べた回数、nCall QuickSort を呼んだ回数、maxDepth 積み重ねの最大の段数
+     フレームの印: pp pivot の札が乗っている箱の添字、po pivot の入力での位置、pl pivot を置いた、e j のうち見終えた所の終わり（帯に使う）
+     事象の印: op、hand（手の場面で見せる）、q 何番めの呼び出しか
+     ============================================================ */
+  function runQS(c) {
+    const io = A.cin(c.in), N = io.int(), arr = [];
+    for (let k = 0; k < N; k++) arr.push(io.int());
+    const T = A.trace({ N, a: arr.slice(), ord: arr.map((_, k) => k), fixed: arr.map(() => false), st: [], cmpN: 0, nCall: 0, maxDepth: 0 });
+    const top = (s) => s.st[s.st.length - 1];
+    const swapAt = (s, x, y) => {
+      const t = s.a[x]; s.a[x] = s.a[y]; s.a[y] = t;
+      const u = s.ord[x]; s.ord[x] = s.ord[y]; s.ord[y] = u;
+    };
+    // swap(a[x], a[y]) を 1 事象で積む。after は、同じ行でするほかの変更（i++ など）
+    const swapEv = (line, x, y, kind, after, extra) => {
+      const vx = T.s.a[x], vy = T.s.a[y], ox = T.s.ord[x], oy = T.s.ord[y];
+      return T.ev(line, (s) => { swapAt(s, x, y); if (after) after(s); }, Object.assign({ op: 'swap', kind, x, y, vx, vy, ox, oy, hand: true }, extra));
+    };
+    let seq = 0;
+    function qs(left, right, line) {
+      const id = seq++, tg = 'q' + id + ':', base = right - left <= 1;
+      T.ev(line, (s) => {
+        s.st.push({ left, right, pi: null, pivot: null, i: null, j: null, pp: null, po: null, pl: false, e: null });
+        s.nCall++; s.maxDepth = Math.max(s.maxDepth, s.st.length);
+      }, { op: 'call', left, right, q: id, from: line, hand: !base });
+      T.tag(tg + 'call');
+      T.ev(LN.chk, (s) => { if (base && right - left === 1) s.fixed[left] = true; }, { op: 'chk', base, left, right, q: id, hand: base });
+      T.tag(tg + 'chk');
+      if (!base) {
+        const pi = Math.floor((left + right) / 2), pv = T.s.a[pi];
+        T.ev(LN.pidx, (s) => { top(s).pi = pi; }, { op: 'pidx', q: id });
+        T.ev(LN.pvt, (s) => { const f = top(s); f.pivot = pv; f.pp = pi; f.po = s.ord[pi]; }, { op: 'pivot', q: id, hand: true });
+        T.tag(tg + 'pivot');
+        swapEv(LN.out, pi, right - 1, 'out', (s) => { top(s).pp = right - 1; }, { q: id });
+        T.tag(tg + 'out');
+        T.ev(LN.ihead, (s) => { const f = top(s); f.i = left; f.e = left; }, { op: 'ihead', q: id });
+        T.tag(tg + 'head');
+        for (let j = left; ; ++j) {
+          const go = j < right - 1;
+          T.ev(LN.for, (s) => { const f = top(s); f.j = go ? j : null; f.e = go ? j : right - 1; }, { op: go ? 'loop' : 'exit', jv: j, first: j === left, q: id });
+          if (!go) break;
+          const yes = T.s.a[j] < pv;
+          T.ev(LN.cmp, (s) => { s.cmpN++; }, { op: 'cmp', yes, q: id, hand: true });
+          if (yes) swapEv(LN.pack, top(T.s).i, j, 'pack', (s) => { const f = top(s); f.i++; f.e = j + 1; }, { q: id });
+        }
+        T.tag(tg + 'scan');
+        swapEv(LN.place, top(T.s).i, right - 1, 'place', (s) => { const f = top(s); f.pp = f.i; f.pl = true; s.fixed[f.i] = true; }, { q: id });
+        T.tag(tg + 'place');
+        const i = top(T.s).i;
+        qs(left, i, LN.lc);
+        qs(i + 1, right, LN.rc);
+      }
+      T.ev(line, (s) => { s.st.pop(); }, { op: 'back', left, right, base, q: id });
+      T.tag(tg + 'back');
+    }
+    qs(0, N, LN.main);
+    T.tag('end');
+    return T;
+  }
+  const C0 = A.caseOf('12.3-sorted'), CS = A.caseOf('12.3-same');
+  const T = runQS(C0);
+  // 本のコードは何も出力しない。並べた a は、足した main の出力と比べる
+  A.check('code 12.3（本のコードそのまま）', '', A.caseOf('12.3').out);
+  A.check('code 12.3（並べた a。例 12.3-sorted）', T.s.a.join(' ') + ' \n', C0.out);
+  const TS = runQS(CS);
+  A.check('code 12.3（並べた a。例 12.3-same）', TS.s.a.join(' ') + ' \n', CS.out);
+  // 本文に書く数
+  A.check('呼び出しの数（例 12.3-sorted）', T.s.nCall, 9);
+  A.check('a[j] < pivot を比べた回数（例 12.3-sorted）', T.s.cmpN, 13);
+  A.check('呼び出しの最大の深さ（例 12.3-sorted）', T.s.maxDepth, 4);
+  A.check('a[j] < pivot を比べた回数（例 12.3-same）', TS.s.cmpN, 28);
+  A.check('呼び出しの最大の深さ（例 12.3-same）', TS.s.maxDepth, 8);
+
+  const FIN = T.s;                         // 並べ終えた姿（a と ord）
+  const INPUT = A.cin(C0.in);              // 入力の語（N と a）
+  INPUT.int();
+  const ARR = Array.from({ length: FIN.N }, () => INPUT.int());
+
+  // 同じ値が 2 つあるとき、入力で先にあったほうを ●、後にあったほうを ○ にする
+  const DUP = {};
+  const seen = {};
+  ARR.forEach((v, k) => { (seen[v] = seen[v] || []).push(k); });
+  Object.keys(seen).forEach((v) => { if (seen[v].length === 2) { DUP[seen[v][0]] = 1; DUP[seen[v][1]] = 2; } });
+  const dupKind = (o) => (o == null ? 0 : DUP[o] || 0);
+
+  /* ============================================================
+     この場面群で使う、ページの中だけの図の部品
+     ============================================================ */
+  // 値の箱の左上に、同じ値の目印（● と ○）を付ける
+  function dots(g, C) {
+    const r = C.w >= 80 ? 5 : 3.5, off = r + 4, E = [];
+    for (let i = 0; i < C.n; i++) {
+      const x = C.cx(i) - C.w / 2 + off, y = C.y + off;
+      E.push([S.circle(x, y, r, { cls: 'f-fg' }, g), S.circle(x, y, r - 0.75, { cls: 'f-sf s-fg w15' }, g)]);
+    }
+    return {
+      // ords: 箱ごとの、値の入力での位置。hide: 目印を隠す箱の添字の列
+      set(ords, hide) {
+        for (let i = 0; i < C.n; i++) {
+          const k = hide && hide.indexOf(i) >= 0 ? 0 : ords ? dupKind(ords[i]) : 0;
+          E[i][0].style.display = k === 1 ? '' : 'none';
+          E[i][1].style.display = k === 2 ? '' : 'none';
+        }
+      }
+    };
+  }
+  // 区間 [left, right) の括弧。両端は箱の境目。left・right の名前は括弧の外側に置く（区間が空でも重ならない）
+  function halfOpen(g, C, y) {
+    const gap = C.cx(1) - C.cx(0) - C.w, bx = (k) => C.cx(0) - C.w / 2 + k * (C.w + gap) - gap / 2;
+    const e = S.g({}, g);
+    const p = S.path('', { cls: 'f-none w15 s-x' }, e);
+    const lt = S.text(0, y - 6, 'left', { cls: 't-end t-sm t-mono t-x' }, e);
+    const rt = S.text(0, y - 6, 'right', { cls: 't-sm t-mono t-x' }, e);
+    return {
+      g: e,
+      set(l, r) {
+        e.style.display = l == null ? 'none' : '';
+        if (l == null) return;
+        const x1 = bx(l), x2 = bx(r);
+        p.setAttribute('d', 'M' + x1 + ',' + (y + 7) + ' L' + x1 + ',' + y + ' L' + x2 + ',' + y + ' L' + x2 + ',' + (y + 7));
+        S.attrs(lt, { x: x1 - 4 });
+        S.attrs(rt, { x: x2 + 4 });
+      }
+    };
+  }
+  // 箱の下の帯（pivot 未満を詰めた所、pivot 以上と分かった所）。list: [{ l, r（含まない）, t }]
+  function bands(g, C, y) {
+    const gap = C.cx(1) - C.cx(0) - C.w, bx = (k) => C.cx(0) - C.w / 2 + k * (C.w + gap) - gap / 2;
+    const B = [0, 1].map(() => {
+      const e = S.g({}, g);
+      return { e, p: S.path('', { cls: 'f-none s-mid w15' }, e), t: S.text(0, y + 15, '', { cls: 't-c t-sm t-mono t-mid' }, e) };
+    });
+    return {
+      set(list) {
+        B.forEach((b, k) => {
+          const it = list && list[k];
+          b.e.style.display = it ? '' : 'none';
+          if (!it) return;
+          const x1 = bx(it.l) + 3, x2 = bx(it.r) - 3;
+          b.p.setAttribute('d', 'M' + x1 + ',' + (y - 5) + ' L' + x1 + ',' + y + ' L' + x2 + ',' + y + ' L' + x2 + ',' + (y - 5));
+          S.attrs(b.t, { x: (x1 + x2) / 2, text: it.t });
+        });
+      }
+    };
+  }
+  // 入れ替えで飛ぶ札。A.flyer に、同じ値の目印を足したもの
+  function tagFly(g, o) {
+    const cls = o.cls || 't-lg', fs = A.FS[cls] || 15;
+    const e = S.g({}, g);
+    const r = S.rect(0, 0, 10, 26, { rx: 4, cls: 'f-sf s-x w15' }, e);
+    const t = S.text(0, 0, '', { cls: 't-c t-mono t-b t-x ' + cls }, e);
+    const d1 = S.circle(0, 0, 3.5, { cls: 'f-fg' }, e), d2 = S.circle(0, 0, 2.75, { cls: 'f-sf s-fg w15' }, e);
+    e.style.display = 'none';
+    return {
+      // 中心 (x1, y1) から (x2, y2) へ f だけ進んだ所に val を置く。kind は目印（0 なし・1 ●・2 ○）、arc は弧の高さ（正で上）
+      at(val, kind, x1, y1, x2, y2, f, arc) {
+        if (!(f > 0 && f < 1) || val == null) { e.style.display = 'none'; return; }
+        e.style.display = '';
+        const w = A.mw(String(val), fs) + 14, px = U.lerp(x1, x2, f), py = U.lerp(y1, y2, f) - Math.sin(Math.PI * f) * arc;
+        S.attrs(r, { x: px - w / 2, y: py - 13, width: w, height: 26 });
+        S.attrs(t, { x: px, y: py + fs * 0.35 });
+        t.textContent = String(val);
+        d1.style.display = kind === 1 ? '' : 'none';
+        d2.style.display = kind === 2 ? '' : 'none';
+        [d1, d2].forEach((d) => { d.setAttribute('cx', (px - w / 2 + 7).toFixed(1)); d.setAttribute('cy', (py - 13 + 7).toFixed(1)); });
+      }
+    };
+  }
+
+  /* ============================================================
+     場面1 入力と出力（入力を読み、並べ替えた姿を見せる。並べた姿は、上の追跡の結果）
+     ============================================================ */
+  const IO = A.trace({ k: 0, N: null, a: [], ord: [], sorted: false });
+  {
+    const io = A.cin(C0.in);
+    IO.ev(null, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    IO.ev(null, (s) => { s.a = new Array(s.N).fill(null); s.ord = new Array(s.N).fill(null); }, { op: 'alloc' });
+    for (let i = 0; i < FIN.N; i++) IO.ev(null, (s) => { s.a[i] = io.int(); s.ord[i] = i; s.k = io.k; }, { op: 'read', to: 'a', idx: i, tok: io.k });
+    IO.tag('read');
+    IO.ev(null, (s) => { s.a = FIN.a.slice(); s.ord = FIN.ord.slice(); s.sorted = true; }, { op: 'sort' });
+    IO.tag('sorted');
+  }
+  const IOL = {
+    wide: { w: 960, inp: [40, 36, 330, 146, 't-xxl', 26, 46], out: [598, 36, 322, 146, 't-xxl', 26, 46], prog: true, N: [112, 226, 84, 56], a: [112, 330, 84, 64, 12, 't-xxl', 't-xl'], q: [112, 462, 't-xl', 't-lg', 34], tn: 't-sm', h: 560 },
+    tall: { w: 500, inp: [10, 10, 236, 108, 't-xl', 19, 32], out: [256, 10, 234, 108, 't-xl', 19, 32], prog: false, N: [66, 156, 60, 44], a: [44, 232, 48, 56, 6, 't-xl', 't-lg'], q: [10, 342, 't-lg', 't-md', 28], tn: 't-xs', h: 420 }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? IOL.tall : IOL.wide;
+    V.L = L;
+    V.inp = A.term(g, L.inp[0], L.inp[1], L.inp[2], L.inp[3], '入力（標準入力）', { cls: L.inp[4], fs: L.inp[5], lh: L.inp[6] });
+    if (L.prog) {
+      S.arrow(g, 374, 109, 398, 109, 'mid');
+      S.rect(402, 79, 160, 60, { rx: 8, cls: 'f-in s-mid w15' }, g);
+      S.text(482, 106, 'プログラム', { cls: 't-c t-md t-b' }, g);
+      S.text(482, 125, 'code 12.3', { cls: 't-c t-xs t-dim t-mono' }, g);
+      S.arrow(g, 566, 109, 594, 109, 'mid');
+    }
+    V.out = A.term(g, L.out[0], L.out[1], L.out[2], L.out[3], '出力（標準出力）', { cls: L.out[4], fs: L.out[5], lh: L.out[6] });
+    S.text(L.out[0] + L.out[2] / 2, L.out[1] + L.out[3] / 2 + 14, '何も出力しない', { cls: 't-c t-md t-dim' }, g);
+    V.names = [];
+    for (let t = 0; t < 9; t++) V.names.push(S.text(0, 0, '', { cls: 't-c t-mono t-mid ' + L.tn }, g));
+    V.N = A.cells(g, L.N[0], L.N[1], 1, { w: L.N[2], h: L.N[3], idx: false, name: 'N', cls: L.a[5], ncls: L.a[6] });
+    V.a = A.cells(g, L.a[0], L.a[1], FIN.N, { w: L.a[2], h: L.a[3], gap: L.a[4], name: 'a', cls: L.a[5], ncls: L.a[6], idxCls: 't-sm t-dim t-mono' });
+    V.dots = dots(g, V.a);
+    V.q = S.g({}, g);
+    S.text(L.q[0], L.q[1], '問い　a を小さい順に並べ替える', { cls: L.q[2] }, V.q);
+    S.text(L.q[0], L.q[1] + L.q[4], '出力　無し。a そのものが、並んだ姿に書き換わる', { cls: L.q[3] + ' t-mid' }, V.q);
+    V.fly = A.flyer(g, { cls: L.a[5], arc: 40 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
+    return V;
+  }
+  function drawIO(V, cur, prev, f, info) {
+    const L = V.L, tall = L === IOL.tall, moving = cur.op === 'read', sorting = cur.op === 'sort';
+    const s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(C0.in).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t < V.names.length; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + (tall ? 15 : 17), text: t === 0 ? 'N' : tall ? String(t - 1) : 'a[' + (t - 1) + ']' });
+    }
+    V.out.set('');
+    V.N.val(0, s.N);
+    V.a.g.style.display = s.a.length ? '' : 'none';
+    for (let i = 0; i < V.a.n; i++) {
+      V.a.val(i, s.a[i]);
+      V.a.mark(i, moving && cur.to === 'a' && cur.idx === i && f < 1 ? 'cur' : s.sorted ? 'hit' : sorting && f < 1 ? 'cur' : '');
+    }
+    V.dots.set(s.sorted || s.a.length ? s.ord : null);
+    V.q.style.display = info.st.q ? '' : 'none';
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'a' ? V.a : V.N, j = cur.to === 'a' ? cur.idx : 0;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.7, tall: true,
+    only: (e) => e.op !== 'alloc',
+    steps: [
+      { where: '入力', title: '2 行の文字を読む', to: 'read',
+        text: '入力は 2 行の文字である。1 行めの {d|8} は整数の個数 N、2 行めは N 個の整数で、左から a[0]、a[1]、… に入る。値は重なってよく、この入力では 3 が 2 つある。' },
+      { where: '問い', title: 'a を小さい順にする', to: 'read', q: true,
+        text: '問いは、a を小さい順に並べ替えることだけである。答えを出力する決まりは無い。本の code 12.3 は、a の中で値を入れ替えて並べ、関数が終わると a が並んだ姿で残る。' },
+      { where: '結果', title: '並べた後の a', to: 'sorted', q: true, per: 1.2,
+        text: 'この入力なら、a は {x|1 2 3 3 5 6 7 8} になる。入力で a[3] にあった 3 を ●、a[7] にあった 3 を ○ で区別すると、並べた後は ○ が先になる。理由は場面 2 で見る。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     箱の列の図（場面2・3 で共通）。値の箱、区間の括弧、pivot の札、j と i の矢印、帯、入れ替えで飛ぶ札
+     draw は cur・prev・f だけから全部を決める。値が動く事象（swap）は f = 1 で置き場所を切り替え、ほかは f ≥ 0.5
+     ============================================================ */
+  const BL = {
+    hand: {
+      wide: { w: 960, say: [40, 14, 880, 72, 't-lg'], cells: { x: 70, y: 262, w: 92, h: 76, gap: 12, cls: 't-xxl', idxCls: 't-sm t-dim t-mono' }, rangeY: 150, card: { y: 212, w: 84, h: 52, cls: 't-xl' },
+              jTip: 259, iTip: 362, bandY: 410, pcls: 't-md', fly: 't-xl', arc: 38, vars: [40, 462, 3, 280, 100, 44, 't-xl', 't-md'] },
+      tall: { w: 500, say: [10, 10, 480, 72, 't-md'], cells: { x: 33, y: 232, w: 46, h: 56, gap: 6, cls: 't-xl', idxCls: 't-xs t-dim t-mono' }, rangeY: 134, card: { y: 190, w: 60, h: 40, cls: 't-lg' },
+              jTip: 229, iTip: 312, bandY: 354, pcls: 't-sm', fly: 't-lg', arc: 30, vars: [10, 396, 3, 156, 70, 34, 't-lg', 't-sm'], h: 440 }
+    },
+    code: {
+      wide: { w: 960, cells: { x: 40, y: 300, w: 42, h: 44, gap: 6, cls: 't-lg', idxCls: 't-xs t-dim t-mono' }, rangeY: 220, card: { y: 270, w: 56, h: 36, cls: 't-lg' },
+              jTip: 297, iTip: 366, bandY: 410, pcls: 't-sm', fly: 't-lg', arc: 24, ftitle: [14, 22], frames: [14, 196, 212], vars: [238, 14, 218, 90], say: [14, 470, 442, 66], code: [466, 14, 488] },
+      tall: { w: 500, cells: { x: 61, y: 300, w: 42, h: 44, gap: 6, cls: 't-lg', idxCls: 't-xs t-dim t-mono' }, rangeY: 220, card: { y: 270, w: 56, h: 36, cls: 't-lg' },
+              jTip: 297, iTip: 366, bandY: 410, pcls: 't-sm', fly: 't-lg', arc: 24, ftitle: [10, 22], frames: [10, 196, 236], vars: [256, 14, 234, 90], say: [10, 470, 480, 66], code: [6, 550, 488] }
+    }
+  };
+  const topOf = (s) => s.st[s.st.length - 1];
+  // 2 つの事象の frame が同じ呼び出しのものか（矢印や札を、前の位置から滑らせてよいか）
+  const sameFrame = (a, b) => !!a && !!b && a.left === b.left && a.right === b.right;
+  function setupBoard(g, L, hand) {
+    const V = { L, hand };
+    V.a = A.cells(g, L.cells.x, L.cells.y, FIN.N, { w: L.cells.w, h: L.cells.h, gap: L.cells.gap, name: 'a', cls: L.cells.cls, ncls: 't-md', idxCls: L.cells.idxCls });
+    V.dots = dots(g, V.a);
+    V.rg = halfOpen(g, V.a, L.rangeY);
+    V.bands = bands(g, V.a, L.bandY);
+    V.pj = A.pointer(g, hand ? '見る値' : 'j', { up: false, cls: L.pcls });
+    V.pi = A.pointer(g, hand ? '詰める所' : 'i', { cls: L.pcls });
+    V.card = A.card(g, L.card.w, L.card.h, 'pivot', { cls: L.card.cls, lcls: 't-sm t-mid' });
+    V.cardDot = [S.circle(-L.card.w / 2 + 8, -L.card.h / 2 + 8, 3.5, { cls: 'f-fg' }, V.card.g), S.circle(-L.card.w / 2 + 8, -L.card.h / 2 + 8, 2.75, { cls: 'f-sf s-fg w15' }, V.card.g)];
+    V.f1 = tagFly(g, { cls: L.fly });
+    V.f2 = tagFly(g, { cls: L.fly });
+    return V;
+  }
+  // 事象が照らす箱の添字（今の操作）
+  function nowBoxes(ev) {
+    const fr = topOf(ev.s);
+    switch (ev.op) {
+      case 'pidx': case 'pivot': return fr.pi == null ? [] : [fr.pi];
+      case 'ihead': return [fr.i];
+      case 'loop': case 'cmp': return fr.j == null ? [] : [fr.j];
+      case 'swap': return [ev.x, ev.y];
+    }
+    return [];
+  }
+  function drawBoard(V, cur, prev, f) {
+    const L = V.L, hand = V.hand;
+    const fl = cur.op === 'swap' && cur.x !== cur.y, flying = fl && f > 0 && f < 1;
+    const s = (fl ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    const fr = topOf(s), fc = topOf(cur.s), fp = topOf(prev.s), slide = sameFrame(fc, fp) && cur !== prev;
+    const cx = (i) => V.a.cx(i), cy = V.a.y + V.a.h / 2;
+    const at = (vc, vp) => (slide && vp != null && vc != null ? U.lerp(cx(vp), cx(vc), f) : null);
+    // 箱
+    const now = nowBoxes(cur);
+    for (let i = 0; i < V.a.n; i++) {
+      const fly = flying && (i === cur.x || i === cur.y);
+      let k = '';
+      if (fly) k = 'cur';
+      else if (s.fixed[i]) k = 'hit';
+      else if (fr && (i < fr.left || i >= fr.right)) k = 'dim';
+      else if (now.indexOf(i) >= 0) k = 'cur';
+      V.a.val(i, fly ? '' : s.a[i]).mark(i, k);
+    }
+    V.dots.set(s.ord, flying ? [cur.x, cur.y] : null);
+    // 区間の括弧
+    V.rg.set(fr ? fr.left : null, fr ? fr.right : null);
+    // 帯: pivot 未満を詰めた箱 [left, i) と、pivot 以上と分かった箱 [i, e)
+    const part = !!fr && fr.i != null && fr.pivot != null && !fr.pl, bl = [];
+    if (part) {
+      if (fr.i > fr.left) bl.push({ l: fr.left, r: fr.i, t: '< pivot' });
+      if (fr.e > fr.i) bl.push({ l: fr.i, r: fr.e, t: '≥ pivot' });
+    }
+    V.bands.set(bl);
+    // j は箱の上、i は箱の下の矢印。i は、コードの場面では関数が終わるまで残し、手の場面では pivot を置くまで
+    const jx = at(fc && fc.j, fp && fp.j), ix = at(fc && fc.i, fp && fp.i);
+    V.pj.show(!!fr && fr.j != null);
+    if (fr && fr.j != null) V.pj.at(jx == null ? cx(fr.j) : jx, L.jTip);
+    const showI = !!fr && fr.i != null && (!hand || !fr.pl);
+    V.pi.show(showI);
+    if (showI) V.pi.at(ix == null ? cx(fr.i) : ix, L.iTip);
+    // pivot の札（pivot を置くまで）。入れ替えで動くとき、札も箱と一緒に動く
+    const holding = !!fr && fr.pp != null && !fr.pl;
+    V.card.show(holding);
+    if (holding) {
+      const px = cur.op === 'swap' && (cur.kind === 'out' || cur.kind === 'place') ? at(fc.pp, fp.pp) : null;
+      V.card.at(px == null ? cx(fr.pp) : px, L.card.y).val(fr.pivot);
+      const dk = dupKind(fr.po);
+      V.cardDot[0].style.display = dk === 1 ? '' : 'none';
+      V.cardDot[1].style.display = dk === 2 ? '' : 'none';
+    }
+    // 入れ替えで飛ぶ札
+    if (flying) {
+      V.f1.at(cur.vx, dupKind(cur.ox), cx(cur.x), cy, cx(cur.y), cy, f, L.arc);
+      V.f2.at(cur.vy, dupKind(cur.oy), cx(cur.y), cy, cx(cur.x), cy, f, -L.arc);
+    } else { V.f1.at(null, 0, 0, 0, 0, 0, 0, 0); V.f2.at(null, 0, 0, 0, 0, 0, 0, 0); }
+    return s;
+  }
+
+  /* ============================================================
+     場面2 手で解く（hand の印の事象だけを見せる）
+     ============================================================ */
+  const rgText = (l, r) => (r - l === 0 ? '空の区間' : r - l === 1 ? 'a[' + l + ']' : 'a[' + l + ']〜a[' + (r - 1) + ']');
+  function sayHand(ev) {
+    const s = ev.s, fr = topOf(s), a = s.a;
+    switch (ev.op) {
+      case 'call': return [rgText(ev.left, ev.right) + ' を並べる', ev.right - ev.left + ' 個の値がある。まず、区間を分ける基準の pivot を決める'];
+      case 'chk': return [rgText(ev.left, ev.right) + (ev.right - ev.left === 0 ? ' は空' : ' は 1 個だけ'), '並べる必要が無いので、何もしない' + (ev.right - ev.left === 1 ? '。この値も動かさない' : '')];
+      case 'pivot': return ['真ん中の a[' + fr.pi + '] = ' + fr.pivot + ' を pivot にする', '区間のほかの値を、pivot 未満かどうかで分ける'];
+      case 'cmp': {
+        const j = fr.j, v = a[j];
+        return ['a[' + j + '] = ' + v + ' を pivot の ' + fr.pivot + ' と比べる', ev.yes ? v + ' は pivot 未満。詰める所 a[' + fr.i + '] へ入れ替える' : v === fr.pivot ? v + ' は pivot と等しい。未満ではないので、詰めない' : v + ' は pivot 以上。そのまま残す'];
+      }
+      case 'swap':
+        if (ev.kind === 'out') return ev.x === ev.y ? ['pivot の ' + ev.vx + ' は、もう右端 a[' + ev.y + '] にある', 'そのまま次へ進む'] : ['pivot の ' + ev.vx + ' を、右端 a[' + ev.y + '] の ' + ev.vy + ' と入れ替える', 'pivot を右端によけておく。' + ev.vy + ' は a[' + ev.x + '] に来る'];
+        if (ev.kind === 'pack') return ev.x === ev.y ? ['a[' + ev.y + '] = ' + ev.vy + ' は、詰める所 a[' + ev.x + '] と同じ箱', '動かさず、詰める所を 1 つ進める'] : ['a[' + ev.y + '] の ' + ev.vy + ' を、詰める所 a[' + ev.x + '] の ' + ev.vx + ' と入れ替える', '詰めた箱が 1 つ増え、詰める所は a[' + (ev.x + 1) + '] に進む'];
+        return ['pivot の ' + fr.pivot + ' を、詰めた箱のすぐ次 a[' + ev.x + '] に置く', 'a[' + ev.x + '] の前は全部 ' + fr.pivot + ' 未満、後ろは全部 ' + fr.pivot + ' 以上。もう動かさない'];
+    }
+    return ['', ''];
+  }
+  const handVals = (s) => { const fr = topOf(s); return { pivot: fr && fr.pivot != null ? fr.pivot : '', cmp: s.cmpN + ' 回', fix: s.fixed.filter(Boolean).length + ' 個' }; };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, L = tall ? BL.hand.tall : BL.hand.wide, V = setupBoard(g, L, true);
+    V.say = A.say(g, L.say[0], L.say[1], L.say[2], L.say[3], '手でしていること', { cls: L.say[4], lines: 2 });
+    const vr = L.vars;
+    V.vars = A.vars(g, vr[0], vr[1], ['pivot', ['cmp', '比べた回数'], ['fix', '確定した数']], { cols: vr[2], cw: vr[3], nw: vr[4], gx: tall ? 8 : 16, h: vr[5], cls: vr[6], ncls: vr[7] });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
+    return V;
+  }
+  function drawHand(V, cur, prev, f) {
+    const s = drawBoard(V, cur, prev, f);
+    V.say.set(sayHand(cur).join('\n'));
+    const vals = handVals(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(handVals(prev.s), vals, ['pivot', 'cmp', 'fix']) : []);
+  }
+  const s2 = A.scene({
+    trace: T, per: 1.1, tall: true,
+    only: (e) => !!e.hand,
+    steps: [
+      { where: 'a[0]〜a[7]', title: 'pivot を決め、右端へよける', to: 'q0:out',
+        text: '並べる区間は 8 個の a[0]〜a[7]。真ん中の a[4] の {d|5} を pivot にして、右端の a[7] と入れ替え、よけておく。次に、残りの値を 5 未満かどうかで分ける。' },
+      { where: '左から順に', title: '5 未満を左に詰める', to: 'q0:scan', per: 0.9,
+        text: '左から順に比べ、5 未満の値だけを詰める所へ入れ替えて左に集める。2、3、3、1 が集まり、6、8、7 は 5 以上なので詰めない。帯の < pivot が詰めた箱、≥ pivot は 5 以上と分かった箱である。' },
+      { where: 'pivot を置く', title: '5 を間に置く', to: 'q0:place',
+        text: '詰め終えたら、5 を詰めた箱のすぐ次の a[4] に置く。a[0]〜a[3] は全部 5 未満、a[5]〜a[7] は全部 5 以上なので、5 はもう動かさない。a は 2 3 3 1 5 6 7 8 になる。' },
+      { where: '左半分', title: '左半分でも pivot を決める', to: 'q1:out',
+        text: '同じことを a[0]〜a[3] にする。真ん中の a[2] の {d|3} が pivot で、右端の a[3] の 1 と入れ替える。この 3 は、入力で a[7] にあった ○ である。' },
+      { where: '左半分', title: '等しい 3 は詰めない', to: 'q1:place',
+        text: '● の 3 は pivot の 3 と等しく、pivot 未満ではないので詰められない。pivot の ○ を a[2] に置くと、そこにいた ● が a[3] へ動き、等しい 3 の前後が入れ替わる。' },
+      { where: 'a[0]〜a[1]', title: '2 個の区間も同じ', to: 'q2:place',
+        text: 'a[0]〜a[1] は 2 と 1 の 2 個。pivot は a[1] の {d|1} で、すでに右端にある。2 は 1 未満ではないので詰めず、1 を a[0] に置く。左半分は 1 2 3 3 に並んだ。' },
+      { where: '1 個以下の区間', title: '1 個以下なら何もしない', to: 'q5:chk', per: 0.9,
+        text: '残った区間は、0 個（a[0] の手前）と、1 個の a[1]、a[3] である。0 個や 1 個の区間は並べる必要が無いので、何もせずに終わる。1 個だった値は最終の位置にあり、もう動かさない。' },
+      { where: '右半分', title: '右半分も同じ', to: 'q8:chk', per: 0.9,
+        text: '右半分の a[5]〜a[7] は 6、8、7。pivot は a[6] の {d|7} で、7 未満の 6 だけを詰め、7 を a[6] に置く。残りは 1 個ずつで、a は 1 2 3 3 5 6 7 8 に並んだ。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+
+  /* ============================================================
+     場面3 コードにする（呼び出しの積み重ね・変数の表・「この行でしたこと」に、コードの板を添える）
+     ============================================================ */
+  function setupCode(ctx, tall) {
+    const g = ctx.svg, L = tall ? BL.code.tall : BL.code.wide, V = setupBoard(g, L, false);
+    S.text(L.ftitle[0], L.ftitle[1], '呼び出しの積み重ね（下が最初）', { cls: 't-xs t-dim' }, g);
+    V.fm = A.frames(g, L.frames[0], L.frames[1], L.frames[2], { fh: 28, gap: 4, ncls: 't-md', max: 5 });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['left', 'right', ['pi', 'pivot_index'], 'pivot', 'i', 'j'], { cols: 1, cw: L.vars[2], nw: L.vars[3], h: 26, gy: 6, cls: 't-md', ncls: 't-sm' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { cls: 't-md', lines: 2 });
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('12.3'), cls: 't-lg', lh: 18, show: [[7, 20], [23, 24], [35, 35]], tailGap: false });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayCode(ev) {
+    const s = ev.s, fr = topOf(s), a = s.a;
+    const bool = (b) => (b ? 'true' : 'false');
+    switch (ev.op) {
+      case 'call': {
+        const r = '[' + ev.left + ', ' + ev.right + ')';
+        if (ev.from === LN.main) return ['QuickSort(a, 0, N)  → QuickSort(a, ' + ev.left + ', ' + ev.right + ') を呼ぶ', 'N は ' + FIN.N + '。区間 ' + r + ' の全部を並べる'];
+        return ev.from === LN.lc ? ['QuickSort(a, left, i)  → QuickSort(a, ' + ev.left + ', ' + ev.right + ') を呼ぶ', 'pivot 未満を詰めた左半分 ' + r + ' を並べる'] : ['QuickSort(a, i + 1, right)  → QuickSort(a, ' + ev.left + ', ' + ev.right + ') を呼ぶ', 'pivot 以上が入った右半分 ' + r + ' を並べる'];
+      }
+      case 'chk': {
+        const n = ev.right - ev.left;
+        return ['right - left <= 1  → ' + ev.right + ' - ' + ev.left + ' <= 1 は ' + bool(ev.base), ev.base ? (n === 0 ? '区間は空。何もせず return する' : '区間は 1 個。何もせず return する') : '2 個以上あるので、先へ進む'];
+      }
+      case 'pidx': return ['pivot_index = (left + right) / 2  → (' + fr.left + ' + ' + fr.right + ') / 2 = ' + fr.pi, '割り算は切り捨てる。区間の真ん中の添字'];
+      case 'pivot': return ['pivot = a[pivot_index]  → a[' + fr.pi + '] = ' + fr.pivot, 'pivot は、区間を分ける基準の値'];
+      case 'ihead': return ['i = left  → i = ' + fr.i, 'i は、pivot 未満を詰めた箱の次の位置'];
+      case 'loop': return ev.first ? ['int j = left  → j = ' + ev.jv, 'j < right - 1  → ' + ev.jv + ' < ' + (fr.right - 1) + ' は true'] : ['++j  → j = ' + ev.jv, 'j < right - 1  → ' + ev.jv + ' < ' + (fr.right - 1) + ' は true'];
+      case 'exit': return ['++j  → j = ' + ev.jv, 'j < right - 1  → ' + ev.jv + ' < ' + (fr.right - 1) + ' は false。ループを出る'];
+      case 'cmp': {
+        const v = a[fr.j];
+        return ['a[j] < pivot  → ' + v + ' < ' + fr.pivot + ' は ' + bool(ev.yes), ev.yes ? 'pivot 未満なので、次の行で詰める' : v === fr.pivot ? 'pivot と等しく、未満ではない。何もしない' : 'pivot 以上なので、何もしない'];
+      }
+      case 'swap':
+        if (ev.kind === 'out') return ['swap(a[pivot_index], a[right - 1])  → a[' + ev.x + '] と a[' + ev.y + ']', ev.x === ev.y ? 'どちらも同じ箱なので、変わらない' : 'pivot の ' + ev.vx + ' が右端へ、右端の ' + ev.vy + ' が a[' + ev.x + '] へ移る'];
+        if (ev.kind === 'pack') return ['swap(a[i++], a[j])  → a[' + ev.x + '] と a[' + ev.y + '] を入れ替え、i は ' + fr.i, ev.x === ev.y ? '同じ箱なので値は変わらず、i だけが進む' : 'pivot 未満の ' + ev.vy + ' が、詰めた箱の次へ移る'];
+        return ['swap(a[i], a[right - 1])  → a[' + ev.x + '] と a[' + ev.y + ']', ev.x === ev.y ? 'どちらも同じ箱なので、変わらない' : 'pivot の ' + fr.pivot + ' が a[' + ev.x + '] に着く。ここが最終の位置'];
+      case 'back': return ['QuickSort(a, ' + ev.left + ', ' + ev.right + ') が終わる', (ev.base ? '何もせず戻った。' : '区間 [' + ev.left + ', ' + ev.right + ') が並んだ。') + (ev.line === LN.main ? 'main に戻る' : ev.line + ' 行めに戻る')];
+    }
+    return ['', ''];
+  }
+  const codeVals = (s) => { const fr = topOf(s); return fr ? { left: fr.left, right: fr.right, pi: fr.pi, pivot: fr.pivot, i: fr.i, j: fr.j } : {}; };
+  function drawCode(V, cur, prev, f) {
+    const s = drawBoard(V, cur, prev, f);
+    V.code.at(cur.line);
+    V.fm.set(s.st.map((fr, k) => ({ name: 'QuickSort(a, ' + fr.left + ', ' + fr.right + ')', kind: k === s.st.length - 1 ? 'cur' : '' })));
+    const vals = codeVals(s), hot = cur.op === 'call' ? ['left', 'right'] : cur.op === 'back' ? [] : A.changed(codeVals(prev.s), vals, Object.keys(vals));
+    V.vars.set(vals, s === cur.s && cur !== prev ? hot : []);
+    V.say.set(sayCode(cur).join('\n'));
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.45, tall: true,
+    steps: [
+      { where: '35・8〜12 行め', title: 'QuickSort(a, 0, 8) を呼ぶ', to: 'q0:out', per: 0.8,
+        text: '35 行めが `QuickSort(a, 0, N)` を呼ぶ。8 行めの条件は false で、10・11 行めで pivot_index が 4、pivot が a[4] の {d|5} になり、12 行めが a[4] と a[7] を入れ替える。' },
+      { where: '14〜17 行め', title: 'pivot 未満を左に詰める', to: 'q0:scan',
+        text: '14 行めで i を 0 にし、for 文が j を 0〜6 に進める。16 行めの `a[j] < pivot` が true なら、17 行めが a[i] と a[j] を入れ替えて i を 1 増やす。6・8・7 は 5 以上で、詰めない。' },
+      { where: '20 行め', title: 'pivot を a[i] に置く', to: 'q0:place', per: 0.8,
+        text: 'j が 7 になると 15 行めの条件が false になり、ループを出る。i は 4 で、20 行めが a[4] と a[7] を入れ替えて、pivot の 5 を a[4] に置く。a は 2 3 3 1 5 6 7 8 になる。' },
+      { where: '23・8〜12 行め', title: '左半分を呼ぶ', to: 'q1:out', per: 0.8,
+        text: '23 行めが `QuickSort(a, left, i)` を呼ぶ。区間は [0, 4) で、left・right・pivot・i・j は呼び出しごとに別の変数になる。pivot は a[2] の 3 で、入力の a[7] にあった ○ である。' },
+      { where: '16・20 行め', title: '等しい 3 は詰めない', to: 'q1:place',
+        text: '● の 3 は pivot と等しく、16 行めの `<` が false なので詰められない。20 行めが pivot の ○ を a[2] に置き、そこにいた ● が a[3] へ動く。等しい 3 の前後が入れ替わった。' },
+      { where: '23 行め', title: '2 個の区間も同じ', to: 'q2:place', per: 0.5,
+        text: '23 行めが `QuickSort(a, 0, 2)` を呼ぶ。pivot は a[1] の 1 で、2 は未満ではないので詰めず、20 行めが 1 を a[0] に置く。呼び出しは 3 段まで積み重なる。' },
+      { where: '8 行め', title: '1 個以下なら何もしない', to: 'q1:back', per: 0.4,
+        text: '区間が 0 個か 1 個なら、8 行めの `right - left <= 1` が true で、何もせず return する。(0, 0)、(1, 2)、(3, 4) がそうで、戻るたびに積み重ねが 1 段減る。' },
+      { where: '24・8〜20 行め', title: '右半分を呼ぶ', to: 'q6:place', per: 0.45,
+        text: '24 行めが `QuickSort(a, i + 1, right)` を呼ぶ。区間 [5, 8) の pivot は a[6] の 7 で、6 だけが未満。j = 5 では i = j なので同じ箱を入れ替え、i だけが進む。' },
+      { where: '35 行め', title: '全部が終わる', to: 'end', per: 0.5,
+        text: '残る (5, 6) と (7, 8) は 1 個の区間で、何もせず戻る。QuickSort は 9 回呼ばれ、`a[j] < pivot` を 13 回比べた。35 行めに戻ると、a は 1 2 3 3 5 6 7 8 に並んでいる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 最悪の入力（8 個の 4。追跡 TS のうち、pivot を置いた事象だけを 1 行ずつ見せる）
+     ============================================================ */
+  const ROWS = TS.evs.filter((e) => e.op === 'swap' && e.kind === 'place').map((e) => {
+    const fr = topOf(e.s);
+    return { left: fr.left, right: fr.right, nc: fr.right - fr.left - 1, depth: e.s.st.length, tot: e.s.cmpN };
+  });
+  A.check('最悪の入力で pivot を置いた回数', ROWS.length, 7);
+  A.check('最悪の入力で比べた回数の合計', ROWS.reduce((t, r) => t + r.nc, 0), TS.s.cmpN);
+  const WT = A.trace({ n: 0, tot: 0, depth: 0, done: false });
+  ROWS.forEach((r, k) => { WT.ev(null, (s) => { s.n = k + 1; s.tot = r.tot; s.depth = r.depth; }, { op: 'row', k }); WT.tag('r' + k); });
+  WT.ev(null, (s) => { s.depth = TS.s.maxDepth; s.done = true; }, { op: 'end' });
+  WT.tag('end');
+  const WL = {
+    wide: { w: 960, head: 66, lab: 230, x0: 250, bw: 56, bh: 36, gap: 4, y0: 84, pitch: 48, cnt: 744, vars: [40, 462, 3, 280, 134, 44, 't-xl', 't-md'], cls: 't-xl', lcls: 't-lg', ccls: 't-xl' },
+    tall: { w: 500, head: 46, lab: 66, x0: 78, bw: 34, bh: 30, gap: 4, y0: 62, pitch: 42, cnt: 392, vars: [10, 372, 1, 480, 190, 30, 't-lg', 't-md'], cls: 't-lg', lcls: 't-md', ccls: 't-lg', h: 480 }
+  };
+  function setupWorst(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? WL.tall : WL.wide;
+    V.L = L;
+    S.text(L.lab, L.head, tall ? '区間' : '区間 [left, right)', { cls: 't-end t-sm t-mid' }, g);
+    S.text(L.x0 + (8 * (L.bw + L.gap) - L.gap) / 2, L.head, 'a（すべて 4）', { cls: 't-c t-sm t-mid' }, g);
+    S.text(L.cnt, L.head, '比べた回数', { cls: 't-sm t-mid' }, g);
+    V.rows = ROWS.map((r, k) => {
+      const y = L.y0 + k * L.pitch, e = { g: S.g({}, g) };
+      e.lab = S.text(L.lab, y + L.bh / 2 + 5, '[' + r.left + ', ' + r.right + ')', { cls: 't-end t-mono ' + L.lcls }, e.g);
+      e.a = A.cells(e.g, L.x0, y, 8, { w: L.bw, h: L.bh, gap: L.gap, idx: false, cls: L.cls });
+      e.a.vals(Array(8).fill(4));
+      e.cnt = S.text(L.cnt, y + L.bh / 2 + 6, r.nc + ' 回', { cls: 't-mono ' + L.ccls }, e.g);
+      return e;
+    });
+    const vr = L.vars;
+    V.vars = A.vars(g, vr[0], vr[1], [['tot', '比べた回数の合計'], ['ref', '場面 2・3 の入力'], ['depth', '呼び出しの深さ']], { cols: vr[2], cw: vr[3], nw: vr[4], gx: tall ? 8 : 16, h: vr[5], cls: vr[6], ncls: vr[7] });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
+    return V;
+  }
+  const worstVals = (s) => ({ tot: s.n ? s.tot + ' 回' : '', ref: s.n ? T.s.cmpN + ' 回' : '', depth: s.depth ? s.depth + ' 段' : '' });
+  function drawWorst(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.rows.forEach((e, k) => {
+      const r = ROWS[k], on = k < s.n;
+      e.g.style.display = on ? '' : 'none';
+      if (!on) return;
+      for (let j = 0; j < 8; j++) e.a.mark(j, s.done && k === ROWS.length - 1 ? 'hit' : j < r.left || j >= r.right ? 'dim' : j === r.left ? 'hit' : '');
+      e.cnt.setAttribute('class', 't-mono ' + V.L.ccls + (k === s.n - 1 && cur.op === 'row' ? ' t-x t-b' : ''));
+    });
+    const vals = worstVals(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(worstVals(prev.s), vals, ['tot', 'depth']) : []);
+  }
+  const s4 = A.scene({
+    trace: WT, per: 1.2, tall: true,
+    steps: [
+      { where: '最初の呼び出し', title: '区間 [0, 8) の pivot は 4', to: 'r0',
+        text: 'どの値も pivot の 4 未満ではないので、16 行めは毎回 false で、i は left のまま動かない。20 行めが pivot を a[0] に置くと、左は空で、右の区間 [1, 8) の 7 個が残る。' },
+      { where: '次の呼び出し', title: '区間が 1 個ずつ縮む', to: 'r3',
+        text: '次の呼び出しも同じで、区間は [1, 8)、[2, 8)、[3, 8)、… と 1 個ずつ縮む。比べる回数は 7、6、5、4 と 1 回ずつしか減らず、呼び出しは 1 段ずつ深くなる。' },
+      { where: '最後まで', title: '比べた回数は 28 回', to: 'end',
+        text: '[6, 8) まで 7 回の呼び出しで、比べた回数は 7 + 6 + … + 1 = 28 回。場面 2・3 の入力の 13 回の 2 倍以上で、呼び出しは 8 段まで深くなる。N 個なら N(N − 1) / 2 回で、O(N²) である。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupWorst(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawWorst(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

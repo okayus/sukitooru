@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>挿入ソート — アルゴリズム — 透き通る</title>
+<meta name="description" content="8 個の整数を小さい順に並べる例で、値を 1 つ取り出して、すでに並んだ部分の正しい位置に入れる挿入ソートを、手の操作と本のコード（code 12.1）の 1 行ずつの実行で見る。比べる回数が入力で変わることも数える。">
+<meta property="og:title" content="挿入ソート — アルゴリズム — 透き通る">
+<meta property="og:description" content="値を 1 つ取り出して、すでに並んだ部分の正しい位置に入れる挿入ソートを、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">挿入ソート</h1>
+    <p class="standfirst">値を 1 つ取り出し、すでに小さい順に並んだ側の正しい位置へ入れ直す。これを先頭から順にくり返すと、配列全体が小さい順に並ぶ。この並べ替えが挿入ソートである。このページでは、本の code 12.1 が 8 個の整数を並べ替える様子を、手で並べる操作と、コードの 1 行ずつの実行で見る。最後に、比べる回数が入力の並びでどう変わるかを数える。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>8 個の整数を読み、a を小さい順に並べ替える。画面には何も出さない。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で並べる</a><p>a[1] から順に値を取り出し、空いた箱へ大きい値をずらして置く。比べるのは 20 回、ずらすのは 15 回。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 12.1 の二重の for 文を 1 行ずつ追い、i・j・v の動きを見る。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>回数</a><p>入力の並びで、比べる回数が N − 1 回から N(N − 1) / 2 回まで変わるのを数える。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返し、図に収まらない 1〜5 行めと 29・30 行めは「…」で省いた。本のコードは何も出力しないので、並べ替えた後の a は、main に出力を足して g++ 15.2 でコンパイルした結果で確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 8 個の整数を読み、a を並べ替える</h2>
+    <p class="sh-meta"><span class="chip">N = 8</span><span class="chip">小さい順</span><span class="chip">出力なし</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">挿入ソートは、整数の列 a を小さい順に並べ替える。本の code 12.1 は、個数 N と N 個の整数を標準入力から読み、InsertionSort(a) を呼ぶだけで、何も出力しない。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">何も出力しないので、結果は a の中身の変化として見る。確かめるために、main の最後に a を 1 行で出す行を足し、g++ 15.2 で動かした出力が、図の並びと同じことを調べた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 2 行、何も出さない標準出力、読んだ値が入る N と配列 a。並べ替えた後の a が別の段にあり、2 つの 3 が入力のどの位置にあった値かを矢印で示す"></svg></div>
+    <figcaption>図1　読んだ値は N と配列 a の箱へ移る。並べ替えた後の a の 2 つの 3 は、矢印と札で、入力のどの位置にあった値かを示す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で並べる ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で並べる" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で並べる — 取り出して、ずらして、置く</h2>
+    <p class="sh-meta"><span class="chip">a[1] から順に</span><span class="chip">20 回比べる</span><span class="chip">15 回ずらす</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ入力を手で並べる。a[1] から順に値を 1 つ取り出し、それより前にある、すでに並んだ部分の正しい位置に入れる。置き場所は、取り出して空いた箱から左へ探す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">左隣が v と等しいときは、ずらさずに止める。そのため、2 つの 3 は、入力で前にあった a[3] の 3 が、後ろにあった a[7] の 3 より前に並ぶ。等しい値の順が入力のまま保たれる性質を、安定という。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="8 個の箱の配列 a。取り出した値 v の札が空いた箱の上にあり、左隣の値と比べて、大きければ右へずらす。破線の箱が空いた所、帯が小さい順に並んだ部分。2 つの 3 には入力での位置の札が付く。比べた回数とずらした回数の欄"></svg></div>
+    <figcaption>図2　破線の箱が空いた所、v の札が取り出した値、帯が小さい順に並んだ部分。2 つの 3 には、入力での位置の札が付く。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 12.1 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 12.1</span><span class="chip">i・j・v</span><span class="chip">二重の for 文</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが InsertionSort である。外側の for 文が値を 1 つ取り出し、内側の for 文が、空いた箱の添字 j を左へ進めながら、大きい値を右へ写す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">9 行めの v は a[i] のコピーなので、15 行めで写したあとも、a[j-1] には同じ値が残る。その箱は、次の写しか 19 行めの a[j] = v で上書きされる。手の場面の「空いた箱」は、この上書きされる箱である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 12.1 の 6〜28 行めと 31・32 行め、実行中の行の照らし。標準入力、何も出さない標準出力、配列 a と v の札と添字 i・j、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 12.1（1〜5 行めと 29・30 行めは省いた）と、その行を実行した後の配列と変数。札が v、▲ が添字 i と j、帯が小さい順に並んだ部分。「比べた回数」「ずらした回数」は数えるために足した欄で、コードの変数ではない。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 回数 ================= -->
+<section class="scene sc-anim" id="s4" data-tab="回数" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>回数 — 入力しだいで N − 1 回から N(N − 1) / 2 回まで</h2>
+    <p class="sh-meta"><span class="chip">最少 N − 1 回</span><span class="chip">最多 N(N − 1) / 2 回</span><span class="chip">O(N²)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">挿入ソートの手間は、入力の並びで変わる。同じ N = 8 の 4 つの入力で、14 行めで比べる回数と、15 行めでずらす回数を数え比べる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">どんな入力でも、各回の 1 回めの比べは必ず行うので、比べる回数は N − 1 回以上、N(N − 1) / 2 回以下になる。ずらす回数は、入力の中で、大きい値がそれより小さい値の前にある組の数に等しい。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="4 つの入力の配列と、14 行めで比べた回数の棒、15 行めでずらした回数。最後に、N = 8・100・1000 のときの、並んだ入力と逆順の入力の比べる回数の表"></svg></div>
+    <figcaption>図4　棒の長さが、14 行めで比べた回数。入力の下の数が、15 行めでずらした回数。最後は、N を増やしたときの比べる回数の表。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 取り出して、空いた箱へずらして、置く</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>挿入ソートは、a[1] から順に値を 1 つ取り出し、それより前にある、すでに小さい順に並んだ部分の正しい位置へ入れる。a[N − 1] まで終わると、全体が小さい順になる（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>置き場所は、取り出して空いた箱から探す。v より大きい値を 1 つずつ空いた箱へずらし、v 以下の値に出会うか、先頭まで来たら止めて、そこに v を置く（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>コードは、v に a[i] のコピーを取り（9 行め）、内側の for 文で j を i から減らす。14 行めで a[j-1] が v より大きければ 15 行めで写し、そうでなければ 17 行めで抜け、19 行めで a[j] に v を入れる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>14 行めが <code>&gt;</code> なので、v と等しい値はずらさない。等しい値の順は入力のままで、挿入ソートは安定である（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>比べる回数は、入力しだいで N − 1 回から N(N − 1) / 2 回の間になる。並んだ入力が最少、逆順が最多で、最悪の手間は O(N²) である。ずらす回数は、入力の転倒数に等しい（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th>挿入ソート</th><td>値を 1 つ取り出し、すでに並んだ部分の正しい位置へ入れる操作を、先頭から順にくり返して並べる方法。code 12.1。</td></tr>
+        <tr><th>空いた箱</th><td>このページの言い方。v を取り出したあとの、置き場所がまだ決まっていない箱。コードでは a[j] の箱で、ずらすたびに j が 1 つ減る。</td></tr>
+        <tr><th>参照渡し</th><td><code>vector&lt;int&gt; &amp;a</code> のように、コピーでなく本体を渡すこと。InsertionSort の中で a を書き換えると、呼び出した側の a も変わる。</td></tr>
+        <tr><th>安定</th><td>等しい値の順が、並べ替えのあとも入力のままであること。</td></tr>
+        <tr><th>転倒数</th><td>前にある値が、後ろにある値より大きい組の数。入力が小さい順に並んでいれば 0、逆順なら N(N − 1) / 2。</td></tr>
+        <tr><th>O(N²)</th><td>手間が N の 2 乗に比例して増えること。N が 10 倍になると、手間は約 100 倍になる。最悪でも O(N log N) で並べる方法に、<a href="merge-sort.html">マージソート</a>と<a href="heap-sort.html">ヒープソート</a>がある。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-12-1" data-code="12.1">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+// 配列 a をソートする
+void InsertionSort(vector<int> &a) {
+    int N = (int)a.size();
+    for (int i = 1; i < N; ++i) {
+        int v = a[i]; // 挿入したい値
+
+        // v を挿入する適切な場所 j を探す
+        int j = i;
+        for (; j > 0; --j) {
+            if (a[j-1] > v) { // v より大きいものは 1 つ後ろに移す
+                a[j] = a[j-1];
+            }
+            else break; // v 以下になったら止める
+        }
+        a[j] = v; // 最後に j 番目に v をもってくる
+    }
+}
+
+int main() {
+    // 入力
+    int N; // 要素数
+    cin >> N;
+    vector<int> a(N);
+    for (int i = 0; i < N; ++i) cin >> a[i];
+
+    // 挿入ソート
+    InsertionSort(a);
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま。12.1 は何も出力しない。12.1-f・12.1-f-* は、main を足して並べた a を 1 行に出したもので、図の追跡と比べる。12.1-f-* は場面4 の 3 つの入力） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "12.1", "code": "12.1", "in": "8\n6 2 8 3 5 1 7 3\n", "out": "" },
+  { "id": "12.1-f", "code": "12.1",
+    "pre": "#define main book_main\n",
+    "post": "#undef main\nint main() {\n  int N;\n  cin >> N;\n  vector<int> a(N);\n  for (int i = 0; i < N; ++i) cin >> a[i];\n  InsertionSort(a);\n  for (int i = 0; i < N; ++i) cout << (i ? \" \" : \"\") << a[i];\n  cout << endl;\n}\n",
+    "in": "8\n6 2 8 3 5 1 7 3\n", "out": "1 2 3 3 5 6 7 8\n" },
+  { "id": "12.1-f-sorted", "code": "12.1",
+    "pre": "#define main book_main\n",
+    "post": "#undef main\nint main() {\n  int N;\n  cin >> N;\n  vector<int> a(N);\n  for (int i = 0; i < N; ++i) cin >> a[i];\n  InsertionSort(a);\n  for (int i = 0; i < N; ++i) cout << (i ? \" \" : \"\") << a[i];\n  cout << endl;\n}\n",
+    "in": "8\n1 2 3 4 5 6 7 8\n", "out": "1 2 3 4 5 6 7 8\n" },
+  { "id": "12.1-f-almost", "code": "12.1",
+    "pre": "#define main book_main\n",
+    "post": "#undef main\nint main() {\n  int N;\n  cin >> N;\n  vector<int> a(N);\n  for (int i = 0; i < N; ++i) cin >> a[i];\n  InsertionSort(a);\n  for (int i = 0; i < N; ++i) cout << (i ? \" \" : \"\") << a[i];\n  cout << endl;\n}\n",
+    "in": "8\n1 2 3 5 4 6 7 8\n", "out": "1 2 3 4 5 6 7 8\n" },
+  { "id": "12.1-f-rev", "code": "12.1",
+    "pre": "#define main book_main\n",
+    "post": "#undef main\nint main() {\n  int N;\n  cin >> N;\n  vector<int> a(N);\n  for (int i = 0; i < N; ++i) cin >> a[i];\n  InsertionSort(a);\n  for (int i = 0; i < N; ++i) cout << (i ? \" \" : \"\") << a[i];\n  cout << endl;\n}\n",
+    "in": "8\n8 7 6 5 4 3 2 1\n", "out": "1 2 3 4 5 6 7 8\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-12-1');
+
+  /* 追跡で使う行は、載せたコードで確かめる（行がずれていれば console.error） */
+  const LN = {};
+  [['n', 7, /int N = \(int\)a\.size\(\)/], ['ih', 8, /for \(int i = 1; i < N; \+\+i\)/], ['v', 9, /int v = a\[i\]/], ['j0', 12, /int j = i;/],
+   ['jh', 13, /for \(; j > 0; --j\)/], ['cmp', 14, /if \(a\[j-1\] > v\)/], ['mv', 15, /a\[j\] = a\[j-1\]/], ['brk', 17, /else break;/], ['put', 19, /a\[j\] = v;/],
+   ['md', 25, /int N;/], ['mc', 26, /cin >> N;/], ['ma', 27, /vector<int> a\(N\)/], ['ml', 28, /for \(int i = 0; i < N; \+\+i\) cin >> a\[i\]/], ['call', 31, /InsertionSort\(a\);/]
+  ].forEach(([k, n, re]) => { if (!re.test(SRC.lines[n - 1] || '')) console.error('[algo] ' + n + ' 行めが想定と違う（' + k + '）: ' + SRC.lines[n - 1]); LN[k] = n; });
+
+  /* ============================================================
+     追跡: main の入力（25〜31 行め）と InsertionSort（7〜20 行め）を 1 行ずつ写したもの。text は例の標準入力
+     状態: k 読んだ語の数、N、a 配列（コードの a。値の写しが残る）、id 各箱の値が入力の何番めの値か、inp 読んだ直後の a、
+           i・v・j、vid v が入力の何番めの値か、hole 手で並べるときの「空いた箱」（コードには無い。a にも値が残る）、
+           sorted 小さい順に並んでいる部分の長さ（a[0]〜a[sorted-1]）、ncmp・nmv 14 行めの比べた回数・15 行めのずらした回数、nbrk 17 行めで止まった回数
+     印: hand = 手の場面で見せる事象
+     ============================================================ */
+  function run(text) {
+    const io = A.cin(text);
+    const T = A.trace({ k: 0, N: null, a: [], id: [], inp: [], i: null, v: null, vid: null, j: null, hole: null, sorted: null, ncmp: 0, nmv: 0, nbrk: 0, text });
+    T.ev(LN.md, null, { op: 'decl' });
+    T.ev(LN.mc, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    T.ev(LN.ma, (s) => { s.a = new Array(s.N).fill(null); s.id = new Array(s.N).fill(null); }, { op: 'alloc' });
+    for (let i = 0; i < T.s.N; i++) T.ev(LN.ml, (s) => { s.a[i] = io.int(); s.id[i] = i; s.inp[i] = s.a[i]; s.k = io.k; }, { op: 'read', to: 'a', idx: i, tok: io.k });
+    T.tag('read');
+    T.ev(LN.call, null, { op: 'call', hand: 1 }); T.tag('call');
+    const N = T.s.N;
+    T.ev(LN.n, null, { op: 'size' });
+    for (let i = 1; ; i++) {
+      const go = i < N;
+      // v と j は for 文の本体の変数なので、条件を見る時点では無い
+      T.ev(LN.ih, (s) => { s.i = i; s.v = null; s.vid = null; s.j = null; s.hole = null; s.sorted = go ? i : N; }, { op: go ? 'iloop' : 'iexit' });
+      if (!go) { T.tag('end'); break; }
+      T.ev(LN.v, (s) => { s.v = s.a[i]; s.vid = s.id[i]; s.hole = i; }, { op: 'take', hand: 1, from: i });
+      T.ev(LN.j0, (s) => { s.j = i; }, { op: 'j0' });
+      T.tag('i' + i + ':j0');
+      let j = i, front = false;
+      for (let first = true; ; first = false) {
+        if (!first) j--;
+        const go2 = j > 0;
+        T.ev(LN.jh, (s) => { s.j = j; }, { op: go2 ? 'jloop' : 'jexit', dec: !first });
+        if (!go2) { front = true; break; }
+        const big = T.s.a[j - 1] > T.s.v;
+        T.ev(LN.cmp, (s) => { s.ncmp++; }, { op: 'cmp', hand: 1, big });
+        if (!big) { T.ev(LN.brk, (s) => { s.nbrk++; }, { op: 'break' }); break; }
+        T.ev(LN.mv, (s) => { s.a[j] = s.a[j - 1]; s.id[j] = s.id[j - 1]; s.nmv++; s.hole = j - 1; }, { op: 'shift', hand: 1, from: j - 1, to: j });
+      }
+      T.ev(LN.put, (s) => { s.a[j] = s.v; s.id[j] = s.vid; s.hole = null; s.sorted = i + 1; }, { op: 'put', hand: 1, front });
+      T.tag('i' + i);
+    }
+    return T;
+  }
+  const CM = A.caseOf('12.1'), CF = A.caseOf('12.1-f');
+  const T = run(CM.in);
+  A.check('code 12.1（並べた a）', T.s.a.join(' ') + '\n', CF.out);
+  const N = T.s.N, INP = T.s.inp.slice();
+  // 入力に 2 つある値（3）と、それが入力の何番めか（2 つを値でなく印で区別する）
+  const DUPV = INP.find((v, k) => INP.indexOf(v) !== k);
+  const DUPIDS = INP.map((v, k) => (v === DUPV ? k : -1)).filter((k) => k >= 0);
+  const tagOf = (val, id) => (val === DUPV && DUPIDS.indexOf(id) >= 0 ? '入力の a[' + id + ']' : '');
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IOL = {
+    wide: { w: 960, cell: [84, 56, 10, 'xxl'], x0: 112, nY: 196, a1Y: 292, a1L: 284, a2Y: 432, a2L: 424, tagY: 524, l1: 374, l2: 428, q: [400, 186, 520, 80, 416, 205, 230, 254, 't-lg'], res: 'InsertionSort(a) のあとの a', fly: 't-xxl' },
+    tall: { w: 500, cell: [46, 46, 6, 'xl'], x0: 66, nY: 322, a1Y: 410, a1L: 402, a2Y: 508, a2L: 500, tagY: 588, stag: 16, l1: 482, l2: 504, q: [140, 312, 350, 68, 154, 328, 348, 368, 't-md'], res: '並べ替えた後の a', fly: 't-xl', h: 614 }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? IOL.tall : IOL.wide;
+    V.L = L;
+    if (!tall) {
+      V.inp = A.term(g, 40, 28, 330, 120, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 46 });
+      S.arrow(g, 374, 88, 398, 88, 'mid');
+      S.rect(402, 58, 160, 60, { rx: 8, cls: 'f-in s-mid w15' }, g);
+      S.text(482, 85, 'プログラム', { cls: 't-c t-md t-b' }, g);
+      S.text(482, 104, 'code 12.1', { cls: 't-c t-xs t-dim t-mono' }, g);
+      S.arrow(g, 566, 88, 594, 88, 'mid');
+      V.out = A.term(g, 598, 28, 322, 120, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+      S.text(759, 98, '何も出力しない', { cls: 't-c t-lg t-dim' }, g);
+    } else {
+      V.inp = A.term(g, 10, 10, 480, 120, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 46 });
+      S.arrow(g, 250, 134, 250, 156, 'mid');
+      S.rect(165, 160, 170, 44, { rx: 8, cls: 'f-in s-mid w15' }, g);
+      S.text(250, 179, 'プログラム', { cls: 't-c t-md t-b' }, g);
+      S.text(250, 195, 'code 12.1', { cls: 't-c t-xs t-dim t-mono' }, g);
+      S.arrow(g, 250, 208, 250, 230, 'mid');
+      V.out = A.term(g, 10, 234, 480, 64, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+      S.text(250, 276, '何も出力しない', { cls: 't-c t-lg t-dim' }, g);
+    }
+    V.names = [];
+    for (let k = 0; k <= N; k++) V.names.push(S.text(0, 0, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    const cc = { w: L.cell[0], h: L.cell[1], gap: L.cell[2], name: 'a', cls: 't-' + L.cell[3], ncls: 't-xl', idxCls: 't-sm t-dim t-mono' };
+    V.N = A.cells(g, L.x0, L.nY, 1, { w: L.cell[0] + (tall ? 6 : 0), h: L.cell[1] - (tall ? 2 : 0), idx: false, name: 'N', cls: 't-' + L.cell[3], ncls: 't-xl' });
+    // 問い（段階2 から）
+    V.q = S.g({}, g);
+    S.rect(L.q[0], L.q[1], L.q[2], L.q[3], { rx: 6, cls: 'f-sf s-rule w1' }, V.q);
+    S.text(L.q[4], L.q[1] + 19, '問い', { cls: 't-xs t-dim' }, V.q);
+    S.text(L.q[4], L.q[6], 'a の 8 個を、小さい順に並べ替える', { cls: L.q[8] }, V.q);
+    S.text(L.q[4], L.q[7], '出力は無い。結果は a の中身の変化で見る', { cls: L.q[8] }, V.q);
+    S.text(L.x0, L.a1L, '読んだ直後の a', { cls: 't-sm t-mid' }, g);
+    V.a1 = A.cells(g, L.x0, L.a1Y, N, cc);
+    V.res = S.g({}, g);
+    S.text(L.x0, L.a2L, L.res, { cls: 't-sm t-mid' }, V.res);
+    V.a2 = A.cells(V.res, L.x0, L.a2Y, N, cc);
+    V.tags = [];
+    for (let k = 0; k < N; k++) V.tags.push(S.text(V.a2.cx(k), L.tagY + (L.stag && k % 2 ? L.stag : 0), '', { cls: 't-c t-sm t-mid' }, V.res));
+    V.links = A.links(g);
+    V.fly = A.flyer(g, { cls: L.fly === 't-xl' ? 't-xl' : 't-xxl', arc: 40 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
+    return V;
+  }
+  const TOKNAME = (t) => (t === 0 ? 'N' : 'a[' + (t - 1) + ']');
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'read', sort = cur.op === 'iexit';
+    const s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(cur.s.text).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t < V.names.length; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + 17, text: TOKNAME(t) });
+    }
+    const sorted = s.sorted != null && s.sorted >= N;
+    V.N.val(0, s.N);
+    V.a1.g.style.display = s.inp.length ? '' : 'none';
+    for (let i = 0; i < N; i++) V.a1.val(i, s.inp[i]).mark(i, moving && cur.to === 'a' && cur.idx === i && f < 1 ? 'cur' : sorted && DUPIDS.indexOf(i) >= 0 ? 'cur' : '');
+    V.q.style.display = info.st.q ? '' : 'none';
+    V.res.style.display = sorted ? '' : 'none';
+    const links = [];
+    for (let k = 0; k < N; k++) {
+      const id = s.id[k], tg = sorted ? tagOf(s.a[k], id) : '';
+      V.a2.val(k, sorted ? s.a[k] : '').mark(k, tg ? 'cur' : '');
+      V.tags[k].textContent = tg;
+      if (tg) links.push({ x1: V.a1.cx(id), y1: V.L.l1, x2: V.a2.cx(k), y2: V.L.l2, c: 'x' });
+    }
+    V.links.set(sorted ? links : []);
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'a' ? V.a1 : V.N, j = cur.to === 'a' ? cur.idx : 0;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    only: (e) => e.op === 'read' || e.op === 'iexit',
+    steps: [
+      { where: '入力', title: '2 行の文字を読む', to: 'read',
+        text: '入力は 2 行の文字である。1 行めの {d|8} は整数の個数 N、2 行めは N 個の整数で、先頭から a[0]、a[1]、… と番号（添字）を付けて並べる。3 が 2 つあり、a[3] と a[7] にある。' },
+      { where: '出力', title: '何も出力しない', to: 'read', q: true,
+        text: '本の code 12.1 は、InsertionSort(a) を呼んだあとも、cout で何も出さない。標準出力は空のままで、答えは a の中身が小さい順に変わることである。' },
+      { where: '結果', title: 'a が小さい順に並ぶ', to: 'end', q: true, per: 1.2,
+        text: '並べ替えた後の a は {x|1、2、3、3、5、6、7、8}。2 つの 3 は、入力で前にあった a[3] の 3 が、後ろにあった a[7] の 3 より前に来る。等しい値の前後は入力のまま保たれる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面2 手で並べる（取り出す・比べる・ずらす・置く だけを見せる。コードの a には値の写しが残るが、手の場面では空いた箱にする）
+     ============================================================ */
+  const HLS = {
+    wide: { say: [40, 14, 880, 72, 't-lg'], x0: 86, y: 236, h: 76, w: 88, gap: 12, cls: 't-xxl', cardY: 170, card: [80, 54], tagDy: 36, bar: 384, vars: [192, 452, 280, 112, 16, 44], fly: 't-xxl' },
+    tall: { say: [10, 8, 480, 68, 't-md'], x0: 22, y: 176, h: 60, w: 50, gap: 8, cls: 't-xl', cardY: 122, card: [50, 44], tagDy: 34, stag: 16, bar: 318, vars: [12, 372, 232, 96, 12, 40], fly: 't-xl', vh: 424 }
+  };
+  // 小さい順に並んだ部分の帯（箱の l=0 番〜n-1 番の下）
+  function mkBar(g, C, y, label) {
+    const gg = S.g({}, g), p = S.path('', { cls: 'f-none w15 s-mid' }, gg), t = S.text(0, y + 17, label, { cls: 't-sm t-mid' }, gg);
+    return {
+      g: gg,
+      set(n) {
+        const on = n != null && n > 0;
+        gg.style.display = on ? '' : 'none';
+        if (!on) return;
+        const x1 = C.cx(0) - C.w / 2, x2 = C.cx(n - 1) + C.w / 2;
+        p.setAttribute('d', 'M' + x1 + ',' + (y - 7) + ' L' + x1 + ',' + y + ' L' + x2 + ',' + y + ' L' + x2 + ',' + (y - 7));
+        S.attrs(t, { x: x1 });
+      }
+    };
+  }
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, HL = tall ? HLS.tall : HLS.wide;
+    V.HL = HL;
+    V.say = A.say(g, HL.say[0], HL.say[1], HL.say[2], HL.say[3], '手でしていること', { cls: HL.say[4], lines: 2 });
+    V.a = A.cells(g, HL.x0, HL.y, N, { w: HL.w, h: HL.h, gap: HL.gap, cls: HL.cls, idxCls: 't-sm t-dim t-mono' });
+    V.hole = S.rect(0, HL.y, HL.w, HL.h, { rx: 4, cls: 'f-none s-x w2' }, g);
+    V.hole.setAttribute('stroke-dasharray', '7 5');
+    V.tags = [];
+    for (let k = 0; k < N; k++) V.tags.push(S.text(V.a.cx(k), HL.y + HL.h + HL.tagDy + (HL.stag && k % 2 ? HL.stag : 0), '', { cls: 't-c t-sm t-mid' }, g));
+    V.bar = mkBar(g, V.a, HL.bar, '小さい順に並んだ部分');
+    V.card = A.card(g, HL.card[0], HL.card[1], 'v', { cls: HL.cls, lcls: 't-sm t-mid' });
+    V.vars = A.vars(g, HL.vars[0], HL.vars[1], [['ncmp', '比べた回数'], ['nmv', 'ずらした回数']], { cols: 2, cw: HL.vars[2], nw: HL.vars[3], gx: HL.vars[4], h: HL.vars[5], cls: 't-xl', ncls: 't-md' });
+    V.fly = A.flyer(g, { cls: HL.fly, arc: 16 });
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + HL.vh);
+    return V;
+  }
+  function sayHand(ev, done) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'call': return ['a の 8 個を、a[1] から順に 1 つずつ取り出して並べ直す', 'a[0] は 1 個だけなので、初めから並んでいる'];
+      case 'take': return ['a[' + ev.from + '] の ' + s.v + ' を取り出して、v とする', '取り出した箱が空く。v は、空いた箱の上に置いておく'];
+      case 'cmp': {
+        const L = s.a[s.hole - 1];
+        return ['空いた箱の左隣の ' + L + ' と、v = ' + s.v + ' を比べる', done ? (ev.big ? L + ' は v より大きい。空いた箱へずらす' : L + ' は v より大きくない。ここで止める') : ''];
+      }
+      case 'shift': return ['a[' + ev.from + '] の ' + s.a[ev.to] + ' を、空いた a[' + ev.to + '] へ右にずらす', '空いた所は a[' + ev.from + '] に移る'];
+      case 'put': return [ev.front ? '空いた箱が先頭に着いた。左隣が無いので、比べずに置く' : '左隣が v より大きくないので、空いた箱に置く', 'v = ' + s.v + ' を a[' + s.j + '] に入れる。a[0]〜a[' + s.i + '] が小さい順になった'];
+    }
+    return ['', ''];
+  }
+  const HFLY = { take: 1, shift: 1, put: 1 };   // 値が動く事象は f = 1 で箱の中身を切り替える
+  const handVals = (s) => ({ ncmp: s.ncmp + ' 回', nmv: s.nmv + ' 回' });
+  function drawHand(V, cur, prev, f) {
+    const op = cur.op, c = cur.s, fl = !!HFLY[op];
+    const s = (fl ? f >= 1 : f >= 0.5) ? c : prev.s;
+    const HL = V.HL, flying = fl && f > 0 && f < 1, mid = HL.y + HL.h / 2;
+    const hv = (st, k) => (st.hole === k ? null : st.a[k]);
+    for (let k = 0; k < N; k++) {
+      let m = '';
+      if (op === 'take' && f < 1 && k === cur.from) m = 'cur';
+      else if (op === 'cmp' && k === c.hole - 1) m = 'cur';
+      else if (op === 'shift' && k === (f >= 1 ? cur.to : cur.from)) m = 'cur';
+      else if (op === 'put' && f >= 1 && k === c.j) m = 'hit';
+      V.a.val(k, hv(s, k)).mark(k, m);
+      const val = hv(s, k);
+      V.tags[k].textContent = val == null ? '' : tagOf(val, s.id[k]);
+    }
+    V.hole.style.display = s.hole != null ? '' : 'none';
+    if (s.hole != null) S.attrs(V.hole, { x: V.a.cx(s.hole) - V.a.w / 2 });
+    V.bar.set(s.sorted);
+    // 取り出した値 v の札。空いた箱の上にあり、空いた箱が動けば付いて動く
+    const holding = s.hole != null && s.v != null && !(op === 'put' && flying);
+    V.card.show(holding);
+    if (holding) {
+      const x = op === 'shift' && flying ? U.lerp(V.a.cx(prev.s.hole), V.a.cx(c.hole), f) : V.a.cx(s.hole), tg = tagOf(s.v, s.vid);
+      V.card.at(x, HL.cardY).val(s.v).box(op === 'cmp' && f >= 0.5 ? 'f-x-soft s-x w2' : 'f-sf s-mid w15');
+      V.card.l.textContent = 'v' + (tg ? '（' + tg + '）' : '');
+    }
+    let fa = null;
+    if (flying && op === 'take') fa = [c.v, V.a.cx(cur.from), mid, V.a.cx(cur.from), HL.cardY];
+    if (flying && op === 'shift') fa = [prev.s.a[cur.from], V.a.cx(cur.from), mid, V.a.cx(cur.to), mid];
+    if (flying && op === 'put') fa = [prev.s.v, V.a.cx(prev.s.hole), HL.cardY, V.a.cx(prev.s.hole), mid];
+    if (fa) V.fly.at(String(fa[0]), fa[1], fa[2], fa[3], fa[4], f); else V.fly.at(null, 0, 0, 0, 0, 0);
+    V.say.set(sayHand(cur, f >= 0.6).join('\n'));
+    const vals = handVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(handVals(prev.s), vals, ['ncmp', 'nmv']) : []);
+  }
+  const s2 = A.scene({
+    trace: T, per: 0.8, tall: true,
+    only: (e) => !!e.hand,
+    steps: [
+      { where: 'a[1]', title: '2 を取り出して、6 をずらす', to: 'i1',
+        text: 'a[1] の {d|2} を取り出して v にし、箱を空ける。空いた箱の左隣の 6 は v より大きいので、空いた箱へずらす。空いた箱は先頭に着き、比べる相手がいないので、そこに 2 を置く。' },
+      { where: 'a[2]', title: '8 は動かさない', to: 'i2', per: 0.9,
+        text: 'a[2] の {d|8} を取り出す。左隣の 6 は 8 より大きくないので、ずらさずに止め、空いた箱に 8 を戻す。比べたのは 1 回だけで、ずらしは 0 回になる。' },
+      { where: 'a[3]・a[4]', title: '大きい値だけ右へずらす', to: 'i4', per: 0.7,
+        text: '{d|3} は 8 と 6 を右へずらし、2 の手前で止まる。{d|5} も 8 と 6 をずらし、3 の手前で止まる。v より大きい間だけ左へ進み、v 以下の値に出会ったら、その右隣に置く。' },
+      { where: 'a[5]', title: '1 は先頭まで', to: 'i5', per: 0.75,
+        text: '{d|1} はどの値より小さいので、5 つの値を右へずらし、空いた箱が先頭まで進む。先頭には左隣が無く、比べる相手もいないので、そのまま 1 を置く。並んだ部分は 1、2、3、5、6、8 になる。' },
+      { where: 'a[6]', title: '7 は 1 つだけずらす', to: 'i6', per: 0.9,
+        text: '{d|7} は、左隣の 8 だけを右へずらし、次の 6 は 7 より大きくないので止まる。並んだ部分は 1、2、3、5、6、7、8 になる。残るのは a[7] の 3 だけである。' },
+      { where: 'a[7]', title: '等しい 3 の手前で止まる', to: 'i7', per: 0.75,
+        text: '最後の {d|3} は、8・7・6・5 を右へずらす。次の左隣は 3 で、v と等しく大きくないので、ずらさずに止める。この 3 は先にあった 3 の後ろに入り、2 つの 3 の順は入力のままになる。' },
+      { where: '回数', title: '20 回比べ、15 回ずらした', to: 'i7',
+        text: '並べ終えるまでに、比べたのは {x|20} 回、ずらしたのは {x|15} 回。どちらも入力の並びで変わり、入力が並んでいるほど少なくなる。場面4 で、4 つの入力の回数を比べる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+  A.check('例の比べた回数（本文の 20 回）', '20', String(T.s.ncmp));
+  A.check('例のずらした回数（本文の 15 回）', '15', String(T.s.nmv));
+
+  /* ============================================================
+     場面3 コードにする（コードの a には値の写しが残るので、箱の中身は本のコードの a そのもの）
+     ============================================================ */
+  const CL = {
+    wide: { w: 960, inp: [14, 14, 270, 78], out: [296, 14, 160, 78], cells: [46, 172], cardY: 146, ptrY: 240, bar: 284, vars: [14, 316, 214, 82, 12], say: [14, 464, 442, 76], code: [466, 14, 488] },
+    tall: { w: 500, inp: [10, 10, 236, 78], out: [256, 10, 234, 78], cells: [58, 172], cardY: 146, ptrY: 240, bar: 284, vars: [10, 316, 236, 82, 8], say: [10, 464, 480, 76], code: [6, 556, 488] }
+  };
+  function setupCode(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? CL.tall : CL.wide;
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    S.text(L.out[0] + L.out[2] / 2, L.out[1] + 56, '出力なし', { cls: 't-c t-md t-dim' }, g);
+    V.a = A.cells(g, L.cells[0], L.cells[1], N, { w: 42, h: 44, gap: 6, name: 'a', cls: 't-lg', ncls: 't-lg' });
+    V.bar = mkBar(g, V.a, L.bar, '小さい順に並んだ部分');
+    V.card = A.card(g, 44, 34, 'v', { cls: 't-lg', lcls: 't-sm t-mid' });
+    V.pi = A.pointer(g, 'i');
+    V.pj = A.pointer(g, 'j');
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['N', 'i', 'v', 'j', ['aj', 'a[j-1]'], null, ['ncmp', '比べた回数'], ['nmv', 'ずらした回数']], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2 });
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('12.1'), cls: 't-lg', lh: 18, show: [[6, 28], [31, 32]] });
+    V.fly = A.flyer(g, { cls: 't-lg', arc: 16 });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  // 行でしたことを、具体的な値で 2 行に書く
+  function sayCode(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'decl': return ['int N;  → 整数の箱 N を用意する', '要素数を入れる、main の変数'];
+      case 'read': return ev.to === 'N' ? ['cin >> N  → ' + s.N + ' を読む', '1 行めの ' + s.N + ' が、要素数 N に入る']
+        : ['cin >> a[' + ev.idx + ']  → ' + s.a[ev.idx] + ' を読む', '2 行めの ' + (ev.idx + 1) + ' 番めの値が、a[' + ev.idx + '] に入る'];
+      case 'alloc': return ['vector<int> a(N)  → ' + s.N + ' 個の箱を作る', '中身は次の行から読む'];
+      case 'call': return ['InsertionSort(a) を呼ぶ', 'a は参照渡し。関数が a を直接並べ替える'];
+      case 'size': return ['N = (int)a.size()  → ' + s.N, 'この N は関数の変数（main の N とは別）'];
+      case 'iloop': return s.i === 1 ? ['int i = 1  → i < N は 1 < ' + s.N + ' で true', 'a[0] だけの部分は並んでいるので、1 から']
+        : ['++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.N + ' で true', 'a[0]〜a[' + (s.i - 1) + '] は小さい順に並んでいる'];
+      case 'iexit': return ['++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.N + ' で false', 'for 文を出て、関数が終わる'];
+      case 'take': return ['int v = a[i]  → v = ' + s.v, 'a[' + s.i + '] の値を v にコピーする'];
+      case 'j0': return ['int j = i  → j = ' + s.j, 'j は、v を入れる箱の添字の候補'];
+      case 'jloop': return ev.dec ? ['--j で j = ' + s.j + '  → j > 0 は true', 'j が 1 つ左へ進む'] : ['j > 0  → ' + s.j + ' > 0 は true', 'まだ先頭ではないので、比べに進む'];
+      case 'jexit': return ['--j で j = ' + s.j + '  → j > 0 は false', '先頭に着いた。比べずに内側の for を出る'];
+      case 'cmp': return ['a[j-1] > v  → ' + s.a[s.j - 1] + ' > ' + s.v + ' は ' + ev.big, ev.big ? '左隣のほうが大きい。15 行めへ' : '左隣は v 以下。else の 17 行めへ'];
+      case 'shift': return ['a[j] = a[j-1]  → a[' + s.j + '] = ' + s.a[s.j], 'a[' + (s.j - 1) + '] にも同じ値が残る'];
+      case 'break': return ['break  → 内側の for を出る', 'v の入る箱は、いまの j'];
+      case 'put': return ['a[j] = v  → a[' + s.j + '] = ' + s.v, 'a[0]〜a[' + s.i + '] が小さい順になった'];
+    }
+    return ['', ''];
+  }
+  const idxOf = (st) => (st.j != null ? st.j : st.i);
+  const codeVals = (s) => ({ N: s.N, i: s.i, v: s.v, j: s.j, aj: s.j != null && s.j > 0 ? s.a[s.j - 1] : '', ncmp: s.i == null ? '' : s.ncmp, nmv: s.i == null ? '' : s.nmv });
+  function drawCode(V, cur, prev, f) {
+    const L = V.L, op = cur.op, c = cur.s, read = op === 'read', fl = op === 'take' || op === 'shift' || op === 'put';
+    const s = ((read || fl) ? f >= 1 : f >= 0.5) ? c : prev.s;
+    const flying = (read || fl) && f > 0 && f < 1, mid = L.cells[1] + 22;
+    V.code.at(cur.line);
+    V.inp.set(c.text).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.a.g.style.display = s.a.length ? '' : 'none';
+    const fin = op === 'iexit' && f >= 0.5;
+    for (let k = 0; k < N; k++) {
+      let m = '';
+      if (fin) m = 'hit';
+      else if (read && cur.to === 'a' && cur.idx === k && f < 1) m = 'cur';
+      else if (op === 'take' && f < 1 && k === cur.from) m = 'cur';
+      else if ((op === 'cmp' || op === 'break') && k === c.j - 1) m = 'cur';
+      else if (op === 'shift' && k === (f >= 1 ? cur.to : cur.from)) m = 'cur';
+      else if (op === 'put' && k === c.j) m = f >= 1 ? 'hit' : 'cur';
+      V.a.val(k, s.a[k]).mark(k, m);
+    }
+    V.bar.set(s.sorted);
+    // v の札は、v がある間、j（j が無い間は i）の箱の上にある
+    const cardOn = s.v != null && !(op === 'put' && flying);   // 置く間は、札が箱へ飛ぶので札を隠す（飛び終えると v の札は元の所に戻る）
+    V.card.show(cardOn);
+    if (cardOn) {
+      const i1 = idxOf(c), i0 = prev.s.v != null && c.v != null ? idxOf(prev.s) : i1;
+      const x = c.v != null ? U.lerp(V.a.cx(i0), V.a.cx(i1), U.clamp(f / 0.5, 0, 1)) : V.a.cx(idxOf(s));
+      V.card.at(x, L.cardY).val(s.v).box(op === 'cmp' && f >= 0.5 ? 'f-x-soft s-x w2' : 'f-sf s-mid w15');
+    }
+    // 添字 i・j の ▲。同じ箱を指すときは 1 つにまとめる
+    const iOn = s.i != null && s.i < N, jOn = s.j != null, merged = iOn && jOn && s.i === s.j;
+    const px = (key) => {
+      const a = c[key], b = prev.s[key];
+      return a != null && b != null && a < N && b < N ? U.lerp(V.a.cx(b), V.a.cx(a), U.clamp(f / 0.5, 0, 1)) : V.a.cx(s[key]);
+    };
+    V.pi.show(iOn).label(merged ? 'i = j' : 'i');
+    if (iOn) V.pi.at(px('i'), L.ptrY);
+    V.pj.show(jOn && !merged);
+    if (jOn && !merged) V.pj.at(px('j'), L.ptrY);
+    V.say.set(sayCode(cur).join('\n'));
+    const vals = codeVals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)) : []);
+    let fa = null;
+    if (flying && read) { const tk = V.inp.tok(cur.tok), to = cur.to === 'a' ? [V.a.cx(cur.idx), mid] : V.vars.center('N'); fa = [tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1]]; }
+    if (flying && op === 'take') fa = [c.v, V.a.cx(cur.from), mid, V.a.cx(cur.from), L.cardY];
+    if (flying && op === 'shift') fa = [prev.s.a[cur.from], V.a.cx(cur.from), mid, V.a.cx(cur.to), mid];
+    if (flying && op === 'put') fa = [c.v, V.a.cx(c.j), L.cardY, V.a.cx(c.j), mid];
+    if (fa) V.fly.at(String(fa[0]), fa[1], fa[2], fa[3], fa[4], f); else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    steps: [
+      { where: '25〜31 行め', title: 'main が読んで、関数を呼ぶ', to: 'call', per: 0.45,
+        text: 'main は、N と a を読み（25〜28 行め）、31 行めで InsertionSort(a) を呼ぶ。a は参照（&a）で渡るので、関数の中で並べ替えると、main の a がそのまま並べ替わる。' },
+      { where: '7〜12 行め', title: 'v を取り出す', to: 'i1:j0', per: 0.8,
+        text: '7 行めで N を取り、8 行めの for が i を 1 から回す。9 行めが a[1] の {d|2} を v にコピーし、12 行めが j を i と同じ 1 にする。j は、v を入れる箱の添字である。' },
+      { where: '13〜15・19 行め', title: '比べてずらし、置く', to: 'i1', per: 0.8,
+        text: '14 行めが a[0] の 6 と v の 2 を比べる。6 のほうが大きいので、15 行めが a[1] に 6 を写す。--j で j は 0 になり、13 行めの j > 0 が false で内側の for を出て、19 行めが a[0] に 2 を入れる。' },
+      { where: '14・17 行め', title: '大きくなければ break', to: 'i2', per: 0.8,
+        text: 'i = 2 の v は {d|8}。14 行めで左隣の 6 と比べると、6 は 8 より大きくない。else の 17 行めの break で内側の for を出て、19 行めが a[2] に 8 を入れ直す。ずらしは起きない。' },
+      { where: '13〜19 行め', title: 'i = 3、4 — 途中で止まる', to: 'i4', per: 0.4,
+        text: 'i = 3 の v は {d|3}。8 と 6 を 15 行めで右へ 1 つずつ写し、j は 3 から 1 へ進む。a[0] の 2 は 3 より大きくないので break し、a[1] に 3 を入れる。i = 4 の 5 も、8 と 6 を写して a[2] に入る。' },
+      { where: '13 行め', title: 'i = 5 — 先頭まで', to: 'i5', per: 0.4,
+        text: 'i = 5 の v は {d|1}。どの値より小さいので、14 行めが 5 回とも true になり、5 回写して j は 0 に着く。13 行めの j > 0 が false になり、比べずに内側の for を出て、a[0] に 1 を入れる。' },
+      { where: '14 行め', title: 'i = 6、7 — 等しい 3 は動かさない', to: 'i7', per: 0.35,
+        text: 'i = 6 の 7 は、8 だけを写して止まる。i = 7 の v は {d|3} で、8・7・6・5 を写す。次に a[2] の 3 と比べる 14 行めは 3 > 3 で false。break して、先にある 3 の後ろの a[3] に入る。' },
+      { where: '8 行め', title: '外側の for が終わる', to: 'end', per: 0.8,
+        text: 'i が 8 になり、8 行めの i < N が false になって、関数が終わる。a は 1、2、3、3、5、6、7、8 になり、main の a もこの並びになる。14 行めは 20 回、15 行めは 15 回動いた。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 回数（同じ追跡 run() を 4 つの入力で動かし、比べた回数・ずらした回数を数える）
+     ============================================================ */
+  const KIND4 = [['12.1-f-sorted', '並んでいる入力'], ['12.1-f-almost', 'ほとんど並んでいる入力'], ['12.1-f', '例の入力（場面2・3）'], ['12.1-f-rev', '逆順の入力']];
+  const R4 = KIND4.map(([id, name]) => {
+    const c = A.caseOf(id), t = run(c.in);
+    A.check('code 12.1（例 ' + id + '）', t.s.a.join(' ') + '\n', c.out);
+    return { id, name, arr: t.s.inp.slice(), ncmp: t.s.ncmp, nmv: t.s.nmv, nbrk: t.s.nbrk };
+  });
+  // 本文の数と式を、追跡の数と照らす
+  const invOf = (a) => { let n = 0; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) if (a[i] > a[j]) n++; return n; };
+  R4.forEach((r) => A.check('ずらした回数 = 入力の逆転の数（' + r.id + '）', String(invOf(r.arr)), String(r.nmv)));
+  R4.forEach((r) => A.check('比べた回数 = ずらした回数 + 止まった回数（' + r.id + '）', String(r.ncmp), String(r.nmv + r.nbrk)));
+  A.check('例の止まった回数（本文の 5 回）', '5', String(R4[2].nbrk));
+  A.check('並んだ入力の比べた回数は N − 1', String(N - 1), String(R4[0].ncmp));
+  A.check('逆順の入力の比べた回数は N(N − 1) / 2', String(N * (N - 1) / 2), String(R4[3].ncmp));
+  A.check('場面4 の本文の比べた回数（7・8・20・28）', '7/8/20/28', R4.map((r) => r.ncmp).join('/'));
+  A.check('場面4 の本文のずらした回数（0・1・15・28）', '0/1/15/28', R4.map((r) => r.nmv).join('/'));
+  const TAB = [[N, 'N = ' + N], [100, 'N = 100'], [1000, 'N = 1000']].map(([n, name]) => [name, n - 1, n * (n - 1) / 2]);
+  A.check('場面4 の本文の表（N = 1000 は 999 と 499500）', '999/499500', TAB[2][1] + '/' + TAB[2][2]);
+
+  const T4 = A.trace({ q: 0, tab: false });
+  R4.forEach((r, k) => { T4.ev(null, (s) => { s.q = k + 1; }, { op: 'row', k }); T4.tag('r' + k); });
+  T4.ev(null, (s) => { s.tab = true; }, { op: 'tab' }); T4.tag('tab');
+  const C4 = {
+    wide: { w: 960, head: [[40, 62], [470, 62]], y0: 96, pitch: 104, cx: 40, cell: [40, 38, 6], bx: 470, by: 14, bh: 30, scale: 14, cnt: 38, sub: [470, 70], lab: 0, grid: [340, 170, 250, 52] },
+    tall: { w: 500, head: [[69, 24], [69, 24]], y0: 52, pitch: 142, cx: 69, cell: [40, 38, 6], bx: 69, by: 64, bh: 26, scale: 11, cnt: 83, sub: [69, 112], lab: 0, grid: [100, 140, 190, 52], h: 604 }
+  };
+  function setupCount(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? C4.tall : C4.wide;
+    V.L = L;
+    V.rows = R4.map((r, k) => {
+      const y = L.y0 + k * L.pitch, o = { y, g: S.g({}, g) };
+      o.name = S.text(L.cx, y, r.name, { cls: 't-md t-mid' }, o.g);
+      o.cells = A.cells(o.g, L.cx, y + 10, N, { w: L.cell[0], h: L.cell[1], gap: L.cell[2], idx: false, cls: 't-lg' });
+      o.cells.vals(r.arr);
+      o.bar = S.rect(L.bx, y + L.by, 0, L.bh, { rx: 3, cls: 'f-d-soft s-d w2' }, o.g);
+      o.cnt = S.text(L.bx, y + L.cnt, '', { cls: 't-xl t-b' }, o.g);
+      o.sub = S.text(L.sub[0], y + L.sub[1], 'ずらした回数 ' + r.nmv + ' 回', { cls: 't-md t-mid' }, o.g);
+      return o;
+    });
+    // 棒の 0 の線と見出し
+    const top = L.y0 - 26;
+    V.chart = S.g({}, g);   // 見出しと 0 の線（表の段階では隠す）
+    if (!tall) {
+      S.text(L.head[0][0], L.head[0][1], '入力（N = ' + N + '）', { cls: 't-sm t-mid' }, V.chart);
+      S.text(L.head[1][0], L.head[1][1], '14 行めで比べた回数（棒の長さ）', { cls: 't-sm t-mid' }, V.chart);
+      S.line(L.bx, top + 8, L.bx, L.y0 + 3 * L.pitch + 48, { cls: 's-rule w1' }, V.chart);
+    } else {
+      S.text(L.head[0][0], L.head[0][1], '入力（N = ' + N + '）と、14 行めで比べた回数（棒の長さ）', { cls: 't-sm t-mid' }, V.chart);
+    }
+    V.tab = S.g({}, g);
+    V.grid = A.grid(V.tab, L.grid[0], L.grid[1], 4, 2, { w: L.grid[2], h: L.grid[3], gap: 6, rowNames: TAB.map((r) => r[0]).concat('式'), colNames: ['並んだ入力', '逆順の入力'], colTitle: '14 行めで比べた回数', cls: 't-xl', hcls: 't-md t-mid t-mono' });
+    TAB.forEach((r, i) => { V.grid.val(i, 0, r[1]).val(i, 1, r[2]); });
+    V.grid.val(3, 0, 'N − 1').val(3, 1, 'N(N − 1) / 2').mark(3, 0, 'done').mark(3, 1, 'done');
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
+    return V;
+  }
+  function drawCount(V, cur, prev, f) {
+    const op = cur.op, L = V.L;
+    const q = op === 'row' ? cur.k : cur.s.q;            // 棒まで見せ終えた行の数
+    const tab = op === 'tab' ? f >= 0.5 : cur.s.tab;
+    V.rows.forEach((o, k) => {
+      const growing = op === 'row' && k === cur.k, p = growing ? f : k < q ? 1 : 0, newest = (op === 'row' ? cur.k : cur.s.q - 1) === k;
+      o.g.style.display = !tab && p > 0 ? '' : 'none';
+      const w = R4[k].ncmp * L.scale * p;
+      S.attrs(o.bar, { width: Math.max(0, w) });
+      S.attrs(o.cnt, { x: L.bx + w + 10, text: p >= 0.9 ? R4[k].ncmp + ' 回' : '' });
+      o.name.setAttribute('class', 't-md ' + (newest ? 't-b' : 't-mid'));
+      o.sub.style.display = p >= 0.9 ? '' : 'none';
+    });
+    V.chart.style.display = tab ? 'none' : '';
+    V.tab.style.display = tab ? '' : 'none';
+  }
+  const s4 = A.scene({
+    trace: T4, per: 1.3, tall: true,
+    steps: [
+      { where: '並んだ入力', title: '1 回ずつ比べて終わる', to: 'r0',
+        text: 'すでに小さい順に並んでいると、どの値も左隣と 1 回比べるだけで止まる。14 行めは N − 1 回、8 個なら {x|7} 回で、15 行めのずらしは 0 回になる。' },
+      { where: 'ほとんど並んだ入力', title: '1 か所の入れ替わり', to: 'r1',
+        text: '5 と 4 だけが入れ替わった入力では、ずらしは 1 回で、比べるのは {x|8} 回。N − 1 回より 1 回多いだけである。ずらしが少ない入力なら、手間は N に近い大きさで済む。' },
+      { where: '例の入力', title: '場面2・3 の入力', to: 'r2',
+        text: '場面2・3 の入力では、{x|20} 回比べ、15 回ずらした。ずらした 15 回は 14 行めが true になった比べで、残る 5 回は、左隣が v 以下と分かって break した比べである。' },
+      { where: '逆順の入力', title: '最も多いとき', to: 'r3',
+        text: '8 個が大きい順だと、i 番めの値は、前にある i 個すべてを越えるので、比べるのは 1 + 2 + … + 7 = {x|28} 回、ずらしも 28 回。N(N − 1) / 2 回で、N の 2 乗に比例して増える。' },
+      { where: 'N を増やす', title: 'N = 1000 なら', to: 'tab', per: 0.8,
+        text: 'N = 1000 なら、並んだ入力は 999 回、逆順は {x|499500} 回。N が 10 倍になると、逆順の回数は約 100 倍になる。最悪の手間は N の 2 乗に比例し、O(N²) と書く。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCount(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCount(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>
