@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>for 文の回数を数える — アルゴリズム — 透き通る</title>
+<meta name="description" content="一重・二重・2 ずつ増やす 3 つの for 文で、本体が何回動くかを、手で数える手順と本のコード（code 2.1・2.2・2.3）の 1 行ずつの実行で見る。N を 10・100・1000 にしたときの回数も並べる。">
+<meta property="og:title" content="for 文の回数を数える — アルゴリズム — 透き通る">
+<meta property="og:description" content="一重・二重・2 ずつ増やす for 文で、本体が何回動くかを、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">for 文の回数を数える</h1>
+    <p class="standfirst">for 文の本体が何回動くかを数えると、N が増えたときにプログラムの手間がどれだけ増えるかを見積もれる。このページでは、本の code 2.1・2.2・2.3 を例の N で動かし、一重の for 文は N 回、二重の for 文は N × N 回、2 ずつ増やす for 文は ⌊N/2⌋ 回になることを、手で数える手順とコードの 1 行ずつの実行で見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>N を読むだけで、何も出力しないコードもある。見るのは本体が動いた回数。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で数える</a><p>5 つの箱、4 × 4 のマス、N 以下の偶数を、手で 1 つずつ数える。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>一重の for 文</a><p>code 2.1。N = 5 で、本体は 5 回動く。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>二重の for 文</a><p>code 2.2。N = 4 で、4 × 4 のマスが 1 つずつ埋まる。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>偶数の列挙</a><p>code 2.3。i を 2 ずつ増やし、N 以下の偶数を出す。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>N を大きくすると</a><p>N = 10・100・1000 の回数と、O 記法。</p></li>
+      <li><a href="#s7" data-go="7"><span class="n">7</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰めた。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 出力が無くても、回数は数えられる</h2>
+    <p class="sh-meta"><span class="chip">N = 5・4・9</span><span class="chip">出力なし・偶数</span><span class="chip">本体の回数</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 2.1 と 2.2 は整数 N を 1 つ読むだけで、何も出力しない。ここで見るのは、for 文の本体が何回動くかである。code 2.3 は N 以下の偶数を出力する。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">出力の無いコードの動きは、変数 <code>count</code> の値で確かめる。g++ 15.2 で動かした出力も、2.1 と 2.2 は空、2.3 は偶数を 1 行ずつだった。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="3 つのコードごとに、標準入力の N、プログラム、標準出力、for 文の本体が動いた回数を並べた図。code 2.1 と 2.2 の標準出力は空"></svg></div>
+    <figcaption>図1　コードごとの標準入力・プログラム・標準出力と、本体が動いた回数。2.1 と 2.2 は出力が空で、2.3 だけが偶数を 1 行ずつ出力する。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で数える ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で数える" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で数える — 箱・マス・偶数を 1 つずつ</h2>
+    <p class="sh-meta"><span class="chip">N = 5</span><span class="chip">N = 4</span><span class="chip">N = 9</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、本体が動く回数を手で数える。一重は箱を 1 つずつ、二重は N × N のマスを 1 つずつ、偶数は 2 から 2 つおきに数える。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">本体が 1 回動くたびに、数えるものが 1 つ増える。i と j は、どの箱・マスを数えているかを決めるだけで、数える回数そのものは変えない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="数える対象の図。一重は 5 つの箱、二重は 4 行 4 列のマス、偶数は 1 から 10 の数の列。数えるたびに箱やマスに回数が入り、変数の欄に N と数えた回数を出す"></svg></div>
+    <figcaption>図2　数えた箱やマスには、そこまでの回数が入る。偶数の列では、書いた数が色付きになる。変数の欄は N と数えた回数（偶数では書いた数）。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 一重の for 文 ================= -->
+<section class="scene sc-anim" id="s3" data-tab="一重の for 文" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>一重の for 文 — code 2.1 は N 回</h2>
+    <p class="sh-meta"><span class="chip">code 2.1</span><span class="chip">for 文</span><span class="chip">++count</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手で数えた操作を C++ にしたのが code 2.1 である。for 文が箱の番号 i を 0 から N − 1 まで動かし、本体の <code>++count</code> が 1 回ごとに数える。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">i は 0 から始まり、条件が <code>i &lt; N</code> なので、i のとる値は 0〜N − 1 の N 通りである。条件を <code>i &lt;= N</code> にすると、本体は N + 1 回動く。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 2.1 の全 12 行と、実行中の行の照らし。標準入力と標準出力、i ごとの箱の列と添字 i、変数 N・i・count の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 2.1（照らした行がいま実行した行）と、その行を実行した後の箱と変数。箱 i には、i の回で数えたあとの count が入る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 二重の for 文 ================= -->
+<section class="scene sc-anim" id="s4" data-tab="二重の for 文" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>二重の for 文 — code 2.2 は N × N 回</h2>
+    <p class="sh-meta"><span class="chip">code 2.2</span><span class="chip">入れ子の for 文</span><span class="chip">i・j</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">for 文の本体の中に for 文を入れたのが code 2.2 である。外側の i が決まるたびに内側の j が 0 から N − 1 まで動くので、<code>++count</code> は N × N 回動く。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">外側が N 回、内側も N 回なので、内側の本体の回数は掛け算で N × N になる。N = 4 のとき、i と j の組は (0, 0) から (3, 3) までの 16 通りである。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 2.2 の全 14 行と、実行中の行の照らし。標準入力と標準出力、4 行 4 列のマスと i・j の名前、変数 N・i・j・count の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 2.2 と、その行を実行した後のマスと変数。マス (i, j) には、そこで数えたあとの count が入り、行ごとに埋まっていく。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 偶数の列挙 ================= -->
+<section class="scene sc-anim" id="s5" data-tab="偶数の列挙" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>偶数の列挙 — code 2.3 は 2 ずつ増やす</h2>
+    <p class="sh-meta"><span class="chip">code 2.3</span><span class="chip">i += 2</span><span class="chip">⌊N/2⌋ 回</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">2 から N 以下の偶数を出力するのが code 2.3 である。for 文は i を 2 から始めて 2 ずつ増やし、本体は、そのときの i を 1 行出力する。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">⌊N/2⌋ は、N を 2 で割って小数点以下を切り捨てた数である。N = 9 なら 4、N = 10 なら 5 で、どちらも出力された行の数と一致する。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 2.3 の全 11 行と、実行中の行の照らし。標準入力と標準出力、1 から 12 までの数の列と添字 i、変数 N と i の表、その行でしたことの説明"></svg></div>
+    <figcaption>図5　本の code 2.3 と、その行を実行した後の数の列と変数。数の列は、i が取りうる値のうち 1〜12 で、出力した数が色付きになる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 N を大きくすると ================= -->
+<section class="scene sc-anim" id="s6" data-tab="N を大きくすると" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>N を大きくすると — 回数の伸び方</h2>
+    <p class="sh-meta"><span class="chip">N = 10・100・1000</span><span class="chip">O 記法</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">3 つのコードで、N を 10・100・1000 にしたときの本体の回数を並べる。N が増えたときの伸び方は、回数の式（N、N × N、⌊N/2⌋）で決まる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">表の数は、for 文の式から数えた本体の回数であり、実行時間ではない。実際にかかる時間は、本体 1 回の重さや計算機によって変わる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="3 つのコードの行と、回数の式、N が 10・100・1000 のときの本体の回数、N を 10 倍にしたときの倍率、O 記法の列を並べた表"></svg></div>
+    <figcaption>図6　コードごとの回数の式と、N = 10・100・1000 のときの回数。N を 100 から 1000 にしたときの倍率と、定数倍を省いた O 記法も並べた。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 7 まとめ ================= -->
+<section class="scene sc-wrap" id="s7" data-tab="まとめ" aria-labelledby="h-s7">
+  <header class="sh a-sh">
+    <h2 id="h-s7"><span class="n">7</span>まとめ — 回数は、for 文の式から数える</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>i を 0 から 1 ずつ増やして <code>i &lt; N</code> の間くり返す一重の for 文は、本体が N 回動く（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>二重の for 文は、外側の回数と内側の回数の積だけ最も内側の本体が動く。どちらも N 回なら N × N 回である（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>i を 2 ずつ増やす for 文は、N 以下の偶数の個数だけ動く。N を 2 で割って切り捨てた ⌊N/2⌋ 回である（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>N を 10 倍にすると、一重の回数は 10 倍、二重は 100 倍になる。偶数の列挙も、N = 100 から 1000 では 10 倍である（<a class="xref" href="#s6" data-go="6">6</a>）。</li>
+      <li>回数の式から定数倍を省いて、N や N² で書く記法が O 記法である。⌊N/2⌋ 回も、O(N) と書く（<a class="xref" href="#s6" data-go="6">6</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>本体の回数</th><td>for 文の条件が成り立つ間に、波括弧の中が実行される回数。数える変数 <code>count</code> は、本体が 1 回動くたびに 1 増える。</td></tr>
+        <tr><th>入れ子の for 文</th><td>for 文の本体の中に、別の for 文がある形。内側の本体の回数は、外側と内側の回数の積になる。</td></tr>
+        <tr><th>⌊x⌋</th><td>x 以下で最大の整数（小数点以下の切り捨て）。⌊9/2⌋ は 4、⌊10/2⌋ は 5。</td></tr>
+        <tr><th><code>i += 2</code></th><td><code>i = i + 2</code> と同じ。i を 2 だけ増やす。</td></tr>
+        <tr><th>O 記法</th><td>手間の増え方を、定数倍を省いて N や N² の形で書く記法。O(N)、O(N²) と書く。</td></tr>
+        <tr><th>O(N²)</th><td>N が 10 倍になると回数が 100 倍になる増え方。二重の for 文がこの形になる。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-2-1" data-code="2.1">
+#include <iostream>
+using namespace std;
+
+int main() {
+    int N;
+    cin >> N;
+
+    int count = 0;
+    for (int i = 0; i < N; ++i) {
+        ++count;
+    }
+}
+</script>
+<script type="text/plain" id="src-2-2" data-code="2.2">
+#include <iostream>
+using namespace std;
+
+int main() {
+    int N;
+    cin >> N;
+
+    int count = 0;
+    for (int i = 0; i < N; ++i) {
+        for (int j = 0; j < N; ++j) {
+            ++count;
+        }
+    }
+}
+</script>
+<script type="text/plain" id="src-2-3" data-code="2.3">
+#include <iostream>
+using namespace std;
+
+int main() {
+    int N;
+    cin >> N;
+
+    for (int i = 2; i <= N; i += 2) {
+        cout << i << endl;
+    }
+}
+</script>
+<!-- 例（2.1・2.2 は何も出力しない。out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "2.1", "code": "2.1", "in": "5\n", "out": "" },
+  { "id": "2.2", "code": "2.2", "in": "4\n", "out": "" },
+  { "id": "2.3-odd", "code": "2.3", "in": "9\n", "out": "2\n4\n6\n8\n" },
+  { "id": "2.3-even", "code": "2.3", "in": "10\n", "out": "2\n4\n6\n8\n10\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = { '2.1': A.src('src-2-1'), '2.2': A.src('src-2-2'), '2.3': A.src('src-2-3') };
+
+  /* ============================================================
+     追跡: 本のコードを 1 行ずつ写し、行ごとに状態を積む
+     状態: k 読んだ語の数、N、i・j、count、pass（2.1: i ごとの ++count のあとの count）、grid（2.2: (i, j) ごとの同じ値）、out 標準出力
+     ============================================================ */
+  const base = (more) => Object.assign({ k: 0, N: null, i: null, count: null, out: '' }, more);
+  function readN(T, io) {
+    T.ev(5, null, { op: 'decl' });
+    T.ev(6, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', tok: 0 });
+    T.tag('read');
+  }
+
+  // code 2.1: 一重の for 文。本体 ++count は 10 行め
+  function run21(c) {
+    const io = A.cin(c.in), T = A.trace(base({ pass: [] }));
+    readN(T, io);
+    T.ev(8, (s) => { s.count = 0; s.pass = new Array(s.N).fill(null); }, { op: 'init' }); T.tag('init');
+    for (let i = 0; ; ++i) {
+      const go = i < T.s.N;
+      T.ev(9, (s) => { s.i = i; }, { op: go ? 'loop' : 'exit' });
+      if (!go) break;
+      T.ev(10, (s) => { s.count++; s.pass[i] = s.count; }, { op: 'inc', i });
+      T.tag('i' + i);
+    }
+    T.tag('end');
+    T.ev(12, (s) => { s.i = null; }, { op: 'fin' }); T.tag('fin');   // main を出ると i も無い（count は答えとして残す）
+    A.check('code 2.1（例 ' + c.id + '）の出力', T.s.out, c.out);
+    A.check('code 2.1（例 ' + c.id + '）の count', T.s.count, T.s.N);
+    return T;
+  }
+  // code 2.2: 二重の for 文。本体 ++count は 11 行め
+  function run22(c) {
+    const io = A.cin(c.in), T = A.trace(base({ j: null, grid: [] }));
+    readN(T, io);
+    T.ev(8, (s) => { s.count = 0; s.grid = Array.from({ length: s.N }, () => new Array(s.N).fill(null)); }, { op: 'init' }); T.tag('init');
+    for (let i = 0; ; ++i) {
+      const go = i < T.s.N;
+      T.ev(9, (s) => { s.i = i; s.j = null; }, { op: go ? 'loop' : 'exit' });   // j は内側の for 文の変数なので、外側の条件を見る時点では無い
+      if (!go) break;
+      for (let j = 0; ; ++j) {
+        const gj = j < T.s.N;
+        T.ev(10, (s) => { s.j = j; }, { op: gj ? 'jloop' : 'jexit', i, j });
+        if (!gj) break;
+        T.ev(11, (s) => { s.count++; s.grid[i][j] = s.count; }, { op: 'inc', i, j });
+      }
+      T.tag('r' + i);
+    }
+    T.tag('end');
+    T.ev(14, (s) => { s.i = null; }, { op: 'fin' }); T.tag('fin');
+    A.check('code 2.2（例 ' + c.id + '）の出力', T.s.out, c.out);
+    A.check('code 2.2（例 ' + c.id + '）の count', T.s.count, T.s.N * T.s.N);
+    return T;
+  }
+  // code 2.3: i を 2 から 2 ずつ増やして出力する。本体は 9 行め
+  function run23(c) {
+    const io = A.cin(c.in), T = A.trace(base({}));
+    readN(T, io);
+    for (let i = 2; ; i += 2) {
+      const go = i <= T.s.N;
+      T.ev(8, (s) => { s.i = i; }, { op: go ? 'loop' : 'exit' });
+      if (!go) break;
+      T.ev(9, (s) => { s.out += i + '\n'; }, { op: 'out', i });
+      T.tag('i' + i);
+    }
+    T.tag('end');
+    T.ev(11, (s) => { s.i = null; }, { op: 'fin' }); T.tag('fin');
+    A.check('code 2.3（例 ' + c.id + '）の出力', T.s.out, c.out);
+    A.check('code 2.3（例 ' + c.id + '）の回数', T.s.out.split('\n').length - 1, Math.floor(T.s.N / 2));
+    return T;
+  }
+  const T21 = run21(A.caseOf('2.1')), T22 = run22(A.caseOf('2.2')), T23 = run23(A.caseOf('2.3-odd')), T23e = run23(A.caseOf('2.3-even'));
+
+  /* ============================================================
+     場面1 入力と出力（3 つのコードの結果は、上の追跡の結果を使う）
+     ============================================================ */
+  const times23 = (T) => T.s.out.split('\n').length - 1;
+  const ROWS = [
+    { code: '2.1', name: '一重の for 文', c: A.caseOf('2.1'), N: T21.s.N, times: T21.s.count, out: T21.s.out, form: () => '= N' },
+    { code: '2.2', name: '二重の for 文', c: A.caseOf('2.2'), N: T22.s.N, times: T22.s.count, out: T22.s.out, form: () => '= N × N = ' + T22.s.N + ' × ' + T22.s.N },
+    { code: '2.3', name: '2 ずつ増やす for 文', c: A.caseOf('2.3-odd'), N: T23.s.N, times: times23(T23), out: T23.s.out, form: () => '= ⌊N/2⌋ = ⌊' + T23.s.N + '/2⌋' }
+  ];
+  const IO = A.trace({ q: 0 });
+  ROWS.forEach((r, k) => { IO.ev(null, (s) => { s.q = k + 1; }, { op: 'q', k }); IO.tag('q' + k); });
+  // 広い画面は 1 行に横並び（入力・プログラム・出力・回数）、スマートフォンは回数の欄を行の下に置く
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {};
+    V.rows = ROWS.map((r, k) => {
+      const o = {}, y = tall ? 10 + k * 206 : 28 + k * 176;
+      o.g = S.g({}, g);
+      S.text(tall ? 10 : 40, y + 12, 'code ' + r.code, { cls: 't-md t-mono t-b' }, o.g);
+      S.text(tall ? 82 : 112, y + 12, r.name, { cls: 't-md t-mid' }, o.g);
+      if (tall) {
+        o.inp = A.term(o.g, 10, y + 24, 100, 70, '標準入力', { cls: 't-xl', fs: 19, lh: 26 });
+        S.arrow(o.g, 114, y + 59, 138, y + 59, 'mid');
+        S.rect(142, y + 41, 88, 36, { rx: 6, cls: 'f-in s-mid w15' }, o.g);
+        S.text(186, y + 64, 'code ' + r.code, { cls: 't-c t-md t-mono t-b' }, o.g);
+        S.arrow(o.g, 234, y + 59, 258, y + 59, 'mid');
+        o.out = A.term(o.g, 262, y + 24, 228, 126, '標準出力', { cls: 't-xl', fs: 19, lh: 24 });
+        o.none = S.text(274, y + 66, '何も出力しない', { cls: 't-lg t-dim' }, o.g);
+        S.rect(10, y + 158, 480, 40, { rx: 6, cls: 'f-sf s-rule w1' }, o.g);
+        S.text(22, y + 183, '本体が動いた回数', { cls: 't-sm t-dim' }, o.g);
+        o.num = S.text(300, y + 186, '', { cls: 't-c t-xl t-mono t-d t-b' }, o.g);
+        S.text(482, y + 183, r.form(), { cls: 't-end t-md t-mono t-mid' }, o.g);
+      } else {
+        o.inp = A.term(o.g, 40, y + 28, 130, 84, '標準入力', { cls: 't-xxl', fs: 26, lh: 46 });
+        S.arrow(o.g, 176, y + 70, 216, y + 70, 'mid');
+        S.rect(220, y + 50, 116, 40, { rx: 6, cls: 'f-in s-mid w15' }, o.g);
+        S.text(278, y + 75, 'code ' + r.code, { cls: 't-c t-md t-mono t-b' }, o.g);
+        S.arrow(o.g, 340, y + 70, 380, y + 70, 'mid');
+        o.out = A.term(o.g, 384, y + 28, 230, 138, '標準出力', { cls: 't-xl', fs: 19, lh: 26 });
+        o.none = S.text(398, y + 74, '何も出力しない', { cls: 't-lg t-dim' }, o.g);
+        S.rect(650, y + 28, 270, 138, { rx: 6, cls: 'f-sf s-rule w1' }, o.g);
+        S.text(662, y + 46, '本体が動いた回数', { cls: 't-xs t-dim' }, o.g);
+        o.num = S.text(785, y + 108, '', { cls: 't-c t-xxl t-mono t-d t-b' }, o.g);
+        S.text(785, y + 144, r.form(), { cls: 't-c t-md t-mono t-mid' }, o.g);
+      }
+      o.inp.set(r.c.in);
+      return o;
+    });
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + (10 + ROWS.length * 206));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const moving = cur.op === 'q', s = moving && f < 1 ? prev.s : cur.s;
+    V.rows.forEach((o, k) => {
+      const now = moving && cur.k === k, on = k < s.q || (now && f > 0);
+      // まだ説明していない行は薄く置いておく（図の組み立ては段階で変えない）
+      o.g.style.opacity = on ? '' : '0.28';
+      const grow = now ? U.clamp((f - 0.3) / 0.7, 0, 1) : 1;
+      o.num.textContent = on ? String(Math.round(ROWS[k].times * grow)) + ' 回' : '';
+      o.out.set(on ? ROWS[k].out : '');
+      o.none.style.display = on && !ROWS[k].out ? '' : 'none';
+    });
+  }
+  const s1 = A.scene({
+    trace: IO, per: 1.6, tall: true,
+    steps: [
+      { where: 'code 2.1', title: '出力は無く、回数を数える', to: 'q0',
+        text: 'code 2.1 は N を 1 つ読み、何も出力しない。答えの代わりに、for 文の本体が何回動いたかを見る。例の N は {d|5} で、本体は 5 回動く。' },
+      { where: 'code 2.2', title: '二重でも出力は無い', to: 'q1',
+        text: 'code 2.2 も何も出力しない。N = {d|4} のとき、本体は 4 × 4 = {d|16} 回動く。一重なら 4 回のところが、二重では 16 回になる。' },
+      { where: 'code 2.3', title: '偶数を出力する', to: 'q2',
+        text: 'code 2.3 は N 以下の偶数を 1 行ずつ出力する。N = {d|9} なら 2・4・6・8 の 4 行で、本体が動いた回数は出力の行数と同じ {d|4} 回である。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で数える（追跡のうち、数える・書く・終わるの事象だけ。一重・二重・偶数でそれぞれの追跡を使う）
+     ============================================================ */
+  const N1 = T21.s.N, N2 = T22.s.N, N3 = T23.s.N, NB = N3 + 1;   // 偶数の列は、N を超える最初の数（10）までの NB 個
+  const VAR_HAND = { cols: 2, cw: 280, nw: 110, gx: 16, h: 44, cls: 't-xl', ncls: 't-md' };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, H = {}, cx = tall ? 250 : 480;
+    const VH = tall ? { cols: 2, cw: 236, nw: 100, gx: 8, h: 40, cls: 't-xl', ncls: 't-md' } : VAR_HAND;
+    H.say = S.text(cx, tall ? 36 : 96, '', { cls: 't-c ' + (tall ? 't-lg' : 't-xl') }, g);
+    // 一重: N1 個の箱
+    H.one = S.g({}, g);
+    S.text(cx, tall ? 90 : 196, '箱を 1 つ数えるたびに、そこまでの回数を書き込む', { cls: 't-c t-md t-mid' }, H.one);
+    const bw = tall ? 82 : 96, bg = tall ? 8 : 14;
+    H.oneC = A.cells(H.one, cx - (N1 * (bw + bg) - bg) / 2, tall ? 104 : 220, N1, { w: bw, h: tall ? 70 : 84, gap: bg, cls: 't-xxl', idxCls: 't-sm t-dim t-mono' });
+    if (tall) S.text(cx, 208, '添字 i', { cls: 't-c t-xs t-dim' }, H.one);
+    else S.text(H.oneC.x - 10, 327, '添字 i', { cls: 't-end t-xs t-dim' }, H.one);
+    H.oneV = A.vars(H.one, tall ? 10 : 40, tall ? 250 : 440, [['N', 'N'], ['count', '数えた回数']], VH);
+    // 二重: N2 × N2 のマス
+    H.two = S.g({}, g);
+    const gw = tall ? 70 : 84, gh = tall ? 44 : 56;
+    H.twoG = A.grid(H.two, cx - (N2 * (gw + 4) - 4) / 2, tall ? 100 : 150, N2, N2, { w: gw, h: gh, gap: 4, cls: tall ? 't-lg' : 't-xl' });
+    H.twoR = [], H.twoC = [];
+    for (let i = 0; i < N2; i++) H.twoR.push(S.text(H.twoG.x - (tall ? 8 : 12), H.twoG.cy(i) + 4, 'i = ' + i, { cls: 't-end t-sm t-mono t-dim' }, H.two));
+    for (let j = 0; j < N2; j++) H.twoC.push(S.text(H.twoG.cx(j), tall ? 91 : 141, 'j = ' + j, { cls: 't-c t-sm t-mono t-dim' }, H.two));
+    H.twoV = A.vars(H.two, tall ? 10 : 40, tall ? 316 : 440, [['N', 'N'], ['count', '数えた回数']], VH);
+    // 偶数: 1〜NB の数の列
+    H.ev = S.g({}, g);
+    S.text(cx, tall ? 90 : 196, 'N 以下の偶数だけを書く。N を超えたら止める', { cls: 't-c t-md t-mid' }, H.ev);
+    const ew = tall ? 42 : 66, eg = tall ? 4 : 8;
+    H.evC = A.cells(H.ev, cx - (NB * (ew + eg) - eg) / 2, tall ? 104 : 220, NB, { w: ew, h: tall ? 52 : 64, gap: eg, idx: false, cls: 't-xl' });
+    for (let k = 0; k < NB; k++) H.evC.val(k, k + 1);
+    const names = [['N', 'N'], ['times', '書いた数'], ['wrote', '書いた偶数']];
+    H.evV = tall ? A.vars(H.ev, 10, 200, names, { cols: 1, cw: 480, nw: 110, h: 40, cls: 't-xl', ncls: 't-md' })
+      : A.vars(H.ev, 40, 440, names, { cols: 3, cw: 290, nw: 110, gx: 6, h: 44, cls: 't-xl', ncls: 't-md' });
+    if (tall) g.setAttribute('viewBox', '0 0 500 372');
+    return H;
+  }
+  const lines = (out) => out.split('\n').filter(Boolean).map(Number);
+  function sayHand(ph, ev, done) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'read': return ph === 'one' ? 'N = ' + s.N + '。箱を ' + s.N + ' つ並べる' : ph === 'two' ? 'N = ' + s.N + '。' + s.N + ' × ' + s.N + ' のマスを並べる' : 'N = ' + s.N + ' 以下の偶数を、2 から書く';
+      case 'init': return '数えた回数を 0 にして始める';
+      case 'inc': return (ph === 'one' ? 'i = ' + ev.i + ' の箱' : 'i = ' + ev.i + '、j = ' + ev.j + ' のマス') + 'を数える' + (done ? ' → ' + s.count + ' 回' : '');
+      case 'out': return ev.i + ' を書く';
+      case 'exit': return ph === 'even' ? s.i + ' は N = ' + s.N + ' を超えるので、止める' : '全部数え終えた。回数は ' + s.count + ' 回';
+    }
+    return '';
+  }
+  function drawHand(H, cur, prev, f, info) {
+    const ph = info.st.ph, done = f >= 0.6, s = done ? cur.s : prev.s, c = cur.s;
+    H.one.style.display = ph === 'one' ? '' : 'none';
+    H.two.style.display = ph === 'two' ? '' : 'none';
+    H.ev.style.display = ph === 'even' ? '' : 'none';
+    H.say.textContent = sayHand(ph, cur, done);
+    const mv = (hot) => (done && cur !== prev ? hot : []);
+    if (ph === 'one') {
+      for (let i = 0; i < N1; i++) {
+        const now = cur.op === 'inc' && cur.i === i && !done;
+        H.oneC.val(i, s.pass[i]).mark(i, now ? 'cur' : s.pass[i] != null ? 'hit' : '');
+      }
+      const v = { N: s.N, count: s.count }, v0 = { N: prev.s.N, count: prev.s.count };
+      H.oneV.set(v, mv(A.changed(v0, v, ['N', 'count'])));
+    } else if (ph === 'two') {
+      H.twoG.markAll('');
+      for (let i = 0; i < N2; i++) {
+        for (let j = 0; j < N2; j++) {
+          const val = s.grid[i] ? s.grid[i][j] : null, now = cur.op === 'inc' && cur.i === i && cur.j === j && !done;
+          H.twoG.val(i, j, val).mark(i, j, now ? 'cur' : val != null ? 'hit' : '');
+        }
+      }
+      const ri = cur.op === 'inc' ? cur.i : -1, cj = cur.op === 'inc' ? cur.j : -1;
+      H.twoR.forEach((t, i) => t.setAttribute('class', 't-end t-sm t-mono ' + (i === ri ? 't-x t-b' : 't-dim')));
+      H.twoC.forEach((t, j) => t.setAttribute('class', 't-c t-sm t-mono ' + (j === cj ? 't-x t-b' : 't-dim')));
+      const v = { N: s.N, count: s.count }, v0 = { N: prev.s.N, count: prev.s.count };
+      H.twoV.set(v, mv(A.changed(v0, v, ['N', 'count'])));
+    } else {
+      const w = lines(s.out);
+      for (let k = 0; k < NB; k++) {
+        const n = k + 1, now = (cur.op === 'out' && c.i === n && !done) || (cur.op === 'exit' && c.i === n);
+        H.evC.mark(k, now ? 'cur' : w.indexOf(n) >= 0 ? 'hit' : n > s.N ? 'dim' : '');
+      }
+      const hv = (st) => ({ N: st.N, times: lines(st.out).length, wrote: lines(st.out).join(', ') });
+      H.evV.set(hv(s), mv(A.changed(hv(prev.s), hv(s), ['N', 'times', 'wrote'])));
+    }
+  }
+  const handOnly = (e) => e.op === 'read' || e.op === 'init' || e.op === 'inc' || e.op === 'out' || e.op === 'exit';
+  const s2 = A.scene({
+    trace: T21, only: handOnly, per: 0.8, tall: true,
+    steps: [
+      { where: 'N = 5・一重', title: '5 つの箱を 1 つずつ数える', ph: 'one', trace: T21, to: 'end',
+        text: '箱は N = {d|5} 個で、左から i = 0, 1, 2, … と番号が付く。1 つ数えるたびに、数えた回数を 1 増やす。5 つ数え終えたとき、回数は {d|5}、N と同じである。' },
+      { where: 'N = 4・二重', title: '1 行を 4 回数える', ph: 'two', trace: T22, to: 'r0', per: 0.7,
+        text: '二重では、i を決めるたびに、j を 0 から N − 1 まで動かして数える。N = {d|4} なので、i = 0 の間に 4 回数えて、1 行めのマスが埋まる。' },
+      { where: 'N = 4・二重', title: '4 行ぶん数える', ph: 'two', trace: T22, to: 'end', per: 0.4,
+        text: 'i は 0〜3 の 4 通りで、そのたびに 4 回数えるので、全部で 4 × 4 = {d|16} 回になる。数えた回数は、N × N のマスの面積と同じである。' },
+      { where: 'N = 9・偶数', title: '2 から 2 つおきに書く', ph: 'even', trace: T23, to: 'end', per: 0.9,
+        text: 'N = {d|9} 以下の偶数を小さい順に書くと、2・4・6・8 の {d|4} つになる。次の 10 は N を超えるので、そこで止める。回数は、9 を 2 で割って切り捨てた数である。' }
+    ],
+    setup(ctx, tall) { ctx.state.H = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawHand(ctx.state.H, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面3〜5 コードの場面（広い画面は横長: 左に箱と変数、右にコード。スマートフォンは縦長: 上に箱と変数、下にコード）
+     ============================================================ */
+  const LAY = {
+    c1: {
+      wide: { w: 960, inp: [14, 24, 200, 70], out: [226, 24, 228, 70], cx: 234, cap: 146, cells: [39, 160], vars: [14, 300, 214, 78, 12], say: [14, 400, 440, 56], code: [466, 14, 488] },
+      tall: { w: 500, inp: [10, 10, 236, 70], out: [256, 10, 234, 70], cx: 250, cap: 112, cells: [54, 126], vars: [10, 246, 236, 78, 8], say: [10, 340, 480, 56], code: [6, 412, 488] }
+    },
+    c2: {
+      wide: { w: 960, inp: [14, 24, 200, 70], out: [226, 24, 228, 70], cx: 234, cap: 128, grid: [118, 164], vars: [14, 350, 214, 78, 12], say: [14, 446, 440, 56], code: [466, 14, 488] },
+      tall: { w: 500, inp: [10, 10, 236, 70], out: [256, 10, 234, 70], cx: 250, cap: 108, grid: [132, 140], vars: [10, 330, 236, 78, 8], say: [10, 420, 480, 56], code: [6, 490, 488] }
+    },
+    c3: {
+      wide: { w: 960, inp: [14, 24, 130, 70], out: [156, 24, 150, 146], cx: 234, vars: [324, 28, 130, 30, 0], cap: 226, cells: [21, 238], say: [14, 360, 440, 56], code: [466, 14, 488] },
+      tall: { w: 500, inp: [10, 10, 110, 70], out: [128, 10, 130, 146], cx: 250, vars: [272, 14, 218, 30, 0], cap: 202, cells: [36, 214], say: [10, 300, 480, 56], code: [6, 372, 488] }
+    }
+  };
+  const VOPT = (L, extra) => Object.assign({ cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4], h: 34, cls: 't-xl', ncls: 't-md' }, extra || {});
+  // 入力・出力の箱。出力の無いコードは「何も出力しない」と書いておく
+  function ioBoxes(g, L, silent) {
+    const V = {};
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    if (silent) S.text(L.out[0] + 12, L.out[1] + 50, '何も出力しない', { cls: 't-md t-dim' }, g);
+    return V;
+  }
+  function finish(ctx, V, L, tall, sc, lh) {
+    V.say = A.say(ctx.svg, ...L.say, 'この行でしたこと');
+    V.code = A.code(ctx.svg, ...L.code, sc, { title: 'codes/' + LIST.file(sc.code), cls: 't-lg', lh: lh || 21 });
+    V.fly = A.flyer(ctx.svg, { cls: 't-lg' });
+    V.L = L;
+    if (tall) ctx.svg.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  // 標準入力の語を N の箱へ飛ばす（read の事象）
+  function flyN(V, cur, f) {
+    if (cur.op === 'read') {
+      const tk = V.inp.tok(cur.tok), to = V.vars.center('N');
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  // 変わった変数の名前。無くなった変数（値が null）は照らさない
+  const chg = (v0, vals) => A.changed(v0, vals, Object.keys(vals)).filter((k) => vals[k] != null);
+  const stateAt = (cur, prev, f) => ((cur.op === 'read' ? f >= 1 : f >= 0.5) ? cur.s : prev.s);
+
+  /* ---------- 場面3 code 2.1 ---------- */
+  function setup21(ctx, tall) {
+    const L = tall ? LAY.c1.tall : LAY.c1.wide, svg = ctx.svg, V = ioBoxes(svg, L, true);
+    S.text(L.cx, L.cap, '箱 i には、i の回で数えたあとの count が入る', { cls: 't-c t-xs t-dim' }, svg);
+    V.cells = A.cells(svg, ...L.cells, N1, { w: 72, h: 56, gap: 8, cls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    V.ptr = A.pointer(svg, 'i');
+    V.vars = A.vars(svg, L.vars[0], L.vars[1], ['N', 'i', 'count'], VOPT(L));
+    return finish(ctx, V, L, tall, SRC['2.1']);
+  }
+  function say21(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'decl': return 'int N;  → 整数の箱 N を用意する';
+      case 'read': return 'cin >> N  → ' + s.N + ' を読む';
+      case 'init': return 'count = 0  → 数える変数を 0 にする';
+      case 'loop': return s.i === 0 ? 'int i = 0  → i < N は 0 < ' + s.N + ' で true' : '++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.N + ' で true';
+      case 'inc': return '++count  → count は ' + s.count;
+      case 'exit': return '++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.N + ' で false、ループを出る';
+      case 'fin': return 'main が終わる  → 出力は無い。count は ' + s.count;
+    }
+    return '';
+  }
+  function draw21(ctx, cur, prev, f, info) {
+    const V = ctx.state.V, read = cur.op === 'read', s = stateAt(cur, prev, f), c = cur.s;
+    V.code.at(cur.line);
+    V.inp.set(A.caseOf('2.1').in).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.out.set(s.out);
+    const inl = cur.op === 'loop' || cur.op === 'inc';
+    for (let i = 0; i < N1; i++) V.cells.val(i, s.pass[i]).mark(i, inl && c.i === i ? 'cur' : s.pass[i] != null ? 'hit' : '');
+    V.ptr.show(c.i != null);
+    if (c.i != null) V.ptr.at(U.lerp(V.cells.cx(prev.s.i == null ? c.i : prev.s.i), V.cells.cx(c.i), U.clamp(f / 0.5, 0, 1)), V.cells.y + V.cells.h + 24);
+    V.say.set(say21(cur));
+    const vals = { N: s.N, i: s.i, count: s.count };
+    V.vars.set(vals, s === c && cur !== prev ? chg({ N: prev.s.N, i: prev.s.i, count: prev.s.count }, vals) : []);
+    flyN(V, cur, f);
+  }
+  const s3 = A.scene({
+    trace: T21, per: 0.9, tall: true,
+    steps: [
+      { where: '5〜6 行め', title: 'N を読む', to: 'read',
+        text: '5 行めが整数の箱 N を用意し、6 行めの `cin >> N` が標準入力の {d|5} を N に入れる。入力はこの 1 語だけで、出力の行は無い。' },
+      { where: '8 行め', title: 'count を 0 にする', to: 'init',
+        text: '`int count = 0` が、数える変数 count を用意して 0 を入れる。本体が 1 回動くたびに 1 増やし、for 文を出たときの値が回数になる。' },
+      { where: '9〜10 行め', title: 'i = 0 の回', to: 'i0',
+        text: 'for 文は `int i = 0` で始まり、`i < N`（0 < 5）が成り立つので本体に入る。10 行めの `++count` で count が {d|1} になり、箱 0 に入る。' },
+      { where: '9〜10 行め', title: 'i = 1〜4 も同じ', to: 'i4', per: 0.5,
+        text: '`++i` で i を 1 増やして `i < N` を確かめ、成り立つ間は本体を実行する。i = 1, 2, 3, 4 の 4 回で、count は 2, 3, 4, {d|5} になる。' },
+      { where: '9・12 行め', title: 'i = 5 でループを出る', to: 'fin',
+        text: '`++i` で i が 5 になると、`i < N`（5 < 5）が false になって for 文を出る。i は 0〜4 の N 通りだったので、本体は N 回動いた。出力は無いまま main が終わる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setup21(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { draw21(ctx, cur, prev, f, info); }
+  });
+
+  /* ---------- 場面4 code 2.2 ---------- */
+  function setup22(ctx, tall) {
+    const L = tall ? LAY.c2.tall : LAY.c2.wide, svg = ctx.svg, V = ioBoxes(svg, L, true);
+    S.text(L.cx, L.cap, 'マス (i, j) には、そこで数えたあとの count が入る', { cls: 't-c t-xs t-dim' }, svg);
+    V.grid = A.grid(svg, L.grid[0], L.grid[1], N2, N2, { w: 56, h: 40, gap: 4, cls: 't-lg' });
+    V.ri = [], V.cj = [];
+    for (let i = 0; i < N2; i++) V.ri.push(S.text(L.grid[0] - 8, V.grid.cy(i) + 4, 'i = ' + i, { cls: 't-end t-sm t-mono t-dim' }, svg));
+    for (let j = 0; j < N2; j++) V.cj.push(S.text(V.grid.cx(j), L.grid[1] - 8, 'j = ' + j, { cls: 't-c t-sm t-mono t-dim' }, svg));
+    V.vars = A.vars(svg, L.vars[0], L.vars[1], ['N', 'count', 'i', 'j'], VOPT(L));
+    return finish(ctx, V, L, tall, SRC['2.2']);
+  }
+  function say22(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'decl': return 'int N;  → 整数の箱 N を用意する';
+      case 'read': return 'cin >> N  → ' + s.N + ' を読む';
+      case 'init': return 'count = 0  → 数える変数を 0 にする';
+      case 'loop': return s.i === 0 ? 'int i = 0  → i < N は 0 < ' + s.N + ' で true' : '++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.N + ' で true';
+      case 'jloop': return s.j === 0 ? 'int j = 0  → j < N は 0 < ' + s.N + ' で true' : '++j で j = ' + s.j + '  → ' + s.j + ' < ' + s.N + ' で true';
+      case 'inc': return '++count  → count は ' + s.count;
+      case 'jexit': return '++j で j = ' + s.j + '  → ' + s.j + ' < ' + s.N + ' で false、内側を出る';
+      case 'exit': return '++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.N + ' で false、外側を出る';
+      case 'fin': return 'main が終わる  → 出力は無い。count は ' + s.count;
+    }
+    return '';
+  }
+  function draw22(ctx, cur, prev, f) {
+    const V = ctx.state.V, read = cur.op === 'read', s = stateAt(cur, prev, f), c = cur.s;
+    V.code.at(cur.line);
+    V.inp.set(A.caseOf('2.2').in).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.out.set(s.out);
+    const inCell = cur.op === 'jloop' || cur.op === 'inc';
+    for (let i = 0; i < N2; i++) {
+      for (let j = 0; j < N2; j++) {
+        const val = s.grid[i] ? s.grid[i][j] : null;
+        V.grid.val(i, j, val).mark(i, j, inCell && c.i === i && c.j === j ? 'cur' : val != null ? 'hit' : '');
+      }
+    }
+    V.ri.forEach((t, i) => t.setAttribute('class', 't-end t-sm t-mono ' + (c.i === i ? 't-x t-b' : 't-dim')));
+    V.cj.forEach((t, j) => t.setAttribute('class', 't-c t-sm t-mono ' + (c.j === j ? 't-x t-b' : 't-dim')));
+    V.say.set(say22(cur));
+    const vals = { N: s.N, count: s.count, i: s.i, j: s.j }, v0 = { N: prev.s.N, count: prev.s.count, i: prev.s.i, j: prev.s.j };
+    V.vars.set(vals, s === c && cur !== prev ? chg(v0, vals) : []);
+    flyN(V, cur, f);
+  }
+  const s4 = A.scene({
+    trace: T22, per: 0.5, tall: true,
+    steps: [
+      { where: '5〜8 行め', title: 'N と count を用意する', to: 'init', per: 0.9,
+        text: 'N に {d|4} を読み、count を 0 にする。ここまでは code 2.1 と同じで、違いは 9〜13 行めの for 文の中にもう 1 つ for 文（入れ子）があること。' },
+      { where: '9〜11 行め', title: 'i = 0 の行を埋める', to: 'r0',
+        text: '外側の i = 0 のあいだに、内側の j が 0 から 3 まで動き、そのたびに `++count` が動く。4 回数えて、1 行めのマスが埋まる。内側の for 文が終わると j は無くなる。' },
+      { where: '9〜11 行め', title: 'i = 1 に進む', to: 'r1',
+        text: '`++i` で外側の i が 1 になると、内側は `int j = 0` からやり直し、また 4 回数える。count は 5 から 8 になる。i が進むたびに、j は 0 から数え直す。' },
+      { where: '9〜11 行め', title: 'i = 2、3 も同じ', to: 'r3', per: 0.3,
+        text: 'i = 2 と 3 の行も 4 回ずつ数えて、count は {d|16} になる。マスの数は i の数 × j の数、つまり N × N なので、本体が動く回数も N × N である。' },
+      { where: '9・14 行め', title: '外側のループも終わる', to: 'fin',
+        text: 'i が 4 になると `i < N` が false になり、外側の for 文を出る。本体は 4 × 4 = {d|16} 回動いた。N を 5 にすれば、5 × 5 = 25 回になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setup22(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { draw22(ctx, cur, prev, f); }
+  });
+
+  /* ---------- 場面5 code 2.3 ---------- */
+  const NC = 12;   // 数の列の長さ（N = 10 のときの最後の i = 12 まで）
+  function setup23(ctx, tall) {
+    const L = tall ? LAY.c3.tall : LAY.c3.wide, svg = ctx.svg, V = ioBoxes(svg, L, false);
+    S.text(L.cx, L.cap, 'i が取りうる値。出力した数が色付きになる', { cls: 't-c t-xs t-dim' }, svg);
+    V.cells = A.cells(svg, ...L.cells, NC, { w: 32, h: 44, gap: 4, idx: false, cls: 't-lg' });
+    for (let k = 0; k < NC; k++) V.cells.val(k, k + 1);
+    V.ptr = A.pointer(svg, 'i');
+    V.vars = A.vars(svg, L.vars[0], L.vars[1], ['N', 'i'], VOPT(L, { cols: 1 }));
+    return finish(ctx, V, L, tall, SRC['2.3']);
+  }
+  function say23(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'decl': return 'int N;  → 整数の箱 N を用意する';
+      case 'read': return 'cin >> N  → ' + s.N + ' を読む';
+      case 'loop': return s.i === 2 ? 'int i = 2  → i <= N は 2 <= ' + s.N + ' で true' : 'i += 2 で i = ' + s.i + '  → ' + s.i + ' <= ' + s.N + ' で true';
+      case 'out': return 'cout << i  → ' + ev.i + ' を出す';
+      case 'exit': return 'i += 2 で i = ' + s.i + '  → ' + s.i + ' <= ' + s.N + ' で false、ループを出る';
+      case 'fin': return 'main が終わる';
+    }
+    return '';
+  }
+  function draw23(ctx, cur, prev, f, info) {
+    const V = ctx.state.V, read = cur.op === 'read', s = stateAt(cur, prev, f), c = cur.s;
+    V.code.at(cur.line);
+    V.inp.set((info.st.case || A.caseOf('2.3-odd')).in).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.out.set(s.out);
+    const w = lines(s.out), inl = cur.op === 'loop' || cur.op === 'out' || cur.op === 'exit';
+    for (let k = 0; k < NC; k++) {
+      const n = k + 1;
+      V.cells.mark(k, inl && c.i === n ? 'cur' : w.indexOf(n) >= 0 ? 'hit' : s.N != null && n > s.N ? 'dim' : '');
+    }
+    V.ptr.show(c.i != null);
+    if (c.i != null) V.ptr.at(U.lerp(V.cells.cx((prev.s.i == null ? c.i : prev.s.i) - 1), V.cells.cx(c.i - 1), U.clamp(f / 0.5, 0, 1)), V.cells.y + V.cells.h + 14);
+    V.say.set(say23(cur));
+    const vals = { N: s.N, i: s.i }, v0 = { N: prev.s.N, i: prev.s.i };
+    V.vars.set(vals, s === c && cur !== prev ? chg(v0, vals) : []);
+    flyN(V, cur, f);
+  }
+  const s5 = A.scene({
+    trace: T23, per: 0.9, tall: true,
+    steps: [
+      { where: '5〜6 行め', title: 'N を読む', to: 'read',
+        text: '6 行めの `cin >> N` が、標準入力の {d|9} を N に入れる。code 2.1・2.2 のような数える変数は無く、回数は出力された行の数に表れる。' },
+      { where: '8〜9 行め', title: 'i = 2 を出す', to: 'i2',
+        text: 'for 文は `int i = 2` で始まり、`i <= N`（2 <= 9）が成り立つので本体に入る。9 行めが i の値 {d|2} を 1 行出力する。1 でなく 2 から始めるのは、偶数だけを出すため。' },
+      { where: '8〜9 行め', title: 'i を 2 ずつ増やす', to: 'i8', per: 0.6,
+        text: '`i += 2` で i が 4、6、8 と 2 ずつ増え、そのたびに条件を確かめて出力する。`++i` なら奇数も通るが、2 ずつ増やすと偶数しか通らない。' },
+      { where: '8 行め', title: 'i = 10 で止まる', to: 'fin',
+        text: 'i が 10 になると `i <= N`（10 <= 9）が false になり、for 文を出る。本体が動いたのは 2・4・6・8 の {d|4} 回で、9 を 2 で割って切り捨てた数と同じである。' },
+      { where: '別の入力', title: 'N = 10 なら 10 も出す', trace: T23e, case: A.caseOf('2.3-even'), from: 'read', to: 'fin', per: 0.5,
+        text: 'N が 10 のときは、i = 10 で `i <= N`（10 <= 10）が true になるので、10 も出力され、本体は {d|5} 回動く。条件が `<=` なので、N 自身が偶数ならそこまで含まれる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setup23(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { draw23(ctx, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面6 N を大きくすると（回数は、3 つの for 文を同じ形で回して数えた値）
+     ============================================================ */
+  function countsOf(N) {
+    let one = 0, two = 0, ev = 0;
+    for (let i = 0; i < N; ++i) ++one;
+    for (let i = 0; i < N; ++i) for (let j = 0; j < N; ++j) ++two;
+    for (let i = 2; i <= N; i += 2) ++ev;
+    return { one, two, ev };
+  }
+  const NS = [10, 100, 1000], CNT = NS.map(countsOf);
+  CNT.forEach((c, k) => A.check('N = ' + NS[k] + ' の 3 つの回数', [c.one, c.two, c.ev].join(' '), [NS[k], NS[k] * NS[k], Math.floor(NS[k] / 2)].join(' ')));
+  const fmt = (n) => n.toLocaleString('en-US');
+  const GCOLS = ['回数の式', 'N = 10', 'N = 100', 'N = 1000', '10 倍にすると', 'O 記法'];
+  const GROWS = [{ code: 'code 2.1', form: 'N', key: 'one', O: 'O(N)' }, { code: 'code 2.2', form: 'N × N', key: 'two', O: 'O(N²)' }, { code: 'code 2.3', form: '⌊N/2⌋', key: 'ev', O: 'O(N)' }];
+  const gtext = (r, c) => (c === 0 ? r.form : c <= 3 ? fmt(CNT[c - 1][r.key]) : c === 4 ? CNT[2][r.key] / CNT[1][r.key] + ' 倍' : r.O);
+  const FRESH = { 2: [0, 1], 3: [2], 4: [3], 5: [4], 6: [5] };
+  const GSAY = { 2: 'N = 10 のときの回数', 3: 'N = 100 のときの回数', 4: 'N = 1000 のときの回数', 5: 'N を 100 から 1000 にすると、回数は何倍になるか', 6: '定数倍を省いて、N や N² だけで書く' };
+  const GR = A.trace({ cols: 0 });
+  [2, 3, 4, 5, 6].forEach((n) => { GR.ev(null, (s) => { s.cols = n; }, { op: 'col', n }); GR.tag('c' + n); });
+  // 行がコード・列が回数の項目（広い画面）。スマートフォンでは縦と横を入れ替える（行が回数の項目、列がコード）
+  function setupGrow(ctx, tall) {
+    const g0 = ctx.svg, V = { tall };
+    if (tall) {
+      V.say = S.text(250, 34, '', { cls: 't-c t-lg' }, g0);
+      V.grid = A.grid(g0, 124, 92, GCOLS.length, GROWS.length, { w: 118, h: 56, gap: 4, cls: 't-lg' });
+      V.heads = GCOLS.map((t, c) => S.text(116, V.grid.cy(c) + 5, t, { cls: 't-end t-md t-mid' }, g0));
+      GROWS.forEach((r, i) => S.text(V.grid.cx(i), 82, r.code, { cls: 't-c t-md t-mono t-b' }, g0));
+      g0.setAttribute('viewBox', '0 0 500 ' + (92 + GCOLS.length * 60 + 8));
+    } else {
+      V.say = S.text(480, 100, '', { cls: 't-c t-xl' }, g0);
+      V.grid = A.grid(g0, 190, 176, GROWS.length, GCOLS.length, { w: 118, h: 84, gap: 4, cls: 't-xl' });
+      V.heads = GCOLS.map((t, c) => S.text(V.grid.cx(c), 164, t, { cls: 't-c t-md t-mid' }, g0));
+      GROWS.forEach((r, i) => S.text(178, V.grid.cy(i) + 5, r.code, { cls: 't-end t-md t-mono t-b' }, g0));
+    }
+    return V;
+  }
+  function drawGrow(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, fresh = cur.op === 'col' && f >= 0.5 ? FRESH[cur.n] : [];
+    V.say.textContent = GSAY[cur.n] || '';
+    V.heads.forEach((t, c) => { t.style.display = c < s.cols ? '' : 'none'; });
+    GROWS.forEach((r, i) => {
+      for (let c = 0; c < GCOLS.length; c++) {
+        const on = c < s.cols, [gi, gc] = V.tall ? [c, i] : [i, c];
+        V.grid.val(gi, gc, on ? gtext(r, c) : '').mark(gi, gc, !on ? 'dim' : fresh.indexOf(c) >= 0 ? 'cur' : '');
+      }
+    });
+  }
+  const s6 = A.scene({
+    trace: GR, per: 1.2, tall: true,
+    steps: [
+      { where: 'N = 10', title: '10 のときの回数', to: 'c2',
+        text: 'N = {d|10} のとき、本体が動く回数は、一重が 10 回、二重が 100 回、偶数の列挙が 5 回である。回数の式は、順に N、N × N、⌊N/2⌋。' },
+      { where: 'N = 100', title: '100 にすると', to: 'c3',
+        text: 'N を {d|100} にすると、一重は 100 回、二重は 10,000 回、偶数の列挙は 50 回になる。二重の回数は、一重の 100 倍に開いた。' },
+      { where: 'N = 1000', title: '1000 にすると', to: 'c4',
+        text: 'N = {d|1000} では、一重が 1,000 回、二重が 1,000,000 回、偶数の列挙が 500 回。二重の回数は、一重の 1000 倍である。' },
+      { where: '倍率', title: 'N を 10 倍にすると', to: 'c5',
+        text: 'N を 100 から 1000 に 10 倍にすると、一重は回数も {x|10 倍}、二重は {x|100 倍} になる。偶数の列挙も、この表では 10 倍である。伸び方は、式が N か N × N かで決まる。' },
+      { where: 'O 記法', title: '定数倍を省いて書く', to: 'c6',
+        text: '回数の式から定数倍を省いて、N や N² だけで書く記法が O 記法である。偶数の列挙は ⌊N/2⌋ 回だが、1/2 を省いて一重と同じ {x|O(N)} と書く。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupGrow(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawGrow(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5, s6 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

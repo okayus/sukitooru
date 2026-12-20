@@ -22,13 +22,27 @@
 
 | 波 | ページ |
 |---|---|
-| 1 | loop-count、closest-pair、pair-sum、subset-sum-bit、recursion-sum、gcd |
+| 1（済み 2026-12-20） | loop-count、closest-pair、pair-sum、subset-sum-bit、recursion-sum、gcd |
 | 2 | fibonacci、subset-sum-rec、frog、knapsack、edit-distance、interval-partition |
 | 3 | binary-search-general、shooting-king、coins、interval-scheduling、multiple-array、linked-list |
 | 4 | doubly-linked-list、stack、queue、graph-input、heap、union-find |
 | 5 | insertion-sort、merge-sort、quick-sort、heap-sort、bucket-sort、dfs |
 | 6 | bfs、bipartite、topological-sort、tree-dfs、bellman-ford、dijkstra |
 | 7 | floyd-warshall、kruskal、ford-fulkerson、tree-dp |
+
+第1波は、6 人が並列に約 20〜25 分で作り終え、利用上限にはかからなかった（1 人あたり 27〜35 万トークン）。調整役が直したのは、gcd のまとめの言い過ぎ 1 文、loop-count の段階の本文の <code> 1 か所、pair-sum のタブ名（1280×688 で凡例が畳まれるのを減らす）だけだった。
+
+### 部品に足す候補（第1波の担当の報告。まだ足していない）
+
+ページの中で済ませてあるので、2 つ以上のページが同じものを自前で描き始めたら足す。
+
+- `A.code` の `show` を段階ごとに切り替える（35 行前後のコードを、場面を分けずに全部見せる。closest-pair は 12〜17 行めを省いた）。
+- `A.say` を 2 行にする（長い式を言い回しで縮めずに済む。subset-sum-bit・recursion-sum）。
+- `A.grid` の行名・列名を照らす（今の i・j。loop-count は自前で描いた）。
+- `A.term` の「何も出力しない」の薄い字（出力の無いコード。loop-count）。
+- `A.cells` の箱を 1 つだけ隠す（INF の番兵を後から足す。pair-sum）。
+- `A.frames` の note の折り返しと、縦長の図で最大の段数ぶんの高さを先に取ること（gcd・recursion-sum）。
+- 平面の点の図（closest-pair の `mkPlane`）。shooting-king・interval-scheduling で似た図が要る。
 
 ## 3. ページごとの差し込み
 

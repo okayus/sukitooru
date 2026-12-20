@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>部分和問題（ビット全探索） — アルゴリズム — 透き通る</title>
+<meta name="description" content="3 個の整数から幾つか選んで和 8 を作れるかを、選び方の全部を手で調べる操作と、整数 bit の 2 進数で選び方を表す本のコード（code 3.6）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="部分和問題（ビット全探索） — アルゴリズム — 透き通る">
+<meta property="og:description" content="選び方の全部を、整数 bit の 2 進数で表して調べる部分和問題を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">部分和問題（ビット全探索）</h1>
+    <p class="standfirst">N 個の整数から幾つか選んで、和をちょうど W にできるか。選ぶ・選ばないの組み合わせは 2 の N 乗通りなので、全部書き出して和を調べれば答えが出る。このページでは、3 個の整数から和 8 を作る例で、手で解く手順と、整数 bit の 2 進数で選び方を表す本のコード（code 3.6）を順に見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>N 個の整数と目標の和 W を読み、作れれば Yes、作れなければ No を出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>選び方の 8 通りを全部書き出し、和を W と比べる。W = 8 と 10 で試す。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>ビットで表す</a><p>整数 bit の 2 進数の桁が、a[i] を選ぶかどうか。bit &amp; (1 &lt;&lt; i) の計算。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>コードにする</a><p>code 3.6 を 1 行ずつ実行する。外側が bit、内側が i の二重ループ。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 何を受け取り、何を出すか</h2>
+    <p class="sh-meta"><span class="chip">N = 3</span><span class="chip">W = 8</span><span class="chip">Yes か No</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">部分和問題の問いは「N 個の整数 a から幾つか選んで（1 つも選ばなくてもよい）、和をちょうど W にできるか」。本のコードは N・W・a を標準入力から読み、答えを Yes か No で 1 行出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">入力の形（1 行めに N と W、2 行めに N 個の整数）は、本のコードの <code>cin</code> の並びから読み取れる。例の値はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 2 行と標準出力。読んだ語が、N と W の箱と、3 個の箱の配列 a に移る。問いと出力の決まり"></svg></div>
+    <figcaption>図1　標準入力の語が、N・W・配列 a の箱へ移り、入力の語にその名前が付く。出力は、a から選んだ和が W になるかどうかで決まる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 選び方を全部書き出して和を調べる</h2>
+    <p class="sh-meta"><span class="chip">2<sup>3</sup> = 8 通り</span><span class="chip">W = 8</span><span class="chip">W = 10</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ入力を手で解く。3 個の要素は、それぞれ選ぶか選ばないかの 2 通りなので、選び方は 2 × 2 × 2 = 8 通り。全部書き出して、和を W と比べる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">N が 1 増えると、選び方は 2 倍になる。N = 20 なら 2<sup>20</sup> = 1,048,576 通り、N = 30 なら 10 億通りを超える。この全探索が使えるのは、N が小さいときに限られる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="3 個の要素の選び方 8 通りの表。選んだ要素の値と和の列。調べている選び方の和と W を比べる欄。調べた選び方の数、見つかった印、答えの欄"></svg></div>
+    <figcaption>図2　行が選び方 1 通り。選んだ要素だけに値が入り、和の列に足した結果が出る。和が W と等しい行は、データの色で囲む。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 ビットで表す ================= -->
+<section class="scene sc-anim" id="s3" data-tab="ビットで表す" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>ビットで表す — 整数の桁が、選ぶかどうか</h2>
+    <p class="sh-meta"><span class="chip">bit = 0〜7</span><span class="chip">1 &lt;&lt; i</span><span class="chip">bit &amp; (1 &lt;&lt; i)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手で書き出した番号 0〜7 を、そのまま整数 bit とみなす。bit の i 桁めが 1 なら a[i] を選び、0 なら選ばない。i 桁めが 1 かどうかを調べる式が <code>bit &amp; (1 &lt;&lt; i)</code> である。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">N 桁の 2 進数は 0 から 2<sup>N</sup> − 1 までの 2<sup>N</sup> 個あり、<code>1 &lt;&lt; N</code> が 2<sup>N</sup> に当たる。N = 3 なら 8 なので、bit は 0〜7 を動く。桁数が N なので、桁を調べる内側のループも N 回になる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="3 個の箱の配列 a と、整数 bit・1 << i・bit & (1 << i) の 2 進数 3 桁。2 進数の桁から a の箱へ線が引かれる。別に、bit が 0 から 7 のときの 2 進数の表"></svg></div>
+    <figcaption>図3　配列 a と、bit の 2 進数の桁を線で結ぶ。2 進数の 0 桁めは右端、a[0] は左端なので、線が交わる。表は、bit が 0〜7 のときの 2 進数。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 コードにする ================= -->
+<section class="scene sc-anim" id="s4" data-tab="コードにする" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>コードにする — code 3.6 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 3.6</span><span class="chip">bit &lt; (1 &lt;&lt; N)</span><span class="chip">二重の for 文</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 3.6 である。外側の for 文が bit を 0 から 2<sup>N</sup> − 1 まで、内側の for 文が i を 0 から N − 1 まで動かし、選んだ要素を sum に足す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">外側が 2<sup>N</sup> 回、内側が N 回なので、手間は O(N·2<sup>N</sup>)。N = 3 では <code>bit &amp; (1 &lt;&lt; i)</code> を 8 × 3 = 24 回調べた。break が無いので、見つけた後も 2<sup>N</sup> 通りを最後まで調べる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 3.6 の 5 行め以降と、実行中の行の照らし。標準入力と標準出力、配列 a の 3 個の箱と、bit の 2 進数の桁、桁から a への線、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 3.6（1〜4 行めの #include などは省いた）と、その行を実行した後の変数。bit の桁から a への線は、足した要素を結ぶ。「この行でしたこと」は、その行の式を具体的な値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 選び方を整数にして、全部調べる</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>部分和問題は、a から幾つか選んで和を W にできるかを答える。選び方は 2<sup>N</sup> 通りなので、全部書き出して和を W と比べれば答えが出る（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>選び方 1 通りを、整数 bit 1 つで表す。bit の i 桁めが 1 なら a[i] を選ぶ。bit を 0 から 2<sup>N</sup> − 1 まで動かせば、全部の選び方を 1 回ずつ通る（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>i 桁めが 1 かは、<code>bit &amp; (1 &lt;&lt; i)</code> が 0 でないかで調べる。2 進数は右端が 0 桁め、配列は左端が a[0] で、向きが逆になる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>外側の for 文が bit、内側の for 文が i を動かす。内側で選んだ要素を sum に足し、<code>sum == W</code> なら exist を true にする。見つけても止めず、最後まで調べる（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>外側が 2<sup>N</sup> 回、内側が N 回なので、手間は O(N·2<sup>N</sup>)。N が 1 増えるたびに 2 倍を超えて増えるので、N が小さいときにだけ使える（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>部分和問題</th><td>N 個の整数から幾つか選び（1 つも選ばなくてもよい）、和をちょうど W にできるかを答える問題。</td></tr>
+        <tr><th>部分集合</th><td>要素の中から幾つかを選んだ集まり。何も選ばない場合も含めて、N 個の要素なら 2<sup>N</sup> 通り。</td></tr>
+        <tr><th>ビット全探索</th><td>整数の 2 進数の桁を「選ぶ・選ばない」の印に使い、その整数を 0 から 2<sup>N</sup> − 1 まで動かして、選び方を全部調べる方法。</td></tr>
+        <tr><th>i 桁め</th><td>2 進数の桁の数え方。右端が 0 桁めで、左へ 1 桁めと数える。i 桁めの重みは 2<sup>i</sup>。</td></tr>
+        <tr><th>1 &lt;&lt; i</th><td>1 を左へ i 桁ずらした整数。i 桁めだけが 1 で、値は 2<sup>i</sup>。</td></tr>
+        <tr><th>&amp;（AND）</th><td>2 つの整数を桁ごとに比べ、両方が 1 の桁だけを 1 にする演算。<code>bit &amp; (1 &lt;&lt; i)</code> は、bit の i 桁めが 1 のときだけ 0 以外になる。</td></tr>
+        <tr><th>全探索</th><td>考えられる場合を全部調べる方法。code 3.6 は、2<sup>N</sup> 通りの選び方のどれも飛ばさない。</td></tr>
+        <tr><th>O(N·2<sup>N</sup>)</th><td>手間が N × 2<sup>N</sup> に比例して増えること。外側の 2<sup>N</sup> 回の中で、内側が N 回まわる。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-3-6" data-code="3.6">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    // 入力受け取り
+    int N, W;
+    cin >> N >> W;
+    vector<int> a(N);
+    for (int i = 0; i < N; ++i) cin >> a[i];
+    
+    // bit は 2^N 通りの部分集合全体を動く
+    bool exist = false;
+    for (int bit = 0; bit < (1 << N); ++bit)
+    {
+        int sum = 0; // 部分集合に含まれる要素の和
+        for (int i = 0; i < N; ++i) {
+            // i 番目の要素 a[i] が部分集合に含まれているかどうか
+            if (bit & (1 << i)) { 
+                sum += a[i];
+            }
+        }
+        
+        // sum が W に一致するかどうか
+        if (sum == W) exist = true;
+    }
+    
+    if (exist) cout << "Yes" << endl;
+    else cout << "No" << endl;
+}
+</script>
+<!-- 例の入力と出力（out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "3.6-yes", "code": "3.6", "in": "3 8\n3 5 9\n", "out": "Yes\n" },
+  { "id": "3.6-no", "code": "3.6", "in": "3 10\n3 5 9\n", "out": "No\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-3-6');
+  const CY = A.caseOf('3.6-yes'), CN = A.caseOf('3.6-no');
+  // N・W・a は、例の入力から読む（図に出す値の出どころを 1 つにする）
+  const ioY = A.cin(CY.in), N = ioY.int(), W = ioY.int();
+  const ARR = [];
+  for (let i = 0; i < N; i++) ARR.push(ioY.int());
+  const ioN = A.cin(CN.in), WN = Number(ioN.toks[1]);
+  if (ioN.toks.slice(2).join(' ') !== ioY.toks.slice(2).join(' ')) console.error('[algo] 例 3.6-no の a が 3.6-yes と違う');
+  const TOTAL = 1 << N;   // 選び方の数 2^N
+  const bin = (v) => v.toString(2).padStart(N, '0');   // N 桁の 2 進数（右端が 0 桁め）
+
+  /* ============================================================
+     追跡: code 3.6 を 1 行ずつ写したもの
+     状態: k 読んだ語の数、N・W、a、bit・i・sum（有効範囲を守って消す）、cmp 今の判定、chosen 今の bit で足した添字、exist、out
+     ============================================================ */
+  const blank = (more) => Object.assign({ k: 0, N: null, W: null, a: [], bit: null, i: null, sum: null, exist: null, cmp: null, chosen: [], out: '' }, more);
+  function readInput(T, io) {
+    T.ev(7, null, { op: 'decl' });
+    T.ev(8, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    T.ev(8, (s) => { s.W = io.int(); s.k = io.k; }, { op: 'read', to: 'W', tok: 1 });
+    T.ev(9, (s) => { s.a = new Array(s.N).fill(null); }, { op: 'alloc' });
+    for (let i = 0; i < T.s.N; i++) T.ev(10, (s) => { s.a[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'a', idx: i, tok: io.k });
+    T.tag('read');
+  }
+  function run36(c) {
+    const io = A.cin(c.in), T = A.trace(blank());
+    readInput(T, io);
+    T.ev(13, (s) => { s.exist = false; }, { op: 'init' }); T.tag('init');
+    const total = 1 << T.s.N;
+    for (let bit = 0; ; bit++) {
+      const go = bit < total;
+      // 14 行め。bit と sum は、ループの中の変数なので、次の回に移ると sum は無くなる
+      T.ev(14, (s) => { s.bit = bit; s.i = null; s.sum = null; s.cmp = null; s.chosen = []; }, { op: go ? 'bit' : 'bitexit' });
+      if (!go) { T.tag('exit'); break; }
+      T.tag('b' + bit + ':head');
+      T.ev(16, (s) => { s.sum = 0; }, { op: 'sum0' });
+      for (let i = 0; ; i++) {
+        const gi = i < T.s.N;
+        T.ev(17, (s) => { s.i = i; s.cmp = null; }, { op: gi ? 'iloop' : 'iexit' });
+        if (!gi) { T.tag('b' + bit + ':iexit'); break; }
+        const on = (bit & (1 << i)) !== 0;
+        T.ev(19, (s) => { s.cmp = { i, mask: 1 << i, and: bit & (1 << i), ok: on }; }, { op: 'cmp' });
+        if (on) T.ev(20, (s) => { s.sum += s.a[i]; s.chosen.push(i); }, { op: 'add' });
+      }
+      T.ev(25, (s) => { s.i = null; s.cmp = { sum: s.sum, ok: s.sum === s.W }; }, { op: 'sumcmp' }); T.tag('b' + bit + ':cmp');
+      if (T.s.sum === T.s.W) { T.ev(25, (s) => { s.exist = true; }, { op: 'set' }); T.tag('b' + bit + ':set'); }
+    }
+    if (T.s.exist) T.ev(28, (s) => { s.bit = null; s.out += 'Yes\n'; }, { op: 'out' });
+    else { T.ev(28, (s) => { s.bit = null; }, { op: 'else' }); T.ev(29, (s) => { s.out += 'No\n'; }, { op: 'out' }); }
+    T.tag('out');
+    A.check('code 3.6（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+  const T1 = run36(CY), T1n = run36(CN);
+
+  // 和が W になる選び方（見つかった最初のもの）の添字の列
+  const pick = (w) => {
+    for (let r = 0; r < TOTAL; r++) {
+      const idx = [];
+      let sum = 0;
+      for (let i = 0; i < N; i++) if (r & (1 << i)) { idx.push(i); sum += ARR[i]; }
+      if (sum === w) return idx;
+    }
+    return [];
+  };
+
+  /* ============================================================
+     場面1 入力と出力（読む → 問い → Yes → W を変えて No）
+     ============================================================ */
+  function runIO() {
+    const io = A.cin(CY.in), T = A.trace(blank({ text: CY.in, hit: [] }));
+    readInput(T, io);
+    T.ev(null, (s) => { s.out = CY.out; s.hit = pick(s.W); }, { op: 'out' }); T.tag('yes');
+    T.ev(null, (s) => { s.text = CN.in; s.W = WN; s.out = ''; s.hit = []; }, { op: 'edit', to: 'W', tok: 1 });
+    T.ev(null, (s) => { s.out = CN.out; s.hit = pick(s.W); }, { op: 'out' }); T.tag('no');
+    return T;
+  }
+  const T0 = runIO();
+
+  function setupIO(ctx) {
+    const g = ctx.svg, V = {};
+    V.inp = A.term(g, 40, 36, 330, 146, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    S.arrow(g, 374, 109, 398, 109, 'mid');
+    S.rect(402, 79, 160, 60, { rx: 8, cls: 'f-in s-mid w15' }, g);
+    S.text(482, 106, 'プログラム', { cls: 't-c t-md t-b' }, g);
+    S.text(482, 125, 'code 3.6', { cls: 't-c t-xs t-dim t-mono' }, g);
+    S.arrow(g, 566, 109, 594, 109, 'mid');
+    V.out = A.term(g, 598, 36, 322, 146, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    V.names = [];
+    for (let t = 0; t < 2 + N; t++) V.names.push(S.text(0, 0, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    V.N = A.cells(g, 112, 226, 1, { w: 84, h: 56, idx: false, name: 'N', cls: 't-xxl', ncls: 't-xl' });
+    V.W = A.cells(g, 282, 226, 1, { w: 84, h: 56, idx: false, name: 'W', cls: 't-xxl', ncls: 't-xl' });
+    V.a = A.cells(g, 112, 330, N, { w: 84, h: 64, gap: 12, name: 'a', cls: 't-xxl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    S.text(102, 409, '添字', { cls: 't-end t-xs t-dim' }, g);
+    V.res = S.text(112, 486, '', { cls: 't-xl' }, g);
+    // 問いと出力の決まり（段階2 から）
+    V.q = S.g({}, g);
+    S.rect(612, 226, 308, 196, { rx: 6, cls: 'f-sf s-rule w1' }, V.q);
+    S.text(628, 246, '問い', { cls: 't-xs t-dim' }, V.q);
+    S.text(628, 276, 'a から幾つか選んだ和は', { cls: 't-lg' }, V.q);
+    S.text(628, 300, 'W にできるか', { cls: 't-lg' }, V.q);
+    S.line(628, 318, 904, 318, { cls: 's-rule w1' }, V.q);
+    S.text(628, 338, '出力', { cls: 't-xs t-dim' }, V.q);
+    V.qy = S.text(628, 370, 'できる → Yes', { cls: 't-xl' }, V.q);
+    V.qn = S.text(628, 404, 'できない → No', { cls: 't-xl' }, V.q);
+    V.fly = A.flyer(g, { cls: 't-xxl', arc: 40 });
+    return V;
+  }
+  const TOKNAME = (t) => (t === 0 ? 'N' : t === 1 ? 'W' : 'a[' + (t - 2) + ']');
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'read' || cur.op === 'edit';
+    const s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(cur.s.text).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t < V.names.length; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + 17, text: TOKNAME(t) });
+    }
+    V.out.set(s.out);
+    const hits = s.out ? s.hit : [], none = !!s.out && hits.length === 0;
+    V.N.val(0, s.N);
+    V.W.val(0, s.W).mark(0, cur.op === 'edit' && f < 1 ? 'cur' : '');
+    V.a.g.style.display = s.a.length ? '' : 'none';
+    for (let i = 0; i < V.a.n; i++) {
+      V.a.val(i, s.a[i]);
+      V.a.mark(i, cur.op === 'read' && cur.idx === i && f < 1 ? 'cur' : hits.indexOf(i) >= 0 ? 'hit' : none ? 'done' : '');
+    }
+    V.res.textContent = !s.out ? '' : hits.length ? hits.map((i) => 'a[' + i + ']').join(' と ') + ' を選ぶと ' + hits.map((i) => s.a[i]).join(' + ') + ' = ' + s.W + ' で、W と等しい → Yes' : 'a から選んだ和は、どれも ' + s.W + ' にならない → No';
+    V.q.style.display = info.st.q ? '' : 'none';
+    V.qy.setAttribute('class', 't-xl' + (s.out === 'Yes\n' ? ' t-x t-b' : ''));
+    V.qn.setAttribute('class', 't-xl' + (s.out === 'No\n' ? ' t-x t-b' : ''));
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'a' ? V.a : cur.to === 'N' ? V.N : V.W, j = cur.to === 'a' ? cur.idx : 0;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: T0, per: 0.75,
+    only: (e) => e.op !== 'decl',
+    steps: [
+      { where: '入力', title: '2 行の文字を読む', to: 'read',
+        text: '1 行めの {d|3} と {d|8} は、整数の個数 N と目標の和 W。2 行めは N 個の整数で、左から a[0]、a[1]、a[2] に入る。添字は 0 から数える。同じ要素は 1 回までしか選べない。' },
+      { where: '問い', title: 'a から 8 を作れるか', to: 'read', q: true,
+        text: '問いは「a の要素を幾つか選んで足した和が、W にちょうどなるか」である。選ぶ個数は 0 個から N 個までで、決まっていない。作れれば Yes、作れなければ No を 1 行出す。' },
+      { where: '出力', title: 'Yes を 1 行出す', to: 'yes', q: true,
+        text: 'この入力では、a[0] の {d|3} と a[1] の {d|5} を選ぶと 3 + 5 = 8 で W と等しいので、出力は {x|Yes}。どの要素を選んだかや、何通りあるかは出力しない。問われるのは、作れるかどうかだけである。' },
+      { where: '別の入力', title: 'W が 10 なら No', to: 'no', q: true,
+        text: '1 行めの W だけを {d|10} に変えると、a から選んだどの和も 10 にならない。出力は {x|No}。同じ a でも W で答えが変わる。「できない」と言うには、選び方を全部調べて、どれも違うと確かめる必要がある。' }
+    ],
+    setup(ctx) { ctx.state.V = setupIO(ctx); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面2 手で解く（追跡のうち、選び方ごとの和を W と比べる事象だけを見せる）
+     ============================================================ */
+  const handOnly = (e) => e.op === 'init' || e.op === 'sumcmp' || e.op === 'set' || e.op === 'out';
+  // 追跡から、選び方（bit）ごとの足した添字・和・W と等しいかを集める（表の中身）
+  const rowsOf = (T) => {
+    if (!T.rows) { T.rows = []; T.evs.forEach((e) => { if (e.op === 'sumcmp') T.rows[e.s.bit] = { chosen: e.s.chosen.slice(), sum: e.s.sum, ok: e.s.cmp.ok }; }); }
+    return T.rows;
+  };
+  // その事象の後に、和を出し終えている行の数
+  const shown = (e) => (e.op === 'init' ? 0 : e.op === 'sumcmp' || e.op === 'set' ? e.s.bit + 1 : TOTAL);
+  function setupHand(ctx) {
+    const g = ctx.svg, H = {};
+    H.say = S.text(480, 46, '', { cls: 't-c t-xl' }, g);
+    H.grid = A.grid(g, 150, 104, TOTAL, N + 1, {
+      w: 100, h: 38, gap: 4, cls: 't-xl', hcls: 't-sm t-mid t-mono', rowTitle: '番号',
+      colNames: ARR.map((v, i) => 'a[' + i + '] = ' + v).concat(['和']), rowNames: Array.from({ length: TOTAL }, (_, r) => String(r))
+    });
+    S.rect(600, 104, 320, 214, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+    H.pt = S.text(616, 124, '', { cls: 't-xs t-dim' }, g);
+    H.f1 = S.text(760, 196, '', { cls: 't-c t-xxl t-mono' }, g);
+    H.f2 = S.text(760, 244, '', { cls: 't-c t-lg' }, g);
+    H.f3 = S.text(760, 284, '', { cls: 't-c t-xl t-b' }, g);
+    H.vars = A.vars(g, 34, 470, [['W', 'W（目標）'], ['count', '調べた選び方'], ['exist', '見つかった印'], ['ans', '答え']], { cols: 4, cw: 214, nw: 104, gx: 12, h: 44, cls: 't-xl', ncls: 't-md' });
+    return H;
+  }
+  const chosenText = (row) => (row.chosen.length ? row.chosen.map((i) => 'a[' + i + ']').join(' と ') + ' を選ぶ' : '何も選ばない');
+  function sayHand(c, done, R) {
+    if (c.op === 'init') return N + ' 個の要素の選び方は、' + Array(N).fill(2).join(' × ') + ' = ' + TOTAL + ' 通り';
+    if (c.op === 'out') return c.s.exist ? 'W と等しい選び方があったので、答えは Yes' : 'どの選び方も W と違うので、答えは No';
+    const row = R[c.s.bit];
+    return c.s.bit + ' 番: ' + chosenText(row) + (done ? ' → 和は ' + row.sum + (row.ok ? '。W と等しい' : '。W と違う') : '');
+  }
+  const handVals = (e, n) => ({ W: e.s.W, count: n + ' 通り', exist: e.s.exist ? 'あり' : 'なし', ans: e.s.out ? e.s.out.trim() : '' });
+  function drawHand(H, cur, prev, f, info) {
+    const R = rowsOf(info.T), done = f >= 0.6, e = done ? cur : prev, c = cur;
+    const n = shown(e), focus = c.op === 'sumcmp' || c.op === 'set' ? c.s.bit : -1;
+    for (let r = 0; r < TOTAL; r++) {
+      const row = R[r], rev = r < n, now = r === focus && !rev;
+      for (let i = 0; i < N; i++) {
+        const on = row.chosen.indexOf(i) >= 0;
+        H.grid.val(r, i, on ? ARR[i] : '').mark(r, i, !on ? 'dim' : rev && row.ok ? 'hit' : now ? 'cur' : '');
+      }
+      H.grid.val(r, N, rev ? row.sum : '').mark(r, N, now ? 'cur' : !rev ? '' : row.ok ? 'hit' : r === focus ? 'cur' : 'done');
+    }
+    const row = focus >= 0 ? R[focus] : null;
+    H.pt.textContent = row ? '調べている選び方（' + focus + ' 番）' : c.op === 'out' ? '答え' : '';
+    H.f1.textContent = row ? (row.chosen.length > 1 ? row.chosen.map((i) => ARR[i]).join(' + ') + ' = ' + row.sum : '和 = ' + row.sum) : c.op === 'out' ? c.s.out.trim() : '';
+    H.f1.setAttribute('class', 't-c t-xxl t-mono' + (c.op === 'out' ? ' t-x t-b' : ''));
+    H.f2.textContent = row ? 'W = ' + c.s.W + ' と比べる' : '';
+    H.f3.textContent = row && done ? (row.ok ? '等しい → 見つかった' : '等しくない') : '';
+    H.f3.setAttribute('class', 't-c t-xl t-b' + (row && row.ok ? ' t-x' : ' t-mid'));
+    H.say.textContent = sayHand(c, done, R);
+    const vals = handVals(e, n);
+    H.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev, shown(prev)), vals, ['W', 'count', 'exist', 'ans']) : []);
+  }
+  const s2 = A.scene({
+    trace: T1, per: 1.1, only: handOnly,
+    steps: [
+      { where: '選び方', title: '8 通りを書き出す', to: 'init',
+        text: '各要素は、選ぶか選ばないかの 2 通り。3 個なら 2 × 2 × 2 = 8 通りで、何も選ばない選び方（0 番）も数える。書き出す順に付けた番号 0〜7 は、あとの場面で整数 bit になる。' },
+      { where: '0〜2 番', title: '和を求めて W と比べる', to: 'b2:cmp',
+        text: '選んだ要素を足して和を求め、W = {d|8} と比べる。0 番は何も選ばないので和は 0、1 番は a[0] だけで {d|3}、2 番は a[1] だけで {d|5}。どれも 8 ではないので、次へ進む。' },
+      { where: '3 番', title: '8 が見つかった', to: 'b3:set',
+        text: '3 番は a[0] と a[1] を選ぶ。足すと {d|3} + {d|5} = {x|8} で、W と等しい。ここで「見つかった」印を付ければ、答えは Yes と決まる。手で解くなら、ここで止めてもよい。' },
+      { where: '4〜7 番', title: '見つけた後も続ける', to: 'b7:cmp',
+        text: '4〜7 番の和は 9、12、14、17 で、どれも 8 ではない。8 になる選び方は 1 つあれば足りるが、本のコードは見つけても止めず、最後まで調べる。ここでも、コードに合わせて続ける。' },
+      { where: '答え', title: '印があれば Yes', to: 'out',
+        text: '8 通りを調べ終えた。見つかった印があれば {x|Yes}、無ければ No を出す。調べる選び方は 2 の N 乗通りなので、N が増えると急に増える。次の場面で、選び方 1 通りを整数 1 つで表す。' },
+      { where: '無いとき', title: 'W = 10 なら No', trace: T1n, from: 'init', to: 'out', per: 0.6,
+        text: 'W が {d|10} なら、和は 0、3、5、8、9、12、14、17 のどれとも等しくない。見つかった印は付かないまま 8 通りを調べ終えるので、答えは {x|No}。無いと言うには、全部を調べる必要がある。' }
+    ],
+    setup(ctx) { ctx.state.H = setupHand(ctx); },
+    draw(ctx, cur, prev, f, info) { drawHand(ctx.state.H, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面3 ビットで表す（bit = 3 と 6 を例に、2 進数の桁と a[i]、1 << i、& の計算）
+     ============================================================ */
+  const T3 = A.trace({ bit: null, i: null, ph: '', mask: null, and: null });
+  [3, 6].forEach((bit) => {
+    if (bit >= TOTAL) console.error('[algo] bit ' + bit + ' が 2^N 以上');
+    T3.ev(null, (s) => { s.bit = bit; s.i = null; s.ph = 'bit'; s.mask = null; s.and = null; }, { op: 'bit' }); T3.tag('bit' + bit);
+    for (let i = 0; i < N; i++) {
+      T3.ev(null, (s) => { s.i = i; s.ph = 'mask'; s.mask = 1 << i; s.and = null; }, { op: 'mask' });
+      T3.ev(null, (s) => { s.ph = 'and'; s.and = bit & (1 << i); }, { op: 'and' }); T3.tag('b' + bit + ':and' + i);
+    }
+  });
+  const dig = (v, j) => (v >> (N - 1 - j)) & 1;   // 左から j 番めの桁（左端が最上位の桁）
+  const BX = 210, BP = 70, BW = 60;               // 箱の列の左端・箱の間隔・箱の幅
+  const BYa = 118, BYA = 258, BYB = 328, BYC = 398, LK1 = 228, LK2 = 167;   // a・bit・1 << i・AND の箱の y と、線の端の y
+  function setupBits(ctx) {
+    const g = ctx.svg, V = {};
+    V.say = S.text(60, 46, '', { cls: 't-xl' }, g);
+    V.a = A.cells(g, BX, BYa, N, { w: BW, h: 44, gap: BP - BW, idx: false, name: 'a', cls: 't-xl', ncls: 't-md' });
+    V.a.vals(ARR);
+    for (let d = 0; d < N; d++) S.text(V.a.cx(d), BYa - 8, 'a[' + d + ']', { cls: 't-c t-sm t-mono t-dim' }, g);
+    V.links = A.links(g);
+    for (let j = 0; j < N; j++) S.text(V.a.cx(j), BYA - 8, (N - 1 - j) + ' 桁め', { cls: 't-c t-sm t-mid' }, g);
+    const row = (y, name, hide) => {
+      const gr = S.g({}, g), r = {};
+      r.g = gr;
+      r.c = A.cells(gr, BX, y, N, { w: BW, h: 44, gap: BP - BW, idx: false, cls: 't-xl' });
+      S.text(BX - 14, y + 28, name, { cls: 't-end t-md t-mono t-mid' }, gr);
+      r.dec = S.text(BX + (N - 1) * BP + BW + 14, y + 29, '', { cls: 't-lg t-mono' }, gr);
+      return r;
+    };
+    V.A = row(BYA, 'bit');
+    V.B = row(BYB, '1 << i');
+    V.C = row(BYC, 'bit & (1 << i)');
+    V.vd = S.text(BX, BYC + 74, '', { cls: 't-lg' }, g);
+    V.grid = A.grid(g, 640, BYa, TOTAL, N + 1, {
+      w: 52, h: 36, gap: 3, cls: 't-lg', hcls: 't-xs t-mid t-mono', colTitle: 'bit が動く範囲',
+      colNames: ['bit'].concat(Array.from({ length: N }, (_, j) => (N - 1 - j) + ' 桁め'))
+    });
+    for (let r = 0; r < TOTAL; r++) {
+      V.grid.val(r, 0, r);
+      for (let j = 0; j < N; j++) V.grid.val(r, 1 + j, dig(r, j));
+    }
+    return V;
+  }
+  function drawBits(V, cur, prev, f) {
+    const s = f >= 0.5 || prev.s.bit == null ? cur.s : prev.s;   // 0 番の事象（まだ何も無い）からは、最初の姿へ切り替える
+    const testing = (s.ph === 'mask' || s.ph === 'and') && s.i != null;
+    V.B.g.style.display = s.ph === 'mask' || s.ph === 'and' ? '' : 'none';
+    V.C.g.style.display = s.ph === 'and' ? '' : 'none';
+    const links = [];
+    for (let d = 0; d < N; d++) {
+      const on = (s.bit >> d) & 1, j = N - 1 - d;
+      V.a.mark(d, testing && s.i === d ? 'cur' : on ? 'hit' : '');
+      V.A.c.val(j, dig(s.bit, j)).mark(j, testing && s.i === d ? 'cur' : '');
+      const m = testing ? (d === s.i ? 1 : 0) : 0;
+      V.B.c.val(j, m).mark(j, m ? 'cur' : '');
+      const r = dig(s.bit, j) & m;
+      V.C.c.val(j, r).mark(j, r ? 'hit' : '');
+      links.push({ x1: V.a.cx(j), y1: LK1, x2: V.a.cx(d), y2: LK2, c: testing && s.i === d ? 'x' : on ? 'd' : 'dim', dash: !on });
+    }
+    V.links.set(links);
+    V.A.dec.textContent = '= ' + s.bit;
+    V.B.dec.textContent = s.mask == null ? '' : '= ' + s.mask;
+    V.C.dec.textContent = s.and == null ? '' : '= ' + s.and;
+    const picked = [];
+    for (let d = 0; d < N; d++) if ((s.bit >> d) & 1) picked.push('a[' + d + ']');
+    V.say.textContent = s.ph === 'bit' ? 'bit = ' + s.bit + ' は 2 進数で ' + bin(s.bit) + ' → ' + picked.join(' と ') + ' を選ぶ'
+      : s.ph === 'mask' ? 'i = ' + s.i + ' のとき、1 << ' + s.i + ' は ' + bin(s.mask) + '（10 進数で ' + s.mask + '）'
+      : 'bit & (1 << ' + s.i + ') は ' + bin(s.bit) + ' & ' + bin(s.mask) + ' = ' + bin(s.and);
+    V.vd.textContent = s.ph === 'and' ? (s.and ? '結果は 0 でない → a[' + s.i + '] を選ぶ' : '結果は 0 → a[' + s.i + '] を選ばない') : '';
+    V.vd.setAttribute('class', 't-lg' + (s.ph === 'and' && s.and ? ' t-x t-b' : ' t-mid'));
+    for (let r = 0; r < TOTAL; r++) for (let j = 0; j <= N; j++) V.grid.mark(r, j, r === s.bit ? 'cur' : '');
+  }
+  const s3 = A.scene({
+    trace: T3, per: 0.9,
+    steps: [
+      { where: '対応', title: 'bit = 3 は 011', to: 'bit3',
+        text: '整数 bit を 2 進数で書き、i 桁めが 1 なら a[i] を選び、0 なら選ばない。bit = 3 は 011 で、0 桁めと 1 桁めが 1 なので、a[0] と a[1] を選ぶ。2 進数は右端が 0 桁め、a は左端が a[0] で、向きが逆になる。' },
+      { where: 'i = 0', title: '1 << 0 と AND を取る', to: 'b3:and0',
+        text: '`1 << i` は、1 を左へ i 桁ずらした整数で、i 桁めだけが 1。i = 0 なら 001。bit との AND は、両方が 1 の桁だけを 1 にするので、結果は 001。0 でないので、a[0] を選ぶ。' },
+      { where: 'i = 1, 2', title: '1 桁めは残り、2 桁めは消える', to: 'b3:and2',
+        text: 'i = 1 では 010 が残り、結果は 010 で 0 でない。i = 2 では bit の 2 桁めが 0 なので、100 との AND は 000 で 0。結果が 0 でない桁だけが、選ぶ要素になる。' },
+      { where: 'bit = 6', title: '6 は 110 — a[1] と a[2]', to: 'b6:and2',
+        text: 'bit = 6 は 110 で、1 桁めと 2 桁めが 1。同じ計算で a[1] と a[2] が選ばれる。0〜7 の 8 個の整数が、書き出した 8 通りの選び方に 1 つずつ対応する。' }
+    ],
+    setup(ctx) { ctx.state.V = setupBits(ctx); },
+    draw(ctx, cur, prev, f) { drawBits(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 コードにする（code 3.6 を 1 行ずつ）
+     ============================================================ */
+  const CW = 56, CG = 8;   // 箱の幅と間隔（a の箱と bit の桁は、同じ間隔の列に並べる）
+  const LAY = {
+    wide: { w: 960, inp: [14, 14, 250, 76], out: [276, 14, 178, 76], ax: 96, ay: 130, by: 282, vars: [14, 360, 214, 78, 12], say: [14, 462, 440, 56], code: [466, 14, 488] },
+    tall: { w: 500, inp: [10, 10, 236, 76], out: [256, 10, 234, 76], ax: 112, ay: 130, by: 282, vars: [10, 360, 236, 78, 8], say: [10, 462, 480, 56], code: [6, 530, 488] }
+  };
+  function setupCode(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY.tall : LAY.wide;
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    V.ag = S.g({}, g);
+    V.a = A.cells(V.ag, L.ax, L.ay, N, { w: CW, h: 44, gap: CG, idx: false, name: 'a', cls: 't-lg', ncls: 't-lg' });
+    for (let d = 0; d < N; d++) S.text(V.a.cx(d), L.ay - 8, 'a[' + d + ']', { cls: 't-c t-sm t-mono t-dim' }, V.ag);
+    V.bg = S.g({}, g);
+    V.bit = A.cells(V.bg, L.ax, L.by, N, { w: CW, h: 44, gap: CG, idx: false, name: 'bit', cls: 't-lg', ncls: 't-lg' });
+    for (let j = 0; j < N; j++) S.text(V.bit.cx(j), L.by - 8, (N - 1 - j) + ' 桁め', { cls: 't-c t-sm t-mid' }, V.bg);
+    V.links = A.links(g);
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['N', 'W', 'bit', 'i', 'sum', 'exist'], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('3.6'), cls: 't-lg', lh: 18, show: [[5, SRC.lines.length]] });
+    V.fly = A.flyer(g, { cls: 't-lg' });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  // その行でしたことを、具体的な値で書く
+  function sayCode(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'decl': return 'int N, W;  → 整数の箱 N と W を用意する';
+      case 'read': return 'cin >> ' + (ev.to === 'a' ? 'a[' + ev.idx + ']' : ev.to) + '  → ' + (ev.to === 'a' ? s.a[ev.idx] : s[ev.to]) + ' を読む';
+      case 'alloc': return 'vector<int> a(N)  → ' + s.N + ' 個の箱を作る';
+      case 'init': return 'exist = false';
+      case 'bit': return s.bit === 0 ? 'int bit = 0  → 0 < (1 << N) = ' + TOTAL + ' で true' : '++bit で bit = ' + s.bit + '  → ' + s.bit + ' < ' + TOTAL + ' で true';
+      case 'bitexit': return '++bit で bit = ' + s.bit + '  → ' + s.bit + ' < ' + TOTAL + ' で false、ループを出る';
+      case 'sum0': return 'sum = 0';
+      case 'iloop': return s.i === 0 ? 'int i = 0  → i < N は 0 < ' + s.N + ' で true' : '++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.N + ' で true';
+      case 'iexit': return '++i で i = ' + s.i + '  → ' + s.i + ' < ' + s.N + ' で false、内側を出る';
+      case 'cmp': return 'bit & (1 << i)  → ' + s.bit + ' & ' + s.cmp.mask + ' = ' + s.cmp.and + (s.cmp.ok ? '、0 でない' : '、0 で false');
+      case 'add': return 'sum += a[i]  → sum は ' + (s.sum - s.a[s.cmp.i]) + ' + ' + s.a[s.cmp.i] + ' = ' + s.sum;
+      case 'sumcmp': return 'sum == W  → ' + s.sum + ' == ' + s.W + ' は ' + s.cmp.ok;
+      case 'set': return 'exist = true';
+      case 'else': return 'exist が false  → else の行へ';
+      case 'out': return ev.line === 28 ? 'exist が true  → "Yes" を出す' : '"No" を出す';
+    }
+    return '';
+  }
+  const codeVals = (s) => ({ N: s.N, W: s.W, bit: s.bit == null ? '' : s.bit + '（' + bin(s.bit) + '）', i: s.i, sum: s.sum, exist: s.exist == null ? '' : String(s.exist) });
+  function drawCode(V, cur, prev, f, info) {
+    const read = cur.op === 'read';
+    const s = (read ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.code.at(cur.line);
+    V.inp.set((info.st.case || CY).in).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.out.set(s.out);
+    V.ag.style.display = s.a.length ? '' : 'none';
+    const showBit = s.bit != null && s.bit < TOTAL;
+    V.bg.style.display = showBit ? '' : 'none';
+    const links = [];
+    for (let d = 0; d < N; d++) {
+      const j = N - 1 - d, chosen = s.chosen.indexOf(d) >= 0, test = s.i === d;
+      V.a.val(d, s.a[d]).mark(d, read && cur.idx === d && f < 1 ? 'cur' : chosen ? 'hit' : test ? 'cur' : '');
+      if (showBit) {
+        V.bit.val(j, dig(s.bit, j)).mark(j, test ? 'cur' : '');
+        const L = V.L, x1 = V.bit.cx(j), x2 = V.a.cx(d), y1 = L.by - 24, y2 = L.ay + 44 + 5;
+        if (chosen) links.push({ x1, y1, x2, y2, c: 'd' });
+        else if (test && s.cmp && s.cmp.i === d) links.push({ x1, y1, x2, y2, c: s.cmp.ok ? 'x' : 'dim', dash: !s.cmp.ok });
+      }
+    }
+    V.links.set(links);
+    V.say.set(sayCode(cur));
+    const vals = codeVals(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)) : []);
+    if (read) {
+      const tk = V.inp.tok(cur.tok);
+      const to = cur.to === 'a' ? [V.a.cx(cur.idx), V.a.y + V.a.h / 2] : V.vars.center(cur.to);
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s4 = A.scene({
+    trace: T1, per: 0.6, tall: true,
+    steps: [
+      { where: '7〜10 行め', title: '入力を読む', to: 'read', per: 0.8,
+        text: '`cin >> N >> W` が 1 行めの 2 語を読み、`vector<int> a(N)` が N 個の箱を作る。10 行めの for 文が `cin >> a[i]` をくり返し、2 行めの 3 つの値を a[0] から順に入れる。' },
+      { where: '13〜14 行め', title: 'exist を false にして、bit = 0 から', to: 'b0:head', per: 1.0,
+        text: '見つかった印は `bool exist` で、初めは false にする。14 行めの for 文は bit を 0 にして、`bit < (1 << N)`、つまり 0 < 8 を確かめる。bit は 0〜7 を動き、1 つが選び方 1 通りを表す。' },
+      { where: '16〜19 行め', title: 'bit = 0 — どの桁も 0', to: 'b0:iexit', per: 0.7,
+        text: '16 行めで `sum` を 0 にし、17 行めの内側の for 文が i = 0, 1, 2 を順に調べる。bit = 0 は 000 で、どの桁も 0。19 行めの `bit & (1 << i)` は毎回 0 で false になり、20 行めは実行されない。' },
+      { where: '25 行め', title: 'sum を W と比べる', to: 'b1:head', per: 1.0,
+        text: '内側を出たら、25 行めが `sum == W`、つまり 0 == 8 を確かめる。false なので exist は変わらない。14 行めの `++bit` で bit が 1 になり、外側の 2 回めに入る。' },
+      { where: '19〜20 行め', title: 'bit = 1 — a[0] を足す', to: 'b1:cmp', per: 0.55,
+        text: 'bit = 1 は 001 で、0 桁めだけが 1。i = 0 のとき `bit & (1 << i)` は 1 & 1 で 1、0 でないので true になり、20 行めが a[0] の {d|3} を sum に足す。i = 1, 2 では 0 になり、足さない。' },
+      { where: 'bit = 2', title: 'bit = 2 — a[1] だけを足す', to: 'b2:cmp', per: 0.5,
+        text: 'bit = 2 は 010。1 桁めだけが 1 なので、i = 1 のときだけ 20 行めが実行され、a[1] の {d|5} が足されて sum = 5 になる。a[0] と a[2] は足されない。25 行めの 5 == 8 は false。' },
+      { where: 'bit = 3', title: 'bit = 3 — 3 + 5 = 8 で見つかる', to: 'b3:set', per: 0.5,
+        text: 'bit = 3 は 011 で、0 桁めと 1 桁めが 1。i = 0 で {d|3}、i = 1 で {d|5} が足され、sum = {x|8}。25 行めの `sum == W` が 8 == 8 で true になり、`exist = true` が実行される。' },
+      { where: 'bit = 4〜7', title: '見つけても止まらない', to: 'exit', per: 1.0, only: (e) => e.op === 'sumcmp' || e.op === 'bitexit',
+        text: 'bit = 4〜7 も、同じ手順で sum を求めて W と比べる。sum は 9、12、14、17 で、どれも 8 と違う。exist は true のまま変わらず、外側のループは止まらない。bit が 8 になると 14 行めの条件が false になり、ループを出る。' },
+      { where: '28 行め', title: 'Yes を出す', to: 'out', per: 1.0,
+        text: '外側のループを出た後、28 行めが `exist` を確かめる。true なので {x|Yes} を出す。N = 3 では、外側が 8 回、内側が 3 回で、`bit & (1 << i)` の判定は 24 回だった。' },
+      { where: '別の入力', title: 'W = 10 なら No', trace: T1n, case: CN, from: 'init', to: 'out', per: 0.8, only: (e) => e.op === 'sumcmp' || e.op === 'else' || e.op === 'out',
+        text: 'W が {d|10} の入力では、sum は 0、3、5、8、9、12、14、17 と動くが、どれも 10 ではない。exist は false のままなので、28 行めは else へ進み、29 行めが {x|No} を出す。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawCode(ctx.state.V, cur, prev, f, info); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

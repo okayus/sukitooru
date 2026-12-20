@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>再帰関数（1 から N までの和） — アルゴリズム — 透き通る</title>
+<meta name="description" content="1 から N までの和を、関数が自分自身を呼んで求める再帰関数を、手の操作と本のコード（code 4.1・4.2）の 1 行ずつの実行で見る。呼び出しのスタックが積まれ、戻り値で下りていく。">
+<meta property="og:title" content="再帰関数（1 から N までの和） — アルゴリズム — 透き通る">
+<meta property="og:description" content="関数が自分自身を呼ぶ再帰を、呼び出しのスタックと戻り値の動きで見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">再帰関数（1 から N までの和）</h1>
+    <p class="standfirst">関数が自分の中で自分自身を呼ぶ書き方を、再帰という。1 から N までの和は「N と、1 から N − 1 までの和を足したもの」と分けられるので、func(N) の中で func(N - 1) を呼べる。このページでは、5 までの和を求める func(5) の呼び出しが積み重なり、戻り値で解けていく様子を、手の操作と本のコード（code 4.1・4.2）で見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>N = 5 を渡すと 15 が返る。code 4.2 は途中の様子を 11 行出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>5 までの和を、5 と 4 までの和に分ける。0 まで分けたら、戻りながら足す。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 4.1 を 1 行ずつ。呼び出しがスタックに積まれ、戻り値で下りる。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>途中の出力</a><p>code 4.2。呼ぶときと戻るときに出力して、呼び出しの順番を見る。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。code 4.1 には main が無いので、出力は main を足して g++ 15.2 でコンパイルして確かめた（足した main はこのページに載せていない）。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 5 までの和を返す関数</h2>
+    <p class="sh-meta"><span class="chip">N = 5</span><span class="chip">戻り値 15</span><span class="chip">4.2 は 11 行</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">再帰関数 func(N) は、整数 N を受け取り、1 から N までの整数の和を返す。本の code 4.1 は入力を読まず、引数の N が入力、戻り値が出力に当たる。このページでは N = 5 で動かす。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">1 から N までの和は N(N + 1) / 2 でも求まる。N = 5 なら 5 × 6 / 2 = 15 で、再帰と一致する。再帰を使うのは、答えのためでなく、関数が自分を呼ぶと何が起きるかを見るための題材だからである。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="1 から 5 までの 5 個の数が足されて 15 になる。func(5) の呼び出しが 15 を返す図と、標準出力の枠"></svg></div>
+    <figcaption>図1　1 から 5 までの和は 15。func(5) の呼び出しは 15 を返す。標準出力には、4.1 なら 1 行、4.2 なら 11 行が出る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 分けて、止まって、戻りながら足す</h2>
+    <p class="sh-meta"><span class="chip">N までの和 = N + (N − 1 までの和)</span><span class="chip">0 までの和 = 0</span><span class="chip">O(N)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ問いを手で解く。5 までの和を「5 と、4 までの和」に分け、4 までの和も同じように分けていく。分けられなくなったら、戻りながら足す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">5 までの和を分ける回数は 5 回で、0 までの和まで数えると、出てくる和は 6 個になる。N が大きくなれば分ける回数も N に比例して増える（N = 100 なら 100 回）ので、手間は O(N) である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="5 までの和から 0 までの和まで 6 行が縦に並び、各行が「N までの和 ＝ N ＋（N − 1 までの和）」と分けられる。0 までの和は 0 で止まり、N が小さい行の値が 1 つ前の行へ戻って、?（未定）が数に変わる。分ける向きと戻る向きの矢印がある"></svg></div>
+    <figcaption>図2　1 行が 1 つの和。分けると行が増え、値が決まると ? が数に変わって、その数が 1 つ前の行の式に入る。矢印は分ける向きと戻る向き。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする（code 4.1） ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 4.1 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 4.1</span><span class="chip">自分自身を呼ぶ</span><span class="chip">N == 0 で止める</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 4.1 の func である。分ける操作は 3 行めの func(N - 1)、止まる所は 2 行めの N == 0 になる。呼び出しごとの N と式は、積み重なる箱で見せる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">N = 5 では、func の呼び出しは 6 回（func(5)〜func(0)）で、箱は最大 6 個まで積み重なる。一般に N + 1 回、N + 1 個になり、足し算は、いちばん深い呼び出しが返ってから 1 つずつ実行される。手間は O(N) である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 4.1 の 4 行と、実行中の行の照らし。呼び出し元、func(5) から func(0) まで積み重なる呼び出しのスタック、func(N) の戻り値の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 4.1 と、その行を実行した後の呼び出しのスタック。箱（フレーム）が 1 回の呼び出しで、値を返す箱はデータの色になる。戻り値は表にも残る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 途中の出力（code 4.2） ================= -->
+<section class="scene sc-anim" id="s4" data-tab="途中の出力" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>途中の出力 — code 4.2 は呼ぶときと戻るときに出す</h2>
+    <p class="sh-meta"><span class="chip">code 4.2</span><span class="chip">result</span><span class="chip">cout が 2 つ</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 4.2 は func に cout を 2 つ足した版である。6 行めは呼ばれた直後に、12 行めは和が決まった直後に出力する。呼び出しの順番が、標準出力に並ぶ順に現れる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">出力が 6 行と 5 行に分かれるのは、func(0) だけが 6 行めを通って 12 行めを通らないからである。入るときに出す 6 行めは N の大きい順、戻るときに出す 12 行めは N の小さい順に並ぶ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 4.2 の 4 行めから 19 行めと、実行中の行の照らし。呼び出しのスタック、標準出力、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 4.2（1〜3 行めの #include などは省いた）と、その行を実行した後のスタックと標準出力。箱の result は、戻り値が来るまで ? を含む式になる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 同じ形の小さい問いに分け、止まる所から戻す</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>再帰は、関数が自分自身を呼んで、同じ形の小さい問いに分ける書き方である。5 までの和は 5 と 4 までの和に分けられるので、func(N) の中で func(N - 1) を呼べる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>分けるのを止める所（ベースケース）が要る。func は N == 0 で 0 を返して連鎖を終える。無いと N が小さくなり続けて、呼び出しが止まらない（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>呼び出しごとに、N を持つ箱がスタックに積まれる。戻り値が決まると箱が下り、待っていた式の足し算が進む。足し算は戻るときに実行される（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>呼ぶ前に出力すれば N の大きい順、戻った後に出力すれば N の小さい順に並ぶ。code 4.2 の出力が 6 行と 5 行に分かれる理由もこれである（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>N までの和は N + 1 回の呼び出しで求まり、手間は O(N)。N(N + 1) / 2 の式なら、1 回の計算で同じ値になる（<a class="xref" href="#s1" data-go="1">1</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>再帰</th><td>関数が自分自身を呼ぶこと。呼ぶたびに問いが小さくなり、止まる所で終わる。</td></tr>
+        <tr><th>ベースケース</th><td>再帰を止める入力と、その答え。code 4.1 では N == 0 のとき 0 を返す。</td></tr>
+        <tr><th>呼び出しのスタック</th><td>呼び出し中の関数の箱を重ねて持つ仕組み。いちばん新しい呼び出しが戻ると、その箱から消える。</td></tr>
+        <tr><th>フレーム</th><td>1 回の呼び出しが持つ変数（N や result）と、戻る先をまとめた箱。呼び出しごとに別々にできる。動画や Ethernet のフレームとは別。</td></tr>
+        <tr><th>戻り値</th><td>return で呼び出し元へ返す値。func(N) の戻り値は、1 から N までの和。</td></tr>
+        <tr><th>result</th><td>code 4.2 で、N + func(N - 1) の値を入れる変数。呼び出しごとに別のものを持つ。</td></tr>
+        <tr><th>O(N)</th><td>手間が N に比例して増えること。func(N) は N + 1 回呼ばれる。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-4-1" data-code="4.1">
+int func(int N) {
+    if (N == 0) return 0;
+    return N + func(N - 1);
+}
+</script>
+<script type="text/plain" id="src-4-2" data-code="4.2">
+#include <iostream>
+using namespace std;
+
+int func(int N) {
+    // 再帰関数を呼び出したことを報告する
+    cout << "func(" << N << ") を呼び出しました" << endl;
+
+    if (N == 0) return 0;
+
+    // 再帰的に答えを求めて出力する
+    int result = N + func(N - 1);
+    cout << N << " までの和 = " << result << endl;
+
+    return result;
+}
+
+int main() {
+    func(5);
+}
+</script>
+<!-- 例（4.1 は main が無いので、pre・post で main を足して動かす。足した main はページに載せない。out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "4.1", "code": "4.1", "pre": "#include <iostream>\nusing namespace std;\n", "post": "int main() { cout << func(5) << endl; }\n", "in": "", "out": "15\n" },
+  { "id": "4.2", "code": "4.2", "in": "", "out": "func(5) を呼び出しました\nfunc(4) を呼び出しました\nfunc(3) を呼び出しました\nfunc(2) を呼び出しました\nfunc(1) を呼び出しました\nfunc(0) を呼び出しました\n1 までの和 = 1\n2 までの和 = 3\n3 までの和 = 6\n4 までの和 = 10\n5 までの和 = 15\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC41 = A.src('src-4-1'), SRC42 = A.src('src-4-2');
+  // func(5) の 5 は、載せたコードから読む（4.1 は main が無いので、例に足す main の post から。4.2 は main の 18 行め）
+  const N0 = Number(/func\((\d+)\)/.exec(A.caseOf('4.1').post)[1]);
+  const MAIN = SRC42.lines.findIndex((s) => /^\s*func\(\d+\);/.test(s)) + 1;
+  if (Number(/func\((\d+)\)/.exec(SRC42.lines[MAIN - 1])[1]) !== N0) console.error('[algo] 4.1 と 4.2 の呼び出しの N が違う');
+  const OUT41 = A.caseOf('4.1').out, OUT42 = A.caseOf('4.2').out;
+
+  /* ============================================================
+     場面1 入力と出力: 1 から N までを足していく（4.1 の答え）。続けて func(N) の呼び出しと、標準出力
+     ============================================================ */
+  const IO = A.trace({ k: 0, sum: 0, stage: 0, out: '' });
+  for (let k = 1; k <= N0; k++) IO.ev(null, (s) => { s.k = k; s.sum += k; }, { op: 'add', k });
+  IO.tag('total');
+  IO.ev(null, (s) => { s.stage = 1; s.out = OUT41; }, { op: 'ret' }); IO.tag('ret');
+  IO.ev(null, (s) => { s.stage = 2; s.out = OUT42; }, { op: 'out42' }); IO.tag('out');
+  if (IO.s.sum !== Number(OUT41)) console.error('[algo] 1 から ' + N0 + ' までの和が例の出力と違う');
+
+  // 式と箱を先に、標準出力を後に置く（スマートフォンの横スクロールで、先に式が見えるように、左から詰める）
+  const IOX = { a: 40, ay: 140, aw: 50, ah: 56, ag: 18, sumx: 394, sumw: 70 };
+  function setupIO(ctx) {
+    const g = ctx.svg, V = {};
+    S.text(IOX.a, IOX.ay - 18, '1 から N までの和（N = ' + N0 + '）', { cls: 't-md t-mid' }, g);
+    V.a = A.cells(g, IOX.a, IOX.ay, N0, { w: IOX.aw, h: IOX.ah, gap: IOX.ag, idx: false, cls: 't-xxl' });
+    for (let i = 0; i < N0; i++) {
+      V.a.val(i, i + 1);
+      if (i > 0) S.text(V.a.cx(i) - (IOX.aw / 2 + IOX.ag / 2), IOX.ay + 36, '+', { cls: 't-c t-xl t-mid' }, g);
+    }
+    S.text(IOX.sumx - 14, IOX.ay + 36, '=', { cls: 't-c t-xl t-mid' }, g);
+    V.sumBox = S.rect(IOX.sumx, IOX.ay, IOX.sumw, IOX.ah, { rx: 4, cls: 'f-sf s-rule w15' }, g);
+    V.sum = S.text(IOX.sumx + IOX.sumw / 2, IOX.ay + 36, '', { cls: 't-c t-xxl t-mono' }, g);
+    // 呼び出しと戻り値（段階2 から）
+    V.call = S.g({}, g);
+    S.text(40, 322, '呼び出し（引数 N = ' + N0 + '）', { cls: 't-sm t-dim' }, V.call);
+    S.rect(40, 332, 170, 56, { rx: 6, cls: 'f-in s-mid w15' }, V.call);
+    S.text(125, 332 + 36, 'func(' + N0 + ')', { cls: 't-c t-xl t-mono t-b' }, V.call);
+    S.arrow(V.call, 216, 360, 288, 360, 'mid');
+    S.text(252, 350, 'return', { cls: 't-c t-sm t-mid t-mono' }, V.call);
+    S.text(296, 322, '戻り値', { cls: 't-sm t-dim' }, V.call);
+    S.rect(296, 332, 90, 56, { rx: 4, cls: 'f-d-soft s-d w2' }, V.call);
+    S.text(341, 332 + 36, String(N0 * (N0 + 1) / 2), { cls: 't-c t-xxl t-mono t-b' }, V.call);
+    V.out1 = A.term(g, 500, 90, 420, 84, '標準出力（code 4.1 に main を足した場合）', { cls: 't-xl', fs: 19, lh: 30 });
+    V.out = A.term(g, 500, 90, 420, 376, '標準出力（code 4.2）', { cls: 't-xl', fs: 19, lh: 30 });
+    V.fly = A.flyer(g, { cls: 't-xl', arc: 26 });
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const adding = cur.op === 'add';
+    const s = (adding ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    for (let i = 0; i < N0; i++) V.a.mark(i, adding && cur.k - 1 === i && f < 1 ? 'cur' : i < s.k ? 'done' : '');
+    V.sum.textContent = s.k ? s.sum : '?';
+    V.sumBox.setAttribute('class', s.k === N0 ? 'f-d-soft s-d w2' : 'f-sf s-rule w15');
+    V.sum.setAttribute('class', 't-c t-xxl t-mono' + (s.k === N0 ? ' t-b' : ''));
+    if (adding) V.fly.at(String(cur.k), V.a.cx(cur.k - 1), IOX.ay + 28, IOX.sumx + IOX.sumw / 2, IOX.ay + 28, f); else V.fly.at(null, 0, 0, 0, 0, 0);
+    V.call.style.display = s.stage >= 1 ? '' : 'none';
+    V.out1.g.style.display = s.stage === 1 ? '' : 'none';
+    V.out.g.style.display = s.stage === 2 ? '' : 'none';
+    V.out1.set(s.stage === 1 ? s.out : '');
+    V.out.set(s.stage === 2 ? s.out : '');
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.7,
+    steps: [
+      { where: '問い', title: '1 から 5 までの和', to: 'total', per: 0.9,
+        text: '問いは、1 から N までの整数の和を求めること。N = 5 なら、1 + 2 + 3 + 4 + 5 = {x|15} である。for 文でも書ける和を、本の func は、関数が自分自身を呼ぶ書き方で求める。' },
+      { where: 'code 4.1', title: 'func(5) は 15 を返す', to: 'ret',
+        text: 'code 4.1 の func は、整数 N を引数で受け取り、1 から N までの和を戻り値として返す。4.1 には main が無いので、例では `cout << func(5)` を足し、返った {x|15} を 1 行出す。' },
+      { where: 'code 4.2', title: '4.2 は途中を 11 行出す', to: 'out',
+        text: 'code 4.2 は func に cout を足したもので、main は `func(5)` を呼ぶだけである。出力は 11 行。前半 6 行は func(5) から func(0) までの呼び出しの報告、後半 5 行は 1 から 5 までの和で、この順の理由は [[4|途中の出力]]で追う。' }
+    ],
+    setup(ctx) { ctx.state.V = setupIO(ctx); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     追跡: func を 1 行ずつ写したもの（4.1 は 1〜4 行め、4.2 は 4〜15 行め）
+     状態: st 呼び出しのスタック（下から。{ N, ph, r, v }）、sp 分けた N、val[N] func(N) の戻り値、
+           out 標準出力、call 呼び出し元が呼んだか、ret 呼び出し元が受け取った値
+     ph: 'in' 入って N を受け取った ／ 'wait' func(N - 1) の戻りを待つ ／ 'got' 戻り値を受けて result が決まった（4.2）／ 'ret' 値を返す
+     ============================================================ */
+  function runSum(v42) {
+    const L = v42 ? { enter: 4, report: 6, cmp: 8, call: 11, got: 11, print: 12, ret: 14, main: MAIN } : { enter: 1, cmp: 2, call: 3, got: 3, main: null };
+    const T = A.trace({ st: [], sp: new Array(N0 + 1).fill(false), val: new Array(N0 + 1).fill(null), out: '', call: false, ret: null });
+    const top = (s) => s.st[s.st.length - 1];
+    T.ev(L.main, (s) => { s.call = true; }, { op: 'start' }); T.tag('start');
+    const f = (N) => {
+      T.ev(L.enter, (s) => { s.st.push({ N, ph: 'in' }); }, { op: 'enter', N });
+      if (v42) T.ev(L.report, (s) => { s.out += 'func(' + N + ') を呼び出しました\n'; }, { op: 'report', N });
+      T.ev(L.cmp, null, { op: 'cmp', N, yes: N === 0 });
+      if (N === 0) {
+        T.ev(L.cmp, (s) => { Object.assign(top(s), { ph: 'ret', v: 0 }); s.val[0] = 0; }, { op: 'base', N }); T.tag('base');
+        return 0;
+      }
+      T.ev(L.call, (s) => { top(s).ph = 'wait'; s.sp[N] = true; }, { op: 'call', N }); T.tag('c' + N);
+      const r = f(N - 1), v = N + r;
+      T.ev(L.got, (s) => { s.st.pop(); Object.assign(top(s), { ph: v42 ? 'got' : 'ret', r, v }); if (!v42) s.val[N] = v; }, { op: 'got', N, r, v }); T.tag('g' + N);
+      if (v42) {
+        T.ev(L.print, (s) => { s.out += N + ' までの和 = ' + v + '\n'; }, { op: 'print', N, v });
+        T.ev(L.ret, (s) => { top(s).ph = 'ret'; s.val[N] = v; }, { op: 'ret', N, v }); T.tag('r' + N);
+      }
+      return v;
+    };
+    const total = f(N0);
+    T.ev(L.main, (s) => { s.st.pop(); s.ret = total; }, { op: 'done', v: total }); T.tag('done');
+    return T;
+  }
+  const T41 = runSum(false), T42 = runSum(true);
+  A.check('code 4.1（例 4.1）', String(T41.s.ret) + '\n', OUT41);
+  A.check('code 4.2（例 4.2）', T42.s.out, OUT42);
+
+  /* ============================================================
+     場面2 手で解く（4.1 の追跡のうち、分ける・止まる・戻して足す だけ）
+     ============================================================ */
+  const HY = (N) => 108 + (N0 - N) * 56;                      // 行の中心の y
+  // 左から詰める（スマートフォンの横スクロールで、先に式と値の箱が見えるように）。残りの幅は、分ける・戻る向きの矢印に使う
+  const HX = { lab: 150, eq1: 170, p1: 187, p2: 229, eq2: 351, box: 367, bw: 90, bh: 40, band: [24, 447], down: 580, up: 770 };
+  function setupHand(ctx) {
+    const g = ctx.svg, V = { rows: [] };
+    V.say = S.text(40, 56, '', { cls: 't-lg' }, g);
+    V.band = S.rect(HX.band[0], 0, HX.band[1], 46, { rx: 6, cls: 'f-x-soft' }, g);
+    for (let N = N0; N >= 0; N--) {
+      const y = HY(N), r = { N };
+      r.g = S.g({}, g);
+      r.lab = S.text(HX.lab, y + 7, N + ' までの和', { cls: 't-end t-xl' }, r.g);
+      r.eq1 = S.text(HX.eq1, y + 7, '=', { cls: 't-c t-xl t-mid' }, r.g);
+      r.p1 = S.text(HX.p1, y + 7, N + ' +', { cls: 't-xl' }, r.g);
+      r.p2 = S.text(N ? HX.p2 : HX.p1, y + 7, '', { cls: 't-xl' }, r.g);
+      r.eq2 = S.text(HX.eq2, y + 7, '=', { cls: 't-c t-xl t-mid' }, r.g);
+      r.box = S.rect(HX.box, y - HX.bh / 2, HX.bw, HX.bh, { rx: 4, cls: 'f-sf s-rule w15' }, r.g);
+      r.val = S.text(HX.box + HX.bw / 2, y + 7, '', { cls: 't-c t-xl t-mono' }, r.g);
+      V.rows.push(r);
+    }
+    // 0 も分けたとしたら続く行（点線。0 で止める理由）
+    V.ghost = S.g({}, g);
+    const gy = HY(-1);
+    S.rect(HX.band[0], gy - 23, HX.band[1], 46, { rx: 6, cls: 'f-none s-dim w1 dash' }, V.ghost);
+    S.text(HX.lab, gy + 7, '−1 までの和', { cls: 't-end t-xl t-dim' }, V.ghost);
+    S.text(HX.eq1, gy + 7, '=', { cls: 't-c t-xl t-dim' }, V.ghost);
+    S.text(HX.p1, gy + 7, '−1 + (−2 までの和)', { cls: 't-xl t-dim' }, V.ghost);
+    S.text(HX.box + HX.bw / 2, gy + 7, '…', { cls: 't-c t-xl t-dim' }, V.ghost);
+    S.text(40, gy + 46, '0 も分けると N が負へ進み続け、止まらない', { cls: 't-lg t-x' }, V.ghost);
+    // 分ける向きと戻る向き
+    V.links = A.links(g);
+    V.dn = S.text(HX.down + 16, (HY(N0) + HY(0)) / 2 + 5, '分ける', { cls: 't-lg' }, g);
+    V.upT = S.text(HX.up + 16, (HY(N0) + HY(0)) / 2 + 5, '戻って足す', { cls: 't-lg' }, g);
+    V.fly = A.flyer(g, { cls: 't-xl', arc: 18 });
+    return V;
+  }
+  function sayHand(ev) {
+    switch (ev.op) {
+      case 'call': return ev.N + ' までの和は、' + ev.N + ' と「' + (ev.N - 1) + ' までの和」を足したもの';
+      case 'base': return '0 までの和は 0。ここは分けない';
+      case 'got': return ev.N + ' までの和 = ' + ev.N + ' + ' + ev.r + ' = ' + ev.v;
+    }
+    return '';
+  }
+  function drawHand(V, cur, prev, f) {
+    const moving = cur.op === 'got';
+    const s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    const now = cur.N != null && cur.op !== 'start' ? cur.N : null;
+    V.band.style.display = now == null ? 'none' : '';
+    if (now != null) V.band.setAttribute('y', HY(now) - 23);
+    let low = N0, high = null;
+    V.rows.forEach((r) => {
+      const N = r.N, shown = N === N0 || s.sp[N + 1], known = s.val[N] != null;
+      r.g.style.display = shown ? '' : 'none';
+      if (!shown) return;
+      low = Math.min(low, N);
+      if (known && (high == null || N > high)) high = N;
+      const split = N ? s.sp[N] : known;
+      r.eq1.style.display = split ? '' : 'none';
+      r.p1.style.display = N && split ? '' : 'none';
+      r.p2.style.display = split ? '' : 'none';
+      if (N) {
+        r.p2.textContent = known ? String(s.val[N - 1]) : '(' + (N - 1) + ' までの和)';
+        r.p2.setAttribute('class', 't-xl' + (known ? ' t-d t-b' : ''));
+      } else {
+        r.p2.textContent = '0（分けない）';
+        r.p2.setAttribute('class', 't-lg t-mid');
+      }
+      const just = known && now === N && (cur.op === 'got' || cur.op === 'base') && s === cur.s;
+      r.val.textContent = known ? String(s.val[N]) : '?';
+      r.val.setAttribute('class', 't-c t-xl t-mono' + (known ? ' t-b' : ' t-dim'));
+      r.box.setAttribute('class', just ? 'f-x-soft s-x w2' : known ? 'f-d-soft s-d w2' : 'f-sf s-rule w15');
+    });
+    V.ghost.style.display = cur.op === 'base' ? '' : 'none';
+    V.say.textContent = cur.i === 0 ? '' : sayHand(cur);
+    // 向きの矢印: 分けている間は下向きを、戻している間は上向きを今の操作の色にする
+    const phase = s.val[0] == null ? 'down' : 'up', L = [];
+    if (low < N0) L.push({ x1: HX.down, y1: HY(N0) - 6, x2: HX.down, y2: HY(low) + 6, c: phase === 'down' ? 'x' : 'dim' });
+    if (high != null && high >= 1) L.push({ x1: HX.up, y1: HY(0) + 6, x2: HX.up, y2: HY(high) - 6, c: 'x' });
+    V.links.set(L);
+    V.dn.style.display = low < N0 ? '' : 'none';
+    V.dn.setAttribute('class', 't-lg' + (phase === 'down' ? ' t-x t-b' : ' t-dim'));
+    V.upT.style.display = high != null && high >= 1 ? '' : 'none';
+    V.upT.setAttribute('class', 't-lg t-x t-b');
+    if (moving) V.fly.at(String(cur.r), HX.box + HX.bw / 2, HY(cur.N - 1), HX.p2 + 14, HY(cur.N), f); else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s2 = A.scene({
+    trace: T41, per: 1.1,
+    only: (e) => e.i === 0 || e.op === 'call' || e.op === 'base' || e.op === 'got',
+    steps: [
+      { where: '5 までの和', title: '5 と、4 までの和に分ける', to: 'c5',
+        text: '5 までの和は、5 と「4 までの和」を足したものである。{x|4 までの和}の値はまだ分からないので、?（未定）のままにして、同じ分け方をもう一度使う。分けた先は、それぞれ 1 つ小さい問いになる。' },
+      { where: '4 から 1 まで', title: '同じ分け方をくり返す', to: 'c1', per: 0.7,
+        text: '4 までの和は 4 と 3 までの和、3 までの和は 3 と 2 までの和、と分けていくと、1 までの和は 1 と {x|0 までの和}になる。分けるたびに、和の N は 1 ずつ小さくなる。' },
+      { where: '0 まで', title: '0 までの和は 0', to: 'base',
+        text: '0 までの和は、足す数が 1 つも無いので {x|0} と決まる。ここは分けない。0 も分けると、−1、−2、… と N が小さくなり続けて、どの和も決まらず、分けるのが止まらない。' },
+      { where: '戻る', title: '1 と 3 が決まる', to: 'g2', per: 0.9,
+        text: '決まった 0 を、1 までの和の式に戻すと、1 + 0 = {x|1}。この 1 を 2 までの和の式に戻すと、2 + 1 = {x|3}。N の小さい行から順に、?（未定）が数に変わっていく。' },
+      { where: '5 までの和', title: '5 までの和は 15', to: 'g5', per: 0.9,
+        text: '戻る向きは同じ。3 までの和は 3 + 3 = {d|6}、4 までの和は 4 + 6 = {d|10}、5 までの和は 5 + 10 = {x|15} になり、問いの答えが求まる。分けた順と逆に、戻りながら足した。' }
+    ],
+    setup(ctx) { ctx.state.V = setupHand(ctx); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3・4 コードの場面（4.1 と 4.2。呼び出しのスタックを frames で描く）
+     ============================================================ */
+  const noteOf = (f, v42) => {
+    switch (f.ph) {
+      case 'in': return 'N = ' + f.N;
+      case 'wait': return v42 ? 'result = ' + f.N + ' + ?' : f.N + ' + func(' + (f.N - 1) + ') = ' + f.N + ' + ?';
+      case 'got': return 'result = ' + f.N + ' + ' + f.r + ' = ' + f.v;
+      default: return f.N === 0 ? '0 を返す' : v42 ? f.v + ' を返す' : f.N + ' + ' + f.r + ' = ' + f.v + ' を返す';
+    }
+  };
+  const framesOf = (s, v42) => s.st.map((f, i) => ({ name: 'func(' + f.N + ')', note: noteOf(f, v42), kind: f.ph === 'ret' ? 'ret' : i === s.st.length - 1 ? 'cur' : '' }));
+
+  const LAY41 = {
+    wide: { w: 960, call: [14, 14, 442, 56], ft: [14, 92], fr: [14, 536, 442, 66, 8], code: [466, 14, 488, 36], ct: [470, 262], cells: [470, 274, 70, 70, 12], say: [466, 452, 488, 68] },
+    tall: { w: 500, call: [10, 10, 480, 52], ft: [10, 82], fr: [10, 405, 480, 48, 5], code: [6, 588, 488, 34], ct: [11, 430], cells: [11, 440, 68, 48, 14], say: [10, 516, 480, 58] }
+  };
+  function setupSum(ctx, tall, v42) {
+    const g = ctx.svg, V = { v42, tall }, src = v42 ? SRC42 : SRC41;
+    const L = v42 ? null : LAY41[tall ? 'tall' : 'wide'];
+    const C = { title: 'codes/' + LIST.file(v42 ? '4.2' : '4.1'), cls: v42 ? 't-lg' : 't-xl', lh: v42 ? (tall ? 19 : 22) : L.code[3] };
+    if (v42) C.show = [[4, src.lines.length]];
+    let fr, cap, term, sayR;
+    if (!v42) {
+      V.call = A.say(g, ...L.call, '呼び出し元（4.1 には載っていない）', { cls: 't-lg' });
+      S.text(L.ft[0], L.ft[1], '呼び出しのスタック（新しい呼び出しを積む）', { cls: 't-sm t-dim' }, g);
+      fr = L.fr;
+      V.code = A.code(g, L.code[0], L.code[1], L.code[2], src, C);
+      S.text(L.ct[0], L.ct[1], 'func(N) の戻り値（箱の番号が N）', { cls: 't-sm t-dim' }, g);
+      V.cells = A.cells(g, L.cells[0], L.cells[1], N0 + 1, { w: L.cells[2], h: L.cells[3], gap: L.cells[4], cls: 't-xl', idxCls: 't-md t-mid t-mono' });
+      sayR = L.say;
+    } else {
+      // 4.2: 板の高さを先に決め、スタックと標準出力をそれに合わせる
+      V.code = A.code(g, tall ? 6 : 466, tall ? 421 : 14, 488, src, C);
+      const hc = V.code.h;
+      if (tall) { fr = [10, 341, 240, 48, 5]; term = [258, 10, 232, 331]; sayR = [10, 353, 480, 58]; S.text(10, 20, 'スタック', { cls: 't-sm t-dim' }, g); }
+      else {
+        const yb = 14 + hc, gap = 6, fh = Math.floor((yb - 36 - 5 * gap) / 6);
+        fr = [14, yb, 214, fh, gap]; term = [236, 14, 220, yb - 14]; sayR = [14, yb + 12, 940, 56];
+        S.text(14, 26, 'スタック（新しい呼び出しを積む）', { cls: 't-sm t-dim' }, g);
+      }
+      V.out = A.term(g, ...term, '標準出力', { cls: 't-lg', lh: tall ? 26 : 32 });
+    }
+    V.fr = A.frames(g, fr[0], fr[1], fr[2], { fh: fr[3], gap: fr[4], cls: 't-lg', ncls: 't-md' });
+    V.F = fr;
+    V.say = A.say(g, ...sayR, 'この行でしたこと', { cls: 't-lg' });
+    V.fly = A.flyer(g, { cls: 't-lg', arc: 8 });
+    if (!v42) V.callBox = L.call;
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + Math.ceil((v42 ? 421 : L.code[1]) + V.code.h + 8));
+    return V;
+  }
+  function saySum(ev, v42) {
+    const N = ev.N;
+    switch (ev.op) {
+      case 'start': return v42 ? 'main が func(' + N0 + ') を呼ぶ' : 'func(' + N0 + ') を呼ぶ（呼び出し元は載っていない）';
+      case 'enter': return 'int func(int N)  → N = ' + N + ' を受け取る';
+      case 'report': return 'cout  → 「func(' + N + ') を呼び出しました」を出す';
+      case 'cmp': return 'N == 0  → ' + N + ' == 0 は ' + ev.yes;
+      case 'base': return 'return 0  → 0 を返す';
+      case 'call': return (v42 ? 'result = N + func(N - 1)' : 'N + func(N - 1)') + '  → func(' + (N - 1) + ') を呼ぶ';
+      case 'got': return v42 ? 'result = ' + N + ' + ' + ev.r + '  → ' + ev.v : 'return N + func(N - 1)  → ' + N + ' + ' + ev.r + ' = ' + ev.v + ' を返す';
+      case 'print': return 'cout  → 「' + N + ' までの和 = ' + ev.v + '」を出す';
+      case 'ret': return 'return result  → ' + ev.v + ' を返す';
+      case 'done': return v42 ? 'func(' + N0 + ') が戻る  → main は戻り値を使わない' : 'func(' + N0 + ') が ' + ev.v + ' を返す';
+    }
+    return '';
+  }
+  function drawSum(V, cur, prev, f) {
+    const v42 = V.v42, flying = cur.op === 'got' || (cur.op === 'done' && !v42);
+    const s = (flying ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.code.at(cur.line);
+    V.fr.set(framesOf(s, v42));
+    if (V.call) V.call.set(s.call ? 'func(' + N0 + ')' + (s.ret != null ? '  → ' + s.ret : '') : '');
+    if (V.cells) {
+      for (let i = 0; i <= N0; i++) {
+        const just = cur.N === i && (cur.op === 'base' || cur.op === 'got') && s === cur.s;
+        V.cells.val(i, s.val[i]).mark(i, just ? 'cur' : s.val[i] != null ? 'hit' : '');
+      }
+    }
+    if (V.out) V.out.set(s.out);
+    V.say.set(saySum(cur, v42));
+    // 戻り値が、返した箱から待っていた箱（4.1 の最後は呼び出し元）へ飛ぶ
+    const F = V.F, fh = F[3], x = F[0] + F[2] - 34;
+    if (cur.op === 'got') {
+      const c = prev.s.st.length - 1;
+      V.fly.at(String(cur.r), x, V.fr.top(c) + fh / 2, x, V.fr.top(c - 1) + fh - 14, f);
+    } else if (cur.op === 'done' && !v42) V.fly.at(String(cur.v), x, V.fr.top(0) + fh / 2, V.callBox[0] + V.callBox[2] - 60, V.callBox[1] + 40, f);
+    else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  function sumScene(T, v42, def) {
+    return A.scene(Object.assign({
+      trace: T, tall: true,
+      setup(ctx, tall) { ctx.state.V = setupSum(ctx, tall, v42); },
+      draw(ctx, cur, prev, f) { drawSum(ctx.state.V, cur, prev, f); }
+    }, def));
+  }
+  const s3 = sumScene(T41, false, {
+    per: 0.5,
+    steps: [
+      { where: '1〜3 行め', title: 'func(5) が func(4) を呼ぶ', to: 'c5', per: 0.9,
+        text: '呼び出し元が func(5) を呼ぶと、1 行めで N = 5 を受け取る箱（フレーム）ができる。2 行めの N == 0 は false なので、3 行めで `func(4)` を呼ぶ。戻り値が来るまで、5 + ? の足し算は進まない。' },
+      { where: '1〜3 行め', title: '呼び出しが積み重なる', to: 'c1', per: 0.45,
+        text: '`func(4)`、`func(3)`、… も同じ道をたどる。呼び出しのたびに箱が 1 つ積まれ、それぞれが自分の N を持つ。先に積まれた箱はどれも戻りを待っていて、func(1) が func(0) を呼ぶまで、足し算は 1 つも実行されない。' },
+      { where: '2 行め', title: 'func(0) が 0 を返す', to: 'base', per: 0.8,
+        text: 'func(0) では 2 行めの N == 0 が true になり、`return 0` が実行される。この呼び出しだけは、func を呼ばずに値を返す。2 行めが無いと、N は −1、−2、… と小さくなりながら呼び出しが続き、積み重なりが止まらない。' },
+      { where: '3 行め', title: '戻り値で足し算が進む', to: 'g2', per: 0.9,
+        text: 'func(0) が 0 を返すと、待っていた func(1) の 3 行めが続きから動く。1 + 0 で {x|1} を返し、箱が 1 つ下りて、func(2) は 2 + 1 = {x|3} を返す。3 行めは 1 回の呼び出しの中で、呼ぶときと戻ったときの 2 回に分けて実行される。' },
+      { where: '3 行め', title: '15 が呼び出し元へ返る', to: 'done', per: 0.5,
+        text: 'func(3) は 6、func(4) は 10、func(5) は 5 + 10 = {x|15} を返す。積み重なりが全部下りて、呼び出し元が 15 を受け取る。戻り値は、深い呼び出しから順に決まっていく。' }
+    ]
+  });
+  const s4 = sumScene(T42, true, {
+    per: 0.45,
+    steps: [
+      { where: '18・4〜11 行め', title: 'func(5) に入る', to: 'c5', per: 0.8,
+        text: 'main の 18 行めが func(5) を呼ぶ。func は入るとすぐ 6 行めで「func(5) を呼び出しました」を出し、8 行めの N == 0 は false。11 行めで `func(4)` を呼び、result は戻り値が来るまで決まらない。' },
+      { where: '6 行め', title: '入るたびに 1 行出る', to: 'base', per: 0.28,
+        text: '入った直後の 6 行めが、func(4) から func(0) まで 1 行ずつ出す。報告は深く積むほど後に出るので、N の大きい順に並ぶ。func(0) では 8 行めの N == 0 が true になり、0 を返す。' },
+      { where: '11・12・14 行め', title: 'func(1) の和が決まる', to: 'r1', per: 0.7,
+        text: 'func(0) の 0 が返り、func(1) の result が 1 + 0 = {x|1} に決まる。決まった直後の 12 行めが「1 までの和 = 1」を出し、14 行めが 1 を返す。これ以降の出力は、戻りながら出る。' },
+      { where: '11・12・14 行め', title: '戻りながら出力が増える', to: 'r5', per: 0.3,
+        text: 'func(2) から func(5) まで、同じ 3 行を実行する。result は 3、6、10、15 と決まり、12 行めが「2 までの和 = 3」から「5 までの和 = 15」まで、N の小さい順に出す。' },
+      { where: '18 行め', title: '11 行の出力が揃う', to: 'done', per: 0.8,
+        text: 'func(5) が 15 を返して、main の 18 行めに戻る。main は戻り値を使わないので、15 は出力に出ない。標準出力は、呼ぶときに出した N の大きい順の 6 行と、戻るときに出した N の小さい順の 5 行になった。' }
+    ]
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

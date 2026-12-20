@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>ペアの和の最小値 — アルゴリズム — 透き通る</title>
+<meta name="description" content="2 つの配列から 1 つずつ選んだ和のうち、K 以上で最小のものを求める。全部の組を調べる本のコード（code 3.4）と、b を並べ替えて二分探索する code 6.4 を、手の操作と 1 行ずつの実行で見る。">
+<meta property="og:title" content="ペアの和の最小値 — アルゴリズム — 透き通る">
+<meta property="og:description" content="全部の組を調べる方法と、並べ替えて二分探索する方法を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">ペアの和の最小値</h1>
+    <p class="standfirst">2 つの配列 a と b から 1 つずつ選んで足した和のうち、K 以上でいちばん小さいものを求める。本の code 3.4 は、N × N 組をすべて調べる。第6章の code 6.4 は、b を並べ替えておき、a[i] ごとに<a href="binary-search.html">二分探索</a>で相手を探す。このページでは、同じ入力から同じ答えを出す 2 つを、手の操作と 1 行ずつの実行で見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>長さ 4 の a と b、しきい値 K。K 以上の和の最小値を 1 つ出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で全部調べる</a><p>16 組を順に足し、K 未満を飛ばして、暫定の最小値を更新する。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする（3.4）</a><p>二重の for 文で全部の組を調べる。continue で K 未満を飛ばす。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>並べ替えて探す</a><p>b を並べ替え、a[i] ごとに K − a[i] 以上で最小の b を探す。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>コードにする（6.4）</a><p>sort と lower_bound、末尾に足した INF の役目を見る。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。code 6.4 は本では第6章のコードだが、同じ問題なのでこのページで続けて扱う。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 2 つの配列と K から、和を 1 つ</h2>
+    <p class="sh-meta"><span class="chip">N = 4</span><span class="chip">K = 10</span><span class="chip">和の最小値</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 3.4 も 6.4 も同じ入力を読む。1 行めに N と K、2 行めに a、3 行めに b が N 個ずつ並ぶ。出すのは、a と b から 1 つずつ選んだ和のうち、K 以上で最小のもの 1 つ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">入力の形は <code>cin</code> の並びから読み取れる。例の値はこのページで選んだ。K 以上の和が 1 つも無い入力では、どちらのコードも INF の 20000000 を出す（例で確かめた）。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 3 行、code 3.4 と code 6.4 の 2 つのプログラムとそれぞれの標準出力、読んだ値の箱 N・K と配列 a・b、問いと出力の決まり"></svg></div>
+    <figcaption>図1　読んだ語は、箱（N・K と配列 a・b）へ移り、入力の語の下にその名前が付く。同じ入力を 2 つのコードに渡すと、どちらも同じ出力になる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で全部調べる ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で調べる" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で全部調べる — 16 組を足して、K 未満を飛ばす</h2>
+    <p class="sh-meta"><span class="chip">K = 10</span><span class="chip">N × N 組</span><span class="chip">O(N²)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手で解くなら、a と b の全部の組を足し、和が K 以上のものから最小を選ぶ。K 未満の和は候補にならないので飛ばし、K 以上のものだけを暫定の最小値と比べる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">調べる組の数は、値に関係なく N × N で決まる。a[1] = 2 のように K 未満の和しか作れない a[i] も、4 個の b すべてと足して確かめる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="行に a、列に b を並べた 4 × 4 の表。1 マスが 1 組の和で、調べた組の和が入り、K 未満の組は薄くなり、暫定の最小の組が強調される。K の札と、調べた組の数、飛ばした組の数、暫定の最小値の表"></svg></div>
+    <figcaption>図2　表の 1 マスが 1 組の和 a[i] + b[j]。薄いマスは K 未満で飛ばした組、白いマスは候補にした組、強調したマスが暫定の最小の組。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする（3.4） ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 3.4 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 3.4</span><span class="chip">二重の for 文</span><span class="chip">continue</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">場面2 の手の操作を C++ にしたのが code 3.4 である。全部の組は二重の for 文で作り、K 未満の組は continue で飛ばし、K 以上の組は min_value と比べて、小さければ書き換える。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">min_value の初めの値 INF は、入力のどの和よりも大きいと見込んだ値である。K 以上の和が 1 つも無い入力では INF のまま残り、20000000 が出力される。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 3.4 の 4 行めと 6 行め以降と、実行中の行の照らし。標準入力と標準出力、b と a の値を縁にした 4 × 4 の和の表、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 3.4（1〜3 行めの #include などは省いた）と、その行を実行した後の表と変数。表の 1 マスが 1 組の和で、「この行でしたこと」は式を例の値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 並べ替えて探す ================= -->
+<section class="scene sc-anim" id="s4" data-tab="並べ替えて探す" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>並べ替えて探す — a[i] ごとに K − a[i] 以上の最小の b</h2>
+    <p class="sh-meta"><span class="chip">sort</span><span class="chip">INF の番兵</span><span class="chip">O(N log N)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">もう 1 つの手順。b を並べ替えておくと、a[i] ごとに「K − a[i] 以上で最小の b」だけを探せばよい。並んだ列の探索は、<a href="binary-search.html#s2">二分探索</a>の出番である。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">a[i] との和が K 以上で最小になる b は、b の中で K − a[i] 以上の最小の値である。a[i] ごとに別々に探すので、a は並べ替えなくてよい。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="4 個の箱の配列 a と、並べ替えた b の 5 個の箱（末尾は INF）。探す値 K − a[i] の札が b の入るはずの隙間へ動き、その直後の箱が強調される。K の札と、K − a[i]・見つけた b・和・暫定の最小の表"></svg></div>
+    <figcaption>図4　札が探す値 K − a[i]。並べ替えた b の入るはずの隙間へ動き、その直後の箱（強調）が K − a[i] 以上で最小の b になる。薄い箱は K − a[i] 未満で、使えない。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 コードにする（6.4） ================= -->
+<section class="scene sc-anim" id="s5" data-tab="二分探索のコード" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>コードにする — code 6.4 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 6.4</span><span class="chip">sort</span><span class="chip">lower_bound</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">場面4 の手順を C++ にしたのが code 6.4 である。19 行めの sort が b を並べ替え、28 行めの lower_bound が a[i] ごとの探索を行う。中身は<a href="binary-search.html#s3">二分探索</a>と同じ要領で、追わない。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">val が INF のとき、34 行めの a[i] + val &lt; min_value は false になる。a[i] が 0 以上なら a[i] + INF は INF 以上で、min_value は INF 以下だからである。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 6.4 の 5 行めと 16 行め以降と、実行中の行の照らし。標準出力、配列 a と添字 i、並べ替えた b と探す値 K − a[i] の札と lower_bound が指す位置 iter、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図5　本の code 6.4（入力を読む 9〜13 行めなどは省いた）と、その行を実行した後の配列と変数。札が探す値 K − a[i]、箱の下の iter が lower_bound の返す位置。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 まとめ ================= -->
+<section class="scene sc-wrap" id="s6" data-tab="まとめ" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>まとめ — 全部調べるか、並べて探すか</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>全部の組を調べるなら、二重の for 文で N × N 組の和を作り、K 未満の組を continue で飛ばして、K 以上の和の最小を min_value に持つ（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>min_value は INF で始め、<code>&lt;</code> で比べる。同じ値の組では書き換えない（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>調べる組の数は、値によらず N × N である。手間は N² に比例し、O(N²) と書く（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>a[i] との和が K 以上で最小になる b は、b の中で K − a[i] 以上の最小の値である。b を並べ替えておけば、これを二分探索で探せる（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>code 6.4 は、sort で b を並べ、lower_bound で位置を求める。末尾に足した INF が、該当する b が無い a[i] の探索を受け止める（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>手間は、並べ替えの N log N と、N 回の探索（1 回が log N）で O(N log N) になる。N = 1000 なら N² は 100 万、N log₂ N は約 1 万である（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>全探索</th><td>当てはまりうる組を全部調べて、答えを選ぶ方法。code 3.4 は N × N 組をすべて調べる。</td></tr>
+        <tr><th>continue</th><td>for 文のその回の残りを飛ばして、次の回へ進む文。code 3.4 では K 未満の組を飛ばす。</td></tr>
+        <tr><th>暫定の最小値</th><td>それまでに調べた組の中での、最小の和。code 3.4・6.4 では変数 <code>min_value</code>。</td></tr>
+        <tr><th>INF</th><td>どの値よりも大きいと見込んで決めておく値。min_value の初めの値と、b の末尾の番兵に使う。</td></tr>
+        <tr><th>番兵</th><td>列の端に足しておき、探索が範囲の外へ出ないようにする値。code 6.4 の末尾の INF。</td></tr>
+        <tr><th>sort</th><td>列を小さい順に並べ替える標準ライブラリの関数。<code>sort(b.begin(), b.end())</code> は b を並べ替える。</td></tr>
+        <tr><th>lower_bound</th><td>並んだ列から、指定の値以上の最初の要素の位置を返す関数。code 6.4 では K − a[i] 以上で最小の b を指す。</td></tr>
+        <tr><th>二分探索</th><td>並んだ列の真ん中と比べ、目当てが無い側の半分を捨てるのをくり返す探し方。<a href="binary-search.html">二分探索のページ</a>で見られる。</td></tr>
+        <tr><th>O(N²)・O(N log N)</th><td>手間の増え方。N が 2 倍になると、N² は 4 倍、N log N は 2 倍強になる。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-3-4" data-code="3.4">
+#include <iostream>
+#include <vector>
+using namespace std;
+const int INF = 20000000;   // 十分大きな値に
+
+int main() {
+    // 入力を受け取る
+    int N, K;
+    cin >> N >> K;
+    vector<int> a(N), b(N);
+    for (int i = 0; i < N; ++i) cin >> a[i];
+    for (int i = 0; i < N; ++i) cin >> b[i];
+    
+    // 線形探索
+    int min_value = INF;
+    for (int i = 0; i < N; ++i) {
+        for (int j = 0; j < N; ++j) {
+            // 和が K 未満の場合はスキップ
+            if (a[i] + b[j] < K) continue;
+
+            // 最小値を更新
+            if (a[i] + b[j] < min_value) {
+                min_value = a[i] + b[j];
+            }
+        }
+    }
+    
+    // 結果出力
+    cout << min_value << endl;
+}
+</script>
+<script type="text/plain" id="src-6-4" data-code="6.4">
+#include <iostream>
+#include <vector>
+#include <algorithm> // sort() や lower_bound() に必要です
+using namespace std;
+const int INF = 20000000; // 十分大きな値に
+
+int main() {
+    // 入力を受け取る
+    int N, K;
+    cin >> N >> K;
+    vector<int> a(N), b(N);
+    for (int i = 0; i < N; ++i) cin >> a[i];
+    for (int i = 0; i < N; ++i) cin >> b[i];
+
+    // 暫定最小値を格納する変数
+    int min_value = INF;
+
+    // b をソート
+    sort(b.begin(), b.end());
+
+    // b に無限大を表す値 (INF) を追加しておく
+    // これを行うことで、iter = b.end() となる可能性を除外する
+    b.push_back(INF);
+
+    // a を固定して解く
+    for (int i = 0; i < N; ++i) {
+        // b の中で K - a[i] 以上の範囲での最小値を示すイテレータ
+        auto iter = lower_bound(b.begin(), b.end(), K - a[i]);
+
+        // イテレータの示す値を取り出す
+        int val = *iter;
+
+        // min_value と比較する
+        if (a[i] + val < min_value) {
+            min_value = a[i] + val;
+        }
+    }
+    cout << min_value << endl;
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま。3.4 と 6.4 に同じ入力を渡す。-none は K 以上の和が無い入力） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "3.4", "code": "3.4", "in": "4 10\n6 2 5 8\n7 3 1 6\n", "out": "11\n" },
+  { "id": "6.4", "code": "6.4", "in": "4 10\n6 2 5 8\n7 3 1 6\n", "out": "11\n" },
+  { "id": "3.4-none", "code": "3.4", "in": "3 100\n1 2 3\n4 5 6\n", "out": "20000000\n" },
+  { "id": "6.4-none", "code": "6.4", "in": "3 100\n1 2 3\n4 5 6\n", "out": "20000000\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = { '3.4': A.src('src-3-4'), '6.4': A.src('src-6-4') };
+  const INF = 20000000;   // 3.4 の 4 行め、6.4 の 5 行め
+  const C34 = A.caseOf('3.4'), C64 = A.caseOf('6.4');
+  if (C34.in !== C64.in) console.error('[algo] 例 3.4 と 6.4 の入力が違う');
+
+  /* ============================================================
+     追跡 1: code 3.4（全部の組を調べる）を 1 行ずつ写したもの
+     状態: k 読んだ語の数、N・K、a・b、i・j、sum いま調べている和、sums[i][j] 調べた組の和、st[i][j] 組の扱い（'skip' 飛ばした・'keep' 候補にした）、
+           cnt 調べた組の数、min（min_value）、mi 暫定の最小を出した組、out 標準出力
+     ============================================================ */
+  function run34(c) {
+    const io = A.cin(c.in);
+    const T = A.trace({ k: 0, N: null, K: null, a: [], b: [], i: null, j: null, sum: null, sums: [], st: [], cnt: 0, min: null, mi: null, out: '' });
+    T.ev(8, null, { op: 'decl' });
+    T.ev(9, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    T.ev(9, (s) => { s.K = io.int(); s.k = io.k; }, { op: 'read', to: 'K', tok: 1 });
+    const N = T.s.N, K = T.s.K;
+    T.ev(10, (s) => {
+      s.a = new Array(N).fill(null); s.b = new Array(N).fill(null);
+      s.sums = Array.from({ length: N }, () => new Array(N).fill(null)); s.st = Array.from({ length: N }, () => new Array(N).fill(''));
+    }, { op: 'alloc' });
+    for (let i = 0; i < N; i++) T.ev(11, (s) => { s.a[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'a', idx: i, tok: io.k });
+    for (let i = 0; i < N; i++) T.ev(12, (s) => { s.b[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'b', idx: i, tok: io.k });
+    T.tag('read');
+    T.ev(15, (s) => { s.min = INF; }, { op: 'init' }); T.tag('init');
+    for (let i = 0; ; ++i) {
+      const gi = i < N;
+      // i・j は for 文の中で宣言した変数。ループを出ると無くなる
+      T.ev(16, (s) => { s.i = i; s.j = null; s.sum = null; }, { op: gi ? 'iloop' : 'iexit' });
+      if (!gi) break;
+      for (let j = 0; ; ++j) {
+        const gj = j < N;
+        T.ev(17, (s) => { s.j = j; s.sum = null; }, { op: gj ? 'jloop' : 'jexit' });
+        if (!gj) break;
+        const sum = T.s.a[i] + T.s.b[j];
+        T.ev(19, (s) => { s.sum = sum; s.cnt++; s.sums[i][j] = sum; }, { op: 'cmp1', ok: sum < K });
+        if (sum < K) {
+          T.ev(19, (s) => { s.st[i][j] = 'skip'; }, { op: 'skip' });
+        } else {
+          const less = sum < T.s.min;
+          T.ev(22, (s) => { s.st[i][j] = 'keep'; }, { op: 'cmp2', ok: less });
+          if (less) T.ev(23, (s) => { s.min = sum; s.mi = [i, j]; }, { op: 'set' });
+        }
+        T.tag('p' + i + j);
+      }
+      T.tag('i' + i);
+    }
+    T.tag('end');
+    T.ev(29, (s) => { s.out += s.min + '\n'; s.i = null; s.j = null; }, { op: 'out' }); T.tag('out');
+    A.check('code 3.4（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+
+  const T34 = run34(C34);
+  run34(A.caseOf('3.4-none'));
+  const INP = A.cin(C34.in);
+  const N = T34.s.N, K = T34.s.K, AV = T34.s.a, BV = T34.s.b;
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  // 和が答えになる組（5 + 6 と 8 + 3）。図の印と文に使う
+  const ANS = Number(C34.out);
+  const BEST = [];
+  AV.forEach((x, i) => BV.forEach((y, j) => { if (x + y === ANS) BEST.push([i, j]); }));
+  const IO = A.trace({ k: 0, N: null, K: null, a: [], b: [], out: '', out2: '', best: false });
+  (function () {
+    const io = A.cin(C34.in);
+    IO.ev(null, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    IO.ev(null, (s) => { s.K = io.int(); s.k = io.k; }, { op: 'read', to: 'K', tok: 1 });
+    IO.ev(null, (s) => { s.a = new Array(s.N).fill(null); s.b = new Array(s.N).fill(null); }, { op: 'alloc' });
+    for (let i = 0; i < N; i++) IO.ev(null, (s) => { s.a[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'a', idx: i, tok: io.k });
+    for (let i = 0; i < N; i++) IO.ev(null, (s) => { s.b[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'b', idx: i, tok: io.k });
+    IO.tag('read');
+    IO.ev(null, (s) => { s.out = C34.out; s.best = true; }, { op: 'out' }); IO.tag('out');
+    IO.ev(null, (s) => { s.out2 = C64.out; }, { op: 'out' }); IO.tag('out2');
+  })();
+  function setupIO(ctx) {
+    const g = ctx.svg, V = {};
+    V.inp = A.term(g, 30, 36, 260, 172, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    S.arrow(g, 294, 122, 326, 82, 'mid');
+    S.arrow(g, 294, 122, 326, 162, 'mid');
+    [['code 3.4', 'すべての組を調べる', 50], ['code 6.4', '並べ替えて探す', 130]].forEach(([t, sub, y]) => {
+      S.rect(330, y, 190, 64, { rx: 8, cls: 'f-in s-mid w15' }, g);
+      S.text(425, y + 28, t, { cls: 't-c t-lg t-b t-mono' }, g);
+      S.text(425, y + 49, sub, { cls: 't-c t-sm t-mid' }, g);
+    });
+    S.arrow(g, 524, 82, 580, 82, 'mid');
+    S.arrow(g, 524, 162, 580, 162, 'mid');
+    V.out = A.term(g, 584, 42, 336, 76, '出力（code 3.4）', { cls: 't-xxl', fs: 26, lh: 46 });
+    V.out2 = A.term(g, 584, 126, 336, 76, '出力（code 6.4）', { cls: 't-xxl', fs: 26, lh: 46 });
+    V.names = [];
+    for (let t = 0; t < 10; t++) V.names.push(S.text(0, 0, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    V.N = A.cells(g, 112, 236, 1, { w: 84, h: 52, idx: false, name: 'N', cls: 't-xxl', ncls: 't-xl' });
+    V.K = A.cells(g, 282, 236, 1, { w: 84, h: 52, idx: false, name: 'K', cls: 't-xxl', ncls: 't-xl' });
+    V.a = A.cells(g, 112, 322, 4, { w: 84, h: 56, gap: 12, name: 'a', cls: 't-xxl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    V.b = A.cells(g, 112, 414, 4, { w: 84, h: 56, gap: 12, name: 'b', cls: 't-xxl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    S.text(102, 393, '添字', { cls: 't-end t-xs t-dim' }, g);
+    S.text(102, 485, '添字', { cls: 't-end t-xs t-dim' }, g);
+    V.res = S.text(112, 526, '', { cls: 't-xl' }, g);
+    // 問いと出力の決まり（段階2 から）
+    V.q = S.g({}, g);
+    S.rect(560, 236, 360, 196, { rx: 6, cls: 'f-sf s-rule w1' }, V.q);
+    S.text(576, 256, '問い', { cls: 't-xs t-dim' }, V.q);
+    S.text(576, 286, 'a から 1 つ、b から 1 つ選んだ和のうち', { cls: 't-lg' }, V.q);
+    S.text(576, 310, 'K 以上で、いちばん小さいものは', { cls: 't-lg' }, V.q);
+    S.line(576, 330, 904, 330, { cls: 's-rule w1' }, V.q);
+    S.text(576, 350, '出力', { cls: 't-xs t-dim' }, V.q);
+    V.qy = S.text(576, 384, 'その和の値を 1 行出す', { cls: 't-xl' }, V.q);
+    V.fly = A.flyer(g, { cls: 't-xxl', arc: 40 });
+    return V;
+  }
+  const TOKNAME = (t) => (t === 0 ? 'N' : t === 1 ? 'K' : t < 2 + N ? 'a[' + (t - 2) + ']' : 'b[' + (t - 2 - N) + ']');
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'read';
+    const s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(C34.in).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t < V.names.length; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + 17, text: TOKNAME(t) });
+    }
+    V.out.set(s.out);
+    V.out2.set(s.out2);
+    V.N.val(0, s.N);
+    V.K.val(0, s.K);
+    const hitA = new Set(s.best ? BEST.map((p) => p[0]) : []), hitB = new Set(s.best ? BEST.map((p) => p[1]) : []);
+    for (let i = 0; i < N; i++) {
+      V.a.val(i, s.a[i]).mark(i, moving && cur.to === 'a' && cur.idx === i && f < 1 ? 'cur' : hitA.has(i) ? 'hit' : '');
+      V.b.val(i, s.b[i]).mark(i, moving && cur.to === 'b' && cur.idx === i && f < 1 ? 'cur' : hitB.has(i) ? 'hit' : '');
+    }
+    V.res.textContent = s.best ? BEST.map(([i, j]) => AV[i] + ' + ' + BV[j]).join(' と ') + ' が、和 ' + ANS + ' の組' : '';
+    V.q.style.display = info.st.q ? '' : 'none';
+    V.qy.setAttribute('class', 't-xl' + (s.out ? ' t-x t-b' : ''));
+    if (moving) {
+      const tk = V.inp.tok(cur.tok), box = cur.to === 'a' ? V.a : cur.to === 'b' ? V.b : cur.to === 'N' ? V.N : V.K, j = cur.to === 'a' || cur.to === 'b' ? cur.idx : 0;
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.55,
+    only: (e) => e.op !== 'alloc',
+    steps: [
+      { where: '入力', title: '3 行の文字を読む', to: 'read',
+        text: '1 行めの {d|4} と {d|10} は、配列の長さ N としきい値 K。2 行めは a の 4 個、3 行めは b の 4 個で、添字は 0 から数える。どちらのコードもこの順に読む。' },
+      { where: '問い', title: 'K 以上の和の最小値', to: 'read', q: true,
+        text: 'a から 1 つ、b から 1 つ選んで足す。組は 4 × 4 で 16 通りあり、そのうち和が K 以上のものだけを候補にして、いちばん小さい和を 1 つ出す。' },
+      { where: '出力', title: '答えは 11', to: 'out', q: true, per: 1.2,
+        text: '16 組の和のうち K = 10 以上は 7 つ（11・11・12・12・13・14・15）で、最小は {x|11}。出力は組ではなく和の値で、5 + 6 と 8 + 3 のどちらの組でも同じ 11 になる。' },
+      { where: '2 つのコード', title: '同じ入力から同じ答え', to: 'out2', q: true, per: 1.2,
+        text: 'この問いに本のコードは 2 つ答える。code 3.4 は 16 組を全部調べ、code 6.4 は b を並べ替えて a[i] ごとに相手を探す。どちらも同じ入力から {x|11} を出す。' }
+    ],
+    setup(ctx) { ctx.state.V = setupIO(ctx); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面2 手で全部調べる（code 3.4 の追跡のうち、飛ばす・比べる・書き換える・答えだけ）
+     ============================================================ */
+  const minText = (m) => (m == null || m === INF ? 'なし' : String(m));
+  function setupHand(ctx) {
+    const g = ctx.svg, H = {};
+    H.say = S.text(480, 80, '', { cls: 't-c t-xl' }, g);
+    const GX = 262, GY = 208, W = 84, HH = 58, GAP = 6;
+    H.b = A.grid(g, GX, 150, 1, N, { w: W, h: 40, gap: GAP, colNames: BV.map((v, j) => 'b[' + j + ']'), rowNames: ['b'], cls: 't-xl', hcls: 't-sm t-mid t-mono' });
+    H.b.vals([BV]);
+    H.a = A.grid(g, GX - 62, GY, N, 1, { w: 56, h: HH, gap: GAP, rowNames: AV.map((v, i) => 'a[' + i + ']'), cls: 't-xl', hcls: 't-sm t-mid t-mono' });
+    H.a.vals(AV.map((v) => [v]));
+    H.g = A.grid(g, GX, GY, N, N, { w: W, h: HH, gap: GAP, cls: 't-xl' });
+    H.card = A.card(g, 110, 56, 'K（しきい値）', { cls: 't-xxl', lcls: 't-sm t-mid' });
+    H.card.at(790, 182).val(K);
+    H.vars = A.vars(g, 640, 280, [['cnt', '調べた組'], ['skip', 'K 未満で飛ばした組'], ['min', '暫定の最小']], { cols: 1, cw: 300, nw: 170, gy: 10, h: 44, cls: 't-xl', ncls: 't-md' });
+    return H;
+  }
+  const isPair = (ev) => ev.op === 'skip' || ev.op === 'cmp2' || ev.op === 'set';
+  function sayHand(ev, done) {
+    const c = ev.s;
+    const sum = isPair(ev) ? AV[c.i] + ' + ' + BV[c.j] + ' = ' + c.sum : '';
+    if (ev.op === 'init') return 'K = ' + K + ' 以上の和のうち最小を探す。暫定の最小は、まだ無い';
+    if (ev.op === 'skip') return sum + ' は K = ' + K + ' 未満なので、飛ばす';
+    if (ev.op === 'cmp2') return sum + ' は K 以上。暫定の最小（' + minText(c.min) + '）と比べる' + (done ? (ev.ok ? ' → 小さいので更新する' : ' → 小さくないので、そのまま') : '');
+    if (ev.op === 'set') return '暫定の最小を ' + c.min + ' にする';
+    if (ev.op === 'out') return '16 組を調べ終えた。暫定の最小 ' + c.min + ' が答え';
+    return '';
+  }
+  const handVals = (s) => ({ cnt: s.cnt + ' 組', skip: s.st.reduce((n, r) => n + r.filter((x) => x === 'skip').length, 0) + ' 組', min: minText(s.min) });
+  function drawHand(H, cur, prev, f) {
+    const done = f >= 0.6, s = done ? cur.s : prev.s, c = cur.s, pair = isPair(cur);
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        const now = pair && c.i === i && c.j === j;
+        let m = s.st[i][j] === 'skip' ? 'dim' : '';
+        if (s.mi && s.mi[0] === i && s.mi[1] === j) m = 'hit';
+        if (now && !done) m = 'cur';
+        H.g.val(i, j, now ? c.sums[i][j] : s.sums[i][j]).mark(i, j, m);
+      }
+      H.a.mark(i, 0, pair && c.i === i ? 'cur' : '');
+      H.b.mark(0, i, pair && c.j === i ? 'cur' : '');
+    }
+    H.say.textContent = sayHand(cur, done);
+    const vals = handVals(s);
+    H.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['cnt', 'skip', 'min']) : []);
+  }
+  const s2 = A.scene({
+    trace: T34, per: 0.9,
+    only: (e) => e.op === 'init' || e.op === 'skip' || e.op === 'cmp2' || e.op === 'set' || e.op === 'out',
+    steps: [
+      { where: '準備', title: '表の 1 マスが 1 組', to: 'init',
+        text: 'a の値を行に、b の値を列に並べると、1 マスが 1 組の和 a[i] + b[j] になる。マスは 16 個。K 以上の和のうち最小を探すので、暫定の最小値を 1 つ持ち、調べながら更新する。' },
+      { where: 'a[0] = 6', title: '1 行め — 13 から 12 へ', to: 'i0',
+        text: '6 + 7 = 13 は K 以上で、暫定の最小がまだ無いので 13 にする。9 と 7 は K 未満なので飛ばす。6 + 6 = 12 は 13 より小さいので、12 に書き換える。' },
+      { where: 'a[1] = 2', title: '2 行めは全部 K 未満', to: 'i1',
+        text: 'a[1] = 2 は、どの b と足しても 10 未満（9・5・3・8）になる。K に届くには 8 以上の b が要るが、b に 8 以上は無い。この行から候補は出ず、暫定の最小は 12 のまま。' },
+      { where: 'a[2] = 5', title: '同じ値では更新しない', to: 'i2',
+        text: '5 + 7 = 12 は K 以上だが、暫定の最小の 12 と同じで小さくないので、書き換えない。8 と 6 は K 未満で飛ばし、5 + 6 = 11 は 12 より小さいので 11 にする。' },
+      { where: 'a[3] = 8', title: '11 より小さい和は出ない', to: 'i3',
+        text: '8 + 7 = 15 と 8 + 3 = 11 は K 以上だが、暫定の最小の 11 より小さくない（11 は同じ値）。8 + 1 = 9 は K 未満で飛ばし、8 + 6 = 14 も更新しない。' },
+      { where: '答え', title: '16 組を調べて 11', to: 'out', per: 1.2,
+        text: '16 組をすべて調べ終えた。暫定の最小の 11 が答えで、出力は {x|11}。N 個ずつなら N × N 組を調べるので、手間は N² に比例する。これを O(N²) と書く。' }
+    ],
+    setup(ctx) { ctx.state.H = setupHand(ctx); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.H, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 コードにする（code 3.4。左に入出力・表・変数、コードの板は右。スマートフォンは上下）
+     ============================================================ */
+  const LAY34 = {
+    wide: { w: 960, inp: [14, 14, 250, 92], out: [276, 14, 178, 92], bx: 150, bw: 60, bh: 32, gap: 5, aw: 56, hy: 142, gy: 184, gh: 34, vars: [14, 348, 214, 86, 8], say: [14, 478, 440, 56], code: [466, 14, 488] },
+    tall: { w: 500, inp: [10, 10, 236, 92], out: [256, 10, 234, 92], bx: 134, bw: 72, bh: 32, gap: 6, aw: 62, hy: 142, gy: 184, gh: 34, vars: [10, 348, 236, 86, 8], say: [10, 478, 480, 56], code: [6, 548, 488] }
+  };
+  function setupCode34(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY34.tall : LAY34.wide;
+    V.inp = A.term(g, ...L.inp, '標準入力', { cls: 't-lg' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    V.bhd = A.grid(g, L.bx, L.hy, 1, N, { w: L.bw, h: L.bh, gap: L.gap, colNames: BV.map((v, j) => 'b[' + j + ']'), rowNames: ['b'], cls: 't-lg', hcls: 't-xs t-mid t-mono' });
+    V.ahd = A.grid(g, L.bx - L.aw - L.gap, L.gy, N, 1, { w: L.aw, h: L.gh, gap: L.gap, rowNames: AV.map((v, i) => 'a[' + i + ']'), cls: 't-lg', hcls: 't-xs t-mid t-mono' });
+    V.g = A.grid(g, L.bx, L.gy, N, N, { w: L.bw, h: L.gh, gap: L.gap, cls: 't-lg' });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['N', 'K', 'i', 'j', ['ai', 'a[i]'], ['bj', 'b[j]'], ['sum', 'a[i]+b[j]'], ['min', 'min_value']], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC['3.4'], { title: 'codes/' + LIST.file('3.4'), cls: 't-lg', lh: 18, show: [[4, SRC['3.4'].lines.length]] });
+    V.fly = A.flyer(g, { cls: 't-lg' });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  const minName = (m) => (m === INF ? 'INF' : String(m));
+  function sayCode34(ev) {
+    const s = ev.s, n = s.N;
+    switch (ev.op) {
+      case 'decl': return 'int N, K;  → 整数の箱 N と K を用意する';
+      case 'read': return 'cin >> ' + (ev.to === 'a' || ev.to === 'b' ? ev.to + '[' + ev.idx + ']' : ev.to) + '  → ' + (ev.to === 'a' || ev.to === 'b' ? s[ev.to][ev.idx] : s[ev.to]) + ' を読む';
+      case 'alloc': return 'vector<int> a(N), b(N)  → ' + n + ' 個ずつの箱を作る';
+      case 'init': return 'min_value = INF  → 20000000';
+      case 'iloop': return s.i === 0 ? 'int i = 0  → i < N は 0 < ' + n + ' で true' : '++i で i = ' + s.i + '  → ' + s.i + ' < ' + n + ' は ' + (s.i < n);
+      case 'iexit': return '++i で i = ' + s.i + '  → ' + s.i + ' < ' + n + ' は false、外側のループを出る';
+      case 'jloop': return s.j === 0 ? 'int j = 0  → j < N は 0 < ' + n + ' で true' : '++j で j = ' + s.j + '  → ' + s.j + ' < ' + n + ' で true';
+      case 'jexit': return '++j で j = ' + s.j + '  → ' + s.j + ' < ' + n + ' は false、内側のループを出る';
+      case 'cmp1': return 'a[i] + b[j] < K  → ' + s.a[s.i] + ' + ' + s.b[s.j] + ' = ' + s.sum + ' < ' + s.K + ' は ' + ev.ok;
+      case 'skip': return 'continue  → 22 行め以降は飛ばし、次の j へ';
+      case 'cmp2': return 'a[i] + b[j] < min_value  → ' + s.sum + ' < ' + (ev.ok ? '' : '') + minName(s.min) + ' は ' + ev.ok;
+      case 'set': return 'min_value = a[i] + b[j]  → ' + s.min;
+      case 'out': return 'cout << min_value  → ' + s.min + ' を出す';
+    }
+    return '';
+  }
+  const code34Vals = (s) => ({
+    N: s.N, K: s.K, i: s.i, j: s.j,
+    ai: s.i != null && s.i < s.N ? s.a[s.i] : '', bj: s.j != null && s.j < s.N ? s.b[s.j] : '',
+    sum: s.sum, min: s.min == null ? '' : minName(s.min)
+  });
+  const BODY = { jloop: 1, cmp1: 1, skip: 1, cmp2: 1, set: 1 };
+  function drawCode34(V, cur, prev, f) {
+    const read = cur.op === 'read';
+    const s = (read ? f >= 1 : f >= 0.5) ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    V.inp.set(C34.in).read(s.k, read && f < 1 ? cur.tok : -1);
+    V.out.set(s.out);
+    const has = s.a.length > 0;
+    V.bhd.g.style.display = V.ahd.g.style.display = V.g.g.style.display = has ? '' : 'none';
+    const body = BODY[cur.op] && c.i != null && c.i < N && c.j != null && c.j < N;
+    for (let i = 0; i < N; i++) {
+      const ra = read && f < 1 && cur.to === 'a' && cur.idx === i, rb = read && f < 1 && cur.to === 'b' && cur.idx === i;
+      V.ahd.val(i, 0, s.a[i]).mark(i, 0, ra || (c.i === i && c.i < N) ? 'cur' : '');
+      V.bhd.val(0, i, s.b[i]).mark(0, i, rb || (c.j === i && c.j < N) ? 'cur' : '');
+      for (let j = 0; j < N && has; j++) {
+        const now = body && c.i === i && c.j === j && !((cur.op === 'skip' || cur.op === 'set') && f >= 0.5);
+        let m = s.st[i][j] === 'skip' ? 'dim' : '';
+        if (s.mi && s.mi[0] === i && s.mi[1] === j) m = 'hit';
+        if (now) m = 'cur';
+        V.g.val(i, j, s.sums[i][j]).mark(i, j, m);
+      }
+    }
+    V.say.set(sayCode34(cur));
+    const vals = code34Vals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(code34Vals(prev.s), vals, Object.keys(vals)) : []);
+    if (read) {
+      const tk = V.inp.tok(cur.tok);
+      const to = cur.to === 'a' ? [V.ahd.cx(0), V.ahd.cy(cur.idx)] : cur.to === 'b' ? [V.bhd.cx(cur.idx), V.bhd.cy(0)] : V.vars.center(cur.to);
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s3 = A.scene({
+    trace: T34, per: 0.5, tall: true,
+    steps: [
+      { where: '8〜12 行め', title: '入力を読む', to: 'read', per: 0.45,
+        text: '`cin >> N >> K` が 1 行めの 2 語を読み、11 行めと 12 行めの for 文が `cin >> a[i]`・`cin >> b[i]` を 4 回ずつくり返して、a と b に入れる。読み方は code 6.4 でも同じである。' },
+      { where: '15 行め', title: '暫定の最小を INF にする', to: 'init',
+        text: '`min_value` は、ここまでに見た K 以上の和の最小で、初めは INF（20000000）にしておく。入力のどの和よりも大きいと見込んだ値なので、最初に見つけた K 以上の和で書き換わる。' },
+      { where: '16〜23 行め', title: 'i = 0, j = 0 — 最初の組', to: 'p00', per: 0.7,
+        text: '外側の for 文が i = 0、内側が j = 0 で、19 行めが a[0] + b[0] = 6 + 7 = 13 を K と比べる。K 未満ではなく、22 行めで INF より小さいので、23 行めで min_value が 13 になる。' },
+      { where: '19 行め', title: 'continue で飛ばす', to: 'i0',
+        text: 'j = 1 の 6 + 3 = 9 は K 未満なので、19 行めの `continue` が 22・23 行めを飛ばして次の j へ進む。j = 2 も同じ。j = 3 の 12 は 13 より小さく、min_value が 12 に書き換わる。' },
+      { where: '16〜17 行め', title: 'i = 1 — 4 つとも K 未満', to: 'i1', per: 0.4,
+        text: 'a[1] = 2 は、どの b と足しても K 未満なので、j が 0〜3 のすべてで `continue` が働く。min_value は 12 のまま、j が 4 で内側のループを出て、i が 2 へ進む。' },
+      { where: '22 行め', title: 'i = 2 — 同じ値では更新しない', to: 'i2', per: 0.4,
+        text: '22 行めは `<` なので、min_value と同じ 12 の組（a[2] + b[0]）では、23 行めを実行しない。j = 3 の 5 + 6 = 11 は 12 より小さく、min_value が 11 になる。' },
+      { where: '16〜17 行め', title: 'i = 3 — 更新は起きない', to: 'i3', per: 0.4,
+        text: 'a[3] = 8 の組は、15・11・14 が K 以上だが、どれも min_value の 11 より小さくない。8 + 1 = 9 は K 未満で `continue` する。min_value は 11 のまま。' },
+      { where: '16・29 行め', title: 'i が 4 で終わり、11 を出す', to: 'out', per: 0.8,
+        text: 'i が 4 になると `i < N` が false になり、外側のループを出る。29 行めが min_value の 11 を出す。19 行めで和を作った組は全部で 16 個で、N の 2 乗になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode34(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCode34(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     追跡 2: code 6.4（並べ替えて lower_bound）を 1 行ずつ写したもの。入力を読む 9〜13 行めは 3.4 と同じなので、読み終えた所から始める
+     状態: N・K、a・b（b は sort と push_back で変わる）、i、need（K - a[i]）、it（lower_bound が指す b の添字）、val（*iter）、sum、min、out
+     ============================================================ */
+  // 並んだ b から x 以上の最初の位置（二分探索。標準ライブラリの lower_bound と同じ答え）
+  function lowerBound(b, x) {
+    let lo = 0, hi = b.length;
+    while (lo < hi) { const mid = lo + Math.trunc((hi - lo) / 2); if (b[mid] < x) lo = mid + 1; else hi = mid; }
+    return lo;
+  }
+  function run64(c) {
+    const io = A.cin(c.in), n = io.int(), k = io.int();
+    const a = [], b = [];
+    for (let i = 0; i < n; i++) a.push(io.int());
+    for (let i = 0; i < n; i++) b.push(io.int());
+    const T = A.trace({ N: n, K: k, a, b, i: null, need: null, it: null, val: null, sum: null, min: null, out: '' });
+    T.ev(16, (s) => { s.min = INF; }, { op: 'init' }); T.tag('init');
+    T.ev(19, (s) => { s.b.sort((x, y) => x - y); }, { op: 'sort' }); T.tag('sort');
+    T.ev(23, (s) => { s.b.push(INF); }, { op: 'push' }); T.tag('push');
+    for (let i = 0; ; ++i) {
+      const go = i < n;
+      // iter・val は for 文の中で宣言した変数。条件を見る時点では無い
+      T.ev(26, (s) => { s.i = i; s.need = null; s.it = null; s.val = null; s.sum = null; }, { op: go ? 'loop' : 'exit' });
+      if (!go) break;
+      const need = k - T.s.a[i], it = lowerBound(T.s.b, need);
+      if (it >= T.s.b.length) throw new Error('lower_bound が b.end() を指した');
+      T.ev(28, (s) => { s.need = need; s.it = it; }, { op: 'lb' });
+      const val = T.s.b[it];
+      T.ev(31, (s) => { s.val = val; }, { op: 'val' });
+      const sum = T.s.a[i] + val, less = sum < T.s.min;
+      T.ev(34, (s) => { s.sum = sum; }, { op: 'cmp', ok: less });
+      if (less) T.ev(35, (s) => { s.min = sum; }, { op: 'set' });
+      T.tag('i' + i);
+    }
+    T.ev(38, (s) => { s.out += s.min + '\n'; s.i = null; }, { op: 'out' }); T.tag('out');
+    A.check('code 6.4（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+  const T64 = run64(C64);
+  run64(A.caseOf('6.4-none'));
+
+  /* ============================================================
+     場面4 並べ替えて探す（code 6.4 の追跡のうち、並べ替え・INF・探す・比べる・書き換える・答えだけ）
+     ============================================================ */
+  const valText = (v) => (v === INF ? 'INF' : String(v));
+  function setupSort(ctx) {
+    const g = ctx.svg, H = {};
+    H.say = S.text(480, 62, '', { cls: 't-c t-xl' }, g);
+    H.a = A.cells(g, 118, 100, N, { w: 92, h: 60, gap: 12, name: 'a', cls: 't-xxl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    H.a.vals(AV);
+    H.b = A.cells(g, 118, 300, N + 1, { w: 92, h: 68, gap: 12, name: 'b', cls: 't-xxl', ncls: 't-xl', idxCls: 't-sm t-dim t-mono' });
+    H.kc = A.card(g, 110, 56, 'K（しきい値）', { cls: 't-xxl', lcls: 't-sm t-mid' });
+    H.kc.at(810, 130).val(K);
+    H.tri = S.g({}, g);
+    S.path('M0,0 L-7,-12 L7,-12 Z', { cls: 'f-x' }, H.tri);
+    H.card = A.card(g, 96, 56, 'K − a[i]（探す値）', { cls: 't-xxl', lcls: 't-sm t-mid' });
+    H.vars = A.vars(g, 40, 436, [['need', 'K − a[i]'], ['val', '見つけた b の値'], ['sum', 'a[i] + その b'], ['min', '暫定の最小']], { cols: 2, cw: 430, nw: 170, gx: 20, gy: 10, h: 40, cls: 't-xl', ncls: 't-md' });
+    return H;
+  }
+  // 札（と ▼）の x: b[it] の直前の隙間
+  const gapOf = (C, it) => (it === 0 ? C.cx(0) - 58 : (C.cx(it - 1) + C.cx(it)) / 2);
+  function saySort(ev, done) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'init': return '暫定の最小は、まだ無い';
+      case 'sort': return 'b を小さい順に並べ替える' + (done ? '（' + s.b.join(' ') + '）' : '');
+      case 'push': return '末尾に INF を足す。b は ' + s.b.length + ' 個になる';
+      case 'lb': {
+        const q = 'K − a[' + s.i + '] = ' + K + ' − ' + s.a[s.i] + ' = ' + s.need;
+        return done ? q + ' 以上で最小の b は ' + (s.b[s.it] === INF ? 'INF（該当無し）' : s.b[s.it]) : q + ' 以上で最小の b を探す';
+      }
+      case 'cmp': return s.a[s.i] + ' + ' + valText(s.val) + ' = ' + s.sum + ' を暫定の最小（' + minText(s.min) + '）と比べる' + (done ? (ev.ok ? ' → 小さいので更新する' : ' → 小さくないので、そのまま') : '');
+      case 'set': return '暫定の最小を ' + s.min + ' にする';
+      case 'out': return 'a の 4 個すべてを探し終えた。答えは ' + s.min;
+    }
+    return '';
+  }
+  const sortVals = (s) => ({ need: s.need == null ? '' : s.need, val: s.it == null ? '' : valText(s.b[s.it]), sum: s.sum == null ? '' : s.sum, min: minText(s.min) });
+  function drawSort(H, cur, prev, f) {
+    const done = f >= 0.6, s = done ? cur.s : prev.s, c = cur.s;
+    const nb = s.b.length;
+    // 5 番めの箱（INF）は、足すまで隠す
+    [H.b.R[N], H.b.T[N], H.b.I[N]].forEach((e) => { e.style.display = nb > N ? '' : 'none'; });
+    for (let k = 0; k <= N; k++) {
+      let m = '';
+      if (s.need != null) { if (k < N + 1 && s.b[k] < s.need) m = 'dim'; if (k === s.it) m = 'hit'; }
+      if (s.b[k] === INF && m === '') m = 'empty';
+      if (cur.op === 'sort' && k < N) m = 'cur';
+      if (cur.op === 'push' && k === N) m = 'cur';
+      H.b.val(k, s.b[k] == null ? '' : valText(s.b[k])).mark(k, m);
+    }
+    const onI = (cur.op === 'lb' || cur.op === 'cmp' || cur.op === 'set') && c.i != null && c.i < N;
+    for (let i = 0; i < N; i++) H.a.mark(i, onI && c.i === i ? 'cur' : '');
+    // 札は b[it] の直前の隙間へ（it が前の i と違えば、前の隙間から動く）
+    const show = c.need != null && cur.op !== 'out';
+    H.card.show(show);
+    H.tri.style.display = show ? '' : 'none';
+    if (show) {
+      const m1 = c.it, m0 = prev.s.it != null ? prev.s.it : m1;
+      const x = U.lerp(gapOf(H.b, m0), gapOf(H.b, m1), U.clamp(f / 0.6, 0, 1));
+      H.card.at(x, 250).val(f < 0.5 && cur.op === 'lb' && prev.s.need != null ? prev.s.need : c.need).box('f-sf s-mid w15');
+      H.tri.setAttribute('transform', 'translate(' + x.toFixed(1) + ',298)');
+    }
+    H.say.textContent = saySort(cur, done);
+    const vals = sortVals(s);
+    H.vars.set(vals, done && cur !== prev ? A.changed(sortVals(prev.s), vals, ['need', 'val', 'sum', 'min']) : []);
+  }
+  const s4 = A.scene({
+    trace: T64, per: 1.0,
+    only: (e) => e.op === 'init' || e.op === 'sort' || e.op === 'push' || e.op === 'lb' || e.op === 'cmp' || e.op === 'set' || e.op === 'out',
+    steps: [
+      { where: '並べ替え', title: 'b を小さい順にする', to: 'sort',
+        text: '手順を変える。b を小さい順に並べ替えておき、a[i] ごとに「K − a[i] 以上で最小の b」を探す。b が並んでいれば、端から比べなくても探せる。7 3 1 6 は 1 3 6 7 になる。' },
+      { where: '番兵', title: '末尾に INF を足す', to: 'push',
+        text: 'b の末尾に、どの値よりも大きいと見込んだ値 INF を 1 つ足す。K − a[i] 以上の b が 1 つも無い a[i] でも、探索は必ず INF を指すので、配列の外を読まずに済む。' },
+      { where: 'a[0] = 6', title: 'K − 6 = 4 以上で最小は 6', to: 'i0',
+        text: 'a[0] = 6 には、K − 6 = 4 以上の b が要る。並んだ b の中で 4 以上の最初は 6 なので、和は 6 + 6 = 12。暫定の最小がまだ無いので、12 にする。' },
+      { where: 'a[1] = 2', title: '見つからず INF を指す', to: 'i1',
+        text: 'a[1] = 2 には K − 2 = 8 以上の b が要るが、b の最大は 7 しかない。探索は末尾の INF を指し、2 + INF は暫定の最小の 12 より大きいので、更新しない。' },
+      { where: 'a[2] = 5', title: 'K − 5 = 5 以上で最小は 6', to: 'i2',
+        text: 'a[2] = 5 には 5 以上で最小の b が要る。5 以上の最初は 6 で、和は 5 + 6 = 11。暫定の最小の 12 より小さいので、11 に書き換える。' },
+      { where: 'a[3] = 8', title: 'K − 8 = 2 以上で最小は 3', to: 'i3',
+        text: 'a[3] = 8 には 2 以上で最小の b が要る。2 以上の最初は 3 で、和は 8 + 3 = 11。暫定の最小の 11 と同じで小さくないので、更新しない。' },
+      { where: '答え', title: '4 回探して 11', to: 'out', per: 1.2,
+        text: '答えは {x|11} で、場面2 と同じになった。手間は、並べ替えが N log N、探索が N 回で 1 回あたり log N なので、全体で O(N log N) になる。' }
+    ],
+    setup(ctx) { ctx.state.H = setupSort(ctx); },
+    draw(ctx, cur, prev, f) { drawSort(ctx.state.H, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面5 コードにする（code 6.4）
+     ============================================================ */
+  const LAY64 = {
+    wide: { w: 960, a: [70, 40], out: [316, 14, 138, 96], pi: 104, cardY: 178, b: [70, 204], pit: 266, vars: [14, 316, 214, 86, 8], say: [14, 452, 440, 56], code: [466, 14, 488] },
+    tall: { w: 500, a: [70, 40], out: [336, 14, 154, 96], pi: 104, cardY: 178, b: [70, 204], pit: 266, vars: [10, 316, 236, 86, 8], say: [10, 452, 480, 56], code: [6, 530, 488] }
+  };
+  function setupCode64(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY64.tall : LAY64.wide;
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    V.a = A.cells(g, ...L.a, N, { w: 56, h: 40, gap: 6, name: 'a', cls: 't-lg', ncls: 't-lg' });
+    V.pi = A.pointer(g, 'i');
+    V.b = A.cells(g, ...L.b, N + 1, { w: 56, h: 40, gap: 6, name: 'b', cls: 't-lg', ncls: 't-lg' });
+    V.pit = A.pointer(g, 'iter');
+    V.tri = S.g({}, g);
+    S.path('M0,0 L-6,-10 L6,-10 Z', { cls: 'f-x' }, V.tri);
+    V.card = A.card(g, 84, 36, 'K - a[i]', { cls: 't-lg', lcls: 't-sm t-mid' });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['N', 'K', 'i', ['ai', 'a[i]'], ['need', 'K - a[i]'], 'val', ['sum', 'a[i] + val'], ['min', 'min_value']], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC['6.4'], { title: 'codes/' + LIST.file('6.4'), cls: 't-lg', lh: 18, show: [[5, 5], [16, 16], [19, 19], [21, 26], [28, 28], [31, 31], [34, SRC['6.4'].lines.length]] });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayCode64(ev) {
+    const s = ev.s, n = s.N;
+    switch (ev.op) {
+      case 'init': return 'min_value = INF  → 20000000';
+      case 'sort': return 'sort(b.begin(), b.end())  → b は ' + s.b.join(' ');
+      case 'push': return 'b.push_back(INF)  → 末尾に INF。b は ' + s.b.length + ' 個';
+      case 'loop': return s.i === 0 ? 'int i = 0  → i < N は 0 < ' + n + ' で true' : '++i で i = ' + s.i + '  → ' + s.i + ' < ' + n + ' は true';
+      case 'exit': return '++i で i = ' + s.i + '  → ' + s.i + ' < ' + n + ' は false、ループを出る';
+      case 'lb': return 'lower_bound  → ' + s.need + ' 以上の最初は b[' + s.it + ']';
+      case 'val': return 'val = *iter  → b[' + s.it + '] = ' + valText(s.val);
+      case 'cmp': return 'a[i] + val < min_value  → ' + s.sum + ' < ' + minName(s.min) + ' は ' + ev.ok;
+      case 'set': return 'min_value = a[i] + val  → ' + s.min;
+      case 'out': return 'cout << min_value  → ' + s.min + ' を出す';
+    }
+    return '';
+  }
+  const code64Vals = (s) => ({
+    N: s.N, K: s.K, i: s.i, ai: s.i != null && s.i < s.N ? s.a[s.i] : '', need: s.need, val: s.val == null ? '' : valText(s.val),
+    sum: s.sum, min: s.min == null ? '' : minName(s.min)
+  });
+  function drawCode64(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    V.out.set(s.out);
+    [V.b.R[N], V.b.T[N], V.b.I[N]].forEach((e) => { e.style.display = s.b.length > N ? '' : 'none'; });
+    const inI = s.i != null && s.i < N;
+    for (let i = 0; i < N; i++) V.a.val(i, s.a[i]).mark(i, inI && s.i === i ? 'cur' : '');
+    for (let k = 0; k <= N; k++) {
+      let m = '';
+      if (s.need != null) { if (s.b[k] < s.need) m = 'dim'; if (k === s.it) m = 'hit'; }
+      if (s.b[k] === INF && m === '') m = 'empty';
+      if (cur.op === 'sort' || (cur.op === 'push' && k === N)) m = 'cur';
+      V.b.val(k, s.b[k] == null ? '' : valText(s.b[k])).mark(k, m);
+    }
+    V.pi.show(inI);
+    if (inI) V.pi.at(V.a.cx(s.i), V.L.pi);
+    const hasIt = s.it != null;
+    V.pit.show(hasIt);
+    V.card.show(hasIt);
+    V.tri.style.display = hasIt ? '' : 'none';
+    if (hasIt) {
+      const gx = gapOf(V.b, s.it);
+      V.pit.at(V.b.cx(s.it), V.L.pit);
+      V.card.at(gx, V.L.cardY).val(s.need);
+      V.tri.setAttribute('transform', 'translate(' + gx.toFixed(1) + ',' + (V.b.y - 4) + ')');
+    }
+    V.say.set(sayCode64(cur));
+    const vals = code64Vals(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(code64Vals(prev.s), vals, Object.keys(vals)) : []);
+  }
+  const s5 = A.scene({
+    trace: T64, per: 0.6, tall: true,
+    steps: [
+      { where: '16・19 行め', title: '最小を INF に、b を並べ替える', to: 'sort', per: 0.9,
+        text: '9〜13 行めの入力は code 3.4 と同じなので、読み終えた所から始める（板では省いた）。16 行めで min_value を INF にし、19 行めの `sort` が b を 1 3 6 7 に並べ替える。' },
+      { where: '23 行め', title: 'b の末尾に INF を足す', to: 'push', per: 0.9,
+        text: '`b.push_back(INF)` が b の末尾に INF を足し、b は 5 個になる。INF は並びを崩さない大きさの値で、この 1 個の役目は、次の a[1] の探索で分かる。' },
+      { where: '26〜35 行め', title: 'i = 0 — 6 を見つけて 12', to: 'i0', per: 0.8,
+        text: '28 行めの `lower_bound` は、b の中で K − a[0] = 4 以上の最初の位置を返す。iter は b[2] を指し、31 行めの val は 6。34 行めで 6 + 6 = 12 が INF より小さく、35 行めで min_value が 12 になる。' },
+      { where: '28〜34 行め', title: 'i = 1 — INF を指す', to: 'i1', per: 0.8,
+        text: 'K − a[1] = 8 以上の b は無いので、iter は末尾の INF を指す。INF が無ければ iter は b.end() を指し、31 行めが配列の外を読んでしまう。2 + INF は 12 以上で、34 行めは false になる。' },
+      { where: '28〜35 行め', title: 'i = 2, 3 — 11 になり、その後は変わらない', to: 'i3', per: 0.5,
+        text: 'i = 2 は K − 5 = 5 以上の最初の 6 で、5 + 6 = 11 が 12 より小さく、min_value が 11 になる。i = 3 は 2 以上の最初の 3 で、8 + 3 = 11 は 11 より小さくないので、そのまま。' },
+      { where: '26・38 行め', title: '11 を出す', to: 'out', per: 0.8,
+        text: 'i が 4 になると 26 行めのループを出て、38 行めが min_value の 11 を出す。code 3.4 は 16 組を調べたが、ここでは lower_bound を 4 回呼んだだけで、同じ 11 になった。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode64(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCode64(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

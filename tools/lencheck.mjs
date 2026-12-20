@@ -59,17 +59,20 @@ for (const f of process.argv.slice(2)) {
     const after = body.match(/<div class="prose a-after">([\s\S]*?)<\/div>/);
     if (after) for (const p of after[1].matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)) if (len(strip(p[1])) > 140) out.push(`${id} 補足 ${len(strip(p[1]))} 字（目安 140）`);
   }
-  const blocks = [...html.matchAll(/const\s+(s\d+)\s*=\s*\{[\s\S]*?steps:\s*\[([\s\S]*?)\n\s*\],?/g)];
+  // 章の const sN = { steps: [ … ] } と、アルゴリズムのページの const sN = A.scene({ steps: [ … ] })・codeScene(src, { steps: [ … ] })
+  const blocks = [...html.matchAll(/const\s+(s\d+)\s*=\s*(?:[\w.]+\([^{\n]*)?\{[\s\S]*?steps:\s*\[([\s\S]*?)\n\s*\],?/g)];
   // 動く場面なのに段階の本文を数えられないときは黙って通さない（2026-11-14、SC.s1 = { の形の章が 34 段階とも超過を見逃した）
   const counted = new Set(blocks.map((b) => b[1]));
   for (const s of secs) if (/\bsc-anim\b/.test(s[1]) && !counted.has(s[2])) out.push(`${s[2]} 段階の本文を数えられない（const ${s[2]} = { steps: [ … ] } の形で書く）`);
   for (const b of blocks) {
-    let k = 0;
+    // 段階は { title: … で始まる行。本文 text は同じ行か、続く行（アルゴリズムのページは { where, title, to, の次の行に text）
+    let k = 0, title = null;
     for (const ln of b[2].split('\n')) {
-      if (!/\btitle:\s*['"\x60]/.test(ln) || !/^\s*\{/.test(ln)) continue;
-      k++;
-      const t = key(ln, 'text');
-      if (t && len(t) > 160) out.push(`${b[1]} 段階${k}「${key(ln, 'title')}」 ${len(t)} 字（目安 160）`);
+      if (/\btitle:\s*['"\x60]/.test(ln) && /^\s*\{/.test(ln)) { k++; title = key(ln, 'title'); }
+      const t = title != null ? key(ln, 'text') : null;
+      if (t == null) continue;
+      if (len(t) > 160) out.push(`${b[1]} 段階${k}「${title}」 ${len(t)} 字（目安 160）`);
+      title = null;
     }
   }
   marks(html, out);

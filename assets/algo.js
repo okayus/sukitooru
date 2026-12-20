@@ -91,8 +91,9 @@
   }
   /* 追跡の出力と例の出力を比べる（ずれたら、図が本のコードと違う動きをしている） */
   function check(label, got, want) {
-    if (String(got) !== String(want)) console.error('[algo] ' + label + ': 追跡の出力 ' + JSON.stringify(got) + ' が例の出力 ' + JSON.stringify(want) + ' と違う');
-    return got === want;
+    const ok = String(got) === String(want);
+    if (!ok) console.error('[algo] ' + label + ': 追跡の出力 ' + JSON.stringify(got) + ' が例の出力 ' + JSON.stringify(want) + ' と違う');
+    return ok;
   }
   /* 2 つの状態で値が変わった名前 */
   function changed(a, b, keys) {
@@ -397,12 +398,12 @@
       g, rows,
       /* 値の箱の中心（飛ぶ札の行き先） */
       center(k) { const r = rows[k]; return r ? [r.cx, r.cy] : null; },
-      /* vals: { キー: 見せる文字 }（undefined は空欄）。hot: 変わった（照らす）キーの列 */
+      /* vals: { キー: 見せる文字 }（undefined は空欄）。hot: 変わった（照らす）キーの列。空欄になった変数（有効範囲を出た変数）は照らさない */
       set(vals, hot) {
         for (const k in rows) {
           const v = vals[k];
           rows[k].t.textContent = v === undefined || v === null ? '' : String(v);
-          const on = !!(hot && hot.indexOf(k) >= 0);
+          const on = !!(hot && hot.indexOf(k) >= 0) && rows[k].t.textContent !== '';
           rows[k].box.setAttribute('class', on ? 'f-x-soft s-x w15' : 'f-sf s-rule w1');
           rows[k].t.setAttribute('class', 't-mono ' + o.cls + (on ? ' t-b' : ''));
         }
@@ -501,7 +502,7 @@
         if (!(f > 0 && f < 1) || s == null) { g.style.display = 'none'; return api; }
         g.style.display = '';
         const fs = FS[cls] || 15;
-        const w = mw(s, fs) + 14, px = U.lerp(x1, x2, f), py = U.lerp(y1, y2, f) - Math.sin(Math.PI * f) * (o.arc || 30);
+        const w = mw(s, fs) + 14, px = U.lerp(x1, x2, f), py = U.lerp(y1, y2, f) - Math.sin(Math.PI * f) * (o.arc == null ? 30 : o.arc);
         S.attrs(r, { x: px - w / 2, y: py - 13, width: w, height: 26 });
         S.attrs(t, { x: px, y: py + fs * 0.35 });
         t.textContent = s;

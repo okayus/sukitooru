@@ -98,7 +98,7 @@
     <p class="sh-meta"><span class="chip">code 6.1</span><span class="chip">left・right・mid</span><span class="chip">while 文</span></p>
   </header>
   <div class="col a-left">
-    <p class="prose a-lead">手の操作を C++ にしたのが code 6.1 の binary_search である。範囲は left と right の 2 つの変数で持ち、while 文で範囲が空でない間、真ん中と比べて片側を捨てる。main はこれを 6 つの値で呼ぶ。</p>
+    <p class="prose a-lead">手の操作を C++ にしたのが code 6.1 の binary_search である。範囲を left と right で持ち、空でない間、while 文で真ん中と比べて片側を捨てる。main は 6 つの値で呼ぶ。</p>
     <div class="narr-slot a-panel"></div>
     <div class="prose a-after">
       <p class="note">12 行めで mid を (left + right) / 2 でなく left + (right − left) / 2 で求めるのは、left + right が int の上限を超えるのを避ける書き方である。left ≦ right の間は、どちらも同じ値になる。</p>

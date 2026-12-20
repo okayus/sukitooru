@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>ユークリッドの互除法 — アルゴリズム — 透き通る</title>
+<meta name="description" content="51 と 15 の最大公約数を求める例で、割った余りに置き換えてくり返すユークリッドの互除法を、手の操作と本のコード（code 4.4）の再帰呼び出しの 1 行ずつの実行で見る。">
+<meta property="og:title" content="ユークリッドの互除法 — アルゴリズム — 透き通る">
+<meta property="og:description" content="割った余りに置き換えてくり返すユークリッドの互除法を、手の操作と再帰呼び出しの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">ユークリッドの互除法</h1>
+    <p class="standfirst">2 つの整数の最大公約数は、大きい方を小さい方で割った余りを使うと、もっと小さい 2 つの整数の最大公約数に置き換えられる。この置き換えを余りが 0 になるまでくり返すのがユークリッドの互除法である。このページでは、本の code 4.4 が 51 と 15 の最大公約数を求める様子を、手で余りを出す手順と、再帰呼び出しの 1 行ずつの実行で見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>2 つの整数を渡し、最大公約数を返す。51 と 15、15 と 51 の 2 回。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>大きい方を小さい方で割り、余りに置き換える。余りが 0 で止まる。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 4.4 を 1 行ずつ実行し、再帰呼び出しの積み重なりを見る。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>止まる理由</a><p>余りは必ず小さくなる。大きな数でも、呼び出しは少ない。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 2 つの整数から最大公約数</h2>
+    <p class="sh-meta"><span class="chip">m = 51</span><span class="chip">n = 15</span><span class="chip">最大公約数</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">GCD は、2 つの整数 m、n の最大公約数を返す関数である。本の code 4.4 は入力を読まず、main が 13・14 行めで GCD(51, 15) と GCD(15, 51) を呼び、返った値を出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">最大公約数は、2 つの整数をどちらも割り切れる数のうち最大のもの。0 はどの数でも割り切れるので、m と 0 の最大公約数は m になる。code 4.4 の 6 行めは、これを使って再帰を止める。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="main の 2 回の呼び出しと返る値、呼び出しごとの 2 つの数の約数の並びと共通の約数、標準出力の 2 行"></svg></div>
+    <figcaption>図1　main の 2 回の呼び出し（13・14 行め）と返る値。呼び出しごとに 2 つの数の約数を並べ、共通のものから最大を選ぶ。返った値は標準出力に 1 行ずつ出る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 割った余りに置き換える</h2>
+    <p class="sh-meta"><span class="chip">m ÷ n の余り</span><span class="chip">(m, n) → (n, 余り)</span><span class="chip">余り 0 で終わり</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、51 と 15 の最大公約数を手で求める。大きい方を小さい方で割って余りを出し、小さい方と余りの組に置き換える。これを余りが 0 になるまでくり返す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">m = n × q ＋ r（q は商、r は余り）なら、m と n を割り切る数の集まりと、n と r を割り切る数の集まりは同じになる。だから、組を置き換えても最大公約数は変わらない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="縦 15、横 51 の長方形から正方形を切り取る図。一辺 15 の正方形が 3 つ、一辺 6 が 2 つ、一辺 3 が 2 つ。割り算の列と、いまの組、余り、答え"></svg></div>
+    <figcaption>図2　縦 15、横 51 の長方形から、短い辺と同じ一辺の正方形を切れるだけ切る。残った長方形に同じことをくり返し、最後にちょうど敷き詰まる正方形の一辺が最大公約数になる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 4.4 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 4.4</span><span class="chip">再帰呼び出し</span><span class="chip">m % n</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 4.4 の GCD である。n が 0 なら m を返し、そうでなければ GCD(n, m % n) を呼ぶ。関数が自分自身を呼ぶこの書き方を、再帰呼び出しという。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">GCD を呼ぶたびに、その呼び出しだけの m と n が作られる。GCD(15, 6) の m と n は、呼び元の GCD(51, 15) の m と n とは別のもので、呼び元の値は書き換わらない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 4.4 の 4 行め以降と、実行中の行の照らし。呼び出しのスタック、いまの呼び出しの m・n・m % n、標準出力、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 4.4（1〜3 行めの #include などは省いた）と、その行を実行した後の呼び出しのスタック。「この行でしたこと」は、その行の式を具体的な値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 止まる理由 ================= -->
+<section class="scene sc-anim" id="s4" data-tab="止まる理由" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>止まる理由 — 余りは毎回小さくなる</h2>
+    <p class="sh-meta"><span class="chip">m % n &lt; n</span><span class="chip">2 回で半分未満</span><span class="chip">O(log n)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">GCD は自分を呼び続けるが、必ず止まる。呼び出しに渡る値を棒の高さで並べると、余りが毎回小さくなって 0 に着くこと、数が大きくても呼び出しが少ないことが分かる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">GCD(15, 51) のように m &lt; n でも、最初の呼び出しで組が入れ替わるだけで、そのあとは同じ理由で止まる。ここでの説明は、m と n が 0 以上の整数のときのものである。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="GCD の呼び出しに渡る値を棒の高さで並べた図。51、15、余り 6、3、0 と小さくなり、0 で止まる。破線は 2 つ前の値の半分。続けて、832040 と 514229 から始めた 30 本の棒が 29 回の呼び出しで 0 になる様子"></svg></div>
+    <figcaption>図4　呼び出しに渡る値を、最初の m と n、そのあとは毎回の余りの順に、棒の高さで並べた。余りが 0 になった所で再帰が止まる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 余りに置き換えて、0 で止める</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>m を n で割った余りを r とすると、(m, n) と (n, r) の最大公約数は同じになる。この置き換えを余りが 0 になるまでくり返す（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>code 4.4 の GCD は、n が 0 なら m を返し（6 行め）、そうでなければ GCD(n, m % n) を呼ぶ（9 行め）。手の置き換えが、そのまま再帰呼び出しになる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>呼び出しのたびに別の m と n が作られ、呼び出しは積み重なる。6 行めで返した値は、1 段ずつ戻って main に届く（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>m &lt; n で呼んでも、最初の呼び出しで引数が入れ替わるだけで、呼び出しが 1 回増える（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>第 2 引数は毎回小さくなり、必ず 0 で止まる。2 回ごとに値が半分未満になるので、832040 と 514229 でも呼び出しは 29 回で済む（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>最大公約数</th><td>2 つの整数をどちらも割り切れる数のうち最大のもの。GCD（greatest common divisor）と書く。</td></tr>
+        <tr><th>ユークリッドの互除法</th><td>大きい方を小さい方で割った余りに置き換えて、余りが 0 になるまでくり返し、最大公約数を求める方法。</td></tr>
+        <tr><th>m % n</th><td>m を n で割った余り。m、n が 0 以上で n が 0 でないとき、0 以上 n 未満になる。</td></tr>
+        <tr><th>再帰呼び出し</th><td>関数が自分自身を呼ぶこと。呼ばれるたびに、別の引数と変数の組が作られる。</td></tr>
+        <tr><th>ベースケース</th><td>再帰を止める場合。自分を呼ばずに値を返す。code 4.4 では n == 0 のときの 6 行め。</td></tr>
+        <tr><th>呼び出しのスタック</th><td>実行中の関数を、呼んだ順に積んだもの。いちばん上が実行中で、return するとその段が下りる。</td></tr>
+        <tr><th>O(log n)</th><td>手間が n の対数に比例して増えること。2 回ごとに値が半分未満になるので、呼び出しの回数はこの大きさで抑えられる。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-4-4" data-code="4.4">
+#include <iostream>
+using namespace std;
+
+int GCD(int m, int n) {
+    // ベースケース
+    if (n == 0) return m;
+
+    // 再帰呼び出し
+    return GCD(n, m % n);
+}
+
+int main() {
+    cout << GCD(51, 15) << endl; // 3 が出力される
+    cout << GCD(15, 51) << endl; // 3 が出力される
+}
+</script>
+<!-- 例（code 4.4 は入力を読まない。out は本のコードの標準出力そのまま。4.4-more は場面4 の大きな数の組） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "4.4", "code": "4.4", "in": "", "out": "3\n3\n" },
+  { "id": "4.4-more", "code": "4.4", "pre": "#define main book_main\n", "post": "#undef main\nint main() { cout << GCD(832040, 514229) << endl; }\n", "in": "", "out": "1\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-4-4');
+  // main の呼び出し（13・14 行め）は、載せたコードから読む
+  const CALLS = SRC.lines.map((s, k) => [k + 1, /cout << GCD\((\d+), (\d+)\)/.exec(s)]).filter((x) => x[1]).map(([ln, m]) => [ln, Number(m[1]), Number(m[2])]);
+  // 追跡が写す行（6 行め: ベースケース、9 行め: 再帰呼び出し）が、載せたコードと合っているか
+  if (!/n == 0\) return m;/.test(SRC.lines[5]) || !/return GCD\(n, m % n\);/.test(SRC.lines[8])) throw new Error('追跡の行番号が載せたコードと合わない');
+
+  /* ============================================================
+     追跡: GCD（4〜10 行め）と main の呼び出し（13・14 行め）を 1 行ずつ写したもの
+     状態: st 呼び出しのスタック（下から。main の次に GCD のフレーム）、out 標準出力、calls この main の呼び出しでの GCD の呼び出し回数、res 結果
+       main のフレーム: { kind: 'main', ph: '' | 'wait' | 'out', call: [m, n], val }
+       GCD のフレーム: { kind: 'gcd', m, n, ph: 'enter' | 'cmp' | 'mod' | 'wait' | 'ret', cmp, r, ret }
+     ============================================================ */
+  function runMain(calls) {
+    const T = A.trace({ st: [{ kind: 'main', ph: '', call: null, val: null }], out: '', calls: 0, res: [] });
+    const top = () => T.s.st[T.s.st.length - 1];
+    // 6〜9 行めを写した再帰。呼び出しの直前に、呼び先のフレームがスタックの一番上に積まれている
+    function G(m, n, d, k) {
+      const fr = top();
+      T.ev(6, () => { fr.ph = 'cmp'; fr.cmp = n === 0; }, { op: 'cmp', d }); T.tag(k + ':d' + d + ':cmp');
+      if (n === 0) {
+        T.ev(6, () => { fr.ph = 'ret'; fr.ret = m; }, { op: 'ret', d, base: true }); T.tag(k + ':d' + d + ':ret');
+        return m;
+      }
+      const r = m % n;
+      T.ev(9, () => { fr.ph = 'mod'; fr.r = r; }, { op: 'mod', d }); T.tag(k + ':d' + d + ':mod');
+      T.ev(9, (s) => { fr.ph = 'wait'; s.st.push({ kind: 'gcd', m: n, n: r, ph: 'enter', cmp: null, r: null, ret: null }); s.calls++; }, { op: 'call', d: d + 1 }); T.tag(k + ':d' + (d + 1) + ':in');
+      const v = G(n, r, d + 1, k);
+      T.ev(9, (s) => { s.st.pop(); fr.ph = 'ret'; fr.ret = v; }, { op: 'ret', d }); T.tag(k + ':d' + d + ':ret');
+      return v;
+    }
+    calls.forEach(([ln, m0, n0], ci) => {
+      const k = 'k' + ci;
+      T.ev(ln, (s) => {
+        Object.assign(s.st[0], { ph: 'wait', call: [m0, n0], val: null });
+        s.st.push({ kind: 'gcd', m: m0, n: n0, ph: 'enter', cmp: null, r: null, ret: null }); s.calls = 1;
+      }, { op: 'call', d: 0, main: true }); T.tag(k + ':d0:in');
+      const v = G(m0, n0, 0, k);
+      T.ev(ln, (s) => { s.st.pop(); Object.assign(s.st[0], { ph: 'out', val: v }); s.out += v + '\n'; s.res.push({ m: m0, n: n0, ret: v, calls: s.calls }); }, { op: 'out' }); T.tag(k + ':out');
+    });
+    return T;
+  }
+  const T = runMain(CALLS);
+  A.check('code 4.4', T.s.out, A.caseOf('4.4').out);
+  const RES = T.s.res;
+
+  /* ============================================================
+     場面1 入力と出力（呼び出しの結果は、上の追跡の結果を使う）
+     ============================================================ */
+  const divisors = (x) => { const r = []; for (let i = 1; i <= x; i++) if (x % i === 0) r.push(i); return r; };
+  const commonOf = (m, n) => { const dn = divisors(n); return divisors(m).filter((d) => dn.indexOf(d) >= 0); };
+  const NDIV = Math.max(...RES.map((r) => Math.max(divisors(r.m).length, divisors(r.n).length)));
+  const IO = A.trace({ rows: 0, div: -1, com: false, ans: 0 });
+  RES.forEach((r, k) => {
+    IO.ev(null, (s) => { s.rows = k + 1; s.div = -1; s.com = false; }, { op: 'call', k }); IO.tag('call' + k);
+    IO.ev(null, (s) => { s.div = k; }, { op: 'div', k }); IO.tag('div' + k);
+    IO.ev(null, (s) => { s.com = true; }, { op: 'com', k }); IO.tag('com' + k);
+    IO.ev(null, (s) => { s.ans = k + 1; }, { op: 'ans', k }); IO.tag('ans' + k);
+  });
+  function setupIO(ctx) {
+    const g = ctx.svg, V = {};
+    S.text(40, 58, 'main の呼び出し', { cls: 't-md t-mid' }, g);
+    V.rows = RES.map((r, k) => {
+      const y = 92 + k * 82, o = {};
+      o.g = S.g({}, g);
+      S.text(40, y + 32, CALLS[k][0] + ' 行め', { cls: 't-xs t-dim t-mono' }, o.g);
+      o.call = S.text(104, y + 34, 'GCD(' + r.m + ', ' + r.n + ')', { cls: 't-xl t-mono' }, o.g);
+      S.text(296, y + 34, '→', { cls: 't-xl t-mid' }, o.g);
+      o.box = S.rect(324, y, 76, 50, { rx: 4, cls: 'f-sf s-rule w15' }, o.g);
+      o.val = S.text(362, y + 35, '', { cls: 't-c t-xl t-mono' }, o.g);
+      return o;
+    });
+    V.out = A.term(g, 40, 288, 360, 160, '標準出力', { cls: 't-xl', fs: 19, lh: 40 });
+    // 約数の並び（呼び出しごとに、m と n の約数）
+    S.text(488, 58, '共通の約数のうち最大のものが、最大公約数', { cls: 't-md t-mid' }, g);
+    V.dv = [0, 1].map((r) => {
+      const y = 126 + r * 128, o = {};
+      o.lab = S.text(488, y - 14, '', { cls: 't-md t-mid' }, g);
+      o.c = A.cells(g, 488, y, NDIV, { w: 96, h: 64, gap: 14, cls: 't-xl', idx: false });
+      return o;
+    });
+    V.note = S.text(488, 420, '', { cls: 't-xl t-mono' }, g);
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.rows.forEach((o, k) => {
+      o.g.style.display = k < s.rows ? '' : 'none';
+      const done = k < s.ans, r = RES[k];
+      o.val.textContent = done ? r.ret : '';
+      o.box.setAttribute('class', done ? 'f-d-soft s-d w15' : 'f-sf s-rule w15');
+      o.call.setAttribute('class', 't-xl t-mono' + (k === s.rows - 1 && !done ? ' t-b' : ''));
+    });
+    V.out.set(RES.slice(0, s.ans).map((r) => r.ret).join('\n'));
+    const on = s.div >= 0, r = on ? RES[s.div] : null;
+    const com = on ? commonOf(r.m, r.n) : [], G = com.length ? Math.max(...com) : null;
+    V.dv.forEach((o, i) => {
+      o.lab.textContent = on ? (i === 0 ? 'm = ' + r.m : 'n = ' + r.n) + ' の約数' : '';
+      const ds = on ? divisors(i === 0 ? r.m : r.n) : [];
+      for (let j = 0; j < NDIV; j++) {
+        o.c.val(j, ds[j]);
+        o.c.mark(j, ds[j] == null ? 'empty' : !s.com ? '' : ds[j] === G ? 'hit' : com.indexOf(ds[j]) >= 0 ? '' : 'dim');
+      }
+      o.c.g.style.display = on ? '' : 'none';
+    });
+    V.note.textContent = on && s.com ? '共通の約数 ' + com.join('・') + ' のうち最大は ' + G : '';
+  }
+  const s1 = A.scene({
+    trace: IO, per: 1.2,
+    steps: [
+      { where: '13 行め', title: '2 つの整数を渡す', to: 'call0',
+        text: 'main の 13 行めは、{d|51} と {d|15} を渡して GCD を呼ぶ。標準入力は使わず、2 つの値はコードに書いてある。関数は整数を 1 つ返し、main がそれを標準出力に出す。' },
+      { where: '最大公約数', title: '共通の約数のうち最大', to: 'com0',
+        text: '51 の約数は 1・3・17・51、15 の約数は 1・3・5・15 で、共通するのは 1 と 3 だけ。このうち最大の {d|3} が、51 と 15 の最大公約数である。GCD は約数を全部は調べず、余りだけで求める。' },
+      { where: '13 行め', title: '3 を出力する', to: 'ans0',
+        text: 'GCD(51, 15) は {d|3} を返し、13 行めがそれを標準出力に 1 行出す。コードのコメントにも「3 が出力される」と書いてある。次の 14 行めでは、m と n を入れ替えて同じ関数を呼ぶ。' },
+      { where: '14 行め', title: '順を入れ替えても同じ', to: 'ans1',
+        text: '14 行めの GCD(15, 51) は、m と n が入れ替わっただけで、共通の約数も最大も変わらない。返る値は同じ {d|3} で、出力は 3、3 の 2 行になる。どちらも本のコードのコメントと同じである。' }
+    ],
+    setup(ctx) { ctx.state.V = setupIO(ctx); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で解く（余りを出す・置き換える・終わる だけを見せる。呼び出しの追跡とは別に、手の操作の列を作る）
+     長方形は、縦 15 × 横 51（最初の呼び出しの 2 つの数）。1 単位 12px
+     ============================================================ */
+  const H = A.trace({ k: 0, rows: [], pair: [CALLS[0][1], CALLS[0][2]], ans: null });   // 初めの姿は、最初の呼び出しの組
+  CALLS.forEach(([ln, m0, n0], ci) => {
+    const k = 'k' + ci;
+    let m = m0, n = n0;
+    H.ev(null, (s) => { s.k = ci; s.rows = []; s.pair = [m, n]; s.ans = null; }, { op: 'start' }); H.tag(k + ':start');
+    for (let i = 0; ; i++) {
+      const q = Math.floor(m / n), r = m % n;
+      H.ev(null, (s) => { s.rows.push({ m, n, q, r }); }, { op: 'cut', i }); H.tag(k + ':cut' + i);
+      if (r === 0) { H.ev(null, (s) => { s.ans = n; }, { op: 'done' }); H.tag(k + ':done'); break; }
+      H.ev(null, (s) => { s.pair = [n, r]; }, { op: 'next', i }); H.tag(k + ':next' + i);
+      m = n; n = r;
+    }
+    A.check('手の操作 GCD(' + m0 + ', ' + n0 + ')', H.s.ans, RES[ci].ret);
+  });
+  const UN = 12, RX = 60, RY = 170;
+  const RW = Math.max(CALLS[0][1], CALLS[0][2]), RH = Math.min(CALLS[0][1], CALLS[0][2]);   // 長方形の長い辺・短い辺
+  /* 切り取った正方形（単位）と、残りの長方形。rows は割り算の列（q = 0 の行は何も切らない） */
+  function cutPieces(rows) {
+    let fx = 0, fy = 0, fw = RW, fh = RH;
+    const pcs = [];
+    rows.forEach((row, i) => {
+      const horiz = fw >= fh;
+      for (let j = 0; j < row.q; j++) pcs.push({ row: i, side: row.n, x: horiz ? fx + j * row.n : fx, y: horiz ? fy : fy + j * row.n });
+      if (horiz) { fx += row.q * row.n; fw -= row.q * row.n; } else { fy += row.q * row.n; fh -= row.q * row.n; }
+    });
+    return { pcs, free: fw > 0 && fh > 0 ? { x: fx, y: fy, w: fw, h: fh } : null };
+  }
+  const MAXPCS = 10;
+  function setupHand(ctx) {
+    const g = ctx.svg, V = {};
+    V.say = S.text(480, 78, '', { cls: 't-c t-xl' }, g);
+    S.text(RX + RW * UN / 2, RY - 12, String(RW), { cls: 't-c t-md t-mid t-mono' }, g);
+    S.text(RX - 10, RY + RH * UN / 2 + 4, String(RH), { cls: 't-end t-md t-mid t-mono' }, g);
+    V.free = S.rect(0, 0, 10, 10, { cls: 'f-none s-mid w15 dash' }, g);
+    V.pc = [];
+    for (let i = 0; i < MAXPCS; i++) {
+      const o = { g: S.g({}, g) };
+      o.r = S.rect(0, 0, 10, 10, { rx: 2, cls: 'f-in s-rule w15' }, o.g);
+      o.t = S.text(0, 0, '', { cls: 't-c t-mono t-lg' }, o.g);
+      V.pc.push(o);
+    }
+    S.text(716, 144, '割り算（m ÷ n）', { cls: 't-md t-mid' }, g);
+    V.eq = [];
+    for (let i = 0; i < 5; i++) V.eq.push(S.text(716, 184 + i * 40, '', { cls: 't-lg t-mono pre' }, g));
+    V.vars = A.vars(g, 14, 448, [['pair', 'いまの組 (m, n)'], ['rem', '余り'], ['ans', '答え']], { cols: 3, cw: 300, nw: 130, gx: 16, h: 44, cls: 't-xl', ncls: 't-md' });
+    return V;
+  }
+  function sayHand(ev, s) {
+    const last = s.rows[s.rows.length - 1];
+    if (!ev.op || ev.op === 'start') return '(m, n) = (' + s.pair[0] + ', ' + s.pair[1] + ') の最大公約数を求める';
+    if (ev.op === 'cut') return last.q > 0 ? '一辺 ' + last.n + ' の正方形を ' + last.q + ' つ切り取ると、余りは ' + last.r : '一辺 ' + last.n + ' の正方形は 1 つも取れず、余りは ' + last.r + ' のまま';
+    if (ev.op === 'next') return '組を (' + s.pair[0] + ', ' + s.pair[1] + ') に置き換える';
+    if (ev.op === 'done') return '余りが 0。割り切れたので、答えは ' + s.ans;
+    return '';
+  }
+  const handVals = (s) => ({ pair: s.pair ? '(' + s.pair[0] + ', ' + s.pair[1] + ')' : '', rem: s.rows.length ? s.rows[s.rows.length - 1].r : '', ans: s.ans == null ? '' : s.ans });
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.5, s = done ? cur.s : prev.s, op = done ? cur.op : prev.op;
+    const { pcs, free } = cutPieces(cur.s.rows);
+    const lastRow = cur.s.rows.length - 1;
+    V.pc.forEach((o, i) => {
+      const p = pcs[i];
+      o.g.style.display = p ? '' : 'none';
+      if (!p) return;
+      const w = p.side * UN;
+      S.attrs(o.r, { x: RX + p.x * UN, y: RY + p.y * UN, width: w, height: w });
+      S.attrs(o.t, { x: RX + p.x * UN + w / 2, y: RY + p.y * UN + w / 2 + 5 });
+      o.t.textContent = p.side;
+      const isLast = p.row === lastRow;
+      const kind = isLast && cur.s.ans != null ? 'hit' : isLast && op === 'cut' ? 'cur' : 'done';
+      o.r.setAttribute('class', { hit: 'f-d-soft s-d w2', cur: 'f-x-soft s-x w2', done: 'f-in s-rule w15' }[kind]);
+      o.t.setAttribute('class', 't-c t-mono ' + (p.side * UN >= 60 ? 't-lg' : 't-md') + (kind === 'done' ? ' t-mid' : ' t-b'));
+      o.g.setAttribute('opacity', cur.op === 'cut' && isLast ? U.clamp(f * 1.6, 0, 1) : 1);
+    });
+    if (free) S.attrs(V.free, { x: RX + free.x * UN, y: RY + free.y * UN, width: free.w * UN, height: free.h * UN });
+    V.free.style.display = free && !(cur.s.ans != null) ? '' : 'none';
+    V.eq.forEach((t, i) => {
+      const r = cur.s.rows[i];
+      t.textContent = r ? r.m + ' ÷ ' + r.n + ' = ' + r.q + ' あまり ' + r.r : '';
+      const now = i === lastRow && cur.op === 'cut', fin = i === lastRow && cur.s.ans != null;
+      t.setAttribute('class', 't-lg t-mono pre' + (fin ? ' t-d t-b' : now ? ' t-x t-b' : ' t-mid'));
+    });
+    V.say.textContent = sayHand(done ? cur : prev, s);
+    const vals = handVals(s);
+    V.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['pair', 'rem', 'ans']).filter((k) => vals[k] !== '') : []);
+  }
+  const s2 = A.scene({
+    trace: H, per: 1.5,
+    steps: [
+      { where: '51 ÷ 15', title: '余りを出す', to: 'k0:cut0',
+        text: '縦 15、横 51 の長方形から、一辺 15 の正方形を切れるだけ切ると、3 つ取れて幅 6 が余る（51 − 15 × 3 = 6）。これが割り算 51 ÷ 15 = 3 あまり {x|6} である。' },
+      { where: '(15, 6)', title: '余りに置き換える', to: 'k0:next0',
+        text: '51 = 15 × 3 + 6 なので、51 と 15 を割り切る数は、15 と 6 を割り切る数と同じである。答えを変えずに、組が (51, 15) から (15, 6) に小さくなった。' },
+      { where: '15 ÷ 6、6 ÷ 3', title: '同じ操作をくり返す', to: 'k0:next1',
+        text: '(15, 6) も 15 ÷ 6 = 2 あまり 3 なので (6, 3) に置き換える。余りは 6、3 と毎回小さくなり、組の値も、51 と 15 から 15 と 6、6 と 3 へと小さくなっていく。' },
+      { where: '6 ÷ 3', title: '余りが 0 になったら終わり', to: 'k0:done',
+        text: '6 ÷ 3 = 2 あまり 0 で、6 は 3 で割り切れた。(3, 0) の最大公約数は 3 なので、51 と 15 の最大公約数も {d|3} になる。図では、最後に敷き詰めた正方形の一辺が 3 で、割り算は 3 回で済んだ。' },
+      { where: '15 ÷ 51', title: '順を入れ替えると', to: 'k1:done', per: 1.1,
+        text: '(15, 51) は 15 ÷ 51 = 0 あまり 15 で、正方形が 1 つも取れず、組が (51, 15) に入れ替わる。そのあとは同じ手順で、答えも {d|3}。割り算は 1 回増える。' }
+    ],
+    setup(ctx) { ctx.state.V = setupHand(ctx); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 コードにする（main の 2 回の呼び出しを順に）
+     ============================================================ */
+  const LAY = {
+    wide: { w: 960, vars: [14, 22, 146, 66, 6], lab: [14, 134], frames: [14, 458, 442], say: [14, 472, 442, 56], code: [466, 14, 488], termGap: 12, termH: 80 },
+    tall: { w: 500, vars: [10, 10, 236, 80, 8], out: [10, 88, 480, 74], lab: [10, 184], frames: [10, 494, 480], say: [10, 506, 480, 56], code: [6, 578, 488] }
+  };
+  function setupCode(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY.tall : LAY.wide;
+    V.vars = A.vars(g, L.vars[0], L.vars[1], [['m', 'm'], ['n', 'n'], ['r', 'm % n'], ['calls', '呼んだ回数']], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4], h: 30, gy: 6, cls: 't-lg', ncls: 't-sm' });
+    S.text(L.lab[0], L.lab[1], '呼び出しのスタック（下が最初の呼び出し）', { cls: 't-sm t-dim' }, g);
+    V.frames = A.frames(g, L.frames[0], L.frames[1], L.frames[2], { fh: 46, gap: 6, cls: 't-md', ncls: 't-lg', max: 7 });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('4.4'), cls: 't-lg', lh: 24, show: [[4, SRC.lines.length]] });
+    const out = tall ? L.out : [L.code[0], L.code[1] + V.code.h + L.termGap, L.code[2], L.termH];
+    V.out = A.term(g, ...out, '標準出力', { cls: 't-lg', lh: 22 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  const topG = (s) => { for (let i = s.st.length - 1; i >= 0; i--) if (s.st[i].kind === 'gcd') return s.st[i]; return null; };
+  function noteOf(fr) {
+    switch (fr.ph) {
+      case 'enter': return 'm = ' + fr.m + ', n = ' + fr.n;
+      case 'cmp': return 'n == 0 は ' + fr.cmp;
+      case 'mod': return 'm % n = ' + fr.m + ' % ' + fr.n + ' = ' + fr.r;
+      case 'wait': return 'GCD(' + fr.n + ', ' + fr.r + ') の戻りを待つ';
+      case 'ret': return 'return ' + fr.ret;
+    }
+    return '';
+  }
+  function frameList(s) {
+    const last = s.st.length - 1;
+    return s.st.map((fr, i) => {
+      if (fr.kind === 'main') return { name: 'main', note: fr.ph === 'wait' ? 'GCD(' + fr.call[0] + ', ' + fr.call[1] + ') の戻りを待つ' : fr.ph === 'out' ? fr.val + ' を受け取って出力した' : '', kind: i === last ? 'cur' : '' };
+      return { name: 'GCD(' + fr.m + ', ' + fr.n + ')', note: noteOf(fr), kind: i < last ? '' : fr.ph === 'ret' ? 'ret' : 'cur' };
+    });
+  }
+  function sayCode(ev) {
+    const s = ev.s, fr = topG(s);
+    switch (ev.op) {
+      case 'call': return ev.main ? 'GCD(' + fr.m + ', ' + fr.n + ') を呼ぶ  → m = ' + fr.m + ', n = ' + fr.n : 'GCD(n, m % n)  → GCD(' + fr.m + ', ' + fr.n + ') を呼ぶ';
+      case 'cmp': return 'n == 0  → ' + fr.n + ' == 0 は ' + fr.cmp + (fr.cmp ? '、return m へ' : '');
+      case 'mod': return 'm % n  → ' + fr.m + ' % ' + fr.n + ' = ' + fr.r;
+      case 'ret': return fr.n === 0 ? 'return m  → ' + fr.ret + ' を返す' : 'return GCD(' + fr.n + ', ' + fr.r + ')  → 返った ' + fr.ret + ' を返す';
+      case 'out': return 'cout << GCD(' + s.st[0].call[0] + ', ' + s.st[0].call[1] + ')  → ' + s.st[0].val + ' を出す';
+    }
+    return '';
+  }
+  const codeVals = (s) => { const fr = topG(s); return { m: fr ? fr.m : '', n: fr ? fr.n : '', r: fr && fr.r != null ? fr.r : '', calls: s.calls || '' }; };
+  function drawCode(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.code.at(cur.line);
+    V.frames.set(frameList(s));
+    V.out.set(s.out);
+    V.say.set(sayCode(cur));
+    const vals = codeVals(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)).filter((k) => vals[k] !== '') : []);
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.8, tall: true,
+    steps: [
+      { where: '13・6・9 行め', title: 'GCD(51, 15) を呼ぶ', to: 'k0:d1:in',
+        text: '13 行めが GCD(51, 15) を呼ぶ。6 行めの `n == 0` は 15 == 0 で false なので、9 行めで m % n を 51 % 15 = 6 と求め、GCD(15, 6) を呼ぶ。呼び出しのスタックに 1 段積まれる。' },
+      { where: '6・9 行め', title: '自分を呼び続ける', to: 'k0:d3:in',
+        text: 'GCD(15, 6) と GCD(6, 3) でも n は 0 でないので、同じ 6・9 行めをたどる。第 2 引数は 15、6、3 と小さくなり、GCD の呼び出しは 4 段になる。呼んだ側は、戻りを待ったまま残る。' },
+      { where: '6 行め', title: 'n == 0 で止まる', to: 'k0:d3:ret',
+        text: 'GCD(3, 0) では `n == 0` が true になり、`return m` が m の {d|3} を返す。再帰を止める条件が、この 6 行めである。自分をもう呼ばないので、これ以上は積まれない。' },
+      { where: '9・13 行め', title: '戻り値が main まで戻る', to: 'k0:out', per: 0.9,
+        text: '3 は、GCD(6, 3)、GCD(15, 6)、GCD(51, 15) の 9 行めの `return` を、そのまま通って戻る。途中で計算し直さず、1 段ずつ下りて、13 行めが {d|3} を出す。' },
+      { where: '14・9 行め', title: 'GCD(15, 51) — 引数が入れ替わる', to: 'k1:d1:in',
+        text: '14 行めの GCD(15, 51) は m < n なので、15 % 51 = 15 になる。9 行めが呼ぶのは GCD(51, 15) で、引数が入れ替わるだけである。呼び出しが 1 回多くなる。' },
+      { where: '6・9・14 行め', title: '入れ替わったあとは同じ', to: 'k1:out', per: 0.7,
+        text: 'そのあとは GCD(51, 15) と同じ 4 段を積み、{d|3} が戻る。呼び出しは全部で 5 回（GCD(51, 15) の 4 回に 1 回増える）になり、14 行めが {d|3} を出す。標準出力は 3、3 の 2 行になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 止まる理由（呼び出しに渡る値の列を、棒の高さで並べる）
+     列: a[0] = m、a[1] = n、a[i+2] = a[i] % a[i+1]（0 になるまで）。呼び出しは a.length - 1 回
+     ============================================================ */
+  const chainOf = (m, n) => { const a = [m, n]; while (a[a.length - 1] !== 0) a.push(a[a.length - 2] % a[a.length - 1]); return a; };
+  const BIG = /GCD\((\d+), (\d+)\)/.exec(A.caseOf('4.4-more').post).slice(1).map(Number);   // 例 4.4-more の呼び出し（値の出どころは例の 1 か所）
+  const CH = [chainOf(CALLS[0][1], CALLS[0][2]), chainOf(BIG[0], BIG[1])];
+  A.check('列の最大公約数（GCD(' + CALLS[0][1] + ', ' + CALLS[0][2] + ')）', CH[0][CH[0].length - 2], RES[0].ret);
+  A.check('例 4.4-more（GCD(' + BIG[0] + ', ' + BIG[1] + ')）', CH[1][CH[1].length - 2] + '\n', A.caseOf('4.4-more').out);
+  const C = A.trace({ ch: 0, k: 0, half: false });
+  CH[0].forEach((v, i) => { C.ev(null, (s) => { s.k = i + 1; }, { op: 'add', i }); C.tag('a:add' + i); });
+  C.ev(null, (s) => { s.half = true; }, { op: 'half' }); C.tag('a:half');
+  C.ev(null, (s) => { s.ch = 1; s.k = 2; s.half = false; }, { op: 'switch' }); C.tag('b:start');
+  CH[1].forEach((v, i) => { if (i >= 2) C.ev(null, (s) => { s.k = i + 1; }, { op: 'add', i }); });
+  C.tag('b:end');
+  const BX = 70, BW = 820, BY = 470, BH = 290;
+  function setupStop(ctx) {
+    const g = ctx.svg, V = {};
+    V.title = S.text(BX, 64, '', { cls: 't-lg t-mono' }, g);
+    V.legend = S.text(BX, 96, '破線は、2 つ前の値の半分。余りはいつも破線より下に収まる', { cls: 't-md t-x' }, g);
+    V.count = S.text(BX + BW, 64, '', { cls: 't-end t-lg t-b' }, g);
+    S.line(BX - 10, BY, BX + BW + 10, BY, { cls: 's-rule w1' }, g);
+    V.half = [0, 1, 2].map(() => S.line(0, 0, 0, 0, { cls: 's-x w15 dash' }, g));
+    V.bar = [];
+    for (let i = 0; i < 30; i++) {
+      const o = { g: S.g({}, g) };
+      o.r = S.rect(0, 0, 10, 10, { rx: 2, cls: 'f-d-soft s-d w15' }, o.g);
+      o.v = S.text(0, 0, '', { cls: 't-c t-mono t-lg' }, o.g);
+      o.n = S.text(0, BY + 46, '', { cls: 't-c t-sm t-mid' }, o.g);
+      V.bar.push(o);
+    }
+    return V;
+  }
+  const ROLE = (i, n) => i === 0 ? 'm' : i === 1 ? 'n' : i === n - 1 ? '余り 0 で止まる' : '余り';
+  function drawStop(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, a = CH[cur.s.ch], n = a.length, mx = a[0];
+    const slot = BW / n, bw = Math.min(90, slot * 0.64), cx = (i) => BX + slot * (i + 0.5), hy = (v) => BY - v / mx * BH;
+    const ch = cur.s.ch, k = ch === prev.s.ch ? s.k : cur.s.k;
+    V.title.textContent = 'GCD(' + a[0] + ', ' + a[1] + ') に渡る値';
+    V.count.textContent = k >= n ? '呼び出し ' + (n - 1) + ' 回' : '';
+    V.legend.style.display = ch === 0 && s.half ? '' : 'none';
+    V.bar.forEach((o, i) => {
+      const on = i < n && i < k;
+      o.g.style.display = on ? '' : 'none';
+      if (!on) return;
+      const newest = cur.op === 'add' && i === cur.s.k - 1 && f < 1, h = (newest ? U.clamp(f * 1.4, 0, 1) : 1) * (a[i] / mx * BH);
+      S.attrs(o.r, { x: cx(i) - bw / 2, y: BY - h, width: bw, height: h });
+      o.r.setAttribute('class', newest ? 'f-x-soft s-x w15' : 'f-d-soft s-d w15');
+      const few = n <= 6;   // 棒が少ないときは値と役割を棒の下に、多いときは先頭の 3 本だけ値を棒の上の端の横に書く
+      o.v.textContent = few || i < 3 ? a[i] : '';
+      S.attrs(o.v, few ? { x: cx(i), y: BY + 26 } : { x: cx(i) + bw / 2 + 6, y: BY - h + 12 });
+      o.v.setAttribute('class', 't-mono ' + (few ? 't-c t-lg' : 't-md') + (i === n - 1 && few ? ' t-x t-b' : ''));
+      o.n.textContent = few ? ROLE(i, n) : '';
+      S.attrs(o.n, { x: cx(i), y: BY + 46 });
+    });
+    V.half.forEach((l, j) => {
+      const i = j + 2, on = ch === 0 && s.half && i < n;
+      l.style.display = on ? '' : 'none';
+      if (on) S.attrs(l, { x1: cx(i - 2), x2: cx(i), y1: hy(a[i - 2] / 2), y2: hy(a[i - 2] / 2) });
+    });
+  }
+  const s4 = A.scene({
+    trace: C, per: 0.9,
+    steps: [
+      { where: 'n の変化', title: '第 2 引数は必ず減る', to: 'a:add4',
+        text: 'm % n は n より小さいので、自分を呼ぶたびに第 2 引数は小さくなる。51 と 15 では 15、6、3、0 と減る。0 を下回らないので、いつか 0 になり、6 行めで止まる。' },
+      { where: '2 回で半分', title: '2 回の呼び出しで半分未満', to: 'a:half',
+        text: '割る数が割られる数以下なら、余りは割られる数の半分より小さい。そのため、値は 2 回の呼び出しごとに半分未満になる（51 → 6、15 → 3、6 → 0）。破線は 2 つ前の値の半分で、余りはその下に収まる。' },
+      { where: '大きな数', title: '6 桁の数でも 29 回', to: 'b:end', per: 0.22,
+        text: '832040 と 514229 は、フィボナッチ数の続く 2 項で、呼び出しが多くなる代表的な組である。それでも 29 回で止まる。回数は、数の大きさでなく桁数に比例する程度で増える。' }
+    ],
+    setup(ctx) { ctx.state.V = setupStop(ctx); },
+    draw(ctx, cur, prev, f) { drawStop(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

@@ -196,7 +196,8 @@
 
 ## 検証（完了の条件）
 1. node tools/algocheck.mjs algo/{slug}.html が ✓（「登録簿ではまだ公開していない」の行は出てよい。公開は調整役が登録簿で行う）。
-2. node tools/verify.mjs --nav --overlap algo/{slug}.html で、JS のエラー（A.check の食い違いを含む）・はみ出し・横スクロール・リンク切れ・時刻送りの例外・未定義のクラス・段階の行き来の違い・文字の重なりがすべて無い。
+2. node tools/verify.mjs --nav --overlap algo/{slug}.html で、JS のエラー（A.check の食い違いを含む）・はみ出し・横スクロール・リンク切れ・時刻送りの例外・未定義のクラス・段階の行き来の違い・文字の重なりがすべて無い。Google Fonts が引けないと「読み込みの問題 net::ERR_NAME_NOT_RESOLVED」で ✗ になることがある。そのときは走らせ直す。
+   node tools/lencheck.mjs algo/{slug}.html が「超過なし」（字数の上限。下限は自分で守る。数えるための自前のスクリプトは要らない）。
 3. node tools/verify.mjs --shots {scratchpad}/al-{slug}/shots --all-steps algo/{slug}.html で全場面・全段階の写真を撮り、Read ツールで全部見る（縦読み版の *-phone-sK.png も）。コードの場面は node tools/shot.mjs algo/{slug}.html --scene N --step K --at 0,2 --out {scratchpad}/al-{slug}/at --size 1280x688 でも撮り、コードの字が読めるかを見る。動く札・矢印は --at で止まる位置も確かめる。--dark を付けて数枚撮る。docs/authoring.md §9 の項目を 1 つずつ確かめて直す。
 
 ## 最後の報告（短く）

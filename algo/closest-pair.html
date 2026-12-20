@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>最近点対（全探索） — アルゴリズム — 透き通る</title>
+<meta name="description" content="平面上の 5 個の点から、距離がいちばん近い 2 点を探す例で、全部の組を 1 つずつ測って最小を残す全探索を、手の操作と本のコード（code 2.4）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="最近点対（全探索） — アルゴリズム — 透き通る">
+<meta property="og:description" content="全部の点の組を測って、最小の距離を残す全探索を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">最近点対（全探索）</h1>
+    <p class="standfirst">平面上の N 個の点から、距離がいちばん近い 2 点を見つけるには、全部の組を 1 つずつ測って、いちばん小さい距離を残せばよい。この方法が全探索である。このページでは、5 個の点の例で、手で解く手順と、本のコード（code 2.4）の 1 行ずつの実行を見る。組の数は N(N − 1)/2 個なので、手間は N² に比例して増える。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>N 個の点の座標を読み、いちばん近い 2 点の距離を 1 行出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>同じ点を手で解く。10 組を測り、近い組が出たら置き換える。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 2.4 を 1 行ずつ実行する。calc_dist と二重の for 文。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返し、入力を読む部分などは省いた。例の点はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 点の座標から最小の距離へ</h2>
+    <p class="sh-meta"><span class="chip">N = 5</span><span class="chip">点の座標 (x, y)</span><span class="chip">最小の距離を 1 行</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">最近点対問題は、平面上の N 個の点から、距離がいちばん小さい 2 点を選び、その距離を答える問題である。本の code 2.4 は、1 行めの N と、続く N 行の座標 x、y を読み、最小の距離を 1 行出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">入力の形（1 行めに N、続く N 行に x と y）は、本のコードの <code>cin</code> の並びから読み取れる。座標は double で読むので小数も使えるが、例では整数の点を選んだ。距離が √2 のような割り切れない値になる組も出る。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 6 行。読んだ語が、N の箱と、点ごとの x と y の表に移り、読み終えた点が座標の平面に現れる。最後に、いちばん近い 2 点を結ぶ線分と、標準出力の 1 行"></svg></div>
+    <figcaption>図1　標準入力の語は、N と、点ごとの x[i]・y[i] の表に入る。読み終えた点は平面に現れ、いちばん近い 2 点の距離が標準出力に出る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 全部の組を測って、近いほうを残す</h2>
+    <p class="sh-meta"><span class="chip">10 組</span><span class="chip">暫定の最小</span><span class="chip">O(N²)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">どの 2 点が近いかは、全部の組を測るまで分からない。そこで、2 点の組を 1 つずつ測り、ここまででいちばん小さい距離（暫定の最小）より小さければ置き換える。最後に残った値が答えである。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">組は「i 番めと j 番め」の順を問わないので、i &lt; j の組だけを 1 度ずつ測る。N 個なら N(N − 1)/2 組で、N が 10 万なら約 50 億組になり、全部を測るには長くかかる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="座標の平面に 5 個の点。測っている組を結ぶ線分と、横と縦の差を表す破線。4 行 4 列の三角形の表に、測り終えた組の距離が入る。測った組の数、暫定の最小、答えの 3 つの欄"></svg></div>
+    <figcaption>図2　平面の線分は、赤が測っている組、緑が暫定の最小の組。表は、測った組の距離（小数第 2 位まで）で、i &lt; j の組だけがある。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 2.4 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 2.4</span><span class="chip">calc_dist</span><span class="chip">二重の for 文</span><span class="chip">minimum_dist</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 2.4 である。組は二重の for 文で作り、距離は関数 calc_dist で求め、暫定の最小は変数 minimum_dist に持つ。1 行ごとに、平面と変数が変わる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">距離の大小は 2 乗の和のままでも比べられるので、sqrt を最後の 1 回だけにする書き方もある。本のコードは、組ごとに sqrt を取っている。どちらも手間は O(N²) である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 2.4 の 7〜9 行め、11 行め、18〜34 行めと、実行中の行の照らし。平面の点と測っている組、calc_dist の計算、配列 x と y、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 2.4（1〜6 行め、10 行め、12〜17 行め、35 行めは省いた）と、その行を実行した後の平面と変数。「この行でしたこと」は、式を具体的な値で書いたもの。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 まとめ ================= -->
+<section class="scene sc-wrap" id="s4" data-tab="まとめ" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>まとめ — 全部の組を測って、最小を残す</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>最近点対を全探索で求めるには、全部の組の距離を測り、その中の最小を残す（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>2 点の距離は、横の差と縦の差を 2 乗して足し、平方根を取る。code 2.4 では関数 calc_dist がこれを行う（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>最小は、十分大きい値で始めた暫定の最小を、小さい距離が出るたびに書き換えて求める。<a href="linear-search.html#s5">線形探索の最小値</a>（code 3.3）と同じ形である（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>組は二重の for 文で作る。j を i + 1 から始めると、同じ組を 2 度測らない（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>組の数は N(N − 1)/2 で、手間は N² に比例する。O(N²) と書く（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>最近点対問題</th><td>平面上の N 個の点から、距離が最小の 2 点を選ぶ問題。code 2.4 は、その距離を出す。</td></tr>
+        <tr><th>全探索</th><td>答えの候補を漏れなく調べ、いちばんよいものを選ぶ方法。ここでの候補は、全部の組。</td></tr>
+        <tr><th>暫定の最小</th><td>ここまでに調べた中での最小の値。小さい値が出るたびに書き換える。初めは十分大きい値にしておく。</td></tr>
+        <tr><th>二重の for 文</th><td>i のループの中に j のループを入れる書き方。j を i + 1 から始めると、i &lt; j の組が 1 度ずつ出る。</td></tr>
+        <tr><th>calc_dist</th><td>2 点の座標を受け取り、距離を double で返す関数。<code>sqrt</code> は平方根を求める関数。</td></tr>
+        <tr><th>O(N²)</th><td>手間が N² に比例して増えること。N が 2 倍になると、組の数はおよそ 4 倍になる。</td></tr>
+        <tr><th>double の出力</th><td><code>cout</code> は double を、既定では有効数字 6 桁で出す。√2 は 1.41421、5 は 5。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-2-4" data-code="2.4">
+#include <iostream>
+#include <vector>
+#include <cmath>
+using namespace std;
+
+// 2 点 (x1, y1) と (x2, y2) との距離を求める関数
+double calc_dist(double x1, double y1, double x2, double y2) {
+    return sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
+}
+
+int main() {
+    // 入力データを受け取る
+    int N; cin >> N;
+    vector<double> x(N), y(N);
+    for (int i = 0; i < N; ++i) cin >> x[i] >> y[i];
+    
+    // 求める値を、十分大きい値で初期化しておく
+    double minimum_dist = 100000000.0;
+    
+    // 探索開始
+    for (int i = 0; i < N; ++i) {
+        for (int j = i + 1; j < N; ++j) {
+            // (x[i], y[i]) と (x[j], y[j]) との距離
+            double dist_i_j = calc_dist(x[i], y[i], x[j], y[j]);
+            
+            // 暫定最小値 minimum_dist を dist_i_j と比べる
+            if (dist_i_j < minimum_dist) {
+                minimum_dist = dist_i_j;
+            }
+        }
+    }
+    
+    // 答えを出力する
+    cout << minimum_dist << endl;
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま。double の既定の書式で有効数字 6 桁） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "2.4", "code": "2.4", "in": "5\n1 1\n4 5\n7 2\n2 5\n5 6\n", "out": "1.41421\n" },
+  { "id": "2.4-two", "code": "2.4", "in": "2\n0 0\n3 4\n", "out": "5\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-2-4');
+  const CASE = A.caseOf('2.4');
+  // 18 行めの「十分大きい値」は、載せたコードから読む
+  const BIG = Number(/minimum_dist = ([\d.]+);/.exec(SRC.text)[1]);
+  // cout の double の既定の書式（有効数字 6 桁。5 は 5、√2 は 1.41421）
+  const fmt6 = (v) => String(Number(v.toPrecision(6)));
+  const show = (v) => (v == null ? '' : fmt6(v));
+  const fmt2 = (v) => v.toFixed(2);
+  const GX = 8, GY = 6;   // 平面の目盛りの範囲（例の点がおさまる）
+
+  /* ============================================================
+     追跡: 本のコード（main は 11〜35 行め、calc_dist は 7〜9 行め）を 1 行ずつ写したもの
+     状態: k 読んだ語の数、N、x・y 配列、i・j、a calc_dist の引数（呼んでいる間）、calc その計算、
+           dist（24 行めの変数）、cmp 比べ、min（minimum_dist）、best 暫定の最小の組、D 測った組の記録、out 標準出力
+     ============================================================ */
+  function run(c) {
+    const io = A.cin(c.in);
+    const T = A.trace({ k: 0, N: null, x: [], y: [], i: null, j: null, a: null, calc: null, dist: null, cmp: null, min: null, best: null, D: [], out: '' });
+    T.ev(13, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    T.ev(14, (s) => { s.x = new Array(s.N).fill(null); s.y = new Array(s.N).fill(null); }, { op: 'alloc' });
+    const N = T.s.N;
+    for (let i = 0; i < N; i++) {
+      T.ev(15, (s) => { s.x[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'x', idx: i, tok: io.k });
+      T.ev(15, (s) => { s.y[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'y', idx: i, tok: io.k });
+    }
+    T.tag('read');
+    T.ev(18, (s) => { s.min = BIG; }, { op: 'init' }); T.tag('init');
+    let p = 0;
+    for (let i = 0; ; ++i) {
+      const goi = i < N;
+      T.ev(21, (s) => { s.i = i; s.j = null; s.a = s.calc = s.dist = s.cmp = null; }, { op: goi ? 'loopi' : 'exiti' });
+      if (!goi) { T.tag('exit'); break; }
+      for (let j = i + 1; ; ++j) {
+        const goj = j < N;
+        T.ev(22, (s) => { s.j = j; s.a = s.calc = s.dist = s.cmp = null; }, { op: goj ? 'loopj' : 'exitj' });
+        if (!goj) break;
+        T.tag('p' + p + ':loop');
+        T.ev(24, (s) => { s.a = [s.x[i], s.y[i], s.x[j], s.y[j]]; }, { op: 'call' });
+        // calc_dist の中（8 行め）
+        const [x1, y1, x2, y2] = T.s.a, dx = x1 - x2, dy = y1 - y2, q1 = dx * dx, q2 = dy * dy, sum = q1 + q2, d = Math.sqrt(sum);
+        T.ev(8, (s) => { s.calc = { dx, dy, q1, q2, sum, d }; s.D.push({ i, j, d }); }, { op: 'sqrt' }); T.tag('p' + p + ':sqrt');
+        T.ev(24, (s) => { s.dist = d; }, { op: 'dist' }); T.tag('p' + p + ':dist');
+        const less = d < T.s.min;
+        T.ev(27, (s) => { s.cmp = { ok: less }; }, { op: 'cmp' }); T.tag('p' + p + ':cmp');
+        if (less) T.ev(28, (s) => { s.min = d; s.best = [i, j]; }, { op: 'set' });
+        T.tag('p' + p + ':end');
+        p++;
+      }
+    }
+    T.ev(34, (s) => { s.i = null; s.j = null; s.a = s.calc = s.dist = s.cmp = null; s.out += fmt6(s.min) + '\n'; }, { op: 'out' }); T.tag('out');
+    A.check('code 2.4（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+  const T = run(CASE);
+  run(A.caseOf('2.4-two'));   // 図には出さない（出力の確かめだけ）
+  const PTS = T.s.x.map((x, i) => [x, T.s.y[i]]);
+  const N = PTS.length, BEST = T.s.best;
+
+  /* ============================================================
+     平面の点の図（ページの中の部品）: 座標の格子、点、調べている組の線分と距離、暫定の最小の組
+     set({ n: 見せる点の数, cur: [i, j]、best: [i, j]、legs: 横と縦の差の破線、label: 線分のそばの字 })
+     ============================================================ */
+  function mkPlane(parent, bx, by, bw, bh, o) {
+    o = Object.assign({ r: 9, icls: 't-sm', tcls: 't-xs', padL: 24, padB: 22, padT: 12, padR: 14 }, o || {});
+    const g = S.g({}, parent), HALO = { paintOrder: 'stroke', stroke: 'var(--surface)', strokeWidth: '4px', strokeLinejoin: 'round' };
+    const aw = bw - o.padL - o.padR, ah = bh - o.padT - o.padB, sc = Math.min(aw / GX, ah / GY);
+    const ox = bx + o.padL + (aw - sc * GX) / 2, oy = by + bh - o.padB - (ah - sc * GY) / 2;
+    const px = (v) => ox + sc * v, py = (v) => oy - sc * v;
+    S.rect(bx, by, bw, bh, { rx: 6, cls: 'f-sf s-rule w1' }, g);
+    for (let v = 0; v <= GX; v++) {
+      S.line(px(v), py(0), px(v), py(GY), { cls: v ? 's-soft w1' : 's-rule w15' }, g);
+      S.text(px(v), py(0) + 16, String(v), { cls: 't-c t-dim t-mono ' + o.tcls }, g);
+    }
+    for (let v = 0; v <= GY; v++) {
+      S.line(px(0), py(v), px(GX), py(v), { cls: v ? 's-soft w1' : 's-rule w15' }, g);
+      S.text(px(0) - 8, py(v) + 3.5, String(v), { cls: 't-end t-dim t-mono ' + o.tcls }, g);
+    }
+    const legs = [S.line(0, 0, 0, 0, { cls: 's-mid w15 dash' }, g), S.line(0, 0, 0, 0, { cls: 's-mid w15 dash' }, g)];
+    const legT = [S.text(0, 0, '', { cls: 't-c t-md t-mid t-mono', style: HALO }, g), S.text(0, 0, '', { cls: 't-c t-md t-mid t-mono', style: HALO }, g)];
+    const best = S.line(0, 0, 0, 0, { cls: 's-d w4' }, g), cur = S.line(0, 0, 0, 0, { cls: 's-x w3' }, g);
+    const dots = PTS.map(([xv, yv], i) => {
+      const d = {};
+      d.c = S.circle(px(xv), py(yv), o.r, { cls: 'f-sf s-d w15' }, g);
+      d.t = S.text(px(xv), py(yv) + (o.icls === 't-md' ? 4.5 : 4), String(i), { cls: 't-c t-b t-mono ' + o.icls }, g);
+      return d;
+    });
+    const lab = S.text(0, 0, '', { cls: 't-c t-md t-b t-mono', style: HALO }, g);
+    const seg = (l, a, b) => S.attrs(l, { x1: px(PTS[a][0]), y1: py(PTS[a][1]), x2: px(PTS[b][0]), y2: py(PTS[b][1]) });
+    const same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
+    return {
+      g, px, py, sc,
+      set(st) {
+        const n = st.n == null ? N : st.n, c = st.cur, b = st.best;
+        const cOnly = c && !same(c, b);
+        cur.style.display = cOnly ? '' : 'none'; if (cOnly) seg(cur, c[0], c[1]);
+        best.style.display = b ? '' : 'none'; if (b) seg(best, b[0], b[1]);
+        dots.forEach((d, i) => {
+          const on = i < n, isC = !!c && (c[0] === i || c[1] === i), isB = !!b && (b[0] === i || b[1] === i);
+          d.c.style.display = d.t.style.display = on ? '' : 'none';
+          d.c.setAttribute('class', isC && !isB ? 'f-x-soft s-x w2' : isB ? 'f-d-soft s-d w2' : 'f-sf s-d w15');
+        });
+        // 横と縦の差の破線（どちらも 0 でない組だけ）
+        const showLegs = !!(st.legs && c && PTS[c[0]][0] !== PTS[c[1]][0] && PTS[c[0]][1] !== PTS[c[1]][1]);
+        legs.forEach((l, k) => { l.style.display = legT[k].style.display = showLegs ? '' : 'none'; });
+        if (showLegs) {
+          const [x1, y1] = PTS[c[0]], [x2, y2] = PTS[c[1]];
+          S.attrs(legs[0], { x1: px(x1), y1: py(y1), x2: px(x2), y2: py(y1) });
+          S.attrs(legs[1], { x1: px(x2), y1: py(y1), x2: px(x2), y2: py(y2) });
+          S.attrs(legT[0], { x: px((x1 + x2) / 2), y: py(y1) + (y2 > y1 ? 18 : -9), text: Math.abs(x1 - x2) });
+          S.attrs(legT[1], { x: px(x2) + (x2 > x1 ? 14 : -14), y: py((y1 + y2) / 2) + 4, text: Math.abs(y1 - y2) });
+        }
+        // 線分のそばの字（調べている組があればその線分、無ければ暫定の最小の線分）
+        const lp = c || b;
+        lab.style.display = st.label && lp ? '' : 'none';
+        if (st.label && lp) {
+          const [x1, y1] = PTS[lp[0]], [x2, y2] = PTS[lp[1]];
+          const mx = px((x1 + x2) / 2), my = py((y1 + y2) / 2), ux = px(x2) - px(x1), uy = py(y2) - py(y1), L = Math.hypot(ux, uy) || 1;
+          let nx = -uy / L, ny = ux / L;
+          if (ny > 0 || (ny === 0 && nx > 0)) { nx = -nx; ny = -ny; }   // 画面の上か左の側に置く
+          // 線分から離れる向きに字を寄せる（左へ離れるなら字の右端、右へなら左端をそろえる）
+          const anchor = nx < -0.3 ? 't-end' : nx > 0.3 ? '' : 't-c';
+          S.attrs(lab, { x: mx + nx * (o.r + 10), y: my + ny * (o.r + 4) + 4, text: st.label, class: 't-md t-b t-mono ' + anchor });
+        }
+      }
+    };
+  }
+
+  /* ============================================================
+     場面1 入力と出力（読む → 問い → 出力）
+     ============================================================ */
+  const IO = A.trace({ k: 0, N: null, x: [], y: [], ask: false, out: '' });
+  {
+    const io = A.cin(CASE.in);
+    IO.ev(null, (s) => { s.N = io.int(); s.k = io.k; s.x = new Array(s.N).fill(null); s.y = new Array(s.N).fill(null); }, { op: 'read', to: 'N', tok: 0 });
+    for (let i = 0; i < IO.s.N; i++) {
+      IO.ev(null, (s) => { s.x[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'x', idx: i, tok: io.k });
+      IO.ev(null, (s) => { s.y[i] = io.int(); s.k = io.k; }, { op: 'read', to: 'y', idx: i, tok: io.k });
+    }
+    IO.tag('read');
+    IO.ev(null, (s) => { s.ask = true; }, { op: 'ask' }); IO.tag('ask');
+    IO.ev(null, (s) => { s.out = CASE.out; }, { op: 'out' }); IO.tag('out');
+  }
+  const TOKNAME = (t) => (t === 0 ? 'N' : (t - 1) % 2 === 0 ? 'x[' + (t - 1) / 2 + ']' : 'y[' + (t - 2) / 2 + ']');
+  function setupIO(ctx) {
+    const g = ctx.svg, V = {};
+    V.inp = A.term(g, 30, 40, 170, 312, '入力（標準入力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    V.names = [];
+    for (let t = 0; t < 1 + 2 * N; t++) V.names.push(S.text(0, 0, '', { cls: 't-c t-sm t-mono t-mid' }, g));
+    S.arrow(g, 206, 196, 236, 196, 'mid');
+    V.N = A.cells(g, 292, 40, 1, { w: 76, h: 48, idx: false, name: 'N', cls: 't-xxl', ncls: 't-xl' });
+    V.tbl = A.grid(g, 270, 150, N, 2, { w: 84, h: 42, gap: 4, rowNames: PTS.map((p, i) => i), colNames: ['x[i]', 'y[i]'], rowTitle: 'i', cls: 't-xl', hcls: 't-md t-mid t-mono' });
+    V.pl = mkPlane(g, 470, 30, 460, 362, { r: 12, icls: 't-md', tcls: 't-sm' });
+    V.out = A.term(g, 470, 412, 460, 82, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 46 });
+    V.q = S.g({}, g);
+    S.rect(30, 404, 410, 90, { rx: 6, cls: 'f-sf s-rule w1' }, V.q);
+    S.text(46, 424, '問い', { cls: 't-xs t-dim' }, V.q);
+    S.text(46, 450, '2 点の距離のうち、いちばん小さいものは', { cls: 't-lg' }, V.q);
+    S.text(46, 476, '出力は、その距離だけ（どの 2 点かは出さない）', { cls: 't-md t-mid' }, V.q);
+    V.fly = A.flyer(g, { cls: 't-xxl', arc: 40 });
+    return V;
+  }
+  function drawIO(V, cur, prev, f, info) {
+    const moving = cur.op === 'read', s = (moving ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.inp.set(CASE.in).read(s.k, moving && f < 1 ? cur.tok : -1);
+    for (let t = 0; t < V.names.length; t++) {
+      const tk = V.inp.tok(t), on = !!tk && t < s.k;
+      V.names[t].style.display = on ? '' : 'none';
+      if (on) S.attrs(V.names[t], { x: tk.x + tk.w / 2, y: tk.y + 17, text: TOKNAME(t) });
+    }
+    V.N.val(0, s.N).mark(0, moving && f < 1 && cur.to === 'N' ? 'cur' : '');
+    for (let i = 0; i < N; i++) {
+      V.tbl.val(i, 0, s.x[i]).val(i, 1, s.y[i]);
+      V.tbl.mark(i, 0, moving && f < 1 && cur.to === 'x' && cur.idx === i ? 'cur' : '').mark(i, 1, moving && f < 1 && cur.to === 'y' && cur.idx === i ? 'cur' : '');
+    }
+    V.out.set(s.out);
+    const n = s.y.filter((v) => v != null).length;
+    V.pl.set({ n, best: s.ask ? BEST : null, label: s.out ? fmt6(T.s.min) : s.ask ? '最も近い 2 点' : null });
+    V.q.style.display = info.st.q ? '' : 'none';
+    if (moving) {
+      const tk = V.inp.tok(cur.tok);
+      const tx = cur.to === 'N' ? V.N.cx(0) : V.tbl.cx(cur.to === 'x' ? 0 : 1), ty = cur.to === 'N' ? V.N.y + V.N.h / 2 : V.tbl.cy(cur.idx);
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, tx, ty, f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.6,
+    steps: [
+      { where: '13〜15 行め', title: 'N と 5 個の点を読む', to: 'read',
+        text: '入力は 6 行の文字である。1 行めの {d|5} は点の個数 N。続く N 行は、点ごとの x 座標と y 座標で、i 番めの点が x[i]、y[i] になる。点は 0 から数え、最後は点 4 である。' },
+      { where: '問い', title: '最も近い 2 点はどれか', to: 'ask', q: true,
+        text: '問いは「N 個の点から 2 点を選ぶとき、距離がいちばん小さい組はどれか」。ここでは、点 1 の (4, 5) と点 4 の (5, 6) で、横にも縦にも 1 だけ離れている。' },
+      { where: '出力', title: '最小の距離を 1 行出す', to: 'out', q: true,
+        text: '2 点の距離は、横の差 1 と縦の差 1 から √2 になる。double の値を cout で出すと有効数字 6 桁になるので、出力は {x|1.41421} の 1 行である。5 のように割り切れる値なら、5 とだけ出る。' }
+    ],
+    setup(ctx) { ctx.state.V = setupIO(ctx); },
+    draw(ctx, cur, prev, f, info) { drawIO(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面2 手で解く（測る・比べる・置き換える だけを見せる）
+     ============================================================ */
+  const NP = N * (N - 1) / 2;   // 組の数
+  function setupHand(ctx) {
+    const g = ctx.svg, V = {};
+    V.say = S.text(40, 46, '', { cls: 't-xl' }, g);
+    V.pl = mkPlane(g, 40, 70, 420, 330, { r: 12, icls: 't-md', tcls: 't-sm' });
+    V.form = S.text(250, 434, '', { cls: 't-c t-xl' }, g);
+    S.text(726, 84, '測った組の距離', { cls: 't-c t-md t-mid' }, g);
+    V.tbl = A.grid(g, 560, 134, N - 1, N - 1, { w: 80, h: 46, gap: 4, rowNames: PTS.slice(0, N - 1).map((p, i) => i), colNames: PTS.slice(1).map((p, i) => i + 1), rowTitle: 'i', colTitle: '', cls: 't-xl', hcls: 't-md t-mid t-mono' });
+    S.text(726 + 0, 112, 'j', { cls: 't-c t-md t-mid t-mono' }, g);
+    V.cnt = S.text(726, 362, '', { cls: 't-c t-md t-mid' }, g);
+    V.vars = A.vars(g, 40, 468, [['n', '測った組'], ['min', '暫定の最小'], ['ans', '答え']], { cols: 3, cw: 280, nw: 104, gx: 16, h: 44, cls: 't-xl', ncls: 't-md' });
+    return V;
+  }
+  const absDx = (c) => Math.abs(c.dx), absDy = (c) => Math.abs(c.dy);
+  function sayHand(e) {
+    const s = e.s, c = s.calc;
+    switch (e.op) {
+      case 'init': return '全部の組 (i, j)（i < j）を、1 組ずつ測っていく';
+      case 'sqrt': return '組 (' + s.i + ', ' + s.j + ') を測る  → 距離 ' + fmt6(c.d);
+      case 'cmp': return s.min === BIG ? 'まだ比べる相手が無いので、この距離を暫定の最小にする'
+        : fmt6(c.d) + ' を暫定の最小 ' + fmt6(s.min) + ' と比べる  → ' + (s.cmp.ok ? '近いので置き換える' : '遠いので何もしない');
+      case 'set': return '暫定の最小を ' + fmt6(s.min) + ' に置き換える（組 (' + s.best[0] + ', ' + s.best[1] + ')）';
+      case 'out': return NP + ' 組を測り終えた。残った暫定の最小 ' + fmt6(s.min) + ' が答え';
+    }
+    return '';
+  }
+  const formHand = (c) => 'd = √(' + absDx(c) + '² + ' + absDy(c) + '²) = √' + c.sum + ' = ' + fmt6(c.d);
+  const handVals = (s) => ({ n: s.D.length + ' / ' + NP, min: s.min == null || s.min === BIG ? '' : fmt6(s.min), ans: s.out ? s.out.trim() : '' });
+  function drawHand(V, cur, prev, f, info) {
+    const e = f >= 0.5 ? cur : prev, s = e.s;
+    const measuring = e.op === 'sqrt' || e.op === 'cmp' || e.op === 'set';
+    const pair = measuring ? [s.i, s.j] : null;
+    V.pl.set({ cur: pair, best: s.best, legs: measuring, label: measuring ? fmt6(s.calc.d) : e.op === 'out' ? fmt6(s.min) : null });
+    V.say.textContent = sayHand(e);
+    V.form.textContent = measuring ? formHand(s.calc) : '';
+    V.tbl.markAll('');
+    for (let i = 0; i < N - 1; i++) {
+      for (let c = 0; c < N - 1; c++) {
+        const j = c + 1, rec = s.D.filter((r) => r.i === i && r.j === j)[0];
+        if (j <= i) { V.tbl.val(i, c, '').mark(i, c, 'empty'); continue; }
+        const isCur = measuring && s.i === i && s.j === j, isBest = !!s.best && s.best[0] === i && s.best[1] === j;
+        V.tbl.val(i, c, rec ? fmt2(rec.d) : '').mark(i, c, !rec ? '' : isCur && !isBest ? 'cur' : isBest ? 'hit' : 'done');
+      }
+    }
+    V.cnt.textContent = info.st.cnt ? '組の数  4 + 3 + 2 + 1 = ' + NP + '  （N(N − 1)/2）' : '';
+    const vals = handVals(s);
+    V.vars.set(vals, f >= 0.5 && cur !== prev ? A.changed(handVals(prev.s), vals, ['n', 'min', 'ans']) : []);
+  }
+  const s2 = A.scene({
+    trace: T, per: 1.2,
+    only: (e) => e.op === 'init' || e.op === 'sqrt' || e.op === 'cmp' || e.op === 'set' || e.op === 'out',
+    steps: [
+      { where: '組 (0, 1)', title: '2 点の距離を測る', from: 'p0:sqrt', to: 'p0:sqrt',
+        text: '点 0 の (1, 1) と点 1 の (4, 5) から測る。横の差は 3、縦の差は 4 で、線分はこの 2 辺を持つ直角三角形の斜辺になる。三平方の定理で、距離は √(3² + 4²) = √25 = {d|5}。' },
+      { where: '組 (0, 1)', title: '最初の組が暫定の最小', to: 'p0:end',
+        text: '比べる相手がまだ無いので、測った {d|5} をそのまま暫定の最小にする。以後は、組を測るたびに暫定の最小と比べ、小さければ置き換える。点 0 と点 1 の組が、いまのところの答えである。' },
+      { where: '組 (0, 2)・(0, 3)', title: '近い組が出たら置き換える', to: 'p2:end',
+        text: '(0, 2) は √37 ≒ 6.08 で、暫定の 5 より遠いので何もしない。(0, 3) は √17 ≒ {d|4.12311} で近いので、暫定の最小を置き換える。暫定の最小は、小さくなる向きにしか変わらない。' },
+      { where: '組 (0, 4)・(1, 2)', title: '遠い組は無視する', to: 'p4:end',
+        text: '(0, 4) の √41 ≒ 6.40 も、(1, 2) の √18 ≒ 4.24 も、暫定の 4.12311 より遠い。暫定の最小は変わらない。置き換えるかどうかは、測るたびに 1 回の比べで決まる。' },
+      { where: '組 (1, 3)・(1, 4)', title: '続けて 2 回置き換わる', to: 'p6:end',
+        text: '(1, 3) は √(2² + 0²) = {d|2}、(1, 4) は √(1² + 1²) = √2 ≒ {d|1.41421}。どちらも暫定より近いので、順に置き換わる。点 1 と点 4 が、ここまででいちばん近い。' },
+      { where: '残りの 3 組', title: '残りは √2 に届かない', to: 'p9:end', cnt: true,
+        text: '(2, 3)、(2, 4)、(3, 4) の距離は √34、√20、√10 ≒ 5.83、4.47、3.16 で、どれも √2 より遠い。これで 4 + 3 + 2 + 1 = 10 組をすべて測り終えた。' },
+      { where: '答え', title: '最小の距離は √2', to: 'out', cnt: true,
+        text: '10 組を測り終えて残った暫定の最小が答えで、点 1 と点 4 の距離 √2 ≒ {x|1.41421}。組の数は N(N − 1)/2 で、N が大きいと N² に比例する。手間は O(N²) と書く。' }
+    ],
+    setup(ctx) { ctx.state.V = setupHand(ctx); },
+    draw(ctx, cur, prev, f, info) { drawHand(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面3 コードにする（11 行め以降。入力を読む 13〜15 行めは場面1 で見たので、板からは省く）
+     ============================================================ */
+  const LAY = {
+    wide: { w: 960, pl: [14, 14, 236, 196], calc: [260, 14, 196, 196], arr: [44, 224], ptrY: 308, vars: [14, 346, 214, 92, 12], say: [14, 448, 442, 56], code: [466, 14, 488], lh: 18 },
+    tall: { w: 500, pl: [10, 10, 236, 196], calc: [256, 10, 234, 196], arr: [44, 224], ptrY: 308, vars: [10, 346, 236, 92, 8], say: [10, 448, 480, 56], code: [6, 516, 488], lh: 20 }
+  };
+  // calc_dist の中の計算を、引数の値で書き下す欄
+  function mkCalc(parent, x, y, w, h) {
+    const g = S.g({}, parent);
+    S.rect(x, y, w, h, { rx: 6, cls: 'f-in s-rule w1' }, g);
+    S.text(x + 10, y + 16, 'calc_dist の中（8 行め）', { cls: 't-xs t-dim' }, g);
+    const row = (dy) => S.text(x + 12, y + dy, '', { cls: 't-mono t-md' }, g);
+    const R = { call: row(44), a: row(82), b: row(104), sum: row(136), root: row(158), ret: row(184) };
+    return {
+      g,
+      set(e) {
+        const s = e.s, c = s.calc, on = e.op === 'call' || !!c;
+        R.call.textContent = on && s.a ? 'calc_dist(' + s.a.join(', ') + ')' : '';
+        R.call.setAttribute('class', 't-mono t-md' + (e.op === 'call' ? ' t-x t-b' : ''));
+        const calc = on && c && s.a;
+        R.a.textContent = calc ? '(' + s.a[0] + ' - ' + s.a[2] + ') * (' + s.a[0] + ' - ' + s.a[2] + ') = ' + c.q1 : '';
+        R.b.textContent = calc ? '(' + s.a[1] + ' - ' + s.a[3] + ') * (' + s.a[1] + ' - ' + s.a[3] + ') = ' + c.q2 : '';
+        R.sum.textContent = calc ? 'sqrt(' + c.q1 + ' + ' + c.q2 + ')' : '';
+        R.root.textContent = calc ? '= sqrt(' + c.sum + ')' : '';
+        R.ret.textContent = calc ? '= ' + fmt6(c.d) : '';
+        R.ret.setAttribute('class', 't-mono t-md t-b t-d');
+      }
+    };
+  }
+  function setupCode(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY.tall : LAY.wide;
+    V.pl = mkPlane(g, ...L.pl, { r: 9, icls: 't-sm', tcls: 't-xs', padL: 20, padB: 18, padT: 10, padR: 10 });
+    V.calc = mkCalc(g, ...L.calc);
+    V.x = A.cells(g, L.arr[0], L.arr[1], N, { w: 44, h: 28, gap: 8, idx: false, name: 'x', cls: 't-lg', ncls: 't-lg' });
+    V.y = A.cells(g, L.arr[0], L.arr[1] + 32, N, { w: 44, h: 28, gap: 8, name: 'y', cls: 't-lg', ncls: 't-lg', idxCls: 't-sm t-dim t-mono' });
+    V.x.vals(T.s.x); V.y.vals(T.s.y);
+    V.pi = A.pointer(g, 'i'); V.pj = A.pointer(g, 'j');
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['N', 'i', 'j', ['dist', 'dist_i_j'], ['min', 'minimum_dist'], ['out', '標準出力']], { cols: 2, cw: L.vars[2], nw: L.vars[3], gx: L.vars[4] });
+    V.say = A.say(g, ...L.say, 'この行でしたこと');
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('2.4'), cls: 't-lg', lh: L.lh, show: [[7, 9], [11, 11], [18, 34]], tailGap: false });
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayCode(e) {
+    const s = e.s, c = s.calc;
+    switch (e.op) {
+      case 'init': return 'minimum_dist = 100000000.0  → ' + show(s.min);
+      case 'loopi': return s.i === 0 ? 'int i = 0  → i < N は 0 < ' + N + ' で true' : '++i で i = ' + s.i + '  → ' + s.i + ' < ' + N + ' で true';
+      case 'exiti': return '++i で i = ' + s.i + '  → ' + s.i + ' < ' + N + ' で false、外側のループを出る';
+      case 'loopj': return (s.j === s.i + 1 ? 'int j = i + 1  → j は ' + s.j : '++j で j = ' + s.j) + '  → ' + s.j + ' < ' + N + ' で true';
+      case 'exitj': return '++j で j = ' + s.j + '  → ' + s.j + ' < ' + N + ' で false、内側のループを出る';
+      case 'call': return 'calc_dist(' + s.a.join(', ') + ') を呼ぶ（x[i] y[i] x[j] y[j] の値）';
+      case 'sqrt': return 'return sqrt(' + c.q1 + ' + ' + c.q2 + ')  → sqrt(' + c.sum + ') = ' + fmt6(c.d);
+      case 'dist': return 'dist_i_j = ' + fmt6(s.dist) + '（calc_dist の戻り値）';
+      case 'cmp': return 'dist_i_j < minimum_dist  → ' + fmt6(s.dist) + ' < ' + show(s.min) + ' は ' + s.cmp.ok;
+      case 'set': return 'minimum_dist = dist_i_j  → ' + show(s.min);
+      case 'out': return 'cout << minimum_dist  → ' + fmt6(s.min) + ' を出す';
+    }
+    return '';
+  }
+  const codeVals = (s) => ({ N: s.N, i: s.i, j: s.j, dist: show(s.dist), min: show(s.min), out: s.out.trim() });
+  const inRange = (v) => v != null && v < N;
+  // 添字の札の x: 前の添字から今の添字へ、f の前半で動く（無ければ null）
+  const ptrX = (V, a, b, f) => {
+    if (!(f >= 0.5 ? inRange(b) : inRange(a))) return null;
+    const from = inRange(a) ? a : b, to = inRange(b) ? b : a;
+    return U.lerp(V.x.cx(from), V.x.cx(to), U.clamp(f / 0.5, 0, 1));
+  };
+  function drawCode(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.code.at(cur.line);
+    const pair = inRange(s.i) && inRange(s.j) ? [s.i, s.j] : null;
+    V.pl.set({ cur: pair, best: s.best });
+    V.calc.set(f >= 0.5 ? cur : prev);
+    for (let k = 0; k < N; k++) {
+      const m = (inRange(s.i) && s.i === k) || (inRange(s.j) && s.j === k) ? 'cur' : s.best && (s.best[0] === k || s.best[1] === k) ? 'hit' : '';
+      V.x.mark(k, m); V.y.mark(k, m);
+    }
+    [['pi', 'i'], ['pj', 'j']].forEach(([p, v]) => {
+      const x = ptrX(V, prev.s[v], cur.s[v], f);
+      V[p].show(x != null);
+      if (x != null) V[p].at(x, V.L.ptrY);
+    });
+    V.say.set(sayCode(cur));
+    const vals = codeVals(s);
+    // 値が空になった変数（有効範囲を出た i・j・dist_i_j）は照らさない
+    V.vars.set(vals, f >= 0.5 && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)).filter((k) => vals[k] !== '' && vals[k] != null) : []);
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    steps: [
+      { where: '18 行め', title: '十分大きい値で始める', from: 'init', to: 'init', per: 0.9,
+        text: '`minimum_dist` は、ここまでに測った組の最小の距離で、暫定の最小にあたる。まだ 1 組も測っていないので、どの距離よりも大きい {x|100000000} を入れておく。こうすると、最初の組で必ず書き換わる。' },
+      { where: '21〜22 行め', title: 'i = 0、j = 1 の組を作る', to: 'p0:loop', per: 0.8,
+        text: '外側の `i` は 0 から N − 1 まで、内側の `j` は `i + 1` から N − 1 まで動く。j を i の次から始めるので、(i, j) と (j, i) を重ねて測らず、(i, i) も作らない。平面では点 0 と点 1 の組になる。' },
+      { where: '24・7〜8 行め', title: 'calc_dist で距離を求める', to: 'p0:dist', per: 0.9,
+        text: '24 行めが `calc_dist(1, 1, 4, 5)` を呼ぶ。8 行めは、横の差と縦の差を 2 乗して足し、`sqrt` で平方根にする。9 + 16 = 25 の平方根は {d|5} で、24 行めの `dist_i_j` に入る。' },
+      { where: '27〜28 行め', title: '暫定の最小と比べて置き換える', to: 'p0:end', per: 0.9,
+        text: '27 行めの `dist_i_j < minimum_dist` は、5 < 100000000 で true になり、28 行めが `minimum_dist` を {x|5} に書き換える。最初の組が、そのまま暫定の最小になった。' },
+      { where: '22〜28 行め', title: '(0, 2) は遠く、(0, 3) で更新', to: 'p2:end', per: 0.45,
+        text: '`++j` で j を進め、同じ手順をくり返す。(0, 2) は √37 ≒ 6.08276 で 5 より大きく、28 行めは飛ばす。(0, 3) は √17 ≒ {x|4.12311} で小さいので書き換える。' },
+      { where: '21〜22 行め', title: 'j が N になったら i を進める', to: 'p4:end', per: 0.45,
+        text: 'j が 5 になると 22 行めの条件が false になり、内側を出る。`++i` で i が 1 になり、j は 2 から始まる。(0, 4) も (1, 2) も 4.12311 より大きいので、書き換えない。' },
+      { where: '27〜28 行め', title: '(1, 3) と (1, 4) で更新', to: 'p6:end', per: 0.45,
+        text: '(1, 3) の距離は {x|2}、(1, 4) の距離は √2 ≒ {x|1.41421} で、どちらも暫定の最小より小さい。ここまでで、minimum_dist は 5、4.12311、2、1.41421 の順に 4 回書き換わった。' },
+      { where: '21〜22 行め', title: '残りの組は書き換えない', to: 'exit', per: 0.35,
+        text: '(2, 3)、(2, 4)、(3, 4) の距離は √34、√20、√10 で、どれも 1.41421 より大きい。i が 5 になって外側を出るまでに、calc_dist を呼んだのは 4 + 3 + 2 + 1 = 10 回である。' },
+      { where: '34 行め', title: '最小の距離を出す', to: 'out', per: 1,
+        text: 'ループを出た後の `minimum_dist` が答えである。34 行めが `cout` で出すと、double は有効数字 6 桁になり、√2 は {x|1.41421} と出る。10 組のうち最後まで残ったのは、点 1 と点 4 の組の距離である。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>
