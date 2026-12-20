@@ -44,7 +44,9 @@ tools/build-news.mjs  news/*.md からページと一覧を作る（ノートを
 algo/                 アルゴリズムを動かして読む。本のサンプルコードを例の入力で 1 行ずつ動かすページ（index.html が一覧。書き方は docs/algo.md）
 assets/algo-list.js   アルゴリズムのページの登録簿（本の章とコードの題、ページの並び、公開）
 assets/algo.js        アルゴリズムのページの共通部品（追跡、場面、コードの板、箱の列、変数の表）。algo.css はそのスタイル
-tools/algocheck.mjs   アルゴリズムのページに載せた本のコードを g++ で動かして例の出力と比べる（--repo でリポジトリのファイルとも比べ、--write で埋める）
+tools/algobook.mjs    本のサンプルコードを .cache/ に clone し、読む用の UTF-8 の写しを作る（--show 4.9 で行番号つきで出す）
+tools/algocheck.mjs   アルゴリズムのページに載せた本のコードを g++ で動かして例の出力と比べ、.cache/ の clone とも比べる（--write で埋める）
+docs/algo-parts.html  アルゴリズムのページの共通部品（表・矢印・呼び出しのスタック・木・グラフ）の見本と試験台（配らない）
 tools/lencheck.mjs    本文の字数の目安（段階 160・リード 110・補足 140）を超える所を出す
 tools/xrefcheck.mjs   他の章へのリンク（[[NN-名前.html#sK.J|…]] と href）の行き先の章・場面・段階が在るかを確かめる
 tools/sync-lead.mjs   登録簿の lead（次の章の導入）を各章の表紙のリードから作り直す
@@ -71,5 +73,5 @@ tools/serve.sh        ローカル配信
 node tools/verify.mjs --nav --overlap chapters/01-denshi.html     # 1章を測る（段階の行き来と文字の重なりも）
 node tools/verify.mjs --sizes all --shots /tmp/shots --all-steps chapters/*.html
 node tools/shot.mjs chapters/14-router.html --scene 4 --step 2 --at 0,3 --out /tmp/at   # 時刻を指定して撮る
-node tools/algocheck.mjs --repo /path/to/book_algorithm_solution   # アルゴリズムのページのコードと例の出力
+node tools/algobook.mjs && node tools/algocheck.mjs   # アルゴリズムのページのコードと例の出力
 ```

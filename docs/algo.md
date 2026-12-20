@@ -37,7 +37,7 @@
 ## 3. 本のコードと例
 
 ```html
-<!-- 本のコード（tools/algocheck.mjs --repo DIR --write がリポジトリのファイルで埋める） -->
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
 <script type="text/plain" id="src-6-1" data-code="6.1"></script>
 <script type="application/json" id="algo-cases">
 [
@@ -46,8 +46,11 @@
 </script>
 ```
 
-- コードは手で写さない。空の `<script type="text/plain" data-code>` を置き、`node tools/algocheck.mjs --repo DIR --write algo/<slug>.html` で埋める（リポジトリのファイルは EUC-JP なので、道具が読み替える）。手で写すと、空白だけの行の空白が落ちて、リポジトリのファイルと違ってしまう。
+- 本のリポジトリは `node tools/algobook.mjs` が `.cache/book_algorithm_solution/` に clone する（.gitignore で外し、配らない）。読む用の UTF-8 の写しは `.cache/book-utf8/code_N_M.cpp`、行番号つきで見るなら `node tools/algobook.mjs --show 4.9`。
+- コードは手で写さない。空の `<script type="text/plain" data-code>` を置き、`node tools/algocheck.mjs --write algo/<slug>.html` で埋める（clone のファイルは EUC-JP なので、道具が読み替える。`--repo` を省くと `.cache` の clone を使う）。手で写すと、空白だけの行の空白が落ちて、リポジトリのファイルと違ってしまう。
 - 例の `in` は標準入力に渡す文字、`out` は本のコードの標準出力そのもの（末尾の改行も含む）。`algocheck.mjs` が g++ でコンパイルして確かめる。ページに載せるコードには、少なくとも 1 つの例を付ける。
+- main の無いコード（関数や構造体だけのもの。4.1・4.5・5.2・6.2・8.2・8.3・8.5・11.1・11.2・14.1）は、例に `pre`・`post`（コードの前と後ろに足す #include や main）を書いて動かす（`{ "id": "4.1", "code": "4.1", "pre": "#include <iostream>\nusing namespace std;\n", "post": "int main() { cout << func(5) << endl; }\n", "in": "", "out": "15\n" }`）。中身の無い関数を含む 6.2 のように動かせないものは `compileOnly: true` にして、コンパイルできることだけを確かめる。足した main はページに載せない。
+- 何も出力しないコード（2.1・2.2・10.3・10.4・12.1〜12.5・13.2）は、例の `out` が空になる。関数を持つもの（並べ替えの関数、dfs）は、`pre` に `#define main book_main\n`、`post` に `#undef main\n` と関数を呼んで結果を出す main を書くと、関数の結果も確かめられる（`{ "id": "12.1-f", "code": "12.1", "pre": "#define main book_main\n", "post": "#undef main\nint main() { vector<int> a = {4, 1, 3, 5, 2}; InsertionSort(a); for (int x : a) cout << x << ' '; cout << endl; }\n", "in": "", "out": "1 2 3 4 5 \n" }`）。追跡の側は、並べ替えた配列などを `A.check` で比べる。
 - 入力を読まないコード（6.1 など）は、配列や呼び出しをページの JS に書き写さず、載せたコードから正規表現で読む（`binary-search.html` の `ARR`・`CALLS`）。値の出どころを 1 つにするため。
 - 例の値は、操作が見て分かるように選ぶ（見つかる位置が真ん中より後ろ、見つからない例も 1 つ、など）。
 
@@ -105,16 +108,23 @@ A.nav();
 | `A.card(親, w, h, 名前, o)` | 値の札（探す値・暫定の値）。箱の上を動く |
 | `A.say(親, x, y, w, h, 題, o)` | 「この行でしたこと」の欄 |
 | `A.flyer(親, o)` | 語が箱へ飛ぶ札（`f` が 0 か 1 のときは隠れる） |
+| `A.links(親)` | 矢印の組。`set([{ x1, y1, x2, y2, c, bend, p1, p2, label }])` で全部を引き直す。`c` は色（x・d・mid・dim・fg）、`bend` で弧、`p1`・`p2` で両端を箱の縁まで縮める。dp の遷移、値の出どころ、連結リストのポインタ |
+| `A.grid(親, x, y, 行, 列, o)` | 2 次元の表（dp の表・距離の表）。`val(i, j, v)`・`vals(2 次元配列)`・`mark(i, j, 種類)`・`markAll(種類)`、マスの中心は `cx(j)`・`cy(i)`。`o.rowNames`・`colNames`・`colTitle` |
+| `A.frames(親, x, 一番下の y, 幅, o)` | 呼び出しのスタック。`set([{ name, note, kind }])`（下から上へ）。kind は `''`（戻りを待つ）・`cur`（動いている）・`ret`（値を返す） |
+| `A.tree(親, x, y, 幅, 節, o)` | 根付き木・森。節は `{ id, parent, label }`。`set(map, 既定)` で節ごとの `kind`・`show`・`sub`（節のそばの字）・`ekind`・`elabel`（親への辺）。`o.heap`（添字で完全二分木の位置）、`o.arrows: 'up'`（子から親への矢印。Union-Find）、`o.subPos: 'right'`、`build(節)` で形を変える |
+| `A.graph(親, o)` | グラフ。`o.nodes`（`{ id, x, y, label, sp }`。位置はページが決める）・`o.edges`（`{ u, v, w, dir }`）・`o.directed`。`set({ nodes: { id: { kind, sub } }, edges: { 添字: { kind, w } } })`、辺の添字は `edge(u, v)`。逆向きの辺が両方あれば弧にして離す |
 
-- 1画面版の図は viewBox 960×560。コードの場面は、左（x 14〜456）に箱と変数、右（x 466、幅 488）にコードの板を置く。コードの字は `t-lg`（15px）、行の高さは 18〜21。行の多いコードは `show` で 1〜4 行め（#include など）を省いて高さを収める。
+部品の使い方の見本は `docs/algo-parts.html`（配らない。`node tools/verify.mjs --nav --overlap docs/algo-parts.html` で部品の試験にもなる）。部品を直したら、これと公開しているページを verify.mjs にかける。ページの中だけで使う図（2 次元の点、ビット列、区間、連結リストの箱など）は、ページの `<script>` に書く。
+
+- 1画面版の図は viewBox 960×560。コードの場面は、左（x 14〜456）に箱と変数、右（x 466、幅 488）にコードの板を置く。コードの字は `t-lg`（15px）、行の高さは 18〜21。板に収まるのは折り返しを含めて約 26 行なので、行の多いコードは `show` で見せる範囲を選ぶ（1〜4 行めの #include などを省く。30 行を超えるコードは、場面ごとに今の関数だけ、main だけ、のように分ける）。
 - `tall: true` の場面は、スマートフォンの幅（699px 以下）で `setup(ctx, true)` が呼ばれる。幅 500 の viewBox で上に箱と変数、下にコードを並べ、`viewBox` の高さを中身に合わせて決める（`binary-search.html` の `LAY`）。幅が境目をまたぐと描き直す。手の場面と入力と出力の場面は横長のまま（狭い画面では図の箱の中だけ横にスクロールする）。
 - 色は章と同じ約束（`docs/authoring.md` の色）。データ（値・見つけた所・答え）は d、今の操作・変わった所（照らした行、比べている箱、変わった変数）は x。
 
 ## 7. 検証
 
 ```bash
-git clone --depth 1 https://github.com/drken1215/book_algorithm_solution /path/to/book_algorithm_solution   # 本のコード。このリポジトリの外に置く
-node tools/algocheck.mjs --repo /path/to/book_algorithm_solution   # 載せたコードとリポジトリのファイル、例の出力
+node tools/algobook.mjs                         # 本のコードの clone と読む用の写しを .cache/ に置く（初めの 1 回）
+node tools/algocheck.mjs algo/<slug>.html        # 載せたコードとリポジトリのファイル、例の出力（引数を省くと公開している全ページ）
 node tools/verify.mjs --nav --overlap algo/<slug>.html algo/index.html
 node tools/verify.mjs --shots /tmp/shots --all-steps algo/<slug>.html   # 1920×880 の全段階と縦読み版の写真
 node tools/shot.mjs algo/<slug>.html --scene 3 --step 2 --at 0,2,5 --out /tmp/at --size 1280x688   # 小さい画面でコードの字が読めるか

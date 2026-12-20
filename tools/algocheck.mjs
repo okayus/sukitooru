@@ -13,12 +13,15 @@
    使い方:
      node tools/algocheck.mjs                    公開している全ページ
      node tools/algocheck.mjs algo/linear-search.html
-       --repo DIR   drken1215/book_algorithm_solution の clone。載せたコードが codes/ のファイルと同じかも比べる
-                    （git clone https://github.com/drken1215/book_algorithm_solution DIR）
+       --repo DIR   drken1215/book_algorithm_solution の clone。載せたコードが codes/ のファイルと同じかも比べる。
+                    省くと .cache/book_algorithm_solution（node tools/algobook.mjs が作る）があればそれを使う
        --write      --repo と一緒に。ページのコードの中身を、リポジトリのファイル（EUC-JP を読み替えたもの）で書き換えてから確かめる。
                     新しいページは <script type="text/plain" id="src-6-1" data-code="6.1"></script> と空で置き、これで埋める
                     （手で写すと、空白だけの行の空白などが落ちる）
        --cxx CMD    コンパイラ（既定 g++）
+   例（<script type="application/json" id="algo-cases">）の項目: { id, code, in, out }。main の無いコード（関数や構造体だけのもの）には、
+     pre・post（コードの前と後ろに足す文字。#include と main など）を書いて動かすか、
+     compileOnly: true（コンパイルだけ確かめ、動かさない。out は要らない）にする
    終了コード: 違いかエラーがあれば 1
    ============================================================ */
 import fs from 'node:fs';
@@ -39,6 +42,7 @@ for (let i = 0; i < args.length; i++) {
   else opt.pages.push(args[i]);
 }
 if (!opt.pages.length) opt.pages = L.ready.map((p) => 'algo/' + p.slug + '.html');
+if (!opt.repo && fs.existsSync(path.join(ROOT, '.cache/book_algorithm_solution/codes'))) opt.repo = path.join(ROOT, '.cache/book_algorithm_solution');
 if (opt.write && !opt.repo) { console.error('--write には --repo が要る'); process.exit(2); }
 
 let bad = 0;
@@ -89,7 +93,7 @@ for (const rel of opt.pages) {
   if (page) {
     const want = page.codes.slice().sort().join(' '), got = [...srcs.keys()].sort().join(' ');
     if (want !== got) fail('載せたコード ' + got + ' が登録簿の codes ' + want + ' と違う');
-    if (!page.ready) fail('登録簿で ready になっていない');
+    if (!page.ready) console.log('  ・登録簿ではまだ公開していない（ready が無い）');
   } else fail('登録簿（assets/algo-list.js）に無いページ');
   for (const [id, code] of srcs) {
     const tag = 'code ' + id;
@@ -110,21 +114,33 @@ for (const rel of opt.pages) {
     // コンパイルして例を動かす
     const mine = cases.filter((c) => c.code === id);
     if (!mine.length) { fail(tag + ': 例が無い'); continue; }
-    const cpp = path.join(tmp, 'code_' + id.replace('.', '_') + '.cpp'), bin = cpp.replace(/\.cpp$/, '');
-    fs.writeFileSync(cpp, code + '\n');
-    const cc = spawnSync(opt.cxx, ['-std=c++17', '-O2', '-o', bin, cpp], { encoding: 'utf8' });
-    if (cc.error || cc.status !== 0) { fail(tag + ': コンパイルできない\n' + (cc.error ? String(cc.error) : cc.stderr)); continue; }
+    // 足す文字（pre・post）が同じ例ごとにコンパイルする
+    const groups = new Map();
     for (const c of mine) {
-      const run = spawnSync(bin, [], { input: c.in, encoding: 'utf8', timeout: 10000 });
-      if (run.error || run.status !== 0) { fail(tag + ' 例 ' + c.id + ': 実行に失敗（' + (run.error ? run.error.message : '終了コード ' + run.status) + '）'); continue; }
-      if (run.stdout === c.out) ok(tag + ' 例 ' + c.id + ': 出力 ' + JSON.stringify(c.out) + ' が一致');
-      else fail(tag + ' 例 ' + c.id + ': 出力 ' + JSON.stringify(run.stdout) + ' が例の ' + JSON.stringify(c.out) + ' と違う');
+      const k = (c.compileOnly ? 'c' : 'r') + '\u0000' + (c.pre || '') + '\u0000' + (c.post || '');
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(c);
+    }
+    let g = 0;
+    for (const list of groups.values()) {
+      const c0 = list[0];
+      const cpp = path.join(tmp, 'code_' + id.replace('.', '_') + '_' + (g++) + '.cpp'), bin = cpp.replace(/\.cpp$/, '');
+      fs.writeFileSync(cpp, (c0.pre || '') + code + '\n' + (c0.post || ''));
+      const cc = spawnSync(opt.cxx, ['-std=c++17', '-O2'].concat(c0.compileOnly ? ['-c', '-o', bin + '.o'] : ['-o', bin], [cpp]), { encoding: 'utf8' });
+      if (cc.error || cc.status !== 0) { fail(tag + ' 例 ' + list.map((c) => c.id).join('・') + ': コンパイルできない\n' + (cc.error ? String(cc.error) : cc.stderr)); continue; }
+      for (const c of list) {
+        if (c.compileOnly) { ok(tag + ' 例 ' + c.id + ': コンパイルできた（動かさない）'); continue; }
+        const run = spawnSync(bin, [], { input: c.in, encoding: 'utf8', timeout: 10000 });
+        if (run.error || run.status !== 0) { fail(tag + ' 例 ' + c.id + ': 実行に失敗（' + (run.error ? run.error.message : '終了コード ' + run.status) + '）'); continue; }
+        if (run.stdout === c.out) ok(tag + ' 例 ' + c.id + ': 出力 ' + JSON.stringify(c.out) + ' が一致');
+        else fail(tag + ' 例 ' + c.id + ': 出力 ' + JSON.stringify(run.stdout) + ' が例の ' + JSON.stringify(c.out) + ' と違う');
+      }
     }
   }
   const orphan = cases.filter((c) => !srcs.has(c.code));
   if (orphan.length) fail('コードの無い例: ' + orphan.map((c) => c.id).join(', '));
 }
 fs.rmSync(tmp, { recursive: true, force: true });
-if (!opt.repo) console.log('（--repo を渡すと、載せたコードをリポジトリのファイルとも比べる）');
+if (!opt.repo) console.log('（node tools/algobook.mjs で clone を置くか --repo を渡すと、載せたコードをリポジトリのファイルとも比べる）');
 console.log(bad ? '✗ ' + bad + ' 件' : '✓ すべて一致');
 process.exit(bad ? 1 : 0);

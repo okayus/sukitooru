@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>部品の見本 — アルゴリズム — 透き通る</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<!-- アルゴリズムのページの共通部品（assets/algo.js の links・grid・frames・tree・graph）の見本と試験台。配らない（docs/ の下）。
+     ページを作る担当は、ここの JS を読んで部品の使い方を写す。部品を直したら node tools/verify.mjs --nav --overlap docs/algo-parts.html -->
+<div class="app">
+<main class="scenes">
+
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow">アルゴリズム ／ 部品の見本</p>
+    <h1 id="h-s0">部品の見本</h1>
+    <p class="standfirst">アルゴリズムのページが共通に使う図の部品（assets/algo.js）を、小さな例で動かす。2 次元の表と矢印、呼び出しのスタック、木、グラフ。値の箱の列やコードの板は、<a href="../algo/linear-search.html">線形探索</a>と<a href="../algo/binary-search.html">二分探索</a>のページが見本になる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>表と矢印</a><p>grid と links。dp の表を埋め、値の出どころを矢印で示す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>呼び出しのスタック</a><p>frames。再帰の呼び出しを積み、戻り値で下ろす。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>木</a><p>tree。再帰の木、Union-Find の森、ヒープ。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>グラフ</a><p>graph。頂点と辺、重み、向き、頂点の下の字。</p></li>
+    </ol>
+  </nav>
+</section>
+
+<section class="scene sc-anim" id="s1" data-tab="表と矢印" aria-labelledby="h-s1">
+  <header class="sh a-sh"><h2 id="h-s1"><span class="n">1</span>表と矢印 — grid と links</h2></header>
+  <div class="col a-left">
+    <p class="prose a-lead">grid は行と列のマスの表で、マスの印は cells と同じ名前で付ける。links は箱どうしを結ぶ矢印の組で、弧にもできる。</p>
+    <div class="narr-slot a-panel"></div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="3 行 5 列の表が 1 マスずつ埋まり、値の出どころのマスから矢印が引かれる。下に 1 次元の箱の列と、弧の矢印"></svg></div>
+    <figcaption>図1　上が grid（2 次元の表）、下が cells（1 次元の箱の列）。どちらも、値の出どころから今のマスへの矢印を links で引く。</figcaption>
+  </figure>
+</section>
+
+<section class="scene sc-anim" id="s2" data-tab="スタック" aria-labelledby="h-s2">
+  <header class="sh a-sh"><h2 id="h-s2"><span class="n">2</span>呼び出しのスタック — frames</h2></header>
+  <div class="col a-left">
+    <p class="prose a-lead">frames は、再帰の呼び出しを下から積む。今動いているフレームを照らし、値を返すフレームはデータの色にする。</p>
+    <div class="narr-slot a-panel"></div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="func(3) から func(0) までの呼び出しが下から積まれ、戻り値で 1 段ずつ下りる"></svg></div>
+    <figcaption>図2　一番下が最初の呼び出し。上の段ほど新しい呼び出しで、戻ると消える。</figcaption>
+  </figure>
+</section>
+
+<section class="scene sc-anim" id="s3" data-tab="木" aria-labelledby="h-s3">
+  <header class="sh a-sh"><h2 id="h-s3"><span class="n">3</span>木 — tree</h2></header>
+  <div class="col a-left">
+    <p class="prose a-lead">tree は根付き木を描く。葉を等間隔に置き、親を子の真ん中に置く。根が複数なら森になり、heap を真にすると添字で完全二分木の位置に置く。</p>
+    <div class="narr-slot a-panel"></div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="fibo(4) の再帰の木が呼び出しの順に現れ、戻り値が節の下に書かれる。ほかに矢印が親を指す森と、ヒープの木"></svg></div>
+    <figcaption>図3　上は fibo(4) の呼び出しの木（節の下が戻り値）。下は Union-Find の森（矢印が親を指す）と、配列の添字の順に置いたヒープ。</figcaption>
+  </figure>
+</section>
+
+<section class="scene sc-anim" id="s4" data-tab="グラフ" aria-labelledby="h-s4">
+  <header class="sh a-sh"><h2 id="h-s4"><span class="n">4</span>グラフ — graph</h2></header>
+  <div class="col a-left">
+    <p class="prose a-lead">graph は、ページが決めた位置に頂点を置き、辺を引く。向きのある辺は矢印になり、逆向きの辺もあれば 2 本を弧にして離す。</p>
+    <div class="narr-slot a-panel"></div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="6 頂点の重み付き有向グラフ。頂点 0 から辺をたどり、頂点のそばに距離が書かれていく"></svg></div>
+    <figcaption>図4　辺の数字が重み、頂点のそばの数字が頂点 0 からの距離。今たどる辺と頂点を照らし、決まった頂点はデータの色にする。</figcaption>
+  </figure>
+</section>
+
+</main>
+</div>
+
+<script>
+(() => {
+  const A = window.YT_ALGO;
+
+  /* ---------- 1 表と矢印: 品物 2 個（重さ 2・価値 3、重さ 1・価値 2）のナップサックの表と、1 次元の dp ---------- */
+  const WT = [2, 1], VL = [3, 2], W = 4;
+  const T1 = A.trace({ dp: [[0, 0, 0, 0, 0], [null, null, null, null, null], [null, null, null, null, null]], cur: null, from: [], h: [3, 1, 4, 1, 5], d1: [0, null, null, null, null], cur1: null, from1: [] });
+  for (let i = 0; i < 2; i++) {
+    for (let w = 0; w <= W; w++) {
+      T1.ev(null, (s) => {
+        const a = s.dp[i][w], b = w >= WT[i] ? s.dp[i][w - WT[i]] + VL[i] : -1;
+        s.dp[i + 1][w] = Math.max(a, b);
+        s.cur = [i + 1, w];
+        s.from = [[i, w]].concat(w >= WT[i] ? [[i, w - WT[i]]] : []);
+      });
+    }
+    T1.tag('r' + (i + 1));
+  }
+  for (let i = 1; i < 5; i++) {
+    T1.ev(null, (s) => {
+      const a = s.d1[i - 1] + Math.abs(s.h[i] - s.h[i - 1]);
+      const b = i > 1 ? s.d1[i - 2] + Math.abs(s.h[i] - s.h[i - 2]) : Infinity;
+      s.d1[i] = Math.min(a, b);
+      s.cur = null; s.from = [];
+      s.cur1 = i;
+      s.from1 = i > 1 ? [i - 1, i - 2] : [i - 1];
+    });
+  }
+  T1.tag('d1');
+  const s1 = A.scene({
+    trace: T1, per: 0.6,
+    steps: [
+      { where: 'grid', title: '1 行めを埋める', to: 'r1', text: 'grid(親, x, y, 行の数, 列の数, { w, h, rowNames, colNames, colTitle }) で表を作り、val で値を、mark で印を付ける。今のマスは cur、値の出どころのマスは done。' },
+      { where: 'links', title: '矢印で出どころを示す', to: 'r2', text: 'links(親) の set に、矢印の両端の座標を並べて渡す。p1・p2 で箱の縁まで縮め、c で色を選ぶ（x は今の操作、d はデータ、mid は既定）。' },
+      { where: 'cells と links', title: '1 次元の dp と弧の矢印', to: 'd1', text: '1 次元の箱の列（cells）でも同じ。bend で弧にすると、隣の箱を飛び越す矢印（i − 2 から i）が箱に重ならない。' }
+    ],
+    setup(ctx) {
+      const V = ctx.state.V = {};
+      V.grid = A.grid(ctx.svg, 330, 70, 3, 5, { w: 56, h: 36, rowNames: ['i = 0', 'i = 1', 'i = 2'], colNames: [0, 1, 2, 3, 4], colTitle: '重さの上限 w' });
+      V.cells = A.cells(ctx.svg, 290, 420, 5, { w: 64, h: 44, gap: 16, name: 'dp' });
+      V.links = A.links(ctx.svg);
+    },
+    draw(ctx, cur) {
+      const V = ctx.state.V, s = cur.s;
+      V.grid.vals(s.dp).markAll('');
+      const L = [];
+      s.from.forEach(([i, j]) => {
+        V.grid.mark(i, j, 'done');
+        L.push({ x1: V.grid.cx(j), y1: V.grid.cy(i), x2: V.grid.cx(s.cur[1]), y2: V.grid.cy(s.cur[0]), p1: 10, p2: 19, c: 'x' });
+      });
+      if (s.cur) V.grid.mark(s.cur[0], s.cur[1], 'cur');
+      V.cells.vals(s.d1);
+      for (let i = 0; i < 5; i++) V.cells.mark(i, i === s.cur1 ? 'cur' : s.from1.indexOf(i) >= 0 ? 'done' : '');
+      s.from1.forEach((j) => {
+        const top = V.cells.y;
+        L.push({ x1: V.cells.cx(j), y1: top, x2: V.cells.cx(s.cur1), y2: top, bend: s.cur1 - j === 2 ? 46 : 26, p1: 2, p2: 4, c: 'x', label: '+' + Math.abs(s.h[s.cur1] - s.h[j]) });
+      });
+      V.links.set(L);
+    }
+  });
+
+  /* ---------- 2 呼び出しのスタック: 1 から N までの和を返す func(3) ---------- */
+  const T2 = A.trace({ st: [] });
+  const call = (n) => {
+    T2.ev(null, (s) => { s.st.forEach((f) => { f.kind = ''; }); s.st.push({ name: 'func(' + n + ')', note: n === 0 ? 'N == 0' : n + ' + func(' + (n - 1) + ') = ?', kind: 'cur' }); });
+    if (n === 0) {
+      T2.ev(null, (s) => { s.st[s.st.length - 1] = { name: 'func(0)', note: 'return 0', kind: 'ret' }; });
+      T2.tag('base');
+      T2.ev(null, (s) => { s.st.pop(); });
+      return 0;
+    }
+    const r = call(n - 1) + n;
+    T2.ev(null, (s) => { s.st[s.st.length - 1] = { name: 'func(' + n + ')', note: n + ' + ' + (r - n) + ' → return ' + r, kind: 'ret' }; });
+    T2.ev(null, (s) => { s.st.pop(); if (s.st.length) s.st[s.st.length - 1].kind = 'cur'; });
+    return r;
+  };
+  call(3);
+  T2.tag('end');
+  const s2 = A.scene({
+    trace: T2, per: 0.8,
+    steps: [
+      { where: 'frames', title: '呼び出しを積む', to: 'base', text: 'frames(親, x, 一番下の y, 幅, { fh, max }) で作り、set に下から上へのフレームの列を渡す。name は呼び出し、note は待っている式、kind は印。' },
+      { where: 'frames', title: '戻り値で下ろす', to: 'end', text: '値を返すフレームは kind を ret にしてデータの色にし、次の事象で列から外す。段が max を超えると、下の段を「…」の 1 段にまとめる。' }
+    ],
+    setup(ctx) { ctx.state.F = A.frames(ctx.svg, 330, 500, 300, { fh: 50, gap: 8 }); },
+    draw(ctx, cur) { ctx.state.F.set(cur.s.st); }
+  });
+
+  /* ---------- 3 木: fibo(4) の呼び出しの木、Union-Find の森、ヒープ ---------- */
+  const NODES = [], T3 = A.trace({ show: {}, sub: {}, cur: null });
+  let seq = 0;
+  const fib = (n, par) => {
+    const id = seq++;
+    NODES.push({ id, parent: par, label: 'f(' + n + ')' });
+    T3.ev(null, (s) => { s.show[id] = true; s.cur = id; });
+    const r = n < 2 ? n : fib(n - 1, id) + fib(n - 2, id);
+    T3.ev(null, (s) => { s.sub[id] = r; s.cur = id; });
+    return r;
+  };
+  fib(4, null);
+  T3.tag('fib');
+  const s3 = A.scene({
+    trace: T3, per: 0.5,
+    steps: [
+      { where: 'tree', title: '呼び出しの順に節を見せる', to: 'fib', text: 'tree(親, x, y, 幅, 節の列, { dy, r }) で形と位置を決める。set(map, { show: false }) で、map に書いた節だけを見せ、kind・sub（節の下の字）・ekind（親への辺の印）を変える。' },
+      { where: 'tree', title: '森とヒープ', text: '親の無い節が複数あれば森になり、arrows: \'up\' で子から親へ矢印を引く。heap: true は id を配列の添字とみなし、完全二分木の位置に置く。build(節の列) で形を変えられる。' }
+    ],
+    setup(ctx) {
+      const V = ctx.state.V = {};
+      V.fib = A.tree(ctx.svg, 40, 24, 880, NODES, { dy: 62 });
+      V.uf = A.tree(ctx.svg, 40, 330, 420, [
+        { id: 0, parent: null }, { id: 1, parent: 0 }, { id: 2, parent: 0 }, { id: 4, parent: 2 },
+        { id: 3, parent: null }, { id: 5, parent: 3 }, { id: 6, parent: null }
+      ], { dy: 62, arrows: 'up', subPos: 'right' });
+      V.heap = A.tree(ctx.svg, 500, 330, 420, [9, 7, 8, 3, 5, 6, 1].map((v, i) => ({ id: i, parent: i ? Math.floor((i - 1) / 2) : null, label: v })), { dy: 62, heap: true });
+    },
+    draw(ctx, cur) {
+      const V = ctx.state.V, s = cur.s, map = {};
+      for (const id in s.show) map[id] = { show: true, kind: +id === s.cur ? 'cur' : s.sub[id] != null ? 'done' : '', sub: s.sub[id] };
+      V.fib.set(map, { show: false });
+      V.uf.set({ 0: { kind: 'hit', sub: '根' }, 3: { kind: 'hit', sub: '根' }, 6: { kind: 'hit', sub: '根' }, 4: { ekind: 'cur' } });
+      V.heap.set({ 0: { kind: 'hit', sub: 'a[0]' } });
+    }
+  });
+
+  /* ---------- 4 グラフ: 頂点 0 から、辺の重みの和で距離を決めていく ---------- */
+  // 上の段の頂点（1・3）は、下へ向かう辺と重ならないよう距離を上に書く（sp: 'above'）
+  const GN = [{ id: 0, x: 110, y: 270 }, { id: 1, x: 300, y: 130, sp: 'above' }, { id: 2, x: 300, y: 410 }, { id: 3, x: 520, y: 130, sp: 'above' }, { id: 4, x: 520, y: 410 }, { id: 5, x: 720, y: 270 }];
+  const GE = [{ u: 0, v: 1, w: 3 }, { u: 0, v: 2, w: 5 }, { u: 1, v: 2, w: 1 }, { u: 2, v: 1, w: 4 }, { u: 1, v: 3, w: 6 }, { u: 2, v: 4, w: 2 }, { u: 3, v: 5, w: 1 }, { u: 4, v: 3, w: 2 }, { u: 4, v: 5, w: 7 }];
+  const T4 = A.trace({ dist: [0, null, null, null, null, null], done: [true, false, false, false, false, false], cur: 0, edge: -1 });
+  // 重みの和が小さい順に頂点を決める（ダイクストラ法の形。見本なので手で並べる）
+  [[0, 0, 1], [0, 1, 2], [1, 2, 2], [2, 5, 4], [1, 4, 3], [4, 7, 3], [3, 6, 5]].forEach(([u, ei, v]) => {
+    T4.ev(null, (s) => {
+      s.cur = u; s.edge = ei;
+      const nd = s.dist[u] + GE[ei].w;
+      if (s.dist[v] == null || nd < s.dist[v]) s.dist[v] = nd;
+      s.done[u] = true;
+    });
+  });
+  T4.ev(null, (s) => { s.cur = null; s.edge = -1; s.done = s.done.map(() => true); });
+  T4.tag('end');
+  const s4 = A.scene({
+    trace: T4, per: 0.9,
+    steps: [{ where: 'graph', title: '辺をたどり、頂点のそばに距離を書く', to: 'end', text: 'graph(親, { nodes, edges, r, directed }) で作る。set({ nodes: { id: { kind, sub } }, edges: { 辺の添字: { kind } } }) で全部を描き直す。辺の添字は edge(u, v) で引ける。' }],
+    setup(ctx) { ctx.state.G = A.graph(ctx.svg, { nodes: GN, edges: GE, directed: true, r: 20 }); },
+    draw(ctx, cur) {
+      const s = cur.s, nodes = {}, edges = {};
+      s.dist.forEach((d, i) => { nodes[i] = { kind: i === s.cur ? 'cur' : s.done[i] ? 'hit' : '', sub: d == null ? '∞' : 'dist ' + d }; });
+      if (s.edge >= 0) edges[s.edge] = { kind: 'cur' };
+      ctx.state.G.set({ nodes, edges });
+    }
+  });
+
+  YT.chapter({
+    meta: { title: '部品の見本', eyebrow: 'アルゴリズム ／ 部品の見本', home: '../algo/index.html', legend: [{ c: 'd', label: 'データ（値）' }, { c: 'x', label: '今の操作・変わった所' }] },
+    scenes: { s1, s2, s3, s4 }
+  });
+})();
+</script>
+</body>
+</html>

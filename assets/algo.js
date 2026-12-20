@@ -511,6 +511,315 @@
     return api;
   }
 
+  /* ---------- 矢印の組（箱どうし・表のマスどうしを結ぶ。弧にもできる） ---------- */
+  /* set(list) で全部を引き直す（中身が前と同じなら何もしない）。list の項目:
+       { x1, y1, x2, y2, c（色。x・d・mid・dim・fg。省くと x）, bend（弧のふくらみ px。進む向きの左が正。0 で直線）,
+         p1・p2（始点・終点を縮める px。箱の縁で止めるとき）, label（弧の真ん中の字）, dash（破線） } */
+  const TCLS = { x: 't-x', d: 't-d', mid: 't-mid', dim: 't-dim', fg: '' };
+  function links(parent) {
+    const g = S.g({}, parent);
+    let key = null;
+    const toward = (px, py, qx, qy, d) => {
+      const L = Math.hypot(qx - px, qy - py) || 1;
+      return [px + (qx - px) / L * d, py + (qy - py) / L * d];
+    };
+    const api = {
+      g,
+      set(list) {
+        list = list || [];
+        const k = JSON.stringify(list);
+        if (k === key) return api;
+        key = k;
+        S.clear(g);
+        if (!list.length) return api;
+        const mk = S.markers(g.ownerSVGElement);
+        list.forEach((a) => {
+          const c = a.c || 'x', bend = a.bend || 0;
+          const L = Math.hypot(a.x2 - a.x1, a.y2 - a.y1) || 1, ux = (a.x2 - a.x1) / L, uy = (a.y2 - a.y1) / L;
+          const mx = (a.x1 + a.x2) / 2 + uy * bend, my = (a.y1 + a.y2) / 2 - ux * bend;
+          const s = toward(a.x1, a.y1, mx, my, a.p1 || 0), e = toward(a.x2, a.y2, mx, my, a.p2 || 0);
+          const d = bend ? 'M' + s[0].toFixed(1) + ',' + s[1].toFixed(1) + ' Q' + mx.toFixed(1) + ',' + my.toFixed(1) + ' ' + e[0].toFixed(1) + ',' + e[1].toFixed(1)
+            : 'M' + s[0].toFixed(1) + ',' + s[1].toFixed(1) + ' L' + e[0].toFixed(1) + ',' + e[1].toFixed(1);
+          const at = { cls: 'f-none w2 s-' + c, 'marker-end': mk(c) };
+          if (a.dash) at['stroke-dasharray'] = '5 4';
+          S.path(d, at, g);
+          if (a.label != null) {
+            // 2 次ベジエの t = 0.5 の点（直線なら中点）の少し外側
+            const lx = bend ? (s[0] + 2 * mx + e[0]) / 4 + uy * 10 * Math.sign(bend) : (s[0] + e[0]) / 2 + uy * 10;
+            const ly = bend ? (s[1] + 2 * my + e[1]) / 4 - ux * 10 * Math.sign(bend) : (s[1] + e[1]) / 2 - ux * 10;
+            S.text(lx, ly + 4, String(a.label), { cls: 't-c t-sm t-mono ' + (TCLS[c] || '') }, g);
+          }
+        });
+        return api;
+      }
+    };
+    return api;
+  }
+
+  /* ---------- 2 次元の表（dp の表・距離の表） ---------- */
+  /* rows × cols のマス。マスの印は cells と同じ（'' / cur / hit / done / dim / empty）。
+     o: { w, h, gap, rowNames（行の名前の配列）, colNames（列の名前の配列）, rowTitle・colTitle（行・列の見出し）, cls（値の字）, hcls（名前の字） } */
+  function grid(parent, x, y, rows, cols, o) {
+    o = Object.assign({ w: 44, h: 32, gap: 3, rowNames: null, colNames: null, rowTitle: '', colTitle: '', cls: 't-md', hcls: 't-xs t-mid t-mono' }, o || {});
+    const g = S.g({}, parent), R = [], T = [];
+    const left = (j) => x + j * (o.w + o.gap), top = (i) => y + i * (o.h + o.gap);
+    for (let i = 0; i < rows; i++) {
+      R.push([]); T.push([]);
+      for (let j = 0; j < cols; j++) {
+        R[i].push(S.rect(left(j), top(i), o.w, o.h, { rx: 3, cls: CELL[''][0] }, g));
+        T[i].push(S.text(left(j) + o.w / 2, top(i) + o.h / 2 + (FS[o.cls] || 12.5) * 0.36, '', { cls: 't-c t-mono ' + o.cls }, g));
+      }
+    }
+    if (o.colNames) o.colNames.forEach((s, j) => S.text(left(j) + o.w / 2, y - 7, String(s), { cls: 't-c ' + o.hcls }, g));
+    if (o.rowNames) o.rowNames.forEach((s, i) => S.text(x - 8, top(i) + o.h / 2 + 4, String(s), { cls: 't-end ' + o.hcls }, g));
+    if (o.colTitle) S.text(x + (cols * (o.w + o.gap) - o.gap) / 2, y - 24, o.colTitle, { cls: 't-c t-sm t-mid' }, g);
+    if (o.rowTitle) S.text(x - 8, y - 7, o.rowTitle, { cls: 't-end t-sm t-mid' }, g);
+    const api = {
+      g, rows, cols, x, y, w: o.w, h: o.h, R, T,
+      width: cols * (o.w + o.gap) - o.gap, height: rows * (o.h + o.gap) - o.gap,
+      cx: (j) => left(j) + o.w / 2,
+      cy: (i) => top(i) + o.h / 2,
+      val(i, j, v) { const s = v == null ? '' : String(v); if (T[i][j].textContent !== s) T[i][j].textContent = s; return api; },
+      /* m[i][j] を全部のマスに書く（m の無い所は空欄） */
+      vals(m) { for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) api.val(i, j, m && m[i] ? m[i][j] : null); return api; },
+      mark(i, j, kind) {
+        const c = CELL[kind || ''] || CELL[''];
+        R[i][j].setAttribute('class', c[0]);
+        T[i][j].setAttribute('class', 't-c t-mono ' + o.cls + (c[1] ? ' ' + c[1] : ''));
+        return api;
+      },
+      /* 全部のマスを同じ印にする（段階の描き直しの始めに） */
+      markAll(kind) { for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) api.mark(i, j, kind); return api; }
+    };
+    return api;
+  }
+
+  /* ---------- 呼び出しのスタック（再帰の呼び出しを下から積む） ---------- */
+  /* (x, yBottom) が一番下のフレームの左下。o: { fh（フレームの高さ）, gap, w は引数, cls（式の字）, ncls（名前の字）, max（見せる段の数） }
+     set(list): 下（最初の呼び出し）から上へ [{ name: 'func(3)', note: '3 + func(2) = 3 + ?', kind }]。
+     kind: '' = 呼んだ先の戻りを待っている、cur = 今動いている、ret = 値を返す（データの色）。段が max を超えたら、下をまとめて「…」の 1 段にする */
+  function frames(parent, x, yBottom, w, o) {
+    o = Object.assign({ fh: 44, gap: 6, cls: 't-md', ncls: 't-sm', max: 8 }, o || {});
+    const g = S.g({}, parent);
+    let key = null;
+    const BOX = { '': 'f-sf s-rule w15', cur: 'f-x-soft s-x w2', ret: 'f-d-soft s-d w2', dim: 'f-in s-soft w1' };
+    const api = {
+      g,
+      /* k 段め（下から 0）のフレームの上端の y */
+      top: (k) => yBottom - (k + 1) * o.fh - k * o.gap,
+      set(list) {
+        list = list || [];
+        const k = JSON.stringify(list);
+        if (k === key) return api;
+        key = k;
+        S.clear(g);
+        let L = list;
+        if (L.length > o.max) {
+          const skip = L.length - o.max + 1;
+          L = [{ name: '…（下に ' + skip + ' 段）', kind: 'dim' }].concat(L.slice(skip));
+        }
+        L.forEach((f, i) => {
+          const y = api.top(i), kind = f.kind || '';
+          S.rect(x, y, w, o.fh, { rx: 5, cls: BOX[kind] || BOX[''] }, g);
+          S.text(x + 10, y + (f.note ? 17 : o.fh / 2 + 4), f.name, { cls: 't-mono t-b ' + o.ncls + (kind === 'dim' ? ' t-dim' : '') }, g);
+          if (f.note) S.text(x + 10, y + o.fh - 10, f.note, { cls: 't-mono pre ' + o.cls + (kind === 'ret' ? ' t-d t-b' : '') }, g);
+        });
+        return api;
+      }
+    };
+    return api;
+  }
+
+  /* ---------- 木（再帰の呼び出しの木・ヒープ・Union-Find の森・根付き木） ---------- */
+  /* nodes: [{ id, parent（親の id。根は null）, label, sub（節の下の小さい字） }]。子の並びは nodes の順。根が複数なら森として左から並べる。
+     (x, y) が一番上の段の左、幅 w の中に葉を等間隔に置き、親を子の真ん中に置く。
+     o: { dy（段の間）, r（丸の半径。字が収まらなければ角丸の箱になる）, cls（字）, scls（sub の字）, maxGap（葉の間の上限）,
+          heap（真なら id を配列の添字とみなし、完全二分木の位置に置く）, arrows（'up' で子から親へ、'down' で親から子へ矢印）,
+          subPos（sub を置く所。'below'（既定）か 'right'。子が真下に 1 つだけの節では、below だと辺と重なる） }
+     set(map, def): map[id] = { kind, show, label, sub, ekind（親への辺の印）, elabel（親への辺の字） }。map に無い id は def（省くと {}）。
+     build(nodes) で形を変える（Union-Find の併合など。形が前と同じなら何もしない） */
+  const EDGE = { '': ['s-mid w15', 'mid', 't-mid'], cur: ['s-x w2', 'x', 't-x t-b'], hit: ['s-d w2', 'd', 't-d t-b'], done: ['s-fg w15', 'fg', ''], dim: ['s-soft w1', 'dim', 't-dim'] };
+  function tree(parent, x, y, w, nodes, o) {
+    o = Object.assign({ dy: 64, r: 16, cls: 't-md', scls: 't-xs t-mid t-mono', maxGap: 90, heap: false, arrows: null, subPos: 'below' }, o || {});
+    const g = S.g({}, parent);
+    let key = null, P = new Map();
+    const api = {
+      g,
+      pos(id) { const p = P.get(id); return p ? [p.x, p.y] : null; },
+      build(list) {
+        const k = JSON.stringify(list.map((n) => [n.id, n.parent, n.label]));
+        if (k === key) return api;
+        key = k;
+        S.clear(g);
+        P = new Map();
+        const T = new Map();
+        list.forEach((n) => T.set(n.id, { n, kids: [] }));
+        const roots = [];
+        list.forEach((n) => { const t = T.get(n.id); if (n.parent == null || !T.has(n.parent)) roots.push(t); else T.get(n.parent).kids.push(t); });
+        let leaves = 0;
+        const walk = (t, d) => {
+          t.d = d;
+          if (!t.kids.length) t.slot = leaves++;
+          else { t.kids.forEach((c) => walk(c, d + 1)); t.slot = (t.kids[0].slot + t.kids[t.kids.length - 1].slot) / 2; }
+        };
+        roots.forEach((t) => walk(t, 0));
+        const gap = Math.min(o.maxGap, w / Math.max(1, leaves));
+        const x0 = x + (w - gap * leaves) / 2 + gap / 2;
+        T.forEach((t, id) => {
+          let px, d = t.d;
+          if (o.heap) { d = Math.floor(Math.log2(id + 1)); px = x + w * (id + 1 - Math.pow(2, d) + 0.5) / Math.pow(2, d); }
+          else px = x0 + t.slot * gap;
+          P.set(id, { x: px, y: y + o.r + d * o.dy, t });
+        });
+        const EG = S.g({}, g), NG = S.g({}, g);
+        const mk = o.arrows ? S.markers(g.ownerSVGElement) : null;
+        P.forEach((p, id) => {
+          const n = p.t.n, lab = n.label == null ? String(id) : String(n.label);
+          const fs = FS[o.cls] || 12.5, bw = Math.max(o.r * 2, mw(lab, fs, true) + 14);
+          p.hw = bw / 2;
+          // 印の色（f-x-soft など）は透けるので、下に地の色の形を敷いて、辺が字の上に見えないようにする
+          const shp = (cls) => bw > o.r * 2 ? S.rect(p.x - bw / 2, p.y - o.r, bw, o.r * 2, { rx: o.r * 0.7, cls }, NG) : S.circle(p.x, p.y, o.r, { cls }, NG);
+          p.back = shp('f-sf');
+          p.shape = shp(CELL[''][0]);
+          p.text = S.text(p.x, p.y + fs * 0.36, lab, { cls: 't-c t-mono ' + o.cls }, NG);
+          p.sub = o.subPos === 'right' ? S.text(p.x + bw / 2 + 6, p.y + 4, '', { cls: o.scls }, NG) : S.text(p.x, p.y + o.r + 13, '', { cls: 't-c ' + o.scls }, NG);
+          p.scls = o.subPos === 'right' ? o.scls : 't-c ' + o.scls;
+          p.lab = lab;
+          const q = n.parent != null ? P.get(n.parent) : null;
+          if (q) {
+            p.edge = S.line(q.x, q.y, p.x, p.y, { cls: 'f-none ' + EDGE[''][0] }, EG);
+            if (mk) {
+              // 丸（箱）の縁で止める
+              const [ax, ay, bx, by] = o.arrows === 'up' ? [p.x, p.y, q.x, q.y] : [q.x, q.y, p.x, p.y];
+              const L = Math.hypot(bx - ax, by - ay) || 1, rr = o.r + 3;
+              S.attrs(p.edge, { x1: ax + (bx - ax) / L * rr, y1: ay + (by - ay) / L * rr, x2: bx - (bx - ax) / L * rr, y2: by - (by - ay) / L * rr, 'marker-end': mk('mid') });
+            }
+            p.elab = S.text((p.x + q.x) / 2 + (p.x >= q.x ? 8 : -8), (p.y + q.y) / 2, '', { cls: 't-sm t-mono ' + (p.x >= q.x ? '' : 't-end') }, EG);
+          }
+        });
+        return api;
+      },
+      set(map, def) {
+        map = map || {};
+        P.forEach((p, id) => {
+          const s = Object.assign({}, def || {}, map[id] || {});
+          const on = s.show !== false;
+          p.back.style.display = p.shape.style.display = p.text.style.display = p.sub.style.display = on ? '' : 'none';
+          if (p.edge) { p.edge.style.display = on ? '' : 'none'; p.elab.style.display = on ? '' : 'none'; }
+          if (!on) return;
+          const c = CELL[s.kind || ''] || CELL[''];
+          p.shape.setAttribute('class', c[0]);
+          p.text.setAttribute('class', 't-c t-mono ' + o.cls + (c[1] ? ' ' + c[1] : ''));
+          const lab = s.label == null ? p.lab : String(s.label);
+          if (p.text.textContent !== lab) p.text.textContent = lab;
+          const sub = s.sub == null ? '' : String(s.sub);
+          if (p.sub.textContent !== sub) p.sub.textContent = sub;
+          if (p.edge) {
+            const e = EDGE[s.ekind || ''] || EDGE[''];
+            p.edge.setAttribute('class', 'f-none ' + e[0]);
+            if (o.arrows) p.edge.setAttribute('marker-end', S.markers(g.ownerSVGElement)(e[1]));
+            const el = s.elabel == null ? '' : String(s.elabel);
+            if (p.elab.textContent !== el) p.elab.textContent = el;
+            p.elab.setAttribute('class', 't-sm t-mono ' + e[2] + (p.x >= P.get(p.t.n.parent).x ? '' : ' t-end'));
+          }
+        });
+        return api;
+      }
+    };
+    api.build(nodes);
+    return api;
+  }
+
+  /* ---------- グラフ（頂点と辺。頂点の位置はページが決める） ---------- */
+  /* o: { nodes: [{ id, x, y, label }], edges: [{ u, v, w（重みの字）, dir（向きを持つか。省くと o.directed） }], r（頂点の半径）,
+          directed, cls（頂点の字）, wcls（重みの字）, scls（頂点の横の字） }
+     u→v と v→u の辺が両方あれば、2 本を弧にして離す。頂点・辺の印は cells と同じ名前（'' / cur / hit / done / dim）。
+     set({ nodes: { id: { kind, sub, label } }, edges: { 添字: { kind, w } } }) で全部を描き直す（書いていない頂点・辺は既定の姿）。
+     sub は頂点のそばに書く小さい字（距離・訪問の順など）。置く所は nodes の sp（'below'（既定）・'above'・'left'・'right'）で選び、
+     sx・sy でさらにずらせる（辺と重なる頂点で使う） */
+  function graph(parent, o) {
+    o = Object.assign({ nodes: [], edges: [], r: 18, directed: false, cls: 't-md', wcls: 't-sm', scls: 't-sm' }, o || {});
+    const g = S.g({}, parent), EG = S.g({}, g), NG = S.g({}, g);
+    const mk = S.markers(g.ownerSVGElement);
+    const N = new Map();
+    o.nodes.forEach((n) => N.set(n.id, n));
+    const has = new Set(o.edges.map((e) => e.u + '>' + e.v));
+    const E = o.edges.map((e) => {
+      const a = N.get(e.u), b = N.get(e.v), dir = e.dir == null ? o.directed : e.dir;
+      const bend = dir && has.has(e.v + '>' + e.u) ? 16 : 0;
+      const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+      const mx = (a.x + b.x) / 2 + uy * bend, my = (a.y + b.y) / 2 - ux * bend;
+      const toward = (px, py, d) => { const l = Math.hypot(mx - px, my - py) || 1; return [px + (mx - px) / l * d, py + (my - py) / l * d]; };
+      const s = toward(a.x, a.y, o.r + 2), t = toward(b.x, b.y, o.r + (dir ? 4 : 2));
+      const d = bend ? 'M' + s[0] + ',' + s[1] + ' Q' + mx + ',' + my + ' ' + t[0] + ',' + t[1] : 'M' + s[0] + ',' + s[1] + ' L' + t[0] + ',' + t[1];
+      const path = S.path(d, { cls: 'f-none ' + EDGE[''][0] }, EG);
+      if (dir) path.setAttribute('marker-end', mk(EDGE[''][1]));
+      let wt = null, wb = null;
+      if (e.w != null) {
+        // 重みの字は辺の真ん中から左（進む向きに対して）へ少し離し、下に地の色の箱を敷いて線と重ならないようにする
+        const side = bend ? 1 : 1;
+        const lx = (bend ? (s[0] + 2 * mx + t[0]) / 4 : (s[0] + t[0]) / 2) + uy * 11 * side;
+        const ly = (bend ? (s[1] + 2 * my + t[1]) / 4 : (s[1] + t[1]) / 2) - ux * 11 * side;
+        const fs = FS[o.wcls] || 11;
+        wb = S.rect(lx - 9, ly - fs * 0.75, 18, fs * 1.5, { rx: 3, cls: 'f-bg' }, EG);
+        wt = S.text(lx, ly + fs * 0.36, String(e.w), { cls: 't-c t-mono ' + o.wcls + ' ' + EDGE[''][2] }, EG);
+        const bw = mw(String(e.w), fs, true) + 8;
+        S.attrs(wb, { x: lx - bw / 2, width: bw });
+      }
+      return { e, dir, path, wt, wb };
+    });
+    const V = new Map();
+    o.nodes.forEach((n) => {
+      const fs = FS[o.cls] || 12.5;
+      S.circle(n.x, n.y, o.r, { cls: 'f-sf' }, NG);   // 透ける印の色の下に敷く地の色
+      const c = S.circle(n.x, n.y, o.r, { cls: CELL[''][0] }, NG);
+      const t = S.text(n.x, n.y + fs * 0.36, n.label == null ? String(n.id) : String(n.label), { cls: 't-c t-mono ' + o.cls }, NG);
+      const sp = n.sp || 'below', sfs = FS[o.scls] || 11;
+      const sx = n.x + (n.sx || 0) + (sp === 'left' ? -o.r - 6 : sp === 'right' ? o.r + 6 : 0);
+      const sy = n.y + (n.sy || 0) + (sp === 'above' ? -o.r - 7 : sp === 'below' ? o.r + sfs + 4 : sfs * 0.36);
+      const sal = sp === 'left' ? 't-end' : sp === 'right' ? '' : 't-c';
+      const s = S.text(sx, sy, '', { cls: sal + ' t-mono ' + o.scls }, NG);
+      V.set(n.id, { n, c, t, s, sal });
+    });
+    const api = {
+      g,
+      pos(id) { const n = N.get(id); return n ? [n.x, n.y] : null; },
+      /* 辺の添字（edges の並び）。u と v の辺（向きの無い辺はどちら向きでも）を探す。無ければ -1 */
+      edge(u, v) { return E.findIndex((x) => (x.e.u === u && x.e.v === v) || (!x.dir && x.e.u === v && x.e.v === u)); },
+      set(st) {
+        st = st || {};
+        const ns = st.nodes || {}, es = st.edges || {};
+        V.forEach((v, id) => {
+          const s = ns[id] || {}, c = CELL[s.kind || ''] || CELL[''];
+          v.c.setAttribute('class', c[0]);
+          v.t.setAttribute('class', 't-c t-mono ' + o.cls + (c[1] ? ' ' + c[1] : ''));
+          const lab = s.label == null ? (v.n.label == null ? String(id) : String(v.n.label)) : String(s.label);
+          if (v.t.textContent !== lab) v.t.textContent = lab;
+          const sub = s.sub == null ? '' : String(s.sub);
+          if (v.s.textContent !== sub) v.s.textContent = sub;
+          v.s.setAttribute('class', v.sal + ' t-mono ' + o.scls + (s.subCls ? ' ' + s.subCls : ''));
+        });
+        E.forEach((x, i) => {
+          const s = es[i] || {}, k = EDGE[s.kind || ''] || EDGE[''];
+          x.path.setAttribute('class', 'f-none ' + k[0]);
+          if (x.dir) x.path.setAttribute('marker-end', mk(k[1]));
+          if (x.wt) {
+            const w = s.w == null ? String(x.e.w) : String(s.w);
+            if (x.wt.textContent !== w) {
+              x.wt.textContent = w;
+              const bw = mw(w, FS[o.wcls] || 11, true) + 8, cx = +x.wt.getAttribute('x');
+              S.attrs(x.wb, { x: cx - bw / 2, width: bw });
+            }
+            x.wt.setAttribute('class', 't-c t-mono ' + o.wcls + ' ' + k[2]);
+          }
+        });
+        return api;
+      }
+    };
+    api.set({});
+    return api;
+  }
+
   /* ---------- 上部バー・表紙・まとめの移動 ---------- */
   const page = () => (LIST ? LIST.of(location.pathname) : null);
   /* YT.chapter に渡す meta。前後は登録簿の公開しているページの読む順 */
@@ -551,5 +860,5 @@
     });
   }
 
-  window.YT_ALGO = { src, cases, caseOf, cin, trace, check, changed, scene, narrow, mw, FS, code, cells, pointer, range, vars, term, card, say, flyer, meta, nav, page, LEAD, MOVE };
+  window.YT_ALGO = { src, cases, caseOf, cin, trace, check, changed, scene, narrow, mw, FS, code, cells, pointer, range, vars, term, card, say, flyer, links, grid, frames, tree, graph, meta, nav, page, LEAD, MOVE };
 })();
