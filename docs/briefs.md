@@ -195,8 +195,8 @@
 - 他のアルゴリズムのページへのリンクは相対パス（例 binary-search.html#s3）で、公開しているページ（algo/index.html の一覧でリンクになっているもの）だけに張る。同じ波のページは作っている途中なので張らず、張るとよい所を最後の報告に書く（調整役が受け取るときに張る）。
 
 ## 公開済みのページから分かっていること
-- 公開済みのページも、同じ部品を使う所の参考に読んでよい（手本は linear-search と binary-search のまま）。A.frames は recursion-sum・gcd・fibonacci、A.grid は loop-count・pair-sum、DP の表は knapsack・edit-distance・interval-partition、A.links は subset-sum-bit・recursion-sum・knapsack、A.tree は subset-sum-rec・fibonacci・frog、A.pointer で箱の列をたどる形は multiple-array・coins、平面の点は closest-pair、数直線の上の区間の帯は interval-partition、A.list は doubly-linked-list、A.tree の heap: true と A.cells を並べて同じ添字を照らす形は heap、A.graph と頂点ごとの行（隣接リスト）は graph-input、添字が端から 0 に戻る配列は queue。コードの板を段階ごとに切り替える形は queue（3 枚の A.code を重ねる）と union-find（2 枚の板）、値を札で持って動かす形は heap（A.card と A.flyer）。グラフの探索（頂点の訪れた順、呼び出しのスタック、seen）は dfs、整列の箱の入れ替えと区間 [left, right) は quick-sort・merge-sort、呼び出し木は merge-sort。
-- 2 行の「この行でしたこと」は A.say の lines: 2、連結リストの箱と矢印は A.list、添字の札の名前の書き換えは A.pointer の label() を使う。公開済みのページの say2・listView・V.ptr.g.lastChild の書き換えは、これらの部品を足す前に自前で描いたもので、写さない（linked-list.html は、場面の組み立てと縦長の組み替えの参考には読んでよい）。A.grid の行名・列名を今の i・j に合わせて照らすなら、pair-sum.html の V.ahd・V.bhd のように、見出しを 1 列・1 行の A.grid にして mark で照らす形がある。
+- 公開済みのページも、同じ部品を使う所の参考に読んでよい（手本は linear-search と binary-search のまま）。A.frames は recursion-sum・gcd・fibonacci、A.grid は loop-count・pair-sum、DP の表は knapsack・edit-distance・interval-partition、A.links は subset-sum-bit・recursion-sum・knapsack、A.tree は subset-sum-rec・fibonacci・frog、A.pointer で箱の列をたどる形は multiple-array・coins、平面の点は closest-pair、数直線の上の区間の帯は interval-partition、A.list は doubly-linked-list、A.tree の heap: true と A.cells を並べて同じ添字を照らす形は heap、A.graph と頂点ごとの行（隣接リスト）は graph-input、添字が端から 0 に戻る配列は queue。コードの板を段階ごとに切り替える形は queue（3 枚の A.code を重ねる）と union-find（2 枚の板）、値を札で持って動かす形は heap（A.card と A.flyer）。グラフの探索（頂点の訪れた順、呼び出しのスタック、seen）は dfs、整列の箱の入れ替えと区間 [left, right) は quick-sort・merge-sort、呼び出し木は merge-sort。重み付きの有向グラフと dist の列・1 周ごとの dist の表は bellman-ford・dijkstra、木の上の再帰（行きがけ・帰りがけ）は tree-dfs、頂点の脇の字は bipartite（A.graph の set の sub・subCls）と tree-dfs（A.tree の sub と subPos: 'right'）。
+- 2 行の「この行でしたこと」は A.say の lines: 2、連結リストの箱と矢印は A.list、添字の札の名前の書き換えは A.pointer の label() を使う。1 行めから始めない show で先頭の「…」の行が要らなければ、A.code に headGap: false を渡す。公開済みのページの say2・listView・V.ptr.g.lastChild の書き換えは、これらの部品を足す前に自前で描いたもので、写さない（linked-list.html は、場面の組み立てと縦長の組み替えの参考には読んでよい）。A.grid の行名・列名を今の i・j に合わせて照らすなら、pair-sum.html の V.ahd・V.bhd のように、見出しを 1 列・1 行の A.grid にして mark で照らす形がある。
 - 場面のタブ名（data-tab）は短くする（手本は「手で探す」「位置を出す」「最小値」）。長いと 1280×688 で上部バーが詰まり、凡例が 2 行に畳まれる。1280×688 の写真では上部バーも見る。
 - 回数や計算量などの事実は、確かめた範囲で書く。「6 桁の数どうしでも呼び出しは 29 回」と書いたページは、引数の順によっては 30 回になり、例の組に限る言い方に直した。
 - 図の説明の「…行めは省いた」は、その場面の show から書く。4 ページで、板に出した行とずれていた。
@@ -207,6 +207,8 @@
 - 変数が添字か値かを書き分ける。child1 は子の添字なのに「大きい 5 を child1 にする」と書いたページがあった。
 - 例の入力で起きたことと、コードの一般の性質を書き分ける。一般の性質として書くなら、反例になる小さい入力を探して確かめる。本のマージソート（code 12.2）は、例の入力では等しい値の前後を保つが、1 3 3 では入れ替える。例のグラフの事情を「1 つの出発点から行けない頂点があるので」と一般の理由のように書いたページもあった。
 - 同じ行の範囲を 2 か所以上に書くときは、そろえる。併合の行を「17〜34 行め」と「17〜35 行め」（35 行めは関数の閉じ括弧）で書いたページがあった。
+- 本の別のコードを「同じ」と書く前に、そのコードを --show で読む。辺を無向で読むページが「code 10.3 と同じ読み方」と書いていたが、code 10.3 は逆向きの辺を足す行をコメントにしてあり、有向で読む。
+- 段階の本文で辺や頂点を挙げる順は、コードが調べる順にそろえ、図の動き（どこから戻り、どこへ進むか）と 1 文ずつ見比べる。深さ優先探索が「3 から戻って 2 を訪れる」と書いたページがあった（3 の隣の 2 へそのまま進む）。
 - 縦長の図（tall）で A.frames を使うなら、段が最も多いときの高さを先に取っておく（gcd.html・recursion-sum.html）。
 - docs/plans/algo-pages.md §2 の「部品に足す候補」に挙がっているものを自前で描いたら、報告にはどれを描いたかだけを書けばよい。
 

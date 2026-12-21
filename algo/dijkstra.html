@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>ダイクストラ法 — アルゴリズム — 透き通る</title>
+<meta name="description" content="頂点 6・辺 9 の重み付きグラフで、始点から各頂点までの最短距離を求めるダイクストラ法を、手の操作と本のコード（code 14.3・14.4）の 1 行ずつの実行で見る。最小の頂点を線形探索で選ぶ版と、priority_queue で選ぶ版。">
+<meta property="og:title" content="ダイクストラ法 — アルゴリズム — 透き通る">
+<meta property="og:description" content="最小の頂点を選んで確定し、辺で行き先の距離を縮める。線形探索で選ぶ版と priority_queue で選ぶ版を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">ダイクストラ法</h1>
+    <p class="standfirst">始点から各頂点までの最短距離は、距離がまだ確定していない頂点のうち、今分かっている距離が最小のものを選び、その頂点から出る辺で行き先の距離を縮める、をくり返せば求まる。この方法がダイクストラ法である。辺の重みが負でないことが前提になる。このページでは、頂点 6・辺 9 の例で、最小の頂点を全頂点を見て選ぶ本の code 14.3 と、priority_queue で選ぶ code 14.4 を、手の操作とコードの 1 行ずつの実行で見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>重み付きの有向グラフと始点。出力は頂点ごとの最短距離で、行けない頂点は INF。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>最小の頂点を確定し、辺を使って行き先の距離を縮める。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>最小を探す</a><p>code 14.3。最小の頂点を、全頂点を見て選ぶ。O(N²)。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>ヒープで選ぶ</a><p>code 14.4。(dist, 頂点) の組を priority_queue に入れ、先頭を取り出す。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返し、場面ごとに動く部分だけを見せた。出力は g++ 15.2 でコンパイルした本のコードで確かめた。例の入力はこのページで選んだ。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 重み付きの有向グラフと始点</h2>
+    <p class="sh-meta"><span class="chip">N = 6</span><span class="chip">M = 9</span><span class="chip">始点 s = 0</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">ダイクストラ法は、始点 s から各頂点までの最短距離を求める。入力は頂点数 N、辺数 M、始点 s と、a から b へ向かう重み w の辺 M 行。出力は、頂点 0 から順の距離を 1 行ずつ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">入力を読んで G を作る部分（14.3 は 29〜38 行め、14.4 は 30〜39 行め）は、<a href="graph-input.html">グラフを隣接リストで持つ</a>ページの code 10.4 と同じ形で、このページでは省く。14.3 と 14.4 は、同じ入力で同じ出力になる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 10 行、6 つの頂点を重み付きの 9 本の矢印で結んだグラフ、標準出力の 6 行"></svg></div>
+    <figcaption>図1　辺の脇の数が重み。読んだ行の辺は濃く、まだ読まない辺は薄い。出力の n 行めは、始点から頂点 n までの最短距離。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 最小の頂点を確定し、辺で距離を縮める</h2>
+    <p class="sh-meta"><span class="chip">確定する</span><span class="chip">縮める（緩和）</span><span class="chip">重みは 0 以上</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ入力を手で解く。距離が確定していない頂点のうち、距離が最小の頂点を選んで確定し、そこから出る辺で行き先の距離を縮める。これを全頂点が確定するまでくり返す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">確定した頂点の距離は、そのあと変わらない。未確定の頂点の距離はどれも今の最小以上で、辺の重みは 0 以上なので、そこを通っても最小の頂点への近道にならない。辺の重みが負だと、この理屈は成り立たない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="6 つの頂点を重み付きの 9 本の矢印で結んだグラフ。頂点のそばに今分かっている距離が書かれ、確定した頂点は濃くなる。下に、確定した順の頂点と距離の表"></svg></div>
+    <figcaption>図2　頂点のそばの数が今分かっている距離（確定する前は暫定）。確定した頂点は濃く、太い字で書く。縮めた距離は照らす。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 最小を探す（code 14.3） ================= -->
+<section class="scene sc-anim" id="s3" data-tab="最小を探す" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>最小を探す — code 14.3 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 14.3</span><span class="chip">used・dist</span><span class="chip">O(N²)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 14.3 である。未使用の頂点から dist が最小の min_v を、全頂点を見て探し、その辺を緩和して使用済みにする。これを N 回くり返す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">62 行めの used[min_v] = true は、辺を緩和した後にある。手では先に確定したが、緩和の行は used を読まないので、順が逆でも結果は同じになる。chmin は 19〜25 行めの関数で、<a href="bellman-ford.html#s3">ベルマン・フォード法</a>のページの code 14.1 と同じである。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 14.3 の 41〜63 行めか 65〜69 行めと、実行中の行の照らし。グラフ、dist と used の表、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 14.3（段階ごとに 41〜63 行めか 65〜69 行めを見せる）と、その行を実行した後の様子。使用済みの頂点は濃く、選んだ min_v とたどる辺は照らす。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 ヒープで選ぶ（code 14.4） ================= -->
+<section class="scene sc-anim" id="s4" data-tab="ヒープで選ぶ" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>ヒープで選ぶ — code 14.4 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 14.4</span><span class="chip">priority_queue</span><span class="chip">O(M log N)</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">最小の頂点を priority_queue から取り出して選ぶのが code 14.4 である。dist が縮むたびに (dist, 頂点) の組を足し、先頭が最小の組になる。used の配列は持たない。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">取り出した組は 9 つ、que に入れた組は初めの 1 つと緩和の 8 つ。(5, 2)・(9, 3)・(13, 5) の 3 つは d が dist[v] より大きい古い組で、60 行めで捨てる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 14.4 の 42〜49 行め、52〜69 行め、71〜75 行めのどれかと、実行中の行の照らし。グラフ、dist の表、que の中身、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 14.4（段階ごとに 42〜49 行め、52〜69 行め、71〜75 行めのどれかを見せる）と、その行を実行した後の様子。que は先頭の組から取り出す順に並べた。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 最小の頂点を確定し、辺で縮める</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>ダイクストラ法は、未確定の頂点から dist が最小のものを確定し、その頂点から出る辺で行き先の dist を縮める、をくり返す。辺の重みが負でないことが前提になる（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>縮める操作を緩和という。chmin(dist[e.to], dist[min_v] + e.w) は、新しい道のほうが短いときだけ dist[e.to] を書き換える（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>code 14.3 は、最小の頂点を全頂点の線形探索で選ぶ。N 回の選択に N 個ずつ見るので、手間は O(N²) になる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>code 14.4 は、(dist, 頂点) の組を priority_queue に入れ、先頭を取り出す。手間は O(M log N) になる（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>14.4 は、dist が縮むたびに組を足すので、同じ頂点の古い組が que に残る。取り出した d が dist[v] より大きければ、60 行めで捨てる（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>始点から行けない頂点は dist が INF のままで、INF と出力する。14.3 は、未使用の頂点が全部 INF のとき 56 行めの break で出る（<a class="xref" href="#s1" data-go="1">1</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>ダイクストラ法</th><td>始点から各頂点までの最短距離を、距離の小さい頂点から順に確定して求める方法。辺の重みが 0 以上であることを使う。重みがどれも 1 なら<a href="bfs.html">幅優先探索</a>でも求まり、負の辺があれば<a href="bellman-ford.html">ベルマン・フォード法</a>を使う。</td></tr>
+        <tr><th>dist</th><td>始点から頂点 v までの、今分かっている距離。始点だけ 0、ほかは INF で始め、最後の dist[v] が最短距離になる。</td></tr>
+        <tr><th>緩和</th><td>辺 (u, v, w) を使い、dist[u] + w が dist[v] より小さければ dist[v] を書き換えること。コードでは chmin。</td></tr>
+        <tr><th>used</th><td>頂点の dist が確定し、出る辺の緩和を終えたことを表す vector&lt;bool&gt;。code 14.3 だけが持つ。</td></tr>
+        <tr><th>INF</th><td>まだ行き方が分からない頂点の dist に入れる大きな値。コードでは 1LL &lt;&lt; 60（2^60）。</td></tr>
+        <tr><th>priority_queue</th><td>先頭が最小の要素になる入れ物（greater を渡したとき）。中身はヒープ。<a href="heap.html">ヒープ</a>のページの最大ヒープとは、大小の向きが逆。</td></tr>
+        <tr><th>古い組</th><td>que に残っている (d, v) のうち、d が dist[v] より大きいもの。dist[v] が縮む前に足した組で、取り出したら捨てる。本のコメントは「ゴミ」と呼ぶ。</td></tr>
+        <tr><th>O(N²)・O(M log N)</th><td>手間が頂点数 N の 2 乗に比例すること（14.3）と、辺数 M と N の対数の積に比例すること（14.4）。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-14-3" data-code="14.3">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+// 無限大を表す値
+const long long INF = 1LL << 60; // 十分大きな値を用いる (ここでは 2^60)
+
+// 辺を表す型，ここでは重みを表す型を long long 型とする
+struct Edge {
+    int to; // 隣接頂点番号
+    long long w; // 重み
+    Edge(int to, long long w) : to(to), w(w) {}
+};
+
+// 重み付きグラフを表す型
+using Graph = vector<vector<Edge>>;
+
+// 緩和を実施する関数
+template<class T> bool chmin(T& a, T b) {
+    if (a > b) {
+        a = b;
+        return true;
+    }
+    else return false;
+}
+
+int main() {
+    // 頂点数，辺数，始点
+    int N, M, s;
+    cin >> N >> M >> s;
+
+    // グラフ
+    Graph G(N);
+    for (int i = 0; i < M; ++i) {
+        int a, b, w;
+        cin >> a >> b >> w;
+        G[a].push_back(Edge(b, w));
+    }
+
+    // ダイクストラ法
+    vector<bool> used(N, false);
+    vector<long long> dist(N, INF);
+    dist[s] = 0;
+    for (int iter = 0; iter < N; ++iter) {
+        // 「使用済み」でない頂点のうち，dist 値が最小の頂点を探す
+        long long min_dist = INF;
+        int min_v = -1;
+        for (int v = 0; v < N; ++v) {
+            if (!used[v] && dist[v] < min_dist) {
+                min_dist = dist[v];
+                min_v = v;
+            }
+        }
+
+        // もしそのような頂点が見つからなければ終了する
+        if (min_v == -1) break;
+
+        // min_v を始点とした各辺を緩和する
+        for (auto e : G[min_v]) {
+            chmin(dist[e.to], dist[min_v] + e.w);
+        }
+        used[min_v] = true; // min_v を「使用済み」とする
+    }
+
+    // 結果出力
+    for (int v = 0; v < N; ++v) {
+        if (dist[v] < INF) cout << dist[v] << endl;
+        else cout << "INF" << endl;
+    }
+}
+</script>
+<script type="text/plain" id="src-14-4" data-code="14.4">
+#include <iostream>
+#include <vector>
+#include <queue>
+using namespace std;
+
+// 無限大を表す値 (ここでは 2^60 とする)
+const long long INF = 1LL << 60;
+
+// 辺を表す型，ここでは重みを表す型を long long 型とします
+struct Edge {
+    int to; // 隣接頂点番号
+    long long w; // 重み
+    Edge(int to, long long w) : to(to), w(w) {}
+};
+
+// 重み付きグラフを表す型
+using Graph = vector<vector<Edge>>;
+
+// 緩和を実施する関数
+template<class T> bool chmin(T& a, T b) {
+    if (a > b) {
+        a = b;
+        return true;
+    }
+    else return false;
+}
+
+int main() {
+    // 頂点数，辺数，始点
+    int N, M, s;
+    cin >> N >> M >> s;
+
+    // グラフ
+    Graph G(N);
+    for (int i = 0; i < M; ++i) {
+        int a, b, w;
+        cin >> a >> b >> w;
+        G[a].push_back(Edge(b, w));
+    }
+
+    // ダイクストラ法
+    vector<long long> dist(N, INF);
+    dist[s] = 0;
+
+    // (d[v], v) のペアを要素としたヒープを作る
+    priority_queue<pair<long long, int>,
+                   vector<pair<long long, int>>,
+                   greater<pair<long long, int>>> que;
+    que.push(make_pair(dist[s], s));
+
+    // ダイクストラ法の反復を開始
+    while (!que.empty()) {
+        // v: 使用済みでない頂点のうち d[v] が最小の頂点
+        // d: v に対するキー値
+        int v = que.top().second;
+        long long d = que.top().first;
+        que.pop();
+
+        // d > dist[v] は，(d, v) がゴミであることを意味する
+        if (d > dist[v]) continue; 
+
+        // 頂点 v を始点とした各辺を緩和
+        for (auto e : G[v]) {
+            if (chmin(dist[e.to], dist[v] + e.w)) {
+                // 更新があるならヒープに新たに挿入
+                que.push(make_pair(dist[e.to], e.to)); 
+            }
+        }
+    }
+    
+    // 結果出力
+    for (int v = 0; v < N; ++v) {
+        if (dist[v] < INF) cout << dist[v] << endl;
+        else cout << "INF" << endl;
+    }
+}
+</script>
+<!-- 例（同じ入力で 14.3 と 14.4 は同じ出力。-inf は始点を 1 にした入力で、頂点 0 へは行けないので INF と出る。out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "14.3", "code": "14.3", "in": "6 9 0\n0 1 3\n0 2 5\n1 2 1\n2 1 4\n1 3 6\n2 4 2\n3 5 1\n4 3 2\n4 5 7\n", "out": "0\n3\n4\n8\n6\n9\n" },
+  { "id": "14.3-inf", "code": "14.3", "in": "6 9 1\n0 1 3\n0 2 5\n1 2 1\n2 1 4\n1 3 6\n2 4 2\n3 5 1\n4 3 2\n4 5 7\n", "out": "INF\n0\n1\n5\n3\n6\n" },
+  { "id": "14.4", "code": "14.4", "in": "6 9 0\n0 1 3\n0 2 5\n1 2 1\n2 1 4\n1 3 6\n2 4 2\n3 5 1\n4 3 2\n4 5 7\n", "out": "0\n3\n4\n8\n6\n9\n" },
+  { "id": "14.4-inf", "code": "14.4", "in": "6 9 1\n0 1 3\n0 2 5\n1 2 1\n2 1 4\n1 3 6\n2 4 2\n3 5 1\n4 3 2\n4 5 7\n", "out": "INF\n0\n1\n5\n3\n6\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = { '14.3': A.src('src-14-3'), '14.4': A.src('src-14-4') };
+  const C3 = A.caseOf('14.3'), C3i = A.caseOf('14.3-inf'), C4 = A.caseOf('14.4'), C4i = A.caseOf('14.4-inf');
+  const INF = Math.pow(2, 60);                      // 6 行め（14.3）・7 行め（14.4）の 1LL << 60
+  const D = (x) => (x == null ? null : x >= INF ? 'INF' : x);
+  // 行番号が本のコードと合っているかを確かめる（合わなければ console.error）
+  const LN = (code, n, re) => { if (!re.test(SRC[code].lines[n - 1] || '')) console.error('[algo] code ' + code + ' の ' + n + ' 行めが ' + re + ' に合わない'); return n; };
+  const L3 = {
+    used: LN('14.3', 41, /^\s*vector<bool> used\(N, false\);/), dist: LN('14.3', 42, /^\s*vector<long long> dist\(N, INF\);/), src: LN('14.3', 43, /^\s*dist\[s\] = 0;/),
+    iter: LN('14.3', 44, /^\s*for \(int iter = 0; iter < N; \+\+iter\) \{/), md: LN('14.3', 46, /^\s*long long min_dist = INF;/), mv: LN('14.3', 47, /^\s*int min_v = -1;/),
+    vloop: LN('14.3', 48, /^\s*for \(int v = 0; v < N; \+\+v\) \{/), cmp: LN('14.3', 49, /^\s*if \(!used\[v\] && dist\[v\] < min_dist\) \{/),
+    setmd: LN('14.3', 50, /^\s*min_dist = dist\[v\];/), setmv: LN('14.3', 51, /^\s*min_v = v;/), chk: LN('14.3', 56, /^\s*if \(min_v == -1\) break;/),
+    eloop: LN('14.3', 59, /^\s*for \(auto e : G\[min_v\]\) \{/), relax: LN('14.3', 60, /^\s*chmin\(dist\[e\.to\], dist\[min_v\] \+ e\.w\);/),
+    usedset: LN('14.3', 62, /^\s*used\[min_v\] = true;/), oloop: LN('14.3', 66, /^\s*for \(int v = 0; v < N; \+\+v\) \{/),
+    ocmp: LN('14.3', 67, /^\s*if \(dist\[v\] < INF\) cout << dist\[v\] << endl;/), oinf: LN('14.3', 68, /^\s*else cout << "INF" << endl;/)
+  };
+  const L4 = {
+    dist: LN('14.4', 42, /^\s*vector<long long> dist\(N, INF\);/), src: LN('14.4', 43, /^\s*dist\[s\] = 0;/), que: LN('14.4', 46, /^\s*priority_queue<pair<long long, int>,/),
+    push0: LN('14.4', 49, /^\s*que\.push\(make_pair\(dist\[s\], s\)\);/), wloop: LN('14.4', 52, /^\s*while \(!que\.empty\(\)\) \{/),
+    top1: LN('14.4', 55, /^\s*int v = que\.top\(\)\.second;/), top2: LN('14.4', 56, /^\s*long long d = que\.top\(\)\.first;/), pop: LN('14.4', 57, /^\s*que\.pop\(\);/),
+    stale: LN('14.4', 60, /^\s*if \(d > dist\[v\]\) continue;/), eloop: LN('14.4', 63, /^\s*for \(auto e : G\[v\]\) \{/),
+    relax: LN('14.4', 64, /^\s*if \(chmin\(dist\[e\.to\], dist\[v\] \+ e\.w\)\) \{/), push: LN('14.4', 66, /^\s*que\.push\(make_pair\(dist\[e\.to\], e\.to\)\);/),
+    oloop: LN('14.4', 72, /^\s*for \(int v = 0; v < N; \+\+v\) \{/), ocmp: LN('14.4', 73, /^\s*if \(dist\[v\] < INF\) cout << dist\[v\] << endl;/), oinf: LN('14.4', 74, /^\s*else cout << "INF" << endl;/)
+  };
+
+  /* ============================================================
+     入力（例の in）から、頂点数・辺数・始点・辺を読む。図の頂点と辺は、ここから決める（値の出どころを 1 つにする）
+     ============================================================ */
+  function parse(c) {
+    const io = A.cin(c.in), N = io.int(), M = io.int(), s = io.int(), E = [];
+    for (let i = 0; i < M; i++) E.push([io.int(), io.int(), io.int()]);
+    return { N, M, s, E };
+  }
+  const P0 = parse(C3), P1 = parse(C3i);
+  const N = P0.N, M = P0.M, EDGES = P0.E;
+  [[C4, 14.4, 0], [C3i, 14.3, 1], [C4i, 14.4, 1]].forEach(([c, code, s]) => {
+    const p = parse(c);
+    if (p.N !== N || p.M !== M || JSON.stringify(p.E) !== JSON.stringify(EDGES) || p.s !== s) console.error('[algo] 例 ' + c.id + ' の頂点・辺・始点が違う');
+  });
+  // G[v]: v から出る辺（行き先 to・重み w・入力の何本めか j）。辺を入力の順に足したもの
+  const ADJ = Array.from({ length: N }, () => []);
+  EDGES.forEach(([a, b, w], j) => ADJ[a].push({ to: b, w, j }));
+
+  /* ============================================================
+     追跡 1: code 14.3 の main（41〜69 行め）を 1 行ずつ写したもの
+     状態: iter・v・min_dist・min_v 変数、e 辺（to・w・j）、ej 見ている辺の入力の番号、dist・used 配列、
+           out 標準出力、order 使用済みにした順（図のための記録。コードの変数ではない）
+     ============================================================ */
+  function run143(c, P) {
+    const T = A.trace({ src: P.s, iter: null, v: null, min_dist: null, min_v: null, e: null, ej: -1, dist: null, used: null, out: '', order: [] });
+    T.ev(L3.used, (s) => { s.used = Array(N).fill(false); }, { op: 'used0' });
+    T.ev(L3.dist, (s) => { s.dist = Array(N).fill(INF); }, { op: 'dist0' });
+    T.ev(L3.src, (s) => { s.dist[P.s] = 0; }, { op: 'src', v: P.s }); T.tag('src');
+    for (let it = 0; ; ++it) {
+      const go = it < N;
+      // for 文の頭。本体で宣言した min_dist・min_v と、辺の e は、ここでは無い
+      T.ev(L3.iter, (s) => { s.iter = go ? it : null; s.v = null; s.min_dist = null; s.min_v = null; s.e = null; s.ej = -1; }, { op: go ? 'iter' : 'iterexit', it });
+      T.tag('it' + it);
+      if (!go) break;
+      T.ev(L3.md, (s) => { s.min_dist = INF; }, { op: 'md' });
+      T.ev(L3.mv, (s) => { s.min_v = -1; }, { op: 'mv0' });
+      for (let v = 0; ; ++v) {
+        const g = v < N;
+        T.ev(L3.vloop, (s) => { s.v = g ? v : null; }, { op: g ? 'vloop' : 'vexit', v });
+        if (!g) break;
+        const yes = !T.s.used[v] && T.s.dist[v] < T.s.min_dist;
+        T.ev(L3.cmp, null, { op: 'vcmp', v, yes });
+        if (yes) {
+          T.ev(L3.setmd, (s) => { s.min_dist = s.dist[v]; }, { op: 'setmd', v });
+          T.ev(L3.setmv, (s) => { s.min_v = v; }, { op: 'setmv', v });
+        }
+      }
+      const mv = T.s.min_v, none = mv === -1;
+      T.ev(L3.chk, null, { op: 'chk', yes: none, mv });
+      if (none) { T.ev(L3.chk, null, { op: 'brk' }); T.tag('brk'); break; }
+      for (let k = 0; ; ++k) {
+        const g = k < ADJ[mv].length, e = ADJ[mv][k];
+        T.ev(L3.eloop, (s) => { s.e = g ? e : null; s.ej = g ? e.j : -1; }, { op: g ? 'eloop' : 'eexit', mv, k });
+        if (!g) break;
+        const nd = T.s.dist[mv] + e.w, old = T.s.dist[e.to], upd = old > nd;
+        T.ev(L3.relax, (s) => { if (upd) s.dist[e.to] = nd; }, { op: 'relax', mv, to: e.to, w: e.w, nd, old, upd });
+      }
+      T.ev(L3.usedset, (s) => { s.used[mv] = true; s.order.push(mv); }, { op: 'used', mv });
+      T.tag('it' + it + ':end');
+    }
+    // 結果出力（break で出たときも、for 文を出てからここへ来る。本体の変数と iter は、ここでは無い）
+    for (let v = 0; ; ++v) {
+      const g = v < N;
+      T.ev(L3.oloop, (s) => { s.iter = null; s.min_dist = null; s.min_v = null; s.e = null; s.ej = -1; s.v = g ? v : null; }, { op: g ? 'oloop' : 'oexit', v });
+      if (!g) break;
+      const fin = T.s.dist[v] < INF;
+      T.ev(L3.ocmp, fin ? (s) => { s.out += s.dist[v] + '\n'; } : null, { op: fin ? 'oprint' : 'ocmp', v, fin });
+      if (!fin) T.ev(L3.oinf, (s) => { s.out += 'INF\n'; }, { op: 'oinf', v });
+    }
+    T.tag('out');
+    A.check('code 14.3（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+  const T3 = run143(C3, P0), T3i = run143(C3i, P1);
+  // 調整役が Python で確かめた使用済みになる順と、各回の後の dist
+  A.check('code 14.3 の使用済みになる順', T3.s.order.join(','), '0,1,2,4,3,5');
+  [['it0:end', '0,3,5,INF,INF,INF'], ['it1:end', '0,3,4,9,INF,INF'], ['it2:end', '0,3,4,9,6,INF'], ['it3:end', '0,3,4,8,6,13'], ['it4:end', '0,3,4,8,6,9'], ['it5:end', '0,3,4,8,6,9']]
+    .forEach(([tag, want]) => A.check('code 14.3 の ' + tag + ' の dist', T3.evs[T3.at(tag)].s.dist.map(D).join(','), want));
+
+  /* ============================================================
+     追跡 2: code 14.4 の main（42〜75 行め）を 1 行ずつ写したもの
+     状態: v・d 変数、e 辺、ej、dist 配列、que 中身（[d, v] を取り出す順＝小さい順に並べたもの）、
+           fix 確定した頂点（図のための記録。取り出した d が dist[v] と等しい頂点）、pops 取り出した組、out 標準出力
+     ============================================================ */
+  const sortQ = (q) => q.sort((a, b) => a[0] - b[0] || a[1] - b[1]);   // pair の大小（first、同じなら second）。greater を渡したので小さい順に出る
+  function run144(c, P) {
+    const T = A.trace({ src: P.s, v: null, d: null, e: null, ej: -1, dist: null, que: [], fix: Array(N).fill(false), pops: [], pushes: 0, out: '' });
+    T.ev(L4.dist, (s) => { s.dist = Array(N).fill(INF); }, { op: 'dist0' });
+    T.ev(L4.src, (s) => { s.dist[P.s] = 0; }, { op: 'src', v: P.s });
+    T.ev(L4.que, null, { op: 'quedecl' });
+    T.ev(L4.push0, (s) => { s.que.push([s.dist[P.s], P.s]); sortQ(s.que); s.pushes++; }, { op: 'push', d: 0, to: P.s }); T.tag('prep');
+    for (let k = 0; ; ++k) {
+      const go = T.s.que.length > 0;
+      T.ev(L4.wloop, (s) => { s.v = null; s.d = null; s.e = null; s.ej = -1; }, { op: go ? 'wloop' : 'wexit', k });
+      if (!go) { T.tag('wexit'); break; }
+      const [d, v] = T.s.que[0];
+      T.ev(L4.top1, (s) => { s.v = v; }, { op: 'top1', v, d });
+      T.ev(L4.top2, (s) => { s.d = d; }, { op: 'top2', v, d });
+      T.ev(L4.pop, (s) => { s.que.shift(); s.pops.push([d, v]); }, { op: 'pop', v, d });
+      const stale = d > T.s.dist[v];
+      T.ev(L4.stale, (s) => { if (!stale) s.fix[v] = true; }, { op: 'stale', yes: stale, v, d });
+      if (!stale) {
+        for (let q = 0; ; ++q) {
+          const g = q < ADJ[v].length, e = ADJ[v][q];
+          T.ev(L4.eloop, (s) => { s.e = g ? e : null; s.ej = g ? e.j : -1; }, { op: g ? 'eloop' : 'eexit', v, k: q });
+          if (!g) break;
+          const nd = T.s.dist[v] + e.w, old = T.s.dist[e.to], upd = old > nd;
+          T.ev(L4.relax, (s) => { if (upd) s.dist[e.to] = nd; }, { op: 'relax', v, to: e.to, w: e.w, nd, old, upd });
+          if (upd) T.ev(L4.push, (s) => { s.que.push([nd, e.to]); sortQ(s.que); s.pushes++; }, { op: 'push', d: nd, to: e.to });
+        }
+      }
+      T.tag('p' + k + ':end');
+    }
+    for (let v = 0; ; ++v) {
+      const g = v < N;
+      T.ev(L4.oloop, (s) => { s.v = g ? v : null; }, { op: g ? 'oloop' : 'oexit', v });
+      if (!g) break;
+      const fin = T.s.dist[v] < INF;
+      T.ev(L4.ocmp, fin ? (s) => { s.out += s.dist[v] + '\n'; } : null, { op: fin ? 'oprint' : 'ocmp', v, fin });
+      if (!fin) T.ev(L4.oinf, (s) => { s.out += 'INF\n'; }, { op: 'oinf', v });
+    }
+    T.tag('out');
+    A.check('code 14.4（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+  const T4 = run144(C4, P0), T4i = run144(C4i, P1);
+  A.check('code 14.4 の取り出した組', T4.s.pops.map((p) => '(' + p + ')').join(' '), '(0,0) (3,1) (4,2) (5,2) (6,4) (8,3) (9,3) (9,5) (13,5)');
+  A.check('code 14.4 の que に入れた回数', T4.s.pushes, 9);
+  const MAXQ = Math.max(...T4.evs.map((e) => e.s.que.length));   // que の中身の最大（箱の数に使う）
+  // 14.3 と 14.4 の dist は同じになる（始点が 0 の例と 1 の例）
+  A.check('code 14.3 と 14.4 の最後の dist（始点 0）', T3.s.dist.map(D).join(','), T4.s.dist.map(D).join(','));
+  A.check('code 14.3 と 14.4 の最後の dist（始点 1）', T3i.s.dist.map(D).join(','), T4i.s.dist.map(D).join(','));
+
+  /* ============================================================
+     図の部品: グラフ（頂点の位置は docs/algo-parts.html の場面4 と同じ並び）
+     ============================================================ */
+  // 頂点の位置（左上を原点にした相対位置）と、頂点のそばの字（距離）を置く側。1・3 は下へ向かう辺と重ならないよう、字を上に置く
+  const GBASE = [[0, 140, 'left'], [190, 0, 'above'], [190, 280, 'below'], [410, 0, 'above'], [410, 280, 'below'], [610, 140, 'right']];
+  if (GBASE.length !== N) console.error('[algo] 頂点の位置の数 ' + GBASE.length + ' が N = ' + N + ' と違う');
+  /* o: { r, cls（頂点の字）, scls（頂点のそばの字）, wcls（重みの字） } */
+  function makeGraph(g, ox, oy, sc, o) {
+    o = Object.assign({ r: 16, cls: 't-lg', scls: 't-md', wcls: 't-sm' }, o || {});
+    const nodes = GBASE.map(([x, y, sp], id) => ({ id, x: ox + x * sc, y: oy + y * sc, sp }));
+    const edges = EDGES.map(([u, v, w]) => ({ u, v, w }));
+    const G = A.graph(g, { nodes, edges, directed: true, r: o.r, cls: o.cls, scls: o.scls, wcls: o.wcls });
+    /* fn: { node(v) → 印, edge(j) → 印, sub(v) → 頂点のそばの字, subCls(v) } */
+    G.paint = (fn) => {
+      const ns = {}, es = {};
+      for (let v = 0; v < N; v++) ns[v] = { kind: fn.node(v), sub: fn.sub ? fn.sub(v) : '', subCls: fn.subCls ? fn.subCls(v) : '' };
+      for (let j = 0; j < M; j++) es[j] = { kind: fn.edge ? fn.edge(j) : '' };
+      G.set({ nodes: ns, edges: es });
+    };
+    // 始点の印 s（頂点の上）
+    const ts = S.text(0, 0, 's', { cls: 't-c t-mono t-md t-d t-b' }, G.g);
+    G.tag = (id) => {
+      ts.style.display = id == null ? 'none' : '';
+      if (id != null) { const p = G.pos(id); ts.setAttribute('x', p[0]); ts.setAttribute('y', p[1] - o.r - 6); }
+    };
+    G.tag(null);
+    return G;
+  }
+  // 始点 0 から頂点 v までの最短の道（頂点の列と辺の列）。14.3 の緩和で dist を縮めた辺をたどる
+  const PAR = {};
+  T3.evs.forEach((e) => { if (e.op === 'relax' && e.upd) PAR[e.to] = { u: e.mv, j: e.s.ej }; });
+  function pathTo(v) {
+    const nodes = [v], edges = [];
+    while (PAR[nodes[nodes.length - 1]]) { const p = PAR[nodes[nodes.length - 1]]; edges.push(p.j); nodes.push(p.u); }
+    return { nodes, edges };
+  }
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace({ k: 0, ne: 0, mode: 0, show: false });
+  IO.ev(null, (s) => { s.k = 3; }, { op: 'hdr' }); IO.tag('hdr');
+  EDGES.forEach((e, j) => IO.ev(null, (s) => { s.k = 3 + 3 * (j + 1); s.ne = j + 1; }, { op: 'edge', j }));
+  IO.tag('edges');
+  IO.ev(null, (s) => { s.show = true; }, { op: 'out' }); IO.tag('out');
+  IO.ev(null, (s) => { s.mode = 1; s.show = false; }, { op: 'edit' });
+  IO.ev(null, (s) => { s.show = true; }, { op: 'out' }); IO.tag('inf');
+  const LAY1 = {
+    wide: { w: 960, inp: [30, 50, 250, 336, 19, 30, 't-xl'], gr: [340, 80, 0.88, 19, 't-xl'], out: [340, 392, 300, 152, 22] },
+    tall: { w: 500, inp: [10, 10, 220, 292, 15, 26, 't-lg'], gr: [34, 330, 0.7, 16, 't-lg'], out: [244, 10, 246, 172, 24] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY1.tall : LAY1.wide;
+    V.inp = A.term(g, L.inp[0], L.inp[1], L.inp[2], L.inp[3], '標準入力', { cls: L.inp[6], fs: L.inp[4], lh: L.inp[5] });
+    // 行ごとの名前（入力の右端）。1 行め以外は何本めの辺か
+    const y0 = L.inp[1] + 22 + L.inp[4];
+    for (let r = 0; r < M + 1; r++) S.text(L.inp[0] + L.inp[2] - 10, y0 + r * L.inp[5], r === 0 ? 'N・M・s' : r + ' 本め', { cls: 't-end t-sm t-dim' }, g);
+    V.gr = makeGraph(g, L.gr[0], L.gr[1], L.gr[2], { r: L.gr[3], cls: L.gr[4] });
+    V.out = A.term(g, L.out[0], L.out[1], L.out[2], L.out[3], '標準出力', { cls: 't-lg', fs: 15, lh: L.out[4] });
+    // 出力の行ごとの名前（何番の頂点の距離か）
+    const oy = L.out[1] + 22 + 15;
+    V.olab = [];
+    for (let v = 0; v < N; v++) V.olab.push(S.text(L.out[0] + 70, oy + v * L.out[4], '頂点 ' + v + ' の距離', { cls: 't-sm t-dim' }, g));
+    V.L = L;
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.gr[1] + 280 * L.gr[2] + L.gr[3] + 34));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s, cs = s.mode ? C3i : C3, P = s.mode ? P1 : P0;
+    V.inp.set(cs.in).read(s.k, -1);
+    const lit = cur.op === 'hdr' ? [0, 1, 2] : cur.op === 'edge' ? [3 + 3 * cur.j, 4 + 3 * cur.j, 5 + 3 * cur.j] : cur.op === 'edit' ? [2] : [];
+    lit.forEach((t) => { const tk = V.inp.tok(t); if (tk) tk.el.setAttribute('class', 't-x t-b'); });
+    V.out.set(s.show ? cs.out : '');
+    V.olab.forEach((t, v) => { t.style.display = s.show ? '' : 'none'; });
+    const path = s.show && !s.mode ? pathTo(3) : { nodes: [], edges: [] };
+    if (s.show && !s.mode) { const tk = V.out.tok(3); if (tk) tk.el.setAttribute('class', 't-x t-b'); }
+    if (s.show && s.mode) { const tk = V.out.tok(0); if (tk) tk.el.setAttribute('class', 't-x t-b'); }
+    const ca = cur.op === 'edge' ? EDGES[cur.j] : [];
+    V.gr.paint({
+      node: (v) => (s.mode && v === 0 ? 'dim' : path.nodes.indexOf(v) >= 0 ? 'hit' : ca.indexOf(v) >= 0 && ca.indexOf(v) < 2 ? 'cur' : ''),
+      edge: (j) => (j >= s.ne ? 'dim' : s.mode && EDGES[j][0] === 0 ? 'dim' : path.edges.indexOf(j) >= 0 ? 'hit' : cur.op === 'edge' && cur.j === j ? 'cur' : 'done')
+    });
+    V.gr.tag(s.k > 0 ? P.s : null);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.6, tall: true,
+    steps: [
+      { where: '1 行め', title: '頂点数 N・辺数 M・始点 s', to: 'hdr', per: 1.0,
+        text: '1 行めの {d|6} は頂点の数 N、{d|9} は辺の数 M、{d|0} は始点 s。頂点には 0〜5 の番号が付き、辺は 2 行めから 9 行続く。始点からの最短距離が出力で求める値で、頂点 0〜5 の分が 1 行ずつ、6 行並ぶ。' },
+      { where: '2〜10 行め', title: '1 行が重み付きの 1 本の辺', to: 'edges',
+        text: '続く 9 行が辺で、1 行の a・b・w は「a から b へ向かう重み w の辺」を表す。向きがあるので、「1 2 1」と「2 1 4」は 1 と 2 を結ぶ逆向きの別の辺で、重みも 1 と 4 で別々に付く。' },
+      { where: '出力', title: '頂点ごとの最短距離', to: 'out', per: 1.0,
+        text: '出力は、頂点 0 から順に、始点からの最短距離を 1 行ずつ。頂点 3 の {x|8} は、0→1→2→4→3 と進む 3 + 1 + 2 + 2。辺の重みの和が最小の道が、最短の道である。' },
+      { where: '別の入力', title: '行けない頂点は INF', to: 'inf', per: 1.2,
+        text: '始点を {x|1} にすると、頂点 0 へ向かう辺は無いので、0 へは行けない。0 の距離は INF のままで、出力には数の代わりに INF と出る。始点 1 の出力は、INF・0・1・5・3・6 の 6 行になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で解く（14.3 の追跡のうち、始める・最小を選ぶ・辺を縮める だけを見せる。選んだ時点で確定とみなす）
+     ============================================================ */
+  // 確定した頂点（確定した順）。選んだ頂点は、選んだ時点で確定している（used を true にする 62 行めは、緩和の後にある）
+  const fixedOf = (s) => s.order.concat(s.min_v != null && s.min_v >= 0 && s.order.indexOf(s.min_v) < 0 ? [s.min_v] : []);
+  const dTxt = (x) => (x >= INF ? '∞' : String(x));
+  const LAY2 = {
+    wide: { w: 960, say: [40, 14, 880, 72], gr: [60, 154, 1.08, 20, 't-xl', 't-lg'], fx: [806, 190, 64, 40] },
+    tall: { w: 500, say: [10, 10, 480, 72], gr: [52, 138, 0.66, 16, 't-lg', 't-md'], fx: [100, 396, 56, 36] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY2.tall : LAY2.wide;
+    V.say = A.say(g, ...L.say, 'いまの操作', { lines: 2, cls: 't-lg' });
+    V.gr = makeGraph(g, L.gr[0], L.gr[1], L.gr[2], { r: L.gr[3], cls: L.gr[4], scls: L.gr[5] });
+    V.gr.tag(P0.s);
+    // 確定した順の表。広い画面は縦（頂点と距離の 2 列）、縦長の図は横（2 行）
+    const fx = L.fx;
+    if (tall) {
+      S.text(10, fx[1] - 14, '確定した順', { cls: 't-md t-mid' }, g);
+      V.fx = A.grid(g, fx[0], fx[1], 2, N, { w: fx[2], h: fx[3], gap: 3, rowNames: ['頂点', '距離'], cls: 't-lg', hcls: 't-sm t-mid' });
+      V.put = (k, v, d) => { V.fx.val(0, k, v).val(1, k, d); };
+      V.mark = (k, kind) => { V.fx.mark(0, k, kind).mark(1, k, kind); };
+    } else {
+      S.text(fx[0] - 40, fx[1] - 38, '確定した順', { cls: 't-md t-mid' }, g);
+      V.fx = A.grid(g, fx[0], fx[1], N, 2, { w: fx[2], h: fx[3], gap: 3, rowNames: [1, 2, 3, 4, 5, 6], colNames: ['頂点', '距離'], cls: 't-lg', hcls: 't-sm t-mid' });
+      V.put = (k, v, d) => { V.fx.val(k, 0, v).val(k, 1, d); };
+      V.mark = (k, kind) => { V.fx.mark(k, 0, kind).mark(k, 1, kind); };
+    }
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(fx[1] + 2 * (fx[3] + 3) + 12));
+    return V;
+  }
+  function sayHand(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'src': return '始点 ' + ev.v + ' の距離を 0 にする\nほかの頂点は ∞（まだ行き方が分からない）';
+      case 'chk': return '未確定で距離が最小の頂点は ' + ev.mv + '（距離 ' + dTxt(s.dist[ev.mv]) + '）\n' + ev.mv + ' を確定する';
+      case 'relax': {
+        const old = dTxt(ev.old);
+        return '辺 ' + ev.mv + ' → ' + ev.to + '（重み ' + ev.w + '）を使うと、' + ev.to + ' までは ' + dTxt(s.dist[ev.mv]) + ' + ' + ev.w + ' = ' + ev.nd + '\n' +
+          (ev.upd ? '今の ' + old + ' より小さいので、' + ev.to + ' の距離を ' + ev.nd + ' に縮める' : '今の ' + old + ' 以上なので、' + ev.to + ' の距離は ' + old + ' のまま');
+      }
+    }
+    return '';
+  }
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.5, s = done ? cur.s : prev.s, fx = fixedOf(s);
+    const upd = done && cur.op === 'relax' && cur.upd ? cur.to : -1;
+    V.gr.paint({
+      node: (v) => (fx.indexOf(v) >= 0 ? (v === s.min_v ? 'cur' : 'hit') : ''),
+      edge: (j) => (cur.op === 'relax' && cur.s.ej === j ? 'cur' : ''),
+      sub: (v) => dTxt(s.dist[v]),
+      subCls: (v) => (v === upd ? 't-x t-b' : fx.indexOf(v) >= 0 ? 't-d t-b' : '')
+    });
+    for (let k = 0; k < N; k++) {
+      V.put(k, k < fx.length ? fx[k] : '', k < fx.length ? s.dist[fx[k]] : '');
+      V.mark(k, k >= fx.length ? '' : k === fx.length - 1 && cur.op === 'chk' ? 'cur' : 'hit');
+    }
+    V.say.set(sayHand(cur));
+  }
+  const s2 = A.scene({
+    trace: T3, per: 1.0, tall: true,
+    only: (e) => e.op === 'src' || (e.op === 'chk' && !e.yes) || e.op === 'relax',
+    steps: [
+      { where: '始める', title: '始点だけ 0、ほかは ∞', to: 'src',
+        text: '始点 0 の距離は {d|0} と決まっている。ほかの頂点は、まだ行き方が分からないので ∞ とする。ここから、未確定で距離が最小の頂点を確定し、その辺で距離を縮める、をくり返す。全頂点が確定したら終わる。' },
+      { where: '1 回め', title: '最小の 0 を確定し、辺を使う', to: 'it0:end',
+        text: '未確定で最小なのは距離 0 の頂点 0 で、これを確定する。0 から出る辺で、1 は 0 + 3 = {x|3}、2 は 0 + 5 = {x|5} に縮める。3・4・5 は ∞ のまま。この縮める操作を緩和という。' },
+      { where: '2 回め', title: '遠回りのほうが近い', to: 'it1:end',
+        text: '次に最小なのは距離 3 の頂点 1 で、確定する。1 から 2 へは 3 + 1 = {x|4} で、今の 5 より小さいので縮める。直通の辺 0→2 より、1 を通るほうが近い。3 は 9 になる。' },
+      { where: '3 回め', title: '縮まない辺は何もしない', to: 'it2:end',
+        text: '次は距離 4 の頂点 2。2 から 1 へは 4 + 4 = 8 で、確定済みの 1 の距離 3 より大きいので縮めない。2 から 4 へは 4 + 2 = {x|6} で、∞ より小さいので縮める。' },
+      { where: '4 回め', title: '4 を確定、3 がさらに縮む', to: 'it3:end',
+        text: '次は距離 6 の頂点 4 を確定する。4 から 3 へは 6 + 2 = {x|8} で、今の 9 より小さいので縮める。4 から 5 へは 6 + 7 = {x|13} で、∞ より小さいので縮める。' },
+      { where: '5・6 回め', title: '残りを確定して終わり', to: 'it5:end',
+        text: '次は距離 8 の頂点 3 で、3 から 5 へは 8 + 1 = {x|9} と、13 より小さいので縮める。最後に距離 9 の頂点 5 を確定する。出る辺は無く、全頂点が確定して、距離は出力と同じになる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     コードの場面に共通のもの
+     ============================================================ */
+  // 板に出す行。14.3 は 41〜63（準備と選ぶ・緩和する）と 65〜69（出力）、14.4 は 42〜49（準備）と 52〜69（くり返し）と 71〜75（出力）
+  const SHOW3 = { P: [[41, 63]], O: [[65, 69]] };
+  const SHOW4 = { I: [[42, 49]], L: [[52, 69]], O: [[71, 75]] };
+  const LAYC = {
+    wide: { w: 960, gr: [20, 44, 0.56, 15], out: [388, 14, 68, 136], gd: [56, 258, 56], vars: [14, 340], say: [14, 456, 442, 70], q: [56, 330], vars4: [14, 390], say4: [14, 460, 442, 70], code: [466, 14, 488] },
+    tall: { w: 500, gr: [28, 44, 0.62, 15], out: [430, 14, 62, 136], gd: [64, 266, 64], vars: [10, 348], say: [10, 462, 480, 70], q: [64, 336], vars4: [10, 396], say4: [10, 470, 480, 70], code: [6, 556, 488] }
+  };
+  // 板を作る（段階ごとに切り替える。縦読みの図の高さは、見せる板に合わせる）
+  function makeBoards(g, L, code, SHOW, tall, V) {
+    V.boards = {}; V.hh = {};
+    Object.keys(SHOW).forEach((k) => {
+      V.boards[k] = A.code(g, ...L.code, SRC[code], { title: 'codes/' + LIST.file(code), cls: 't-lg', lh: 18, show: SHOW[k] });
+      V.hh[k] = Math.ceil(L.code[1] + V.boards[k].h + 8);
+      if (!tall && L.code[1] + V.boards[k].h > 556) console.error('[algo] code ' + code + ' の板 ' + k + ' が図の高さ（560）からはみ出す: ' + Math.round(L.code[1] + V.boards[k].h));
+    });
+    V.svg = g; V.tall = tall; V.L = L;
+    return V;
+  }
+  function showBoard(V, bd, line) {
+    Object.keys(V.boards).forEach((k) => { V.boards[k].g.style.display = k === bd ? '' : 'none'; });
+    if (V.tall) { const vb = '0 0 ' + V.L.w + ' ' + V.hh[bd]; if (V.svg.getAttribute('viewBox') !== vb) V.svg.setAttribute('viewBox', vb); }
+    if (line != null && V.boards[bd].y(line) == null) console.error('[algo] ' + line + ' 行めが板 ' + bd + ' に無い');
+    V.boards[bd].at(line);
+  }
+  // 「v 回めの for 文の頭」の言い方（int v = 0 か ++v と、v < N の判定）
+  const headSay = (name, k, n, go) => (k === 0 && go ? name + ' = 0  → 0 < ' + n + ' は true' : '++' + name + ' で ' + name + ' = ' + k + '  → ' + k + ' < ' + n + ' は ' + go);
+
+  /* ============================================================
+     場面3 最小を探す（code 14.3）
+     ============================================================ */
+  function setupC3(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAYC.tall : LAYC.wide;
+    V.gr = makeGraph(g, L.gr[0], L.gr[1], L.gr[2], { r: L.gr[3], cls: 't-md', wcls: 't-sm' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-md', fs: 12.5, lh: 15 });
+    V.gd = A.grid(g, L.gd[0], L.gd[1], 2, N, { w: L.gd[2], h: 30, gap: 3, rowNames: ['dist', 'used'], colNames: [0, 1, 2, 3, 4, 5], cls: 't-md', hcls: 't-sm t-mid t-mono' });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], ['iter', 'v', 'min_dist', 'min_v', ['to', 'e.to'], ['w', 'e.w']], { cols: 2, cw: tall ? 236 : 214, nw: 74, gx: 8, h: 30, cls: 't-lg', ncls: 't-md' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2, cls: 't-md' });
+    makeBoards(g, L, '14.3', SHOW3, tall, V);
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + V.hh.P);
+    return V;
+  }
+  function sayC3(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'used0': return 'vector<bool> used(N, false)\n→ used は ' + N + ' 個とも false';
+      case 'dist0': return 'vector<long long> dist(N, INF)\n→ dist は ' + N + ' 個とも INF';
+      case 'src': return 'dist[s] = 0\n→ dist[' + ev.v + '] = 0';
+      case 'iter': return headSay('iter', s.iter, N, true);
+      case 'iterexit': return headSay('iter', N, N, false) + '\nループを出る';
+      case 'md': return 'min_dist = INF\n→ min_dist は INF';
+      case 'mv0': return 'min_v = -1\n→ まだ選んだ頂点は無い';
+      case 'vloop': return headSay('v', s.v, N, true);
+      case 'vexit': return headSay('v', N, N, false) + '\n頂点を全部見た。ループを出る';
+      case 'vcmp': return '!used[v] && dist[v] < min_dist\n→ ' + (s.used[ev.v] ? 'used[' + ev.v + '] は true なので、条件は false' : 'true && ' + D(s.dist[ev.v]) + ' < ' + D(s.min_dist) + ' は ' + ev.yes);
+      case 'setmd': return 'min_dist = dist[v]\n→ min_dist = ' + D(s.min_dist);
+      case 'setmv': return 'min_v = v\n→ min_v = ' + s.min_v;
+      case 'chk': return 'min_v == -1\n→ ' + s.min_v + ' == -1 は ' + ev.yes + (ev.yes ? '' : '。続ける');
+      case 'brk': return 'break\n→ for 文を出る';
+      case 'eloop': return 'for (auto e : G[min_v])\n→ e は G[' + ev.mv + '] の ' + (ev.k + 1) + ' つめ: to = ' + s.e.to + ', w = ' + s.e.w;
+      case 'eexit': return 'G[' + ev.mv + '] の辺を全部見た\n→ for 文を出る';
+      case 'relax': return 'chmin(dist[' + ev.to + '], dist[' + ev.mv + '] + ' + ev.w + ')\n→ ' + D(ev.old) + ' > ' + s.dist[ev.mv] + ' + ' + ev.w + ' は ' + ev.upd + (ev.upd ? '。dist[' + ev.to + '] = ' + ev.nd : '。変えない');
+      case 'used': return 'used[min_v] = true\n→ used[' + ev.mv + '] = true';
+      case 'oloop': return headSay('v', s.v, N, true);
+      case 'oexit': return headSay('v', N, N, false) + '\nループを出る';
+      case 'oprint': return 'dist[v] < INF なので cout << dist[v]\n→ ' + s.dist[ev.v] + ' を出す';
+      case 'ocmp': return 'dist[v] < INF\n→ INF < INF は false。else へ';
+      case 'oinf': return 'cout << "INF"\n→ INF を出す';
+    }
+    return '';
+  }
+  // 今の行が見ている dist と used のマス（d: dist の添字、u: used の添字）
+  function focus3(ev) {
+    switch (ev.op) {
+      case 'src': return { d: ev.v };
+      case 'vloop': case 'vcmp': case 'setmd': case 'setmv': return { d: ev.v, u: ev.v };
+      case 'relax': return { d: ev.to };
+      case 'used': return { u: ev.mv };
+      case 'oloop': case 'ocmp': case 'oprint': case 'oinf': return { d: ev.v };
+    }
+    return {};
+  }
+  const vals3 = (s) => ({ iter: s.iter, v: s.v, min_dist: D(s.min_dist), min_v: s.min_v, to: s.e ? s.e.to : null, w: s.e ? s.e.w : null });
+  function drawC3(V, cur, prev, f, info) {
+    const s = f >= 0.5 ? cur.s : prev.s, fc = focus3(cur);
+    showBoard(V, info.st.board, cur.line);
+    for (let j = 0; j < N; j++) {
+      const u = s.used ? s.used[j] : false;
+      V.gd.val(0, j, s.dist ? D(s.dist[j]) : '').val(1, j, s.used ? String(s.used[j]) : '');
+      V.gd.mark(0, j, fc.d === j ? 'cur' : u ? 'hit' : '').mark(1, j, fc.u === j ? 'cur' : u ? 'hit' : '');
+    }
+    V.gr.paint({ node: (v) => (s.used && s.used[v] ? 'hit' : v === s.min_v ? 'cur' : ''), edge: (j) => (j === s.ej ? 'cur' : '') });
+    V.gr.tag(s.src);
+    V.out.set(s.out);
+    V.say.set(sayC3(cur));
+    const vals = vals3(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(vals3(prev.s), vals, Object.keys(vals)) : []);
+  }
+  const only3 = (e) => e.op === 'chk' || e.op === 'relax' || e.op === 'used' || e.op === 'iterexit';
+  const s3 = A.scene({
+    trace: T3, per: 0.4, tall: true,
+    steps: [
+      { where: '41〜43 行め', title: 'used と dist を用意する', to: 'src', per: 0.9, board: 'P',
+        text: 'used は全部 false、dist は全部 INF で始め、43 行めで始点 s の dist を {d|0} にする。INF は 6 行めの 2^60 で、まだ行き方が分からない印。入力を読んで G を作る部分は省く。' },
+      { where: '44〜62 行め', title: '1 回め — 最小の 0 を選ぶ', to: 'it0:end', per: 0.4, board: 'P',
+        text: '48〜53 行めが全頂点を見て、未使用で dist 最小の min_v を選ぶ。INF 以外は 0 だけなので min_v = 0。59〜61 行めが 0 の辺を緩和して dist[1] = {x|3}、dist[2] = {x|5} にし、62 行めで used[0] を true にする。' },
+      { where: '2 回め', title: '2 回め — dist[2] が縮む', to: 'it1:end', per: 0.3, board: 'P',
+        text: '未使用で最小は dist[1] = 3 の 1。1 から 2 へは 3 + 1 = 4 で、chmin が dist[2] を 5 から {x|4} に縮める。3 へは 3 + 6 = 9。使用済みの 0 は、49 行めの !used[v] で飛ばされる。' },
+      { where: '3 回め', title: '3 回め — 縮まない辺', to: 'it2:end', per: 0.3, board: 'P',
+        text: '最小は dist[2] = 4 の 2。2 から 1 へは 4 + 4 = 8 で dist[1] = 3 より大きく、chmin は false を返して何もしない。2 から 4 へは {x|6} になる。' },
+      { where: '4〜6 回め', title: '4〜6 回め — 全部を使用済みに', to: 'it6', only: only3, per: 0.6, board: 'P',
+        text: '同じ手順で、4、3、5 の順に使用済みになる。4 の辺で dist[3] が 9 から 8、dist[5] が 13 になり、3 の辺で dist[5] が 9 に縮む。この段階は、56・60・62 行めだけを見せる。' },
+      { where: '44・66〜68 行め', title: '出力 — dist を順に出す', to: 'out', per: 0.4, board: 'O',
+        text: 'iter が N になって for 文を出ると、66〜68 行めが dist[v] を頂点 0 から順に出す。どれも INF 未満なので、出力は 0・3・4・8・6・9 の 6 行で、例の出力と同じになる。' },
+      { where: '別の入力・56 行め', title: '始点 1 — 行けない頂点で break', trace: T3i, from: 'it5', to: 'brk', per: 0.45, board: 'P',
+        text: '始点を 1 にすると、0 へ行く辺は無く、dist[0] は INF のまま。5 回の選択のあと、6 回めの探索では INF < INF が false で、min_v が -1 のまま。56 行めの {x|break} で for 文を出る。' },
+      { where: '別の入力・66〜68 行め', title: '行けない頂点は INF と出す', trace: T3i, to: 'out', per: 0.4, board: 'O',
+        text: 'dist[0] が INF なので、67 行めの条件 dist[v] < INF が false になり、68 行めが数の代わりに {x|INF} を出す。出力は INF・0・1・5・3・6 の 6 行になる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupC3(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawC3(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面4 ヒープで選ぶ（code 14.4）
+     ============================================================ */
+  function setupC4(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAYC.tall : LAYC.wide;
+    V.gr = makeGraph(g, L.gr[0], L.gr[1], L.gr[2], { r: L.gr[3], cls: 't-md', wcls: 't-sm' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-md', fs: 12.5, lh: 15 });
+    V.gd = A.grid(g, L.gd[0], L.gd[1], 1, N, { w: L.gd[2], h: 30, gap: 3, rowNames: ['dist'], colNames: [0, 1, 2, 3, 4, 5], cls: 't-md', hcls: 't-sm t-mid t-mono' });
+    V.q = A.cells(g, L.q[0], L.q[1], MAXQ + 1, { w: 80, h: 36, gap: 6, idx: false, name: 'que', cls: 't-md', ncls: 't-md' });
+    S.text(L.q[0] + 40, L.q[1] - 8, '先頭', { cls: 't-c t-sm t-mid' }, g);
+    V.vars = A.vars(g, L.vars4[0], L.vars4[1], ['v', 'd', ['to', 'e.to'], ['w', 'e.w']], { cols: 2, cw: tall ? 236 : 214, nw: 74, gx: 8, h: 30, cls: 't-lg', ncls: 't-md' });
+    V.say = A.say(g, ...L.say4, 'この行でしたこと', { lines: 2, cls: 't-md' });
+    makeBoards(g, L, '14.4', SHOW4, tall, V);
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + V.hh.L);
+    return V;
+  }
+  const pr = (q) => '(' + q[0] + ', ' + q[1] + ')';
+  function sayC4(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'dist0': return 'vector<long long> dist(N, INF)\n→ dist は ' + N + ' 個とも INF';
+      case 'src': return 'dist[s] = 0\n→ dist[' + ev.v + '] = 0';
+      case 'quedecl': return 'priority_queue<…, greater<…>> que\n→ 空の que。先頭が最小の組になる';
+      case 'push': return 'que.push(make_pair(dist[' + ev.to + '], ' + ev.to + '))\n→ ' + pr([ev.d, ev.to]) + ' を que に入れる';
+      case 'wloop': return '!que.empty()\n→ que は空でない（' + s.que.length + ' 個）ので true';
+      case 'wexit': return '!que.empty()\n→ que は空なので false。ループを出る';
+      case 'top1': return 'v = que.top().second\n→ 先頭は ' + pr([ev.d, ev.v]) + ' なので v = ' + ev.v;
+      case 'top2': return 'd = que.top().first\n→ d = ' + ev.d;
+      case 'pop': return 'que.pop()\n→ 先頭の ' + pr([ev.d, ev.v]) + ' を取り除く';
+      case 'stale': return 'd > dist[v]\n→ ' + ev.d + ' > ' + s.dist[ev.v] + ' は ' + ev.yes + (ev.yes ? '。continue で次へ' : '。辺を緩和する');
+      case 'eloop': return 'for (auto e : G[v])\n→ e は G[' + ev.v + '] の ' + (ev.k + 1) + ' つめ: to = ' + s.e.to + ', w = ' + s.e.w;
+      case 'eexit': return 'G[' + ev.v + '] の辺を全部見た\n→ for 文を出る';
+      case 'relax': return 'if (chmin(dist[' + ev.to + '], dist[' + ev.v + '] + ' + ev.w + '))\n→ ' + D(ev.old) + ' > ' + s.dist[ev.v] + ' + ' + ev.w + ' は ' + ev.upd + (ev.upd ? '。dist[' + ev.to + '] = ' + ev.nd : '。if の中は飛ばす');
+      case 'oloop': return headSay('v', s.v, N, true);
+      case 'oexit': return headSay('v', N, N, false) + '\nループを出る';
+      case 'oprint': return 'dist[v] < INF なので cout << dist[v]\n→ ' + s.dist[ev.v] + ' を出す';
+      case 'ocmp': return 'dist[v] < INF\n→ INF < INF は false。else へ';
+      case 'oinf': return 'cout << "INF"\n→ INF を出す';
+    }
+    return '';
+  }
+  function focus4(ev) {
+    switch (ev.op) {
+      case 'src': return ev.v;
+      case 'top1': case 'top2': case 'pop': case 'stale': return ev.v;
+      case 'relax': case 'push': return ev.to;
+      case 'oloop': case 'ocmp': case 'oprint': case 'oinf': return ev.v;
+    }
+    return -1;
+  }
+  const vals4 = (s) => ({ v: s.v, d: s.d, to: s.e ? s.e.to : null, w: s.e ? s.e.w : null });
+  function drawC4(V, cur, prev, f, info) {
+    const s = f >= 0.5 ? cur.s : prev.s, fd = focus4(cur);
+    showBoard(V, info.st.board, cur.line);
+    for (let j = 0; j < N; j++) V.gd.val(0, j, s.dist ? D(s.dist[j]) : '').mark(0, j, fd === j ? 'cur' : s.fix[j] ? 'hit' : '');
+    for (let i = 0; i < MAXQ + 1; i++) {
+      const has = i < s.que.length, q = s.que[i];
+      V.q.val(i, has ? pr(q) : '').mark(i, !has ? 'empty' : (cur.op === 'top1' || cur.op === 'top2') && i === 0 ? 'cur' : cur.op === 'push' && q[0] === cur.d && q[1] === cur.to ? 'cur' : '');
+    }
+    V.gr.paint({ node: (v) => (v === s.v ? 'cur' : s.fix[v] ? 'hit' : ''), edge: (j) => (j === s.ej ? 'cur' : '') });
+    V.gr.tag(s.src);
+    V.out.set(s.out);
+    V.say.set(sayC4(cur));
+    const vals = vals4(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(vals4(prev.s), vals, Object.keys(vals)) : []);
+  }
+  const s4 = A.scene({
+    trace: T4, per: 0.4, tall: true,
+    steps: [
+      { where: '42〜49 行め', title: 'dist と que を用意する', to: 'prep', per: 0.8, board: 'I',
+        text: '46〜48 行めの priority_queue は greater を渡してあるので、先頭が最小の組になる。組は (dist, 頂点)。49 行めで始点の {d|(0, 0)} を 1 つ入れて、準備が終わる。' },
+      { where: '52〜66 行め', title: '1 回め — 先頭を取り出す', to: 'p0:end', per: 0.45, board: 'L',
+        text: '55〜57 行めで先頭の (0, 0) を取り出す。0 の dist は 0 で d と等しく、60 行めを通る。0 の 2 本の辺が dist を縮め、66 行めで {x|(3, 1)} と {x|(5, 2)} が que に入る。' },
+      { where: '2 回め', title: '2 回め — 縮んだら組を足す', to: 'p1:end', per: 0.4, board: 'L',
+        text: '先頭は (3, 1)。1 から 2 へは 3 + 1 = 4 が今の 5 より小さく、dist[2] を 4 にして {x|(4, 2)} を、3 へは 9 で {x|(9, 3)} を足す。(5, 2) は que に残ったままで、古い組を消す処理は無い。' },
+      { where: '3 回め', title: '3 回め — 縮まなければ足さない', to: 'p2:end', per: 0.4, board: 'L',
+        text: '先頭は (4, 2)。2 から 1 へは 4 + 4 = 8 で dist[1] = 3 より大きく、chmin が false を返すので足さない。2 から 4 へは 6 に縮み、{x|(6, 4)} を足す。' },
+      { where: '4 回め・60 行め', title: '4 回め — 古い組は捨てる', to: 'p3:end', per: 0.6, board: 'L',
+        text: '先頭は (5, 2)。d = 5 は dist[2] = 4 より大きく、60 行めの条件が true なので continue で飛ばす。(5, 2) は、dist[2] が 5 だったときに足した古い組である。' },
+      { where: '5・6 回め', title: '(6, 4) と (8, 3) を取り出す', to: 'p5:end', per: 0.35, board: 'L',
+        text: '(6, 4) の 4 から、3 は 8 に縮み (8, 3) を、5 は 13 になり (13, 5) を足す。次の (8, 3) は有効で、3 から 5 は 9 に縮み、(9, 5) を足す。' },
+      { where: '7〜9 回め', title: '残りの 3 つ', to: 'wexit', per: 0.4, board: 'L',
+        text: '(9, 3) は d = 9 が dist[3] = 8 より大きい古い組で、捨てる。(9, 5) は有効で、5 から出る辺は無い。(13, 5) も古い組で、que が空になって終わる。' },
+      { where: '72〜74 行め', title: '出力は 14.3 と同じ', to: 'out', per: 0.4, board: 'O',
+        text: '終わった dist を頂点 0 から順に出す。出力は {x|0・3・4・8・6・9} の 6 行で、14.3 と同じになる。取り出した組は 9 つだが、使用済みにあたる有効な取り出しは 6 つ。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupC4(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawC4(ctx.state.V, cur, prev, f, info); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

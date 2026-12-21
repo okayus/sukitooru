@@ -27,7 +27,7 @@
 | 3（済み 2026-12-20） | binary-search-general、shooting-king、coins、interval-scheduling、multiple-array、linked-list |
 | 4（済み 2026-12-20） | doubly-linked-list、stack、queue、graph-input、heap、union-find |
 | 5（済み 2026-12-20） | insertion-sort、merge-sort、quick-sort、heap-sort、bucket-sort、dfs |
-| 6 | bfs、bipartite、topological-sort、tree-dfs、bellman-ford、dijkstra |
+| 6（済み 2026-12-21） | bfs、bipartite、topological-sort、tree-dfs、bellman-ford、dijkstra |
 | 7 | floyd-warshall、kruskal、ford-fulkerson、tree-dp |
 
 第1波は、6 人が並列に約 20〜25 分で作り終え、利用上限にはかからなかった（1 人あたり 27〜35 万トークン）。調整役が直したのは、gcd のまとめの言い過ぎ 1 文、loop-count の段階の本文の <code> 1 か所、pair-sum のタブ名（1280×688 で凡例が畳まれるのを減らす）だけだった。
@@ -62,14 +62,25 @@
 
 一覧（algo/index.html）の場面2（第8〜18章）は、32 ページを公開すると余りが −16px になった（見た目は切れず、verify は ✓）。残りの 10 ページはすべてこの場面の後半で、公開するたびに説明の行が増えるので、場面を第8〜12章（データ構造とソート）と第13〜18章（グラフ）に分けた（2026-12-20）。
 
+第6波は、bfs・bellman-ford・dijkstra の 3 人が途中で利用上限で止まり、上限が解けてから同じ担当に SendMessage で続けさせた（§1 の 4）。止まらなかった 3 人は約 17〜18 分（1 人あたり 31〜33 万トークン）で作り終えた。頼む前に `A.code` の `headGap` を足した。調整役が直したのは次のとおり。
+- 本の別のコードを確かめずに「同じ」と書いていた: tree-dfs の「code 10.3 と同じ読み方」（code 10.3 は `G[b].push_back(a)` をコメントにしてあり、有向で読む。無向の読み方として graph-input.html へのリンクにした）。
+- 図の動きとの食い違い: bfs の場面4 の「深さ優先は 3 から戻って、2 を 4 番めに訪れる」（3 の隣の 2 へそのまま進む）。bellman-ford の場面2 が、1 周めの辺をコードの調べる順と違う順に挙げていた（このページは、調べる順で dist の下がる周が変わることを見せる）。
+- 理由の抜け: bellman-ford のまとめの「先に書き換えた dist は同じ周の中ですぐ使われる。この例では dist[5] が下がるのは 2 周め」（2 周めになるのは、dist[3] が下がるのが 3 から出る辺を使った後だから）。
+- 図の説明に、板に出した行を書いた（bfs の図3、bellman-ford の図4）。topological-sort のまとめの、閉路の項目が指す場面を直した。
+- 同じ波のページへのリンクを受け取るときに張った（dijkstra と bellman-ford の用語表どうしと、dijkstra の場面3 の補足から bellman-ford の場面3（code 14.1）。dijkstra の用語表から bfs、bfs の用語表から dijkstra、dfs の用語表から bfs。topological-sort と tree-dfs の用語表どうし（帰りがけ））。
+
 ### 部品に足す候補（担当の報告。まだ足していない）
 
 ページの中で済ませてあるので、2 つ以上のページが同じものを自前で描き始めたら足す。括弧の中は自前で描いたページ。
 
-2026-12-20、第4波を頼む前に 3 つを足した（assets/algo.js。見本は docs/algo-parts.html の場面5 と場面1 の札）。`A.say` の `lines`（2 行以上。subset-sum-bit・recursion-sum・interval-partition・knapsack・fibonacci・linked-list の 6 ページが自前で描いた）、連結リストの `A.list`（linked-list の listView を元に、双方向の prev の欄と矢印、箱の位置からの道すじ、間の箱を弧で越すことを足した。doubly-linked-list が使う）、`A.pointer` の `label()` と `o.cls`（multiple-array・linked-list）。公開済みのページは自前の描き方のままにした（書き換えると、写真を撮り直して確かめ直すことになるため）。区間の帯（interval-partition・interval-scheduling・coins）は、残りのページで使わないので足さない。
+2026-12-20、第4波を頼む前に 3 つを足した（assets/algo.js。見本は docs/algo-parts.html の場面5 と場面1 の札）。`A.say` の `lines`（2 行以上。subset-sum-bit・recursion-sum・interval-partition・knapsack・fibonacci・linked-list の 6 ページが自前で描いた）、連結リストの `A.list`（linked-list の listView を元に、双方向の prev の欄と矢印、箱の位置からの道すじ、間の箱を弧で越すことを足した。doubly-linked-list が使う）、`A.pointer` の `label()` と `o.cls`（multiple-array・linked-list）。公開済みのページは自前の描き方のままにした（書き換えると、写真を撮り直して確かめ直すことになるため）。区間の帯（interval-partition・interval-scheduling・coins）は、残りのページで使わないので足さない。第6波を頼む前に、`A.code` の先頭の「…」を出さない `headGap: false` を足した（`tailGap` と対。1 行めから始めない show で 1 行ぶん取られる。heap・heap-sort・quick-sort・merge-sort が欲しがった。公開済みのページは書き換えていない）。
 
-- `A.code` の `show` を段階ごとに切り替える（35 行前後のコードを、場面を分けずに全部見せる。closest-pair は 12〜17 行めを省いた。interval-partition・edit-distance・knapsack は場面を 2 つに分けた。queue は 3 枚の A.code を同じ位置に重ねて切り替え、union-find は 2 枚の板を切り替えた）。
-- `A.code` の先頭の「…」を出さない `headGap: false`（`tailGap` と対。1 行めから始めない show で 1 行ぶん取られる。heap）。板の幅 488 だと heap の 36 行めが 1 字ぶん折り返す（heap は幅 494 に広げた）。行の高さ lh が小さいと、「…」の行が隣の行に重なる（stack・dfs。lh 18 で直る）。第5波で heap-sort・quick-sort・merge-sort も headGap を欲しがった（4 ページになったので、第6波の前に足す）。
+- `A.code` の `show` を段階ごとに切り替える（35 行前後のコードを、場面を分けずに全部見せる。closest-pair は 12〜17 行めを省いた。interval-partition・edit-distance・knapsack は場面を 2 つに分けた。queue は 3 枚の A.code を同じ位置に重ねて切り替え、union-find は 2 枚の板を切り替えた。第6波でも bfs・dijkstra・bellman-ford が板を重ねて切り替えた）。「…」の行と折り返しの行を部品が足すので、板の高さは行数だけでは決まらない（bellman-ford は `setupBoards` で高さを自前で確かめた）。板の高さを返すか、枠を超えたら console.error にする。
+- `A.graph` の頂点の脇の始点の札 s（dfs の s・t、dijkstra の `G.tag`、bellman-ford）。第7波の ford-fulkerson も s・t を使う。塗り分けを `G.g.firstChild.children` で直接触る形（graph-input・bellman-ford）は、部品の中身が変わると壊れる。
+- キューの箱の列（bfs の `makeQueue` は先頭・末尾の札と「（空）」、dijkstra は空きの枠を見せる A.cells）。残りのページで使わないので足さない。
+- `A.say` の字が欄の幅（418px）を超えても気づかない（bellman-ford は一時的に測った）。幅を超えたら console.error にする。
+- 並べた頂点の箱と、並びの中の辺を弧で見せる列（topological-sort の `makeStrip`）。`A.tree` の頂点の脇の字に足すクラス（tree-dfs。A.graph の `subCls` と同じもの）。
+- `A.code` の板の幅 488 だと heap の 36 行めが 1 字ぶん折り返す（heap は幅 494 に広げた）。行の高さ lh が小さいと、「…」の行が隣の行に重なる（stack・dfs。lh 18 で直る）。
 - `A.grid` の行名・列名を照らす（今の i・j。loop-count は自前で描いた。pair-sum・edit-distance は見出しを 1 行・1 列の A.grid にして mark で照らした）。行と列で別の gap（knapsack）。
 - `A.links` の矢印を、マスの縁で止める（両端の縮め量をマスの大きさと向きから決める。knapsack の `dpArrow`・edit-distance の `arrow`・interval-partition）。弧の字の大きさと、弧の上に地の色を敷いて置く字（interval-partition・frog の `arcsSet`）。
 - `A.term` の「何も出力しない」の薄い字（出力の無いコード。loop-count・graph-input・insertion-sort・bucket-sort）。
@@ -250,6 +261,8 @@
 - 13.2 は何も出力しない（seen を立てるだけ。#define main で dfs の後の seen を出して確かめてよい）。13.4 は s から t へ行けるかを Yes / No で出す。
 - 図: A.graph と A.frames（dfs の再帰の呼び出し）。訪問した頂点を hit、今の頂点を cur、たどる辺を照らし、訪問の順を頂点の sub に書く。
 - 例は頂点 6〜8、辺 7〜9。13.4 は Yes の例と No の例。
+
+第6波の例は、頼むときに調整役が決め、本のコードと同じ手順を Python で動かして数を確かめてから指示書に書いた（2026-12-20）。bellman-ford と dijkstra は docs/algo-parts.html の場面4 のグラフ（頂点 6・辺 9）を使い、bellman-ford は辺 4 → 3 の重みを −2 にする（負の閉路の例は、さらに 2 → 1 を −3 にする）。同じグラフで 2 つの方法を読み比べられる。bfs・bipartite・topological-sort・tree-dfs は、行けない頂点、Yes と No、main のループが 2 回探索を始める所、向きの無い辺の読み方が見えるグラフにした。
 
 ### bfs — 幅優先探索（第13章、code 13.3）
 - 頂点 0 からの距離（辺の本数）を、キューを使って近い順に決め、全頂点の距離を出す（行けない頂点は -1）。

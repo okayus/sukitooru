@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>二部グラフ判定 — アルゴリズム — 透き通る</title>
+<meta name="description" content="頂点 5 個の無向グラフで、辺で結ばれた頂点どうしを違う色にして 2 色に塗り分けられるかを、手の操作と本のコード（code 13.5）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="二部グラフ判定 — アルゴリズム — 透き通る">
+<meta property="og:description" content="隣へ進むたびに色を入れ替え、同じ色が隣り合ったら No にする二部グラフ判定を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">二部グラフ判定</h1>
+    <p class="standfirst">辺で結ばれた頂点どうしが必ず違う色になるように、頂点を 2 色で塗り分けられるグラフを、二部グラフという。このページでは、頂点 5 個の無向グラフで、本の code 13.5 の再帰関数 dfs が色 0 と 1 を交互に塗り、同じ色の頂点が隣り合うと No にする様子を、手の操作と 1 行ずつの実行で見る。探索の形は<a href="dfs.html">深さ優先探索</a>と同じである。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>頂点数・辺数と辺の行。辺を 1 本足すと、Yes が No に変わる。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で塗る</a><p>隣へ進むたびに色を入れ替える。同じ色が隣り合ったら No。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 13.5 を 1 行ずつ。dfs の再帰と color の更新を追う。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返し、入力の受け取りの行は省いた。出力は g++ 15.2 でコンパイルした本のコードで確かめ、color の中身は、dfs を呼んだあとに color を出す main に替えた形で確かめた。例の入力はこのページで選んだ。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 無向グラフと、Yes か No</h2>
+    <p class="sh-meta"><span class="chip">N = 5</span><span class="chip">M = 5 か 6</span><span class="chip">無向グラフ</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">二部グラフ判定は、グラフの頂点を 2 色に塗り分けられるかを、Yes か No で答える。入力は頂点数 N、辺数 M と、辺で結ばれた頂点 a と b を書いた M 行である。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">辺を読んで G に足す 34〜39 行めは、<a href="graph-input.html">グラフを隣接リストで持つ</a>のページの無向グラフと同じ形で、37・38 行めが G[a] と G[b] の両方に足す。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 6 行か 7 行、5 つの頂点を 5 本か 6 本の辺で結んだグラフ、探索のあとの頂点の色、color の 5 個の箱、標準出力"></svg></div>
+    <figcaption>図1　辺の脇の #1〜#6 は入力の行の順。読んだ行の辺は濃く、まだ読まない辺は薄い。頂点のそばの「色 0」「色 1」と color は探索のあとの姿で、標準出力は Yes か No の 1 行になる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で塗る ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で塗る" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で塗る — 隣へ進むたびに色を入れ替える</h2>
+    <p class="sh-meta"><span class="chip">色 0 と 色 1</span><span class="chip">進む</span><span class="chip">色を比べる</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じグラフを手で塗る。頂点に色 0 か 1 を付け、辺をたどって隣へ進むたびに色を入れ替える。色が付いた頂点に着いたら、色を比べるだけにする。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">閉路を 1 周するように色を交互に付けると、長さが偶数なら出発点の色に戻り、奇数なら食い違う。二部グラフは、奇数の長さの閉路を持たないグラフと同じである。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="5 つの頂点を辺で結んだグラフ。いまいる頂点が照らされ、色を付けた頂点のそばに色の数が付く。いまの道の箱の列、いる頂点・その色・色を付けた数の表"></svg></div>
+    <figcaption>図2　頂点のそばの「色 0」「色 1」は付けた色。辺の脇の #1〜#6 は入力の順で、色を付けるのに使った辺は濃くなる。いまの道は、始めた頂点からいまいる頂点まで。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 13.5 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 13.5</span><span class="chip">color</span><span class="chip">1 - cur</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 13.5 である。色は color に持ち、-1 が未着色。隣へ進むのは dfs が 1 - cur を渡して自分を呼ぶこと、矛盾は false で返す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">false を受けた dfs は、残りの辺を調べずに false を返す。この例は 44 行めの for 文が dfs を呼ぶのが v = 0 の 1 回だけだが、つながっていないグラフでは、color が -1 の頂点からも呼ぶ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 13.5 の 8〜25 行めと 42〜46 行めと 49・50 行めと、実行中の行の照らし。グラフと頂点の色、color の 5 個の箱、標準出力、その行でしたことの説明、呼び出しのスタック、隣接リスト G"></svg></div>
+    <figcaption>図3　本の code 13.5（1〜7 行めと 26〜41 行めと 47・48 行めと 51 行めは省いた）と、その行を実行した後の様子。頂点のそばの「色」は color の値、濃い辺は色を付けるのに使った辺で、スタックは下から積まれる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 まとめ ================= -->
+<section class="scene sc-wrap" id="s4" data-tab="まとめ" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>まとめ — 色を入れ替えて進み、同じ色の隣り合いで No</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>二部グラフ判定は、辺で結ばれた頂点どうしが違う色になるように、頂点を 2 色で塗り分けられるかを調べる。できれば Yes、できなければ No を出す（<a class="xref" href="#s1" data-go="1">1</a>）。</li>
+      <li>色は color に持ち、-1 が未着色。隣へ進むときは、色を 1 - cur に入れ替えて dfs を呼ぶ（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>色の付いた隣は、color[next_v] == cur なら false を返し、違えば continue。同じ色の頂点が辺で結ばれていた所で、No が決まる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>false は 22 行めの !dfs(…) で受け取り、残りの辺を見ずに呼び出し元へ返す。main が is_bipartite を false にして、No を出す（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>つながっていないグラフでは、color が -1 のまま残る頂点ごとに dfs を呼ぶ。この例のグラフはつながっているので、呼ぶのは v = 0 の 1 回（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>奇数の長さの閉路を含むグラフは No、含まないグラフは Yes になる。頂点の色は 1 回しか決まらず、辺も両端から 1 回ずつしか見ないので、手間は O(N + M)（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>二部グラフ</th><td>頂点を 2 つの組に分け、辺がどれも別の組の頂点どうしを結ぶようにできるグラフ。2 色の塗り分けと同じ意味。</td></tr>
+        <tr><th>color</th><td>頂点ごとの色を持つ <code>vector&lt;int&gt;</code>。-1 が未着色、0 と 1 が 2 つの色。<code>assign(N, -1)</code> で作る。</td></tr>
+        <tr><th>cur</th><td>dfs の 3 つめの引数で、呼ばれた頂点に付ける色。8 行めの既定の引数で、省くと 0。</td></tr>
+        <tr><th>1 - cur</th><td>0 と 1 を入れ替える式。cur が 0 なら 1、1 なら 0 になる。</td></tr>
+        <tr><th>is_bipartite</th><td>main の変数。dfs が false を返すと false にし、最後に Yes か No を決める。</td></tr>
+        <tr><th>奇数の長さの閉路</th><td>辺をたどって出発点へ戻る道のうち、辺の数が奇数のもの。二部グラフは、これを持たないグラフ。</td></tr>
+        <tr><th>無向グラフ</th><td>辺に向きが無いグラフ。a と b を結ぶ辺は、G[a] と G[b] の両方に足して表す。持ち方は<a href="graph-input.html">隣接リスト</a>。</td></tr>
+        <tr><th>O(N + M)</th><td>手間が頂点数 N と辺数 M の和に比例して増えること。<a href="dfs.html">深さ優先探索</a>と同じ。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-13-5" data-code="13.5">
+#include <iostream>
+#include <vector>
+using namespace std;
+using Graph = vector<vector<int>>;
+
+// 二部グラフ判定
+vector<int> color;
+bool dfs(const Graph &G, int v, int cur = 0) {
+    color[v] = cur;
+    for (auto next_v : G[v]) {
+        // 隣接頂点がすでに色確定していた場合
+        if (color[next_v] != -1) {
+            // 同じ色が隣接した場合は二部グラフではない
+            if (color[next_v] == cur) return false;
+
+            // 色が確定した場合には探索しない
+            continue;
+        }
+
+        // 隣接頂点の色を変えて、再帰的に探索
+        // false が返ってきたら false を返す
+        if (!dfs(G, next_v , 1 - cur)) return false;
+    }
+    return true;
+}
+
+int main() {
+    // 頂点数と辺数
+    int N, M;
+    cin >> N >> M;
+
+    // グラフ入力受取
+    Graph G(N);
+    for (int i = 0; i < M; ++i) {
+        int a, b;
+        cin >> a >> b;
+        G[a].push_back(b);
+        G[b].push_back(a);
+    }
+
+    // 探索
+    color.assign(N, -1);
+    bool is_bipartite = true;
+    for (int v = 0; v < N; ++v) {
+        if (color[v] != -1) continue; // v が探索済みの場合は探索しない
+        if (!dfs(G, v)) is_bipartite = false;
+    }
+
+    if (is_bipartite) cout << "Yes" << endl;
+    else cout << "No" << endl;
+}
+</script>
+<!-- 例（13.5 は Yes か No を出す。13.5-color は dfs を呼んだあとに color を出す main に替えた形。辺 0 2 を足すと No になる） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "13.5", "code": "13.5", "in": "5 5\n0 1\n1 2\n2 3\n3 0\n2 4\n", "out": "Yes\n" },
+  { "id": "13.5-no", "code": "13.5", "in": "5 6\n0 1\n1 2\n2 3\n3 0\n2 4\n0 2\n", "out": "No\n" },
+  { "id": "13.5-color", "code": "13.5", "pre": "#define main book_main\n", "post": "#undef main\nint main() {\n  int N, M;\n  cin >> N >> M;\n  Graph G(N);\n  for (int i = 0; i < M; ++i) {\n    int a, b;\n    cin >> a >> b;\n    G[a].push_back(b);\n    G[b].push_back(a);\n  }\n  color.assign(N, -1);\n  bool is_bipartite = true;\n  for (int v = 0; v < N; ++v) {\n    if (color[v] != -1) continue;\n    if (!dfs(G, v)) is_bipartite = false;\n  }\n  cout << (is_bipartite ? \"Yes\" : \"No\") << endl;\n  for (int v = 0; v < N; ++v) cout << color[v] << (v + 1 < N ? ' ' : '\\n');\n}\n", "in": "5 5\n0 1\n1 2\n2 3\n3 0\n2 4\n", "out": "Yes\n0 1 0 1 1\n" },
+  { "id": "13.5-no-color", "code": "13.5", "pre": "#define main book_main\n", "post": "#undef main\nint main() {\n  int N, M;\n  cin >> N >> M;\n  Graph G(N);\n  for (int i = 0; i < M; ++i) {\n    int a, b;\n    cin >> a >> b;\n    G[a].push_back(b);\n    G[b].push_back(a);\n  }\n  color.assign(N, -1);\n  bool is_bipartite = true;\n  for (int v = 0; v < N; ++v) {\n    if (color[v] != -1) continue;\n    if (!dfs(G, v)) is_bipartite = false;\n  }\n  cout << (is_bipartite ? \"Yes\" : \"No\") << endl;\n  for (int v = 0; v < N; ++v) cout << color[v] << (v + 1 < N ? ' ' : '\\n');\n}\n", "in": "5 6\n0 1\n1 2\n2 3\n3 0\n2 4\n0 2\n", "out": "No\n0 1 0 1 1\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-13-5');
+  const CY = A.caseOf('13.5'), CN = A.caseOf('13.5-no'), CYc = A.caseOf('13.5-color'), CNc = A.caseOf('13.5-no-color');
+  // 行番号が本のコードと合っているかを確かめる（合わなければ console.error）
+  const LN = (n, re) => { if (!re.test(SRC.lines[n - 1] || '')) console.error('[algo] code 13.5 の ' + n + ' 行めが ' + re + ' に合わない'); return n; };
+  const D = {
+    enter: LN(8, /^bool dfs\(const Graph &G, int v, int cur = 0\) \{/), mark: LN(9, /^\s*color\[v\] = cur;/), loop: LN(10, /^\s*for \(auto next_v : G\[v\]\) \{/),
+    chk: LN(12, /^\s*if \(color\[next_v\] != -1\) \{/), cmp: LN(14, /^\s*if \(color\[next_v\] == cur\) return false;/), cont: LN(17, /^\s*continue;/),
+    call: LN(22, /^\s*if \(!dfs\(G, next_v , 1 - cur\)\) return false;/), ret: LN(24, /^\s*return true;/)
+  };
+  const L = {
+    assign: LN(42, /^\s*color\.assign\(N, -1\);/), isb: LN(43, /^\s*bool is_bipartite = true;/), mloop: LN(44, /^\s*for \(int v = 0; v < N; \+\+v\) \{/),
+    mchk: LN(45, /^\s*if \(color\[v\] != -1\) continue;/), mcall: LN(46, /^\s*if \(!dfs\(G, v\)\) is_bipartite = false;/),
+    yes: LN(49, /^\s*if \(is_bipartite\) cout << "Yes" << endl;/), no: LN(50, /^\s*else cout << "No" << endl;/)
+  };
+  LN(37, /^\s*G\[a\]\.push_back\(b\);/); LN(38, /^\s*G\[b\]\.push_back\(a\);/);
+
+  /* ============================================================
+     入力（例の in）から、頂点数・辺数・辺を読む。図の頂点の数と辺は、ここから決める（値の出どころを 1 つにする）
+     ============================================================ */
+  function parse(c) {
+    const io = A.cin(c.in), N = io.int(), M = io.int(), E = [];
+    for (let i = 0; i < M; i++) E.push([io.int(), io.int()]);
+    return { N, M, E, c };
+  }
+  const PY = parse(CY), PN = parse(CN);
+  const N = PY.N;
+  if (PN.N !== N || PN.M !== PY.M + 1 || JSON.stringify(PN.E.slice(0, PY.M)) !== JSON.stringify(PY.E)) console.error('[algo] 例 13.5-no は、13.5 に辺を 1 本足した入力になっていない');
+  // G[v]: v に付く辺（相手 to と、辺の入力の番号 e）。辺を入力の順に、G[a] と G[b] の両方へ足したもの（37・38 行め）
+  function adj(P) {
+    const G = Array.from({ length: N }, () => []);
+    P.E.forEach(([a, b], j) => { G[a].push({ to: b, e: j }); G[b].push({ to: a, e: j }); });
+    return G;
+  }
+
+  /* ============================================================
+     追跡: dfs（8〜25 行め）と main（42〜50 行め）を 1 行ずつ写したもの
+     状態: key（'y' か 'n'。どちらの例か）、G（隣接リスト。to の列）、color（42 行めまでは null）、
+           st dfs の呼び出しのスタック（下から。{ v, cur, nx（next_v）, ph, rv（返す値）, gv（受け取った値）}）、
+           mv main の v、isb is_bipartite（43 行めまでは null）、tree 色を付けるのに使った辺、out 標準出力
+     ph: in 入った ／ next next_v を決めた ／ wait dfs(G, next_v, 1 - cur) の戻りを待つ ／ got 戻りを受けた ／ end for 文を出た ／ ret 戻る（次の事象で下ろす）
+     ============================================================ */
+  const top = (s) => s.st[s.st.length - 1];
+  const popRet = (s) => { if (s.st.length && top(s).ph === 'ret') s.st.pop(); };   // 戻った dfs の箱は、呼び出し元が次の行へ進むときに下りる
+  function run(P, key) {
+    const ADJ = adj(P);
+    const T = A.trace({ key, G: ADJ.map((r) => r.map((x) => x.to)), color: null, st: [], mv: null, isb: null, out: '', tree: [] });
+    // dfs は、色を付けた頂点から先が矛盾しなければ true を返す
+    function dfs(v, cur, from, via) {
+      T.ev(D.enter, (s) => { s.st.push({ v, cur, nx: null, ph: 'in', rv: null, gv: null }); }, { op: 'enter', v, cur, via });
+      T.ev(D.mark, (s) => { s.color[v] = cur; }, { op: 'mark', v, cur, via }); T.tag('m' + v);
+      for (let k = 0; ; k++) {
+        if (k === ADJ[v].length) {
+          T.ev(D.loop, (s) => { popRet(s); const f = top(s); f.nx = null; f.ph = 'end'; }, { op: 'dend', v });
+          break;
+        }
+        const { to, e } = ADJ[v][k];
+        T.ev(D.loop, (s) => { popRet(s); const f = top(s); f.nx = to; f.ph = 'next'; }, { op: 'next', v, nv: to, e, k });
+        const colored = T.s.color[to] !== -1;
+        T.ev(D.chk, null, { op: 'chk', v, nv: to, e, yes: colored });
+        if (colored) {
+          const same = T.s.color[to] === cur;
+          T.ev(D.cmp, null, { op: 'cmp', v, nv: to, e, same, par: to === from }); T.tag('q' + v + '_' + to);
+          if (same) {
+            T.ev(D.cmp, (s) => { top(s).ph = 'ret'; top(s).rv = false; }, { op: 'retf', v, nv: to, e, back: false }); T.tag('f' + v);
+            return false;
+          }
+          T.ev(D.cont, null, { op: 'skip', v, nv: to, e }); T.tag('s' + v + '_' + to);
+          continue;
+        }
+        T.ev(D.call, (s) => { top(s).ph = 'wait'; s.tree.push(e); }, { op: 'call', v, nv: to, e, cur: 1 - cur }); T.tag('c' + e);
+        const ok = dfs(to, 1 - cur, v, e);
+        T.ev(D.call, (s) => { popRet(s); top(s).ph = 'got'; top(s).gv = ok; }, { op: 'back', v, nv: to, e, ok });
+        if (!ok) {
+          T.ev(D.call, (s) => { top(s).ph = 'ret'; top(s).rv = false; }, { op: 'retf', v, nv: to, e, back: true }); T.tag('g' + v);
+          return false;
+        }
+      }
+      T.ev(D.ret, (s) => { top(s).ph = 'ret'; top(s).rv = true; }, { op: 'ret', v, back: from }); T.tag('r' + v);
+      return true;
+    }
+    T.ev(L.assign, (s) => { s.color = Array(N).fill(-1); }, { op: 'assign' }); T.tag('assign');
+    T.ev(L.isb, (s) => { s.isb = true; }, { op: 'isb' }); T.tag('isb');
+    for (let v = 0; ; ++v) {
+      const go = v < N;
+      T.ev(L.mloop, (s) => { popRet(s); s.mv = go ? v : null; }, { op: go ? 'mloop' : 'mexit', v });
+      if (!go) { T.tag('end'); break; }
+      const colored = T.s.color[v] !== -1;
+      T.ev(L.mchk, null, { op: 'mchk', v, yes: colored });
+      if (colored) continue;   // 45 行めの continue
+      T.ev(L.mcall, null, { op: 'mcall', v }); T.tag('mc' + v);
+      const ok = dfs(v, 0, null, null);
+      T.ev(L.mcall, (s) => { popRet(s); }, { op: 'mback', v, ok });
+      if (!ok) T.ev(L.mcall, (s) => { s.isb = false; }, { op: 'mset', v });
+    }
+    const yes = T.s.isb;
+    if (yes) { T.ev(L.yes, (s) => { s.out += 'Yes\n'; }, { op: 'yes' }); T.tag('ans'); }
+    else { T.ev(L.yes, null, { op: 'chk49' }); T.tag('chk49'); T.ev(L.no, (s) => { s.out += 'No\n'; }, { op: 'no' }); T.tag('ans'); }
+    return T;
+  }
+  const TY = run(PY, 'y'), TN = run(PN, 'n');
+  const COLS = (T) => T.s.color.join(' ') + '\n';
+  A.check('code 13.5（例 13.5）', TY.s.out, CY.out);
+  A.check('code 13.5（例 13.5-no）', TN.s.out, CN.out);
+  A.check('code 13.5（例 13.5-color。Yes のあとの color）', TY.s.out + COLS(TY), CYc.out);
+  A.check('code 13.5（例 13.5-no-color。No のあとの color）', TN.s.out + COLS(TN), CNc.out);
+  const MAXST = Math.max(...[TY, TN].map((T) => Math.max(...T.evs.map((e) => e.s.st.length))));   // dfs の箱がいちばん多く積まれるときの数
+
+  /* ============================================================
+     図の部品（ページの中で使い回す）: グラフ
+     ============================================================ */
+  // 頂点の位置（辺が交わらない並べ方）。第 3 項は頂点のそばの字（色）を置く側
+  const GBASE = [[60, 36, 'left'], [60, 150, 'left'], [230, 150, 'below'], [230, 36, 'right'], [370, 150, 'below']];
+  // 色ごとに並べ直した位置（左の列が色 0、右の列が色 1）。0 と 2 が色 0、1・3・4 が色 1（追跡の color と合わせて確かめる）
+  const GGROUP = [[90, 74, ''], [310, 54, ''], [90, 166, ''], [310, 118, ''], [310, 182, '']];
+  if (GBASE.length !== N || GGROUP.length !== N) console.error('[algo] 頂点の位置の数が N = ' + N + ' と違う');
+  GGROUP.forEach(([x], v) => { if (x !== (TY.s.color[v] === 0 ? 90 : 310)) console.error('[algo] 並べ直した位置の列が、頂点 ' + v + ' の color と合わない'); });
+  /* o: { labels（辺の脇に入力の順 #1〜 を書く）, r, cls, scls, wcls, head（色ごとの見出しを書く） } */
+  function makeGraph(g, ox, oy, sc, o, P, pos) {
+    o = Object.assign({ labels: false, r: 16, cls: 't-lg', scls: 't-sm', wcls: 't-md', head: false }, o || {});
+    const nodes = pos.map(([x, y, sp], id) => ({ id, x: ox + x * sc, y: oy + y * sc, sp }));
+    const edges = P.E.map(([u, v], j) => ({ u, v, w: o.labels ? '#' + (j + 1) : null }));
+    const G = A.graph(g, { nodes, edges, directed: false, r: o.r, cls: o.cls, scls: o.scls, wcls: o.wcls });
+    /* fn: { node(v) → 印, edge(j) → 印, sub(v) → 頂点のそばの字 } */
+    G.paint = (fn) => {
+      const ns = {}, es = {};
+      for (let v = 0; v < N; v++) { const sub = fn.sub ? fn.sub(v) : ''; ns[v] = { kind: fn.node(v), sub, subCls: 't-b' }; }
+      for (let j = 0; j < P.M; j++) es[j] = { kind: fn.edge(j) };
+      G.set({ nodes: ns, edges: es });
+    };
+    if (o.head) {
+      [['色 0 の頂点', 90], ['色 1 の頂点', 310]].forEach(([t, x]) => S.text(ox + x * sc, oy + 14 * sc, t, { cls: 't-c t-md t-mid' }, G.g));
+    }
+    return G;
+  }
+  // 色の字（頂点のそばに書く）
+  const colTxt = (s, v) => (s && s.color && s.color[v] !== -1 ? '色 ' + s.color[v] : '');
+
+  /* ============================================================
+     場面1 入力と出力（探索の結果は、上の追跡の最後の姿を使う）
+     ============================================================ */
+  const CONF = TN.evs.filter((e) => e.op === 'retf' && !e.back)[0];   // No の例で、同じ色が隣り合った所（辺 CONF.e、頂点 CONF.v と CONF.nv）
+  const MODE = {
+    y: { P: PY, T: TY, lab: '頂点数 N・辺数 M', title: '標準出力' },
+    n: { P: PN, T: TN, lab: '頂点数 N・辺数 M', title: '標準出力' }
+  };
+  const IO = A.trace({ k: 0, ne: 0, mode: 'y', ph: 0, show: false });
+  IO.ev(null, (s) => { s.k = 2; }, { op: 'hdr' }); IO.tag('hdr');
+  PY.E.forEach((e, j) => IO.ev(null, (s) => { s.k = 2 + 2 * (j + 1); s.ne = j + 1; }, { op: 'edge', j }));
+  IO.tag('edges');
+  IO.ev(null, (s) => { s.show = true; }, { op: 'res' }); IO.tag('yes');
+  IO.ev(null, (s) => { s.mode = 'n'; s.ph = 1; s.show = false; s.k = 2 + 2 * PN.M; s.ne = PN.M; }, { op: 'in' }); IO.tag('in');
+  IO.ev(null, (s) => { s.ph = 2; }, { op: 'out' }); IO.tag('no');
+  const LAY1 = {
+    wide: { w: 960, inp: [30, 50, 250, 270, 19, 30, 't-xl'], gr: [300, 56, 1.2], snT: [372, 300], sn: [372, 312, 56, 52, 4], out: [310, 410, 300, 90] },
+    tall: { w: 500, inp: [10, 210, 230, 240, 15, 26, 't-lg'], gr: [29, 12, 1.0], snT: [54, 478], sn: [54, 490, 46, 44, 4], out: [252, 210, 238, 80] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY1.tall : LAY1.wide;
+    V.inp = A.term(g, L.inp[0], L.inp[1], L.inp[2], L.inp[3], '標準入力', { cls: L.inp[6], fs: L.inp[4], lh: L.inp[5] });
+    // 行ごとの名前（入力の右端）。1 行め以外は何本めの辺か
+    const y0 = L.inp[1] + 22 + L.inp[4];
+    V.lab = [];
+    for (let r = 0; r < PN.M + 1; r++) V.lab.push(S.text(L.inp[0] + L.inp[2] - 10, y0 + r * L.inp[5], r === 0 ? '' : r + ' 本め', { cls: 't-end t-sm t-dim' }, g));
+    const go = { labels: true, r: tall ? 16 : 19, cls: tall ? 't-lg' : 't-xl', scls: tall ? 't-sm' : 't-md' };
+    V.gy = makeGraph(g, ...L.gr, go, PY, GBASE);
+    V.gn = makeGraph(g, ...L.gr, go, PN, GBASE);
+    V.snG = S.g({}, g);
+    S.text(L.snT[0], L.snT[1], 'color（探索のあと）', { cls: 't-md t-mid' }, V.snG);
+    V.sn = A.cells(V.snG, ...L.sn.slice(0, 2), N, { w: L.sn[2], h: L.sn[3], gap: L.sn[4], cls: 't-md', idxCls: 't-sm t-dim t-mono' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.sn[1] + L.sn[3] + 26));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, md = MODE[s.mode], isN = s.mode === 'n';
+    V.inp.set(md.P.c.in).read(s.k, -1);
+    V.lab.forEach((t, r) => { t.textContent = r === 0 ? '' : r <= md.P.M ? r + ' 本め' : ''; });
+    // いま読んでいる語（x）。1 行め、辺の行、No の例で変わった語
+    const lit = cur.op === 'hdr' ? [0, 1] : cur.op === 'edge' ? [2 + 2 * cur.j, 3 + 2 * cur.j] : cur.op === 'in' ? [1, 2 + 2 * PY.M, 3 + 2 * PY.M] : [];
+    lit.forEach((t) => { const tk = V.inp.tok(t); if (tk && (cur.op !== 'in' || isN)) tk.el.setAttribute('class', 't-x t-b'); });
+    const res = isN ? s.ph === 2 : s.show;   // 探索の結果を見せる間
+    const G = isN ? V.gn : V.gy;
+    V.gy.g.style.display = isN ? 'none' : '';
+    V.gn.g.style.display = isN ? '' : 'none';
+    const bad = isN && s.ph === 2 ? CONF : null;
+    G.paint({
+      node: (v) => (cur.op === 'edge' && PY.E[cur.j].indexOf(v) >= 0 ? 'cur' : bad && (v === bad.v || v === bad.nv) ? 'cur' : cur.op === 'in' && isN && PN.E[PN.M - 1].indexOf(v) >= 0 ? 'cur' : res ? 'hit' : ''),
+      edge: (j) => (cur.op === 'edge' && cur.j === j ? 'cur' : bad && j === bad.e ? 'cur' : cur.op === 'in' && isN && j === PN.M - 1 ? 'cur' : j >= s.ne ? 'dim' : 'done'),
+      sub: (v) => (res ? colTxt(md.T.s, v) : '')
+    });
+    V.snG.style.display = res ? '' : 'none';
+    for (let i = 0; i < N; i++) V.sn.val(i, res ? md.T.s.color[i] : '').mark(i, res ? 'hit' : '');
+    V.out.set(res ? md.T.s.out : '');
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.6, tall: true,
+    steps: [
+      { where: '1 行め', title: '頂点数 N と辺数 M', to: 'hdr', per: 1.0,
+        text: '1 行めの {d|5} と {d|5} は、頂点の数 N と辺の数 M。頂点には 0〜4 の番号が付き、続く M 行、つまり 5 行が辺になる。辺はまだ 1 本も読んでいないので、図の辺は薄く描いてある。' },
+      { where: '2〜6 行め', title: '1 行が 1 本の辺', to: 'edges',
+        text: '1 行の a と b が、頂点 a と b を結ぶ辺 1 本を表す。向きは無く、「0 1」と「1 0」は同じ辺である。0・1・2・3 が長さ 4 の閉路になり、4 は 2 にだけつながる。' },
+      { where: 'Yes の例', title: '2 色に塗り分けられるので Yes', to: 'yes', per: 1.2,
+        text: '辺で結ばれた頂点どうしを違う色にして 2 色で塗り分けられるなら {x|Yes}。この例は、0 と 2 を色 0、1・3・4 を色 1 にでき、5 本の辺がどれも違う色の頂点を結ぶ。' },
+      { where: 'No の例', title: '辺 0 2 を足すと No', to: 'no', per: 1.2,
+        text: '「0 2」を足して M を 6 にすると、0・1・2 が互いに辺で結ばれ、3 頂点のうち 2 つは必ず同じ色になる。同じ色の 2 頂点が辺で結ばれるので、2 色では塗り分けられず {x|No}。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で塗る（追跡のうち、始める・色を付ける・進む・色を比べる・戻る・答える だけを見せる）
+     ============================================================ */
+  const LAY2 = {
+    wide: { w: 960, say: [40, 64, 't-xl'], gr: [30, 120, 1.6, 24, 't-xl', 't-lg'], pathT: [700, 152], path: [700, 164, 50, 54, 6], vars: [690, 266, 250, 110, 40, 8, 't-xl'] },
+    tall: { w: 500, say: [14, 32, 't-lg'], gr: [29, 56, 1.0, 16, 't-lg', 't-md'], pathT: [14, 266], path: [14, 278, 56, 52, 8], vars: [14, 352, 300, 112, 34, 6, 't-lg'] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY2.tall : LAY2.wide;
+    V.say = S.text(L.say[0], L.say[1], '', { cls: L.say[2] }, g);
+    const go = { labels: true, r: L.gr[3], cls: L.gr[4], scls: L.gr[5] };
+    V.gy = makeGraph(g, L.gr[0], L.gr[1], L.gr[2], go, PY, GBASE);
+    V.gn = makeGraph(g, L.gr[0], L.gr[1], L.gr[2], go, PN, GBASE);
+    V.gg = makeGraph(g, L.gr[0], L.gr[1], L.gr[2], { r: L.gr[3], cls: L.gr[4], head: true }, PY, GGROUP);
+    S.text(L.pathT[0], L.pathT[1], 'いまの道', { cls: 't-md t-mid' }, g);
+    V.path = A.cells(g, L.path[0], L.path[1], MAXST, { w: L.path[2], h: L.path[3], gap: L.path[4], idx: false, cls: 't-xl' });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], [['now', 'いまいる頂点'], ['col', 'その色'], ['cnt', '色を付けた数']], { cols: 1, cw: L.vars[2], nw: L.vars[3], h: L.vars[4], gy: L.vars[5], cls: L.vars[6], ncls: 't-md' });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.vars[1] + 3 * (L.vars[4] + L.vars[5]) + 8));
+    return V;
+  }
+  function sayHand(ev, s) {
+    const cv = (v) => s.color[v];
+    switch (ev.op) {
+      case 'mcall': return '色の無い頂点 ' + ev.v + ' から始める';
+      case 'mark': return ev.via == null ? '頂点 ' + ev.v + ' に色 ' + ev.cur + ' を付ける（始めの色）' : '頂点 ' + ev.v + ' に、色 ' + (1 - ev.cur) + ' と違う色 ' + ev.cur + ' を付ける';
+      case 'call': return ev.v + ' → ' + ev.nv + '：色が無いので進む';
+      case 'cmp': return ev.v + ' → ' + ev.nv + '：色 ' + cv(ev.v) + ' と色 ' + cv(ev.nv) + (ev.same ? '。同じ色が隣り合う' : '。違うので、通り過ぎる');
+      case 'ret': return ev.back == null ? ev.v + ' を見終えた。この探索は終わり' : ev.v + ' を見終えた。' + ev.back + ' へ戻る';
+      case 'yes': return '同じ色の隣り合う頂点は無かった。答えは Yes';
+      case 'no': return '同じ色の頂点が辺で結ばれていた。答えは No';
+    }
+    return '';
+  }
+  const handVals = (s) => { const tv = s.st.length ? top(s).v : null; return { now: tv == null ? '' : tv, col: tv == null ? '' : s.color[tv], cnt: s.color.filter((x) => x !== -1).length }; };
+  function drawHand(V, cur, prev, f, info) {
+    const s = f >= 0.5 ? cur.s : prev.s, isN = cur.s.key === 'n', reg = !!info.st.regroup;
+    const path = s.st.map((fr) => fr.v), tv = path.length ? path[path.length - 1] : null;
+    V.gy.g.style.display = !reg && !isN ? '' : 'none';
+    V.gn.g.style.display = !reg && isN ? '' : 'none';
+    V.gg.g.style.display = reg ? '' : 'none';
+    const ce = cur.op === 'call' || cur.op === 'cmp' ? cur.e : cur.op === 'mark' ? cur.via : null;
+    const bad = cur.op === 'cmp' && cur.same ? cur : cur.op === 'no' ? CONF : null;   // 答えの No でも、同じ色が隣り合った辺を照らしたままにする
+    (reg ? V.gg : isN ? V.gn : V.gy).paint({
+      node: (v) => (!reg && bad && (v === bad.v || v === bad.nv) ? 'cur' : !reg && (v === tv || (cur.op === 'mcall' && cur.v === v)) ? 'cur' : s.color && s.color[v] !== -1 ? 'hit' : ''),
+      edge: (j) => (!reg && (j === ce || (bad && j === bad.e)) ? 'cur' : s.tree.indexOf(j) >= 0 || reg ? 'done' : ''),
+      sub: (v) => (reg ? '' : colTxt(s, v))
+    });
+    for (let i = 0; i < MAXST; i++) V.path.val(i, i < path.length ? path[i] : '').mark(i, i < path.length ? (i === path.length - 1 ? 'cur' : 'done') : 'empty');
+    V.say.textContent = reg ? '色 0 の頂点と色 1 の頂点に分けた。辺はどれも列をまたぐ' : sayHand(cur, cur.s);
+    const vals = handVals(s);
+    V.vars.set(vals, !reg && s === cur.s && cur !== prev ? A.changed(handVals(prev.s), vals, ['now', 'col', 'cnt']) : []);
+  }
+  const handOp = (e) => e.op === 'mcall' || e.op === 'mark' || e.op === 'call' || (e.op === 'cmp' && !e.par) || e.op === 'ret' || e.op === 'yes' || e.op === 'no';
+  const s2 = A.scene({
+    trace: TY, per: 1.0, tall: true, only: handOp,
+    steps: [
+      { where: '0 から', title: '頂点 0 に色 0 を付ける', to: 'm0',
+        text: '探索は頂点 0 から始め、色 0 を付ける。始めの色は、本のコードが 0 と決めている。以後、辺をたどって隣へ進むたびに、色を 0 と 1 で入れ替える。いまの道には、始めた頂点からいまいる頂点までが並ぶ。' },
+      { where: '進む', title: '隣へ進むたびに色を入れ替える', to: 'm3', per: 0.8,
+        text: '0 の隣は 1 と 3 で、先に入力に出てきた 1 へ進む。1 には色が無いので、0 と違う色 1 を付ける。2 には色 0、3 には色 1 を付け、いまの道は 0、1、2、3 と伸びる。' },
+      { where: '色のある隣', title: '色のある隣は、色を比べるだけ', to: 'q3_0',
+        text: '3 の隣の 0 には、もう色 0 が付いている。3 の色は 1 で違うので矛盾は無く、色のある頂点へは進まずに辺を通り過ぎる。来た辺の先の 2 も色が違うだけで、同じ扱いになる。これで 3 から先は無く、2 へ戻る。' },
+      { where: '戻る', title: '戻って、残りの辺を試す', to: 'ans', per: 0.55,
+        text: '2 に戻り、残りの隣 4 に色 1 を付ける。1、0 へも戻り、0 の残りの隣 3 は色が違う。戻るたびに、いまの道の末尾が外れる。全頂点に色が付き、同じ色が隣り合う辺は無かったので、答えは {x|Yes}。' },
+      { where: '並べ直す', title: '色ごとに並べ直す', to: 'ans', regroup: true,
+        text: '色 0 の頂点と色 1 の頂点を 2 列に並べ直すと、5 本の辺はどれも列をまたぐ。同じ列の頂点どうしを結ぶ辺が無いことが、2 色で塗り分けられるということである。0・2 が一方の列、1・3・4 が他方の列になる。' },
+      { where: '辺 0 2 を足す', title: '足した入力でも、同じ手順で塗る', trace: TN, to: 'r4', per: 0.5,
+        text: '辺 0 2 を足した入力でも、0 から 1、2、3、4 の順に色が付き、ここまでは Yes の例と同じ色になる。2 には、辺 #6 で結ばれた 0 が、まだ見ていない隣として残っている。' },
+      { where: '同じ色', title: '同じ色の頂点が辺で結ばれている', trace: TN, to: 'ans', per: 1.0,
+        text: '2 の隣の 0 には色 0 が付き、2 の色も 0 で同じ。同じ色の頂点が辺 #6 で結ばれたので、答えは {x|No}。0・1・2 は長さ 3 の閉路で、色を交互に付けて 1 周すると同じ色にぶつかる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawHand(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面3 コードにする（広い画面は左にグラフ・color・スタック・G、右にコード。スマートフォンは縦長）
+     ============================================================ */
+  const FH = 44, FG = 3, MAXF = MAXST + 1, FRH = MAXF * FH + (MAXF - 1) * FG;   // スタックの箱は、最も深いときの数（main を含む）に高さを合わせる
+  function layoutCode(tall) {
+    if (!tall) {
+      const yb = 552, top = yb - FRH;
+      return { w: 960, gr: [14, 8, 0.9], cl: [74, 182, 50, 34, 6], out: [352, 182, 104, 50], say: [14, 236, 442, 64], fr: [14, yb, 276], frT: [14, top - 7], gt: [306, top - 7], code: [466, 14, 488] };
+    }
+    const top = 286, yb = top + FRH;
+    return { w: 500, gr: [29, 10, 1.0], cl: [54, 206, 46, 38, 4], out: [310, 206, 180, 46], fr: [10, yb, 290], frT: [10, top - 7], gt: [316, top - 7], say: [10, yb + 12, 480, 68], code: [6, yb + 12 + 68 + 10, 488] };
+  }
+  function setupCode(ctx, tall) {
+    const g = ctx.svg, V = {}, L = layoutCode(tall);
+    const go = { r: tall ? 16 : 15, cls: 't-lg', scls: tall ? 't-sm' : 't-md' };
+    V.gy = makeGraph(g, ...L.gr, go, PY, GBASE);
+    V.gn = makeGraph(g, ...L.gr, go, PN, GBASE);
+    V.cl = A.cells(g, L.cl[0], L.cl[1], N, { w: L.cl[2], h: L.cl[3], gap: L.cl[4], name: 'color', cls: 't-md', ncls: 't-md', idxCls: 't-xs t-dim t-mono' });
+    V.out = A.term(g, ...L.out, '標準出力', { cls: 't-lg' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2, cls: 't-md' });
+    S.text(L.frT[0], L.frT[1], '呼び出しのスタック（下から積む）', { cls: 't-xs t-dim' }, g);
+    V.fr = A.frames(g, L.fr[0], L.fr[1], L.fr[2], { fh: FH, gap: FG, cls: 't-md', ncls: 't-md', max: MAXF });
+    S.text(L.gt[0], L.gt[1], 'G（33〜39 行めで作る）', { cls: 't-xs t-dim' }, g);
+    V.gt = Array.from({ length: N }, (_, v) => S.text(L.gt[0], L.gt[1] + 22 + v * 22, '', { cls: 't-mono t-md' }, g));
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('13.5'), cls: 't-lg', lh: tall ? 19 : 18, show: [[8, 25], [42, 46], [49, 50]], headGap: false, tailGap: false });
+    if (!tall && L.code[1] + V.code.h > 558) console.error('[algo] コードの板が高すぎて、図の外へ出る: ' + (L.code[1] + V.code.h));
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    V.L = L;
+    return V;
+  }
+  // この行でしたこと（1 行めはコード、2 行めはその行の式を例の値で書いたもの）
+  function sayCode(ev, s) {
+    const cv = (v) => s.color[v];
+    switch (ev.op) {
+      case 'assign': return 'color.assign(N, -1);\n  → ' + N + ' 個の -1（未着色）を並べる';
+      case 'isb': return 'bool is_bipartite = true;\n  → true にする（まだ矛盾は見つかっていない）';
+      case 'mloop': return 'for (int v = 0; v < N; ++v)\n  → ' + (ev.v === 0 ? 'v = 0。' : '++v で v = ' + ev.v + '。') + ev.v + ' < ' + N + ' は true';
+      case 'mexit': return 'for (int v = 0; v < N; ++v)\n  → ++v で v = ' + ev.v + '。' + ev.v + ' < ' + N + ' は false、ループを出る';
+      case 'mchk': return 'if (color[v] != -1) continue;\n  → color[' + ev.v + '] は ' + cv(ev.v) + (ev.yes ? '。continue で次の v へ' : '。continue しない');
+      case 'mcall': return 'if (!dfs(G, v)) is_bipartite = false;\n  → dfs(G, ' + ev.v + ') を呼ぶ（cur は省いたので 0）';
+      case 'mback': return 'if (!dfs(G, v)) is_bipartite = false;\n  → dfs は ' + ev.ok + ' を返した。!' + ev.ok + ' は ' + !ev.ok;
+      case 'mset': return 'if (!dfs(G, v)) is_bipartite = false;\n  → is_bipartite = false にする';
+      case 'enter': return 'bool dfs(const Graph &G, int v, int cur = 0)\n  → v = ' + ev.v + '、cur = ' + ev.cur + (ev.via == null ? '（省いたので既定の 0）' : '（1 - 呼び出し元の cur）') + ' を受け取る';
+      case 'mark': return 'color[v] = cur;\n  → color[' + ev.v + '] = ' + ev.cur + ' にする';
+      case 'next': return 'for (auto next_v : G[v])\n  → G[' + ev.v + '] の ' + (ev.k + 1) + ' つめで、next_v = ' + ev.nv;
+      case 'dend': return 'for (auto next_v : G[v])\n  → G[' + ev.v + '] を見終えた。for 文を出る';
+      case 'chk': return 'if (color[next_v] != -1) {\n  → color[' + ev.nv + '] は ' + cv(ev.nv) + (ev.yes ? '。-1 でないので、色が付いている' : '。未着色なので、12〜18 行めを飛ばす');
+      case 'cmp': return 'if (color[next_v] == cur) return false;\n  → color[' + ev.nv + '] == cur は ' + cv(ev.nv) + ' == ' + cv(ev.v) + ' で ' + ev.same;
+      case 'retf': return ev.back ? 'if (!dfs(G, next_v , 1 - cur)) return false;\n  → false を返す。dfs(G, ' + ev.v + ', ' + cv(ev.v) + ') が終わる' : 'if (color[next_v] == cur) return false;\n  → false を返す。dfs(G, ' + ev.v + ', ' + cv(ev.v) + ') が終わる';
+      case 'skip': return 'continue;\n  → 次の next_v へ。22 行めは飛ばす';
+      case 'call': return 'if (!dfs(G, next_v , 1 - cur)) return false;\n  → dfs(G, ' + ev.nv + ', 1 - ' + cv(ev.v) + ') を呼ぶ。1 - ' + cv(ev.v) + ' は ' + ev.cur;
+      case 'back': return 'if (!dfs(G, next_v , 1 - cur)) return false;\n  → dfs は ' + ev.ok + ' を返した。!' + ev.ok + ' は ' + !ev.ok + (ev.ok ? ' なので、続ける' : ' なので、return false へ');
+      case 'ret': return 'return true;\n  → true を返す。' + (ev.back == null ? 'main' : 'dfs(G, ' + ev.back + ', ' + cv(ev.back) + ')') + ' へ戻る';
+      case 'yes': return 'if (is_bipartite) cout << "Yes" << endl;\n  → is_bipartite は true。Yes を出す';
+      case 'chk49': return 'if (is_bipartite) cout << "Yes" << endl;\n  → is_bipartite は false。50 行めの else へ';
+      case 'no': return 'else cout << "No" << endl;\n  → No を出す';
+    }
+    return '';
+  }
+  const noteOf = (fr) => (fr.ph === 'in' ? 'v = ' + fr.v + ', cur = ' + fr.cur : fr.ph === 'next' ? 'next_v = ' + fr.nx : fr.ph === 'wait' ? 'next_v = ' + fr.nx + '（戻りを待つ）' : fr.ph === 'got' ? 'next_v = ' + fr.nx + ' の戻りは ' + fr.gv : fr.ph === 'end' ? 'G[' + fr.v + '] を見終えた' : 'return ' + fr.rv);
+  const mainNote = (s) => [s.mv == null ? null : 'v = ' + s.mv, s.isb == null ? null : 'is_bipartite = ' + s.isb].filter((x) => x != null).join(', ');
+  function drawCode(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, isN = s.key === 'n';
+    V.code.at(cur.line);
+    V.gy.g.style.display = isN ? 'none' : '';
+    V.gn.g.style.display = isN ? '' : 'none';
+    // グラフ: いま dfs が入っている頂点は x、色を付けた頂点は d。辺は、いま調べている辺が x、色を付けるのに使った辺が濃い線
+    const ce = cur.op === 'next' || cur.op === 'chk' || cur.op === 'cmp' || cur.op === 'skip' || cur.op === 'call' || cur.op === 'back' || cur.op === 'retf' ? cur.e : cur.op === 'enter' || cur.op === 'mark' ? cur.via : null;
+    const tv = s.st.length ? top(s).v : null, bad = (cur.op === 'cmp' && cur.same) || (cur.op === 'retf' && !cur.back) ? cur : null;
+    (isN ? V.gn : V.gy).paint({
+      node: (v) => (v === tv || (bad && v === bad.nv) ? 'cur' : s.color && s.color[v] !== -1 ? 'hit' : ''),
+      edge: (j) => (j === ce ? 'cur' : s.tree.indexOf(j) >= 0 ? 'done' : ''),
+      sub: (v) => colTxt(s, v)
+    });
+    // color: 読む・書く箱が x、色が付いた箱が d
+    const at = cur.op === 'mark' || cur.op === 'mchk' ? cur.v : cur.op === 'chk' || cur.op === 'cmp' || cur.op === 'skip' || (cur.op === 'retf' && !cur.back) ? cur.nv : -1;
+    for (let i = 0; i < N; i++) V.cl.val(i, s.color ? s.color[i] : '').mark(i, i === at ? 'cur' : s.color && s.color[i] !== -1 ? 'hit' : '');
+    V.out.set(s.out);
+    // 呼び出しのスタック（下から main、dfs）
+    const fl = [{ name: 'main', note: mainNote(s), kind: s.st.length ? '' : 'cur' }];
+    s.st.forEach((fr, i) => fl.push({ name: 'dfs(G, ' + fr.v + ', ' + fr.cur + ')', note: noteOf(fr), kind: fr.ph === 'ret' ? 'ret' : i === s.st.length - 1 ? 'cur' : '' }));
+    V.fr.set(fl);
+    V.gt.forEach((t, v) => { t.textContent = 'G[' + v + '] = {' + s.G[v].join(', ') + '}'; t.setAttribute('class', 't-mono t-md' + (v === tv ? ' t-x t-b' : '')); });
+    V.say.set(sayCode(cur, cur.s));
+  }
+  const s3 = A.scene({
+    trace: TY, per: 0.45, tall: true,
+    steps: [
+      { where: '42〜46・8〜9 行め', title: 'color を作り、0 から呼ぶ', to: 'm0', per: 0.8,
+        text: '42 行めで color を 5 個の -1（未着色）にし、43 行めで is_bipartite を true にする。44〜46 行めの for 文は color[0] が -1 なので dfs(G, 0) を呼ぶ。cur を省いたので 0 になり、9 行めが color[0] = 0 にする。' },
+      { where: '10〜22 行め', title: '隣へ呼ぶとき、色を 1 - cur にする', to: 'm3',
+        text: '10 行めの next_v は 1 で、color[1] は -1。22 行めが dfs(G, 1, 1 - 0) を呼ぶ。1 - cur は 0 と 1 を入れ替えるので、1、2、3 の color が 1、0、1 と交互に決まる。' },
+      { where: '12〜17 行め', title: '色のある隣は、比べて continue', to: 's3_0',
+        text: 'dfs(G, 3, 1) の next_v は 2 と 0 で、どちらも color が -1 でない。14 行めの color[next_v] == cur は 0 == 1 で false なので、17 行めの continue で次へ進む。' },
+      { where: '22・24 行め', title: 'true が戻り、残りの辺へ', to: 'r4',
+        text: 'for 文を見終えた dfs(G, 3, 1) が 24 行めで true を返す。22 行めの !dfs(…) は false なので return false せず、dfs(G, 2, 0) の for 文が続く。次の 4 にも色 1 を付け、dfs(G, 4, 1) も true で戻る。' },
+      { where: '22・24 行め', title: 'true のまま、dfs(G, 0) まで戻る', to: 'r0', per: 0.4,
+        text: 'dfs(G, 2, 0)、dfs(G, 1, 1) の順に true で終わる。dfs(G, 0) は最後に 3 を見るが、color[3] = 1 は cur = 0 と違うので continue。for 文を出て true を返す。' },
+      { where: '44〜49 行め', title: 'main は Yes を出す', to: 'ans', per: 0.35,
+        text: 'dfs(G, 0) が true なので、46 行めは is_bipartite を変えない。v = 1〜4 は color が -1 でないので 45 行めの continue で飛ばし、v = 5 で for 文を出る。49 行めが {x|Yes} を出す。' },
+      { where: '別の入力', title: '辺 0 2 を足した入力', trace: TN, to: 'm4', only: (e) => e.op === 'mark', per: 0.6,
+        text: '辺 0 2 を足すと、G[0] は {1, 3, 2}、G[2] は {1, 3, 4, 0} になる。色は 0、1、2、3、4 の順に付き、Yes の例と同じ 0、1、0、1、1 になる。dfs(G, 2, 0) の最後の next_v は 0 である。' },
+      { where: '12〜14 行め', title: '最後の next_v = 0 で矛盾', trace: TN, to: 'f2',
+        text: 'dfs(G, 4, 1) が戻ると、dfs(G, 2, 0) の next_v は 0。color[0] は 0 で -1 でなく、14 行めの color[next_v] == cur は 0 == 0 で true なので、false を返す。' },
+      { where: '22・46・50 行め', title: 'false が戻り、No を出す', trace: TN, to: 'ans', per: 0.4,
+        text: 'false を受けた dfs(G, 1, 1) と dfs(G, 0, 0) は、22 行めの !dfs(…) が true になり、残りの辺を見ずに return false。46 行めが is_bipartite を false にし、50 行めが {x|No} を出す。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

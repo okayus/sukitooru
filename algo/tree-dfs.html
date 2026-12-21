@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>木の深さと部分木の大きさ — アルゴリズム — 透き通る</title>
+<meta name="description" content="頂点 8 個の木に根を決め、深さ優先探索で各頂点の深さ depth（入るとき）と部分木の大きさ subtree_size（戻るとき）を求める本のコード（code 13.9）を、手の操作と 1 行ずつの実行で見る。">
+<meta property="og:title" content="木の深さと部分木の大きさ — アルゴリズム — 透き通る">
+<meta property="og:description" content="深さ優先探索で、頂点に入るとき depth を、戻るとき subtree_size を決める様子を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">木の深さと部分木の大きさ</h1>
+    <p class="standfirst">木の 1 つの頂点を根と決めて深さ優先探索をすると、頂点に入るときに根からの深さ depth が、出るときにその頂点を根とする部分木の大きさ subtree_size が決まる。このページでは、頂点 8 個の木で、本の code 13.9 の再帰関数 dfs が、親へ戻らないよう引数 p を持ち回りながらこの 2 つを求める様子を、手の操作と 1 行ずつの実行で見る。再帰の形は<a href="dfs.html">深さ優先探索</a>と同じである。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>頂点数 N と、N − 1 本の辺の行。出力は頂点ごとの depth と subtree_size。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で求める</a><p>根の 0 から下り、入るときに depth、戻るときに subtree_size を決める。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>dfs を動かす</a><p>code 13.9 の再帰を 1 行ずつ。引数 p で親を飛ばし、2 回めのループで子の大きさを足す。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>結果を出す</a><p>main の for 文が、頂点の番号順に depth と subtree_size を 1 行ずつ出す。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返し、入力を受け取る 26〜38 行めは省いた。出力は g++ 15.2 でコンパイルした本のコードで確かめた。例の入力はこのページで選んだ。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 辺の行と、頂点ごとの 2 つの値</h2>
+    <p class="sh-meta"><span class="chip">N = 8</span><span class="chip">辺 N − 1 本</span><span class="chip">根は 0</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 13.9 は、頂点数 N と辺の行を読み、頂点 0 を根として、頂点ごとの depth（根からの深さ）と subtree_size（部分木の頂点数）を 1 行ずつ出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">辺を読んで G に足す 33〜38 行めは、<a href="graph-input.html">グラフを隣接リストで持つ</a>のページで見た、無向グラフの読み方である。向きが無いので、G[a] と G[b] の両方に足す（36・37 行め）。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 8 行、8 つの頂点を 7 本の辺で結んだ木、標準出力の 8 行"></svg></div>
+    <figcaption>図1　標準入力の 1 行めが頂点数 N、続く N − 1 行が辺。辺の脇の #1〜#7 は入力の行の順で、辺に向きは無い。出力は頂点 0〜7 の順に 1 頂点 1 行。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で求める ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で求める" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で求める — 入るとき depth、戻るとき subtree_size</h2>
+    <p class="sh-meta"><span class="chip">depth ＝ 親 + 1</span><span class="chip">size ＝ 1 + 子の和</span><span class="chip">根は 0</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ木を手で調べる。根の 0 から辺をたどり、頂点に入るときに depth を、子を見終えて戻るときに subtree_size を決める。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">この例で depth が決まる順は 0、1、3、4、6、7、2、5、subtree_size が決まる順は 3、6、7、4、1、5、2、0 である。depth は降りる途中、subtree_size は戻る途中で決まる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="頂点 0 を根にした 8 頂点の木。いる頂点が照らされ、頂点の脇に depth と subtree_size が決まった順に付く。根からいる頂点までの道の箱の列、いる頂点・親・depth・subtree_size の表"></svg></div>
+    <figcaption>図2　頂点の脇の d は depth、s は subtree_size。入った頂点には d が、戻った頂点には s も付き、2 つが決まった頂点は緑になる。いまの道は、根からいる頂点まで。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 dfs を 1 行ずつ ================= -->
+<section class="scene sc-anim" id="s3" data-tab="dfs を動かす" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>dfs を動かす — code 13.9 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 13.9</span><span class="chip">引数 v・p・d</span><span class="chip">for 文が 2 回</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが dfs である。depth は引数 d で子へ渡し、subtree_size は 2 回めの for 文で子の値を足して求める。引数 p は親を指し、逆流を防ぐ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">dfs は G[v] を 2 回回る。1 回めで子へ進み、2 回めで子の subtree_size を足す。2 回めの時点で、子の値はすべて決まっている。この例の dfs は 8 回呼ばれ、G の 14 個の要素を 2 回ずつ見る。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 13.9 の 7〜24 行めと 41〜44 行めと、実行中の行の照らし。頂点 0 を根にした木と、頂点の脇の depth・subtree_size、呼び出しのスタック、隣接リスト G、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 13.9（1〜6 行めと 25〜40 行めと 45〜51 行めは省いた）と、その行を実行した後の様子。頂点の脇の d は depth、s は subtree_size の今の値で、スタックは下から積まれる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 結果を出す ================= -->
+<section class="scene sc-anim" id="s4" data-tab="結果を出す" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>結果を出す — 頂点の番号順に 1 頂点 1 行</h2>
+    <p class="sh-meta"><span class="chip">47〜50 行め</span><span class="chip">depth[v]</span><span class="chip">subtree_size[v]</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">dfs が終わると、depth と subtree_size には全頂点の値が入っている。main の for 文は、それを頂点の番号順に 1 頂点 1 行で出すだけである。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">2 つの配列は、44 行めの dfs を 1 回呼ぶだけで全頂点の分が埋まる。頂点ごとに探索をやり直す必要は無い。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 13.9 の 41〜51 行めと、実行中の行の照らし。頂点の脇に depth と subtree_size が付いた木、depth と subtree_size の 8 個ずつの箱、標準出力、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 13.9 の main（1〜40 行めは省いた）と、dfs が埋めた 2 つの配列、標準出力。いま読んでいる頂点と、その配列の箱を照らす。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 入るとき depth、戻るとき subtree_size</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>木に根を決めて dfs を呼ぶと、頂点に入るときに depth が、子を見終えて戻るときに subtree_size が決まる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>depth は、親から子へ引数 d + 1 で渡す。subtree_size は、17 行めで 1 にし、2 回めの for 文で子の値を足す。値の流れる向きが逆である（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>辺を両側に足したので、G[v] には親も入っている。引数 p と等しい c を continue で飛ばして、親へ戻らない。木には閉路が無いので、これだけで同じ頂点に 2 度入らない（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>dfs は G[v] を 2 回回る。2 回めの時点で、子の subtree_size はすべて決まっている（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>根の subtree_size は頂点の数 N に等しい。この例では 8 である（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>dfs は頂点ごとに 1 回呼ばれ、G の 2(N − 1) 個の要素を 2 回ずつ見る。手間は N に比例し、O(N) と書く（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>根付き木</th><td>1 つの頂点を根と決めた木。code 13.9 では頂点 0 を根にする（41 行め）。</td></tr>
+        <tr><th>親・子・葉</th><td>ある頂点の親は、根へ向かう道で次にある頂点。親がその頂点である頂点が子。子の無い頂点を葉と呼ぶ。</td></tr>
+        <tr><th>depth（深さ）</th><td>根からその頂点までに通る辺の数。根は 0。dfs の引数 d で、子には d + 1 を渡す。</td></tr>
+        <tr><th>部分木と subtree_size</th><td>ある頂点とその子孫（子、子の子…）が作る木が部分木。subtree_size はその頂点の数で、自分を含む。葉は 1。</td></tr>
+        <tr><th>行きがけ・帰りがけ</th><td>dfs が頂点に入り、子を呼ぶ前にする処理が行きがけ、子の呼び出しを終えて戻る前にする処理が帰りがけ。depth は行きがけ、subtree_size は帰りがけで決まる。帰りがけの順に頂点を並べて逆にすると、<a href="topological-sort.html">トポロジカルソート</a>になる。</td></tr>
+        <tr><th>引数 p</th><td>dfs を呼んだ側の頂点で、親にあたる。根は -1。12・19 行めの c == p で、親へ戻らない。</td></tr>
+        <tr><th>既定の引数</th><td><code>int p = -1, int d = 0</code> のように、呼ぶときに省くと入る値。44 行めの <code>dfs(G, root)</code> では p が -1、d が 0 になる。</td></tr>
+        <tr><th>再帰とスタック</th><td>dfs が自分を呼ぶ形と、呼び出し中の dfs を積む入れ物は、<a href="dfs.html">深さ優先探索</a>と同じ。</td></tr>
+        <tr><th>O(N)</th><td>手間が頂点数 N に比例して増えること。木の辺は N − 1 本なので、辺の数も N に比例する。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-13-9" data-code="13.9">
+#include <iostream>
+#include <vector>
+using namespace std;
+using Graph = vector<vector<int>>;
+
+// 木上の探索
+vector<int> depth;
+vector<int> subtree_size;
+void dfs(const Graph &G, int v, int p = -1, int d = 0) {
+    depth[v] = d;
+    for (auto c : G[v]) {
+        if (c == p) continue; // 探索が親方向へ逆流するのを防ぐ
+        dfs(G, c, v, d + 1);
+    }
+
+    // 帰りがけ時に、部分木サイズを求める
+    subtree_size[v] = 1; // 自分自身
+    for (auto c : G[v]) {
+        if (c == p) continue;
+
+        // 子頂点を根とする部分きのサイズを加算する
+        subtree_size[v] += subtree_size[c]; 
+    }
+}
+
+int main() {
+    // 頂点数 (木なので辺数は N - 1 で確定)
+    int N; 
+    cin >> N;
+
+    // グラフ入力受取
+    Graph G(N);
+    for (int i = 0; i < N - 1; ++i) {
+        int a, b;
+        cin >> a >> b;
+        G[a].push_back(b);
+        G[b].push_back(a);
+    }
+
+    // 探索
+    int root = 0; // 仮に頂点 0 を根とする
+    depth.assign(N, 0);
+    subtree_size.assign(N, 0);
+    dfs(G, root);
+
+    // 結果
+    for (int v = 0; v < N; ++v) {
+        cout << v << ": depth = " << depth[v]
+        << ", subtree_size = " << subtree_size[v] << endl;
+    }
+}
+</script>
+<!-- 例（入力は 1 行めが頂点数 N、続く N − 1 行が辺。2 本は大きい番号を先に書き、辺に向きが無いことを見せる） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "13.9", "code": "13.9", "in": "8\n0 1\n0 2\n3 1\n1 4\n2 5\n4 6\n7 4\n", "out": "0: depth = 0, subtree_size = 8\n1: depth = 1, subtree_size = 5\n2: depth = 1, subtree_size = 2\n3: depth = 2, subtree_size = 1\n4: depth = 2, subtree_size = 3\n5: depth = 2, subtree_size = 1\n6: depth = 3, subtree_size = 1\n7: depth = 3, subtree_size = 1\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-13-9');
+  const C = A.caseOf('13.9');
+  // 行番号が本のコードと合っているかを確かめる（合わなければ console.error）
+  const LN = (n, re) => { if (!re.test(SRC.lines[n - 1] || '')) console.error('[algo] code 13.9 の ' + n + ' 行めが ' + re + ' に合わない'); return n; };
+  const D = {
+    enter: LN(9, /^void dfs\(const Graph &G, int v, int p = -1, int d = 0\) \{/),
+    dep: LN(10, /^\s*depth\[v\] = d;/),
+    loop1: LN(11, /^\s*for \(auto c : G\[v\]\) \{/),
+    chk1: LN(12, /^\s*if \(c == p\) continue;/),
+    call: LN(13, /^\s*dfs\(G, c, v, d \+ 1\);/),
+    sz1: LN(17, /^\s*subtree_size\[v\] = 1;/),
+    loop2: LN(18, /^\s*for \(auto c : G\[v\]\) \{/),
+    chk2: LN(19, /^\s*if \(c == p\) continue;/),
+    add: LN(22, /^\s*subtree_size\[v\] \+= subtree_size\[c\];/),
+    ret: LN(24, /^\}/),
+    root: LN(41, /^\s*int root = 0;/),
+    as1: LN(42, /^\s*depth\.assign\(N, 0\);/),
+    as2: LN(43, /^\s*subtree_size\.assign\(N, 0\);/),
+    mcall: LN(44, /^\s*dfs\(G, root\);/),
+    olp: LN(47, /^\s*for \(int v = 0; v < N; \+\+v\) \{/),
+    o1: LN(48, /^\s*cout << v << ": depth = " << depth\[v\]/),
+    o2: LN(49, /^\s*<< ", subtree_size = " << subtree_size\[v\] << endl;/)
+  };
+
+  /* ============================================================
+     入力（例の in）を、29・33〜38 行めと同じに読む。頂点の数と辺は、ここから決める（値の出どころを 1 つにする）
+     ============================================================ */
+  const io = A.cin(C.in), N = io.int(), EDGES = [];
+  for (let i = 0; i < N - 1; i++) EDGES.push([io.int(), io.int()]);
+  // G[v]: v とつながる頂点。辺ごとに両方の行へ足す（36・37 行め）
+  const ADJ = Array.from({ length: N }, () => []);
+  EDGES.forEach(([a, b]) => { ADJ[a].push(b); ADJ[b].push(a); });
+
+  /* ============================================================
+     追跡: dfs（9〜24 行め）と main の 41〜44 行めを 1 行ずつ写したもの
+     状態: st dfs の呼び出しのスタック（下から。{ v, p, d, c（for 文の c）, ph, ex（引数を全部書いた呼び出しか） }）、
+           dep・sz depth と subtree_size（決まるまで null）、fin 戻った（subtree_size が決まった）頂点、par 親（根は -1）、
+           root・asg main の 41〜43 行めまで進んだか、v 出力の for 文の v、out 標準出力
+     ph: in 入った ／ l1 1 回めの for 文の c を決めた ／ w1 子の dfs の戻りを待つ ／ e1 1 回めの for 文を出た ／ sz 17 行めまで ／
+         l2 2 回めの for 文の c を決めた ／ e2 2 回めの for 文を出た ／ ret 戻る（次の事象で下ろす）
+     ============================================================ */
+  const top = (s) => s.st[s.st.length - 1];
+  const popRet = (s) => { if (s.st.length && top(s).ph === 'ret') s.st.pop(); };   // 戻った dfs の箱は、呼び出し元が次の行へ進むときに下りる
+  const fresh = () => ({ st: [], dep: Array(N).fill(null), sz: Array(N).fill(null), fin: Array(N).fill(false), par: Array(N).fill(null), root: null, asg: 0, v: null, out: '' });
+  function dfs(T, v, p, d, ex) {
+    const ev = (line, fn, info) => { T.ev(line, fn, Object.assign({ v, p, d }, info)); T.tag(info.op + '.' + v + (info.c == null ? '' : '.' + info.c)); };
+    ev(D.enter, (s) => { s.st.push({ v, p, d, c: null, ph: 'in', ex }); s.par[v] = p; }, { op: 'enter' });
+    ev(D.dep, (s) => { s.dep[v] = d; }, { op: 'dep' });
+    const g = ADJ[v];
+    // 1 回めの for 文（11〜14 行め）。行きがけ
+    for (let k = 0; ; k++) {
+      if (k === g.length) { ev(D.loop1, (s) => { popRet(s); const f = top(s); f.c = null; f.ph = 'e1'; }, { op: 'end1' }); break; }
+      const c = g[k], skip = c === p;
+      ev(D.loop1, (s) => { popRet(s); const f = top(s); f.c = c; f.ph = 'l1'; }, { op: 'next1', c, k });
+      ev(D.chk1, null, { op: 'chk1', c, skip });
+      if (skip) continue;   // 12 行めの continue
+      ev(D.call, (s) => { top(s).ph = 'w1'; }, { op: 'call', c });
+      dfs(T, c, v, d + 1, true);
+    }
+    // 17〜23 行め。帰りがけ
+    ev(D.sz1, (s) => { s.sz[v] = 1; top(s).ph = 'sz'; }, { op: 'sz1' });
+    for (let k = 0; ; k++) {
+      if (k === g.length) { ev(D.loop2, (s) => { const f = top(s); f.c = null; f.ph = 'e2'; }, { op: 'end2' }); break; }
+      const c = g[k], skip = c === p;
+      ev(D.loop2, (s) => { const f = top(s); f.c = c; f.ph = 'l2'; }, { op: 'next2', c, k });
+      ev(D.chk2, null, { op: 'chk2', c, skip });
+      if (skip) continue;   // 19 行めの continue
+      const before = T.s.sz[v], plus = T.s.sz[c];
+      ev(D.add, (s) => { s.sz[v] += s.sz[c]; }, { op: 'add', c, before, plus });
+    }
+    ev(D.ret, (s) => { top(s).ph = 'ret'; s.fin[v] = true; }, { op: 'ret' });
+  }
+  const T = A.trace(fresh());
+  T.ev(D.root, (s) => { s.root = 0; }, { op: 'root' }); T.tag('root');
+  T.ev(D.as1, (s) => { s.asg = 1; }, { op: 'assign', what: 'depth' });
+  T.ev(D.as2, (s) => { s.asg = 2; }, { op: 'assign', what: 'subtree_size' });
+  T.ev(D.mcall, null, { op: 'mcall' }); T.tag('mcall');
+  dfs(T, 0, -1, 0, false);
+  T.ev(D.mcall, (s) => { popRet(s); }, { op: 'mret' }); T.tag('end');   // dfs(G, root) が戻る
+  // 結果を出す（47〜50 行め）。dfs のあとの状態から続ける
+  const TO = A.trace(T.s);
+  for (let v = 0; ; ++v) {
+    const go = v < N;
+    TO.ev(D.olp, (s) => { s.v = go ? v : null; }, { op: go ? 'olp' : 'oexit', v });
+    if (!go) { TO.tag('end'); break; }
+    TO.ev(D.o1, (s) => { s.out += v + ': depth = ' + s.dep[v]; }, { op: 'cout1', v }); TO.tag('c1.' + v);
+    TO.ev(D.o2, (s) => { s.out += ', subtree_size = ' + s.sz[v] + '\n'; }, { op: 'cout2', v }); TO.tag('c2.' + v);
+  }
+  A.check('code 13.9', TO.s.out, C.out);
+  const OUTL = TO.s.out.replace(/\n$/, '').split('\n');
+  const PAR = T.s.par;   // 親（根は -1）
+  const NODES = Array.from({ length: N }, (_, v) => ({ id: v, parent: PAR[v] < 0 ? null : PAR[v] }));
+  const KIDS = Array.from({ length: N }, (_, v) => ADJ[v].filter((c) => c !== PAR[v]));
+  const MAXST = Math.max(...T.evs.map((e) => e.s.st.length));   // dfs の箱がいちばん多く積まれるときの数
+
+  /* ============================================================
+     図の部品: 向きの無い辺の木（場面1）。位置は根を決めない並べ方（辺が交わらない）
+     ============================================================ */
+  const FREE = [[170, 150], [250, 90], [90, 90], [250, 10], [330, 150], [10, 150], [410, 90], [410, 210]];
+  if (FREE.length !== N) console.error('[algo] 頂点の位置の数 ' + FREE.length + ' が N = ' + N + ' と違う');
+  function makeGraph(g, ox, oy, sc, o) {
+    o = Object.assign({ r: 16, cls: 't-lg', wcls: 't-md' }, o || {});
+    const nodes = FREE.map(([x, y], id) => ({ id, x: ox + x * sc, y: oy + y * sc }));
+    const edges = EDGES.map(([u, v], j) => ({ u, v, w: '#' + (j + 1) }));
+    const G = A.graph(g, { nodes, edges, directed: false, r: o.r, cls: o.cls, wcls: o.wcls });
+    /* fn: { node(v) → 印, edge(j) → 印 } */
+    G.paint = (fn) => {
+      const ns = {}, es = {};
+      for (let v = 0; v < N; v++) ns[v] = { kind: fn.node(v) };
+      for (let j = 0; j < EDGES.length; j++) es[j] = { kind: fn.edge(j) };
+      G.set({ nodes: ns, edges: es });
+    };
+    return G;
+  }
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace({ k: 0, ne: 0, nq: 0 });
+  IO.ev(null, (s) => { s.k = 1; }, { op: 'hdr' }); IO.tag('hdr');
+  EDGES.forEach((e, j) => IO.ev(null, (s) => { s.k = 1 + 2 * (j + 1); s.ne = j + 1; }, { op: 'edge', j }));
+  IO.tag('edges');
+  for (let v = 0; v < N; v++) IO.ev(null, (s) => { s.nq = v + 1; }, { op: 'q', v });
+  IO.tag('outs');
+  const LAY1 = {
+    wide: { w: 960, inp: [30, 50, 250, 290, 19, 30, 't-xl'], gr: [330, 40, 1.2, 19, 't-xl'], out: [330, 345, 380, 200, 15, 21, 't-lg'] },
+    tall: { w: 500, inp: [10, 14, 200, 262, 17, 28, 't-lg'], gr: [20, 300, 1.0, 16, 't-lg'], out: [220, 14, 270, 220, 12.5, 22, 't-md'] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY1.tall : LAY1.wide;
+    V.inp = A.term(g, L.inp[0], L.inp[1], L.inp[2], L.inp[3], '標準入力', { cls: L.inp[6], fs: L.inp[4], lh: L.inp[5] });
+    V.inp.set(C.in);
+    // 行ごとの名前（入力の右端）。1 行めは頂点数、あとは何本めの辺か
+    const y0 = L.inp[1] + 22 + L.inp[4];
+    for (let r = 0; r < N; r++) S.text(L.inp[0] + L.inp[2] - 10, y0 + r * L.inp[5], r === 0 ? '頂点数' : r + ' 本め', { cls: 't-end t-sm t-dim' }, g);
+    V.gr = makeGraph(g, L.gr[0], L.gr[1], L.gr[2], { r: L.gr[3], cls: L.gr[4], wcls: tall ? 't-sm' : 't-md' });
+    V.out = A.term(g, L.out[0], L.out[1], L.out[2], L.out[3], '標準出力', { cls: L.out[6], fs: L.out[4], lh: L.out[5] });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.gr[1] + 210 * L.gr[2] + L.gr[3] + 16));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.inp.read(s.k, -1);
+    // いま読んでいる語（x）。1 行め、辺の行
+    const lit = cur.op === 'hdr' ? [0] : cur.op === 'edge' ? [1 + 2 * cur.j, 2 + 2 * cur.j] : [];
+    lit.forEach((t) => { const tk = V.inp.tok(t); if (tk) tk.el.setAttribute('class', 't-x t-b'); });
+    const ca = cur.op === 'edge' ? EDGES[cur.j] : [];
+    const qv = cur.op === 'q' ? cur.v : -1;
+    V.gr.paint({
+      node: (v) => (ca.indexOf(v) >= 0 || v === qv ? 'cur' : cur.op === 'q' && v < qv ? 'hit' : ''),
+      edge: (j) => (cur.op === 'edge' && cur.j === j ? 'cur' : j >= s.ne ? 'dim' : 'done')
+    });
+    V.out.set(OUTL.slice(0, s.nq).join('\n'));
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.8, tall: true,
+    steps: [
+      { where: '1 行め', title: '頂点数 N', to: 'hdr', per: 1.0,
+        text: '1 行めの {d|8} が頂点の数 N で、頂点は 0〜7。木の辺は頂点より 1 本少ないので、続く行は N − 1 = {d|7} 行になる。辺の行数が N で決まるので、辺の数を別に読む必要が無い。' },
+      { where: '2〜8 行め', title: '1 行が 1 本の辺', to: 'edges', per: 0.6,
+        text: '続く 7 行が辺で、1 行の「a b」が頂点 a と b を結ぶ辺 1 本を表す。向きは無く、「3 1」は「1 3」と同じ辺である。図の辺の脇の #1〜#7 は入力の行の順。' },
+      { where: '出力', title: '頂点ごとに 1 行', to: 'outs', per: 0.7,
+        text: '頂点 0 を根にして、頂点ごとに depth と subtree_size を出す。depth は根からの辺の数、subtree_size はその頂点を根とする部分木の頂点数。根の 0 は depth が 0 で、subtree_size は全体の {x|8}。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で求める（追跡のうち、頂点に入って depth を決める事象と、戻って subtree_size が決まる事象だけを見せる）
+     ============================================================ */
+  const LAY2 = {
+    wide: { w: 960, say: [40, 64, 't-xl'], tree: [40, 100, 540, 84, 22, 't-xl', 't-md t-mono', 130], pathT: [40, 442], path: [40, 454, 56, 48, 8], vars: [640, 130, 290, 110, 44, 10, 1, 't-xl'] },
+    tall: { w: 500, say: [14, 30, 't-md'], tree: [14, 52, 472, 70, 19, 't-lg', 't-sm t-mono', 120], pathT: [14, 340], path: [14, 352, 56, 44, 8], vars: [14, 430, 236, 112, 40, 6, 2, 't-lg'] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY2.tall : LAY2.wide;
+    V.say = S.text(L.say[0], L.say[1], '', { cls: L.say[2] }, g);
+    V.tree = A.tree(g, L.tree[0], L.tree[1], L.tree[2], NODES, { dy: L.tree[3], r: L.tree[4], cls: L.tree[5], scls: L.tree[6], maxGap: L.tree[7], subPos: 'right' });
+    S.text(L.pathT[0], L.pathT[1], 'いまの道（根からいる頂点まで）', { cls: 't-md t-mid' }, g);
+    V.path = A.cells(g, L.path[0], L.path[1], MAXST, { w: L.path[2], h: L.path[3], gap: L.path[4], idx: false, cls: 't-xl' });
+    V.vars = A.vars(g, L.vars[0], L.vars[1], [['v', 'いる頂点'], ['p', '親'], ['dep', 'depth'], ['sz', 'subtree_size']], { cols: L.vars[6], cw: L.vars[2], nw: L.vars[3], h: L.vars[4], gy: L.vars[5], gx: 8, cls: L.vars[7], ncls: 't-md' });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.vars[1] + 2 * (L.vars[4] + L.vars[5]) + 8));
+    return V;
+  }
+  function sayHand(ev, s) {
+    const v = ev.v;
+    if (ev.op === 'dep') return v === 0 ? '頂点 0 を根にする。depth = 0' : '頂点 ' + v + ' に入る。depth = 親 ' + ev.p + ' の ' + s.dep[ev.p] + ' + 1 = ' + s.dep[v];
+    if (ev.op === 'ret') return KIDS[v].length ? '頂点 ' + v + ' は子を見終えた。subtree_size = 1 + ' + KIDS[v].map((c) => s.sz[c]).join(' + ') + ' = ' + s.sz[v] : '頂点 ' + v + ' に子は無い。subtree_size = 1';
+    return '';
+  }
+  // 頂点の脇の字（d = depth、s = subtree_size）。s は、subtree_size が決まった（戻った）頂点だけ
+  const subOf = (s, v, fin) => (s.dep[v] == null ? '' : 'd=' + s.dep[v] + (fin && s.fin[v] ? ' s=' + s.sz[v] : ''));
+  function drawHand(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    const path = s.st.map((fr) => fr.v), tv = path.length ? path[path.length - 1] : null;
+    const map = {};
+    for (let v = 0; v < N; v++) map[v] = { kind: s.fin[v] ? 'hit' : v === tv ? 'cur' : '', sub: subOf(s, v, true), ekind: v === cur.v ? 'cur' : s.dep[v] != null ? 'done' : '' };
+    V.tree.set(map);
+    for (let i = 0; i < MAXST; i++) V.path.val(i, i < path.length ? path[i] : '').mark(i, i >= path.length ? 'empty' : s.fin[path[i]] ? 'hit' : i === path.length - 1 ? 'cur' : 'done');
+    V.say.textContent = sayHand(cur, cur.s);
+    const val = (st, v) => (v == null ? {} : { v, p: st.par[v] < 0 ? '—' : st.par[v], dep: st.dep[v], sz: st.fin[v] ? st.sz[v] : '' });
+    const vals = Object.assign({ v: '', p: '', dep: '', sz: '' }, val(s, tv));
+    const pt = prev.s.st.length ? top(prev.s).v : null;
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(Object.assign({ v: '', p: '', dep: '', sz: '' }, val(prev.s, pt)), vals, ['v', 'p', 'dep', 'sz']) : []);
+  }
+  const s2 = A.scene({
+    trace: T, per: 1.0, tall: true,
+    only: (e) => e.op === 'dep' || e.op === 'ret',
+    steps: [
+      { where: '根 0', title: '根の depth は 0', to: 'dep.0',
+        text: '頂点 0 を根にする。根自身までの辺は 0 本なので、depth は {x|0}。ここから辺をたどり、頂点に入るたびに、depth を親の depth + 1 に決める。' },
+      { where: '下りる', title: '子の depth は親より 1 大きい', to: 'dep.3', per: 0.9,
+        text: '0 の子の 1 は depth が 0 + 1 = {x|1}、1 の子の 3 は 1 + 1 = {x|2}。辺に向きは無く、1 からは 0 へも辺があるが、来た道の 0 へは戻らず、まだ来ていない頂点へ進む。' },
+      { where: '葉で戻る', title: '子が無ければ subtree_size は 1', to: 'ret.3',
+        text: '3 には、来た道の 1 のほかに辺が無い。子の無い頂点（葉）は、戻る前に subtree_size を、自分だけの {x|1} と決める。subtree_size は、戻るときに決まる値である。' },
+      { where: '4・6・7', title: '子の大きさを足して 1 を加える', to: 'ret.4', per: 0.8,
+        text: '1 から 4 へ進んで depth は 2。4 の子の 6 と 7 は depth 3 の葉で、subtree_size はどちらも 1。4 は子 2 つを見終えて戻るので、1 + 1 + 1 = {x|3}。' },
+      { where: '1', title: '子の値を集めて親が決まる', to: 'ret.1',
+        text: '1 の子は 3 と 4 で、subtree_size は 1 と 3。1 の subtree_size は 1 + 1 + 3 = {x|5}。depth は親から子へ、subtree_size は子から親へ決まるので、向きが逆である。' },
+      { where: '2・5', title: '残りの子 2 も同じ', to: 'ret.2', per: 0.9,
+        text: '0 の残りの子の 2 は depth 1。2 の子の 5 は depth 2 の葉で、subtree_size は 1。戻った 2 の subtree_size は 1 + 1 = {x|2}。' },
+      { where: '根に戻る', title: '根の subtree_size は全体の数', to: 'ret.0',
+        text: '最後に根の 0 が戻り、subtree_size は 1 + 5 + 2 = {x|8}。木の頂点の数と同じで、根を頂点とする部分木が、木全体だからである。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 dfs を動かす（広い画面は左に木・スタック・G、右にコード。スマートフォンは縦長）
+     ============================================================ */
+  const FH = 44, FG = 3, MAXF = MAXST + 1, FRH = MAXF * FH + (MAXF - 1) * FG;   // スタックの箱は、最も深いときの数（main を含む）に高さを合わせる
+  const CODE3 = [[7, 24], [41, 44]];
+  function layout3(tall) {
+    if (!tall) {
+      const yb = 546, ty = yb - FRH - 7;
+      return { w: 960, tree: [14, 14, 420, 58, 16], say: [14, 230, 442, 63], fr: [14, yb, 270], frT: [14, ty], gt: [300, ty], code: [466, 14, 488] };
+    }
+    const ty = 246, yb = ty + 8 + FRH;
+    return { w: 500, tree: [14, 12, 472, 60, 16], fr: [10, yb, 280], frT: [10, ty], gt: [300, ty], say: [10, yb + 12, 480, 68], code: [6, yb + 12 + 68 + 10, 488] };
+  }
+  function setup3(ctx, tall) {
+    const g = ctx.svg, V = {}, L = layout3(tall);
+    V.tree = A.tree(g, L.tree[0], L.tree[1], L.tree[2], NODES, { dy: L.tree[3], r: L.tree[4], cls: 't-md', scls: 't-sm t-mono', maxGap: 110, subPos: 'right' });
+    S.text(L.frT[0], L.frT[1], '呼び出しのスタック（下から積む）', { cls: 't-xs t-dim' }, g);
+    V.fr = A.frames(g, L.fr[0], L.fr[1], L.fr[2], { fh: FH, gap: FG, cls: 't-md', ncls: 't-md', max: MAXF });
+    S.text(L.gt[0], L.gt[1], 'G（辺の入力から作った）', { cls: 't-xs t-dim' }, g);
+    V.gt = ADJ.map((row, v) => S.text(L.gt[0], L.gt[1] + 22 + v * 22, 'G[' + v + '] = {' + row.join(', ') + '}', { cls: 't-mono t-md' }, g));
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('13.9'), cls: 't-lg', lh: tall ? 19 : 18, show: CODE3, headGap: false });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2, cls: 't-md' });
+    if (!tall && L.code[1] + V.code.h > 556) console.error('[algo] コードの板が高すぎて、図の外へ出る: ' + (L.code[1] + V.code.h));
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  // この行でしたこと（1 行めはコード、2 行めはその行の式を例の値で書いたもの）
+  function say3(ev, s) {
+    const v = ev.v, c = ev.c;
+    switch (ev.op) {
+      case 'root': return 'int root = 0;\n  → root = 0。頂点 0 を根にする';
+      case 'assign': return ev.what + '.assign(N, 0);\n  → 0 が ' + N + ' 個並んだ ' + ev.what + ' を作る';
+      case 'mcall': return 'dfs(G, root);\n  → dfs(G, 0) を呼ぶ。p = -1、d = 0 は省いた引数の値';
+      case 'mret': return 'dfs(G, root);\n  → 頂点 0 の dfs が終わり、main へ戻る';
+      case 'enter': return 'void dfs(const Graph &G, int v, int p = -1, int d = 0)\n  → v = ' + v + '、p = ' + ev.p + '、d = ' + ev.d + ' を受け取る';
+      case 'dep': return 'depth[v] = d;\n  → depth[' + v + '] = ' + ev.d;
+      case 'next1': case 'next2': return 'for (auto c : G[v])\n  → G[' + v + '] の ' + (ev.k + 1) + ' つめで、c = ' + c;
+      case 'chk1': case 'chk2': return 'if (c == p) continue;\n  → ' + c + ' == ' + ev.p + ' は ' + ev.skip + (ev.skip ? '。親なので continue' : '。continue しない');
+      case 'call': return 'dfs(G, c, v, d + 1);\n  → dfs(G, ' + c + ', ' + v + ', ' + (ev.d + 1) + ') を呼ぶ';
+      case 'end1': case 'end2': return 'for (auto c : G[v])\n  → G[' + v + '] を見終えた。for 文を出る';
+      case 'sz1': return 'subtree_size[v] = 1;\n  → subtree_size[' + v + '] = 1（自分自身）';
+      case 'add': return 'subtree_size[v] += subtree_size[c];\n  → ' + ev.before + ' + subtree_size[' + c + ']（' + ev.plus + '）= ' + s.sz[v];
+      case 'ret': return '}\n  → 頂点 ' + v + ' の dfs が終わり、' + (ev.p < 0 ? 'main へ戻る' : '頂点 ' + ev.p + ' へ戻る');
+    }
+    return '';
+  }
+  // いま調べている辺（子の側の頂点で呼ぶ）。親へ戻る・親を飛ばすときは、いる頂点の親への辺
+  function edgeNode(ev) {
+    switch (ev.op) {
+      case 'enter': case 'dep': case 'ret': return ev.v;
+      case 'next1': case 'chk1': case 'next2': case 'chk2': return ev.c === ev.p ? ev.v : ev.c;
+      case 'call': case 'add': return ev.c;
+    }
+    return null;
+  }
+  const noteOf = (fr) => 'v=' + fr.v + ' p=' + fr.p + ' d=' + fr.d + (fr.c == null ? '' : ' c=' + fr.c);
+  function draw3(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.code.at(cur.line);
+    const tv = s.st.length ? top(s).v : null, ce = edgeNode(cur);
+    const map = {};
+    for (let v = 0; v < N; v++) map[v] = { kind: s.fin[v] ? 'hit' : v === tv ? 'cur' : '', sub: s.dep[v] == null ? '' : 'd=' + s.dep[v] + (s.sz[v] == null ? '' : ' s=' + s.sz[v]), ekind: v === ce ? 'cur' : s.dep[v] != null ? 'done' : '' };
+    V.tree.set(map);
+    const fl = [{ name: 'main', note: s.root == null ? '' : 'root = ' + s.root, kind: s.st.length ? '' : 'cur' }];
+    s.st.forEach((fr, i) => fl.push({ name: fr.ex ? 'dfs(G, ' + fr.v + ', ' + fr.p + ', ' + fr.d + ')' : 'dfs(G, ' + fr.v + ')', note: noteOf(fr), kind: fr.ph === 'ret' ? 'ret' : i === s.st.length - 1 ? 'cur' : '' }));
+    V.fr.set(fl);
+    V.gt.forEach((t, v) => t.setAttribute('class', 't-mono t-md' + (v === tv ? ' t-x t-b' : '')));
+    V.say.set(say3(cur, cur.s));
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.45, tall: true,
+    steps: [
+      { where: '41〜44・9・10 行め', title: 'main から dfs(G, 0) を呼ぶ', to: 'dep.0', per: 0.7,
+        text: '41 行めで根を 0 にし、42・43 行めで depth と subtree_size を 0 の 8 個にする。44 行めが `dfs(G, root)` を呼ぶと、省いた p と d は -1 と 0 になり、10 行めが depth[0] = 0 を決める。' },
+      { where: '11〜13・9・10 行め', title: '子へ進み、depth を決める', to: 'dep.1', per: 0.8,
+        text: '11 行めが G[0] の 1 つめの 1 を c にする。12 行めの c == p は偽なので、13 行めが `dfs(G, 1, 0, 1)` を呼ぶ。d + 1 を引数で渡すので、1 は 10 行めで depth[1] = 1 になる。' },
+      { where: '12 行め', title: '親の 0 は飛ばす', from: 'next1.1.0', to: 'chk1.1.0', per: 1.0,
+        text: '向きの無い辺を両側に足したので、G[1] には親の 0 も入っている。c = 0 は p と等しいので、12 行めの continue が 13 行めを飛ばす。これが無いと 1 と 0 を行き来して止まらない。' },
+      { where: '9〜24 行め', title: '葉の 3 は subtree_size が 1', from: 'next1.1.3', to: 'ret.3', per: 0.4,
+        text: 'G[1] の 2 つめの c = 3 へ進み、depth[3] = 2。G[3] は親の 1 だけなので、2 回のループとも飛ばす。17 行めが subtree_size[3] = 1 にして、24 行めで 1 へ戻る。子の無い頂点の subtree_size は 1。' },
+      { where: '11〜13 行め', title: '4 へ進み、6 を終える', from: 'next1.1.4', to: 'ret.6', per: 0.35,
+        text: 'G[1] の 3 つめの 4 へ進んで depth[4] = 2。G[4] の先頭の 1 は親なので飛ばし、2 つめの 6 へ進む。6 は depth 3 の葉で、3 と同じく subtree_size[6] = 1 になって戻る。' },
+      { where: '11〜14 行め', title: '7 を終え、1 回めのループが終わる', from: 'next1.4.7', to: 'end1.4', per: 0.35,
+        text: 'G[4] の 3 つめの c = 7 も葉で、depth[7] = 3、subtree_size[7] = 1。これで dfs(G, 4) の 1 回めの for 文が G[4] の 3 つを見終える。子への呼び出しが済み、ここから帰りがけになる。' },
+      { where: '17〜23 行め', title: '2 回めのループで子の大きさを足す', from: 'sz1.4', to: 'ret.4', per: 0.5,
+        text: '17 行めが subtree_size[4] を 1 にし、2 回めのループが G[4] を回る。親の 1 は飛ばす。6 と 7 の subtree_size は決まっているので、22 行めで 1 ずつ足して 1 + 1 + 1 = 3 になる。' },
+      { where: '17〜24 行め', title: '1 の subtree_size は 1 + 1 + 3', from: 'end1.1', to: 'ret.1', per: 0.45,
+        text: '4 から戻った dfs(G, 1) の 1 回めのループが終わり、帰りがけに入る。子の 3 と 4 の subtree_size は 1 と 3 なので、1 + 1 + 3 = 5 になる。子から親へ値が集まる。' },
+      { where: '11〜24 行め', title: '2 へ進み、葉の 5 を終える', from: 'next1.0.2', to: 'ret.5', per: 0.35,
+        text: 'G[0] の 2 つめの c = 2 へ進み、depth[2] = 1。G[2] の先頭の 0 は親なので飛ばし、5 へ進む。5 は depth 2 の葉で、subtree_size[5] = 1 になって戻る。' },
+      { where: '17〜24 行め', title: '2 の subtree_size は 1 + 1', from: 'end1.2', to: 'ret.2', per: 0.5,
+        text: '2 の 2 回めのループは、親の 0 を飛ばし、子の 5 の subtree_size 1 を足して 1 + 1 = 2。subtree_size[2] = 2 が決まる。' },
+      { where: '17〜24・44 行め', title: '根の subtree_size は 8', from: 'end1.0', to: 'end', per: 0.45,
+        text: '0 の 2 回めのループは、1 と 2 の subtree_size の 5 と 2 を足して 1 + 5 + 2 = 8。p = -1 の根は、どの c も飛ばさない。24 行めで dfs が終わり、44 行めへ戻る。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setup3(ctx, tall); },
+    draw(ctx, cur, prev, f) { draw3(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 結果を出す（main の 47〜50 行め。dfs が終わった状態から続ける）
+     ============================================================ */
+  const LAY4 = {
+    wide: { w: 960, tree: [14, 30, 420, 66, 17], ar: [112, 312, 38, 40, 4, 390], say: [14, 470, 442, 64], out: [466, 290, 488, 200, 15, 20], code: [466, 14, 488] },
+    tall: { w: 500, tree: [14, 12, 472, 60, 16], ar: [112, 250, 38, 40, 4, 330], say: [10, 410, 480, 68], out: [10, 490, 480, 196, 15, 20], code: [6, 696, 488] }
+  };
+  function setup4(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY4.tall : LAY4.wide;
+    V.tree = A.tree(g, L.tree[0], L.tree[1], L.tree[2], NODES, { dy: L.tree[3], r: L.tree[4], cls: 't-md', scls: 't-sm t-mono', maxGap: 110, subPos: 'right' });
+    const ac = { w: L.ar[2], h: L.ar[3], gap: L.ar[4], cls: 't-md', ncls: 't-md', idxCls: 't-xs t-dim t-mono' };
+    V.dep = A.cells(g, L.ar[0], L.ar[1], N, Object.assign({ name: 'depth' }, ac));
+    V.sz = A.cells(g, L.ar[0], L.ar[5], N, Object.assign({ name: 'subtree_size' }, ac));
+    V.out = A.term(g, L.out[0], L.out[1], L.out[2], L.out[3], '標準出力', { cls: 't-lg', fs: L.out[4], lh: L.out[5] });
+    V.code = A.code(g, ...L.code, SRC, { title: 'codes/' + LIST.file('13.9'), cls: 't-lg', lh: tall ? 19 : 18, show: [[41, 51]], headGap: false, tailGap: false });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2, cls: 't-md' });
+    if (!tall && L.code[1] + V.code.h > L.out[1] - 4) console.error('[algo] コードの板が標準出力の箱に重なる: ' + (L.code[1] + V.code.h));
+    if (tall) {
+      if (L.out[1] + L.out[3] > L.code[1] - 4) console.error('[algo] 標準出力の箱がコードの板に重なる');
+      g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    }
+    return V;
+  }
+  function say4(ev, s) {
+    const v = ev.v;
+    switch (ev.op) {
+      case 'olp': return 'for (int v = 0; v < N; ++v)\n  → ' + (v === 0 ? 'v = 0。' : '++v で v = ' + v + '。') + v + ' < ' + N + ' は true';
+      case 'oexit': return 'for (int v = 0; v < N; ++v)\n  → ++v で v = ' + v + '。' + v + ' < ' + N + ' は false、ループを出る';
+      case 'cout1': return 'cout << v << ": depth = " << depth[v]\n  → ' + v + ' と、depth[' + v + '] = ' + s.dep[v] + ' を出す';
+      case 'cout2': return '<< ", subtree_size = " << subtree_size[v] << endl;\n  → subtree_size[' + v + '] = ' + s.sz[v] + ' を出し、改行する';
+    }
+    return '';
+  }
+  function draw4(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    const rv = cur.op === 'olp' || cur.op === 'cout1' || cur.op === 'cout2' ? cur.v : -1;   // いま読んでいる頂点
+    const map = {};
+    for (let v = 0; v < N; v++) map[v] = { kind: v === rv ? 'cur' : 'hit', sub: 'd=' + c.dep[v] + ' s=' + c.sz[v], ekind: v === rv ? 'cur' : 'done' };
+    V.tree.set(map);
+    for (let i = 0; i < N; i++) {
+      V.dep.val(i, c.dep[i]).mark(i, i === rv && cur.op === 'cout1' ? 'cur' : i < c.v || (i === c.v && cur.op === 'cout2') ? 'done' : '');
+      V.sz.val(i, c.sz[i]).mark(i, i === rv && cur.op === 'cout2' ? 'cur' : i < c.v ? 'done' : '');
+    }
+    V.out.set(s.out);
+    V.say.set(say4(cur, cur.s));
+  }
+  const s4 = A.scene({
+    trace: TO, per: 0.45, tall: true,
+    steps: [
+      { where: '47〜49 行め', title: '頂点 0 の 1 行', to: 'c2.0', per: 0.8,
+        text: '47 行めの for 文が v を 0 から 7 まで回し、48・49 行めが v と depth[v]、subtree_size[v] を 1 行に出す。頂点 0 の行は「0: depth = 0, subtree_size = 8」で、dfs が決めた値を読むだけである。' },
+      { where: '48〜49 行め', title: '1 頂点が 1 行になる', to: 'c2.3', per: 0.4,
+        text: '頂点 1 は depth 1 と subtree_size 5、頂点 2 は 1 と 2、頂点 3 は 2 と 1。出力は、場面2 で値が決まった順ではなく、頂点の番号の順に並ぶ。' },
+      { where: '47 行め', title: '8 行で終わる', to: 'end', per: 0.35,
+        text: 'v が 8 になると、47 行めの v < N が偽になってループを出る。出力は 8 行で、本のコードを g++ で動かした出力と同じになる。depth の列は 0、1、1、2、2、2、3、3 である。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setup4(ctx, tall); },
+    draw(ctx, cur, prev, f) { draw4(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>トポロジカルソート — アルゴリズム — 透き通る</title>
+<meta name="description" content="頂点 6 個・辺 6 本の有向グラフを、辺の向きに逆らわない順に並べるトポロジカルソートを、手の操作と本のコード（code 13.6）の 1 行ずつの実行で見る。深さ優先探索の帰りがけの順に足して、最後に逆にする。">
+<meta property="og:title" content="トポロジカルソート — アルゴリズム — 透き通る">
+<meta property="og:description" content="深さ優先探索の帰りがけの順に頂点を足して逆にする、トポロジカルソートを、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">トポロジカルソート</h1>
+    <p class="standfirst">トポロジカルソートは、有向グラフの頂点を、どの辺も先に出る頂点から後に出る頂点へ向かうように、1 列に並べることである。このページでは、本の code 13.6 が頂点 6 個・辺 6 本の例で、深さ優先探索の帰りがけの順に頂点を足し、最後に逆にする様子を、手の操作と 1 行ずつの実行で見る。入力に閉路が無いことが前提になる。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>頂点数・辺数と辺の行。出力は、頂点を「 -> 」でつないだ 1 行。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で並べる</a><p>深さ優先探索で進み、見終えた頂点から並びに足す。最後に逆にする。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 13.6 を 1 行ずつ。rec の呼び出しと、order に足す瞬間を追う。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返し、入力の受け取りの行は省いた。出力は g++ 15.2 でコンパイルした本のコードで確かめ、reverse の前の order は、それを出す main に替えた形で確かめた。例の入力はこのページで選んだ。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 有向グラフと、辺に逆らわない並び</h2>
+    <p class="sh-meta"><span class="chip">N = 6</span><span class="chip">M = 6</span><span class="chip">閉路なし</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">入力は頂点数 N、辺数 M と、a から b へ向かう辺 M 行で、閉路の無い有向グラフ。code 13.6 は、辺の向きに逆らわないように頂点を並べ、「 -> 」でつないだ 1 行を出力する。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">辺を読んで G[a] に足す 24〜29 行めは、<a href="graph-input.html">グラフを隣接リストで持つ</a>のページと同じ形である。G[a] の並びは辺が入力に出た順で、探索の順を決める。例では G[0] が {1, 2} で、0 からは 1 を先に調べる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 7 行、6 つの頂点を 6 本の矢印の辺で結んだグラフ、標準出力、頂点を出力の順に並べた列と、辺を表す 6 本の弧"></svg></div>
+    <figcaption>図1　辺の脇の #1〜#6 は入力の行の順で、読んだ行の辺は濃く、まだ読まない辺は薄い。頂点を並べた列は出力の順で、辺は弧で重ねてある。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で並べる ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で並べる" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で並べる — 見終えた頂点から足し、最後に逆にする</h2>
+    <p class="sh-meta"><span class="chip">印を付ける</span><span class="chip">見終えたら足す</span><span class="chip">逆にする</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じグラフを手で並べる。<a href="dfs.html">深さ優先探索</a>と同じに進み、頂点の行き先を見終えて戻るときに、その頂点を並びの末尾へ足す。最後に並びを逆にする。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">辺 a → b を調べるとき、b は a より先に並びへ入る。b を進んで見終えるか、すでに足してあるからである。b に印があって見終えていないのは、b から a へ行ける閉路があるときだけで、この例では起こらない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="6 つの頂点を 6 本の矢印の辺で結んだグラフ。いまいる頂点が照らされ、並びに足した頂点は色づく。いまの道の箱の列と、足した順に頂点を並べた列、並びの中の辺の弧"></svg></div>
+    <figcaption>図2　濃い辺は探索で進んだ辺、薄い字の頂点は道の途中の頂点。いまの道は、始めた頂点からいまいる頂点まで。並びの列は足した順で、弧は両端が並びに入った辺（出発点から行き先へ）を表す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 13.6 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 13.6</span><span class="chip">rec の再帰</span><span class="chip">order</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 13.6 である。rec は深さ優先探索と同じに進み、for 文を抜けた 18 行めで order に足す。main は 38 行めで order を逆にして出力する。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">18 行めは頂点ごとに 1 回、13 行めの判定は辺ごとに 1 回で、この例ではどちらも 6 回。手間は頂点数と辺数の和に比例する。<a href="dfs.html">深さ優先探索</a>の dfs に 18 行めを足し、名前を rec にした形である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 13.6 の 8〜19 行めと 32〜43 行めと、実行中の行の照らし。グラフ、seen の 6 個の箱、order の 6 個の箱、標準出力、呼び出しのスタック、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 13.6（1〜7 行めと 20〜31 行めは省いた）と、その行を実行した後の様子。濃い辺は rec の呼び出しに使った辺、薄い字の頂点は呼び出し中の頂点、色づいた頂点は order に足した頂点で、スタックは下から積まれる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 まとめ ================= -->
+<section class="scene sc-wrap" id="s4" data-tab="まとめ" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>まとめ — 見終えた順に足して、逆にする</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>トポロジカルソートは、辺 a → b があれば a が b より前に出るように、頂点を 1 列に並べること。閉路の無い有向グラフが前提で、答えは 1 通りとは限らない（<a class="xref" href="#s1" data-go="1">1</a>）。</li>
+      <li>深さ優先探索で、rec が for 文を抜けた直後（18 行め）に頂点を order へ足し、最後に reverse で逆にする（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>閉路が無ければ、辺 a → b を調べるとき、b は a より先に order へ入る。逆にすると、b は a の後ろに並ぶ（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>main の for 文が、seen が false の頂点ごとに rec を呼ぶ。この例では 0 と 5 の 2 回で、最後に呼んだ 5 が出力の先頭になる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>閉路のあるグラフには、辺に逆らわない並びが無い。code 13.6 は閉路を調べず、閉路があっても止まるが、出す並びは辺の向きに逆らう（<a class="xref" href="#s1" data-go="1">1</a>・<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>rec は頂点ごとに 1 回、13 行めの判定は辺ごとに 1 回なので、手間は O(N + M) と書く（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>トポロジカルソート</th><td>有向グラフの頂点を、どの辺も出発点が行き先より前に来るように並べること。その並びをトポロジカル順という。</td></tr>
+        <tr><th>有向非巡回グラフ</th><td>辺に向きがあり、閉路の無いグラフ。DAG と略す。code 13.6 の入力の前提である。</td></tr>
+        <tr><th>閉路</th><td>辺の向きにたどって、出発した頂点に戻ってくる道。</td></tr>
+        <tr><th>帰りがけの順</th><td>rec が終わる直前に頂点を記録する順。その頂点から行ける頂点を見終えた後になる。コードのコメントでは v-out と呼ぶ。<a href="tree-dfs.html">木の深さと部分木の大きさ</a>のページの subtree_size も、帰りがけに決まる。</td></tr>
+        <tr><th>order</th><td>帰りがけの順に頂点を足す <code>vector&lt;int&gt;</code>。38 行めで逆にすると、そのまま答えになる。</td></tr>
+        <tr><th>reverse</th><td><code>&lt;algorithm&gt;</code> の関数。<code>reverse(order.begin(), order.end())</code> は、order の並びを逆にする。</td></tr>
+        <tr><th>seen</th><td>頂点ごとに、訪れたかを持つ <code>vector&lt;bool&gt;</code>。11 行めで true にし、13 行めで true の頂点へは進まない。<a href="dfs.html">深さ優先探索</a>と同じ。</td></tr>
+        <tr><th>呼び出しのスタック</th><td>呼び出し中の rec の箱を、呼んだ順に積んだもの。最後に呼んだ rec から先に終わる。<a href="stack.html">スタック</a>と同じ入れ物。</td></tr>
+        <tr><th>O(N + M)</th><td>手間が頂点数 N と辺数 M の和に比例して増えること。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-13-6" data-code="13.6">
+#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+using Graph = vector<vector<int>>;
+
+// トポロジカルソートする
+vector<bool> seen;
+vector<int> order; // トポロジカルソート順を表す
+void rec(const Graph &G, int v) {
+    seen[v] = true;
+    for (auto next_v : G[v]) {
+        if (seen[next_v]) continue; // すでに訪問済みなら探索しない
+        rec(G, next_v);
+    }
+
+    // v-out を記録する
+    order.push_back(v);
+}
+
+int main() {
+    int N, M;
+    cin >> N >> M; // 頂点数と枝数
+    Graph G(N); // 頂点数 N のグラフ
+    for (int i = 0; i < M; ++i) {
+        int a, b;
+        cin >> a >> b;
+        G[a].push_back(b);
+    }
+
+    // 探索
+    seen.assign(N, false); // 初期状態では全頂点が未訪問
+    order.clear(); // トポロジカルソート順
+    for (int v = 0; v < N; ++v) {
+        if (seen[v]) continue; // すでに訪問済みなら探索しない
+        rec(G, v);
+    }
+    reverse(order.begin(), order.end()); // 逆順に
+
+    // 出力
+    for (auto v : order) cout << v << " -> ";
+    cout << endl;
+}
+</script>
+<!-- 例（13.6 は例の入力の出力。13.6-rec は reverse を呼ぶ前の order を出す main に替えた形で、帰りがけの順を確かめる） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "13.6", "code": "13.6", "in": "6 6\n0 1\n0 2\n1 3\n2 3\n3 4\n5 2\n", "out": "5 -> 0 -> 2 -> 1 -> 3 -> 4 -> \n" },
+  { "id": "13.6-rec", "code": "13.6", "pre": "#define main book_main\n", "post": "#undef main\nint main() {\n  int N, M;\n  cin >> N >> M;\n  Graph G(N);\n  for (int i = 0; i < M; ++i) {\n    int a, b;\n    cin >> a >> b;\n    G[a].push_back(b);\n  }\n  seen.assign(N, false);\n  order.clear();\n  for (int v = 0; v < N; ++v) {\n    if (seen[v]) continue;\n    rec(G, v);\n  }\n  for (auto v : order) cout << v << ' ';\n  cout << endl;\n}\n", "in": "6 6\n0 1\n0 2\n1 3\n2 3\n3 4\n5 2\n", "out": "4 3 1 2 0 5 \n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-13-6');
+  const C = A.caseOf('13.6'), CR = A.caseOf('13.6-rec');
+  // 行番号が本のコードと合っているかを確かめる（合わなければ console.error）
+  const LN = (n, re) => { if (!re.test(SRC.lines[n - 1] || '')) console.error('[algo] code 13.6 の ' + n + ' 行めが ' + re + ' に合わない'); return n; };
+  const L = {
+    enter: LN(10, /^void rec\(const Graph &G, int v\) \{/), mark: LN(11, /^\s*seen\[v\] = true;/), loop: LN(12, /^\s*for \(auto next_v : G\[v\]\) \{/),
+    chk: LN(13, /^\s*if \(seen\[next_v\]\) continue;/), call: LN(14, /^\s*rec\(G, next_v\);/), push: LN(18, /^\s*order\.push_back\(v\);/), ret: LN(19, /^\}/),
+    assign: LN(32, /^\s*seen\.assign\(N, false\);/), clear: LN(33, /^\s*order\.clear\(\);/), mloop: LN(34, /^\s*for \(int v = 0; v < N; \+\+v\) \{/),
+    mchk: LN(35, /^\s*if \(seen\[v\]\) continue;/), mcall: LN(36, /^\s*rec\(G, v\);/), rev: LN(38, /^\s*reverse\(order\.begin\(\), order\.end\(\)\);/),
+    out: LN(41, /^\s*for \(auto v : order\) cout << v << " -> ";/), endl: LN(42, /^\s*cout << endl;/)
+  };
+
+  /* ============================================================
+     入力（例の in）から、頂点数・辺数・辺を読む。図の頂点の数と辺は、ここから決める（値の出どころを 1 つにする）
+     ============================================================ */
+  const io = A.cin(C.in), N = io.int(), M = io.int(), EDGES = [];
+  for (let i = 0; i < M; i++) EDGES.push([io.int(), io.int()]);
+  // G[v]: v から出る辺（行き先 to と、辺の入力の番号 e）。辺を入力の順に足したもの（24〜29 行め）
+  const ADJ = Array.from({ length: N }, () => []);
+  EDGES.forEach(([a, b], j) => ADJ[a].push({ to: b, e: j }));
+
+  /* ============================================================
+     追跡: rec（10〜19 行め）と main の 32〜42 行めを 1 行ずつ写したもの
+     状態: seen（32 行めまでは null）、order（足した順。38 行めで逆になる）、st rec の呼び出しのスタック（下から。{ v, nx（next_v）, ph }）、
+           mv main の v、tree 呼び出しに使った辺、k 出力した頂点の数、out 標準出力
+     ph: in 入った ／ next next_v を決めた ／ wait rec(G, next_v) の戻りを待つ ／ end for 文を出た ／ push order に足した ／ ret 戻る（次の事象で下ろす）
+     ============================================================ */
+  const top = (s) => s.st[s.st.length - 1];
+  const popRet = (s) => { if (s.st.length && top(s).ph === 'ret') s.st.pop(); };   // 戻った rec の箱は、呼び出し元が次の行へ進むときに下りる
+  function rec(T, v, from, via) {
+    T.ev(L.enter, (s) => { s.st.push({ v, nx: null, ph: 'in' }); }, { op: 'enter', v, from, via });
+    T.ev(L.mark, (s) => { s.seen[v] = true; }, { op: 'mark', v, from, via }); T.tag('m' + v);
+    for (let k = 0; ; k++) {
+      if (k === ADJ[v].length) {
+        T.ev(L.loop, (s) => { popRet(s); const f = top(s); f.nx = null; f.ph = 'end'; }, { op: 'dend', v });
+        break;
+      }
+      const { to, e } = ADJ[v][k];
+      T.ev(L.loop, (s) => { popRet(s); const f = top(s); f.nx = to; f.ph = 'next'; }, { op: 'next', v, nv: to, e, k });
+      const sn = T.s.seen[to];
+      T.ev(L.chk, null, { op: 'chk', v, nv: to, e, yes: sn });
+      if (sn) continue;   // 13 行めの continue
+      T.ev(L.call, (s) => { top(s).ph = 'wait'; s.tree.push(e); }, { op: 'call', v, nv: to, e }); T.tag('c' + e);
+      rec(T, to, v, e);
+    }
+    T.ev(L.push, (s) => { s.order.push(v); top(s).ph = 'push'; }, { op: 'push', v, back: from }); T.tag('p' + v);
+    T.ev(L.ret, (s) => { top(s).ph = 'ret'; }, { op: 'ret', v, back: from }); T.tag('r' + v);
+  }
+  function runMain() {
+    const T = A.trace({ seen: null, order: [], st: [], mv: null, tree: [], k: 0, out: '' });
+    T.ev(L.assign, (s) => { s.seen = Array(N).fill(false); }, { op: 'assign' }); T.tag('assign');
+    T.ev(L.clear, (s) => { s.order = []; }, { op: 'clear' }); T.tag('clear');
+    for (let v = 0; ; ++v) {
+      const go = v < N;
+      T.ev(L.mloop, (s) => { popRet(s); s.mv = go ? v : null; }, { op: go ? 'mloop' : 'mexit', v });
+      if (!go) break;
+      const sn = T.s.seen[v];
+      T.ev(L.mchk, null, { op: 'mchk', v, yes: sn });
+      if (sn) continue;   // 35 行めの continue
+      T.ev(L.mcall, null, { op: 'mcall', v }); T.tag('mc' + v);
+      rec(T, v, null, null);
+    }
+    const before = T.s.order.slice();
+    T.pre = before.map((v) => v + ' ').join('') + '\n';   // 例 13.6-rec の main が出すもの（本のコードの行ではない）
+    T.ev(L.rev, (s) => { s.order.reverse(); }, { op: 'rev', before }); T.tag('rev');
+    T.s.order.slice().forEach((v, k) => { T.ev(L.out, (s) => { s.out += v + ' -> '; s.k = k + 1; }, { op: 'out', k, v }); T.tag('o' + k); });
+    T.ev(L.out, null, { op: 'oexit' }); T.tag('oexit');
+    T.ev(L.endl, (s) => { s.out += '\n'; }, { op: 'endl' }); T.tag('end');
+    return T;
+  }
+  const T = runMain();
+  A.check('code 13.6（例 13.6）', T.s.out, C.out);
+  A.check('code 13.6（例 13.6-rec。reverse の前の order）', T.pre, CR.out);
+  const ORDER = T.s.order.slice();   // 出力の順
+  const ALT = [0, 5, 1, 2, 3, 4];    // 辺に逆らわない、別の並びの例
+  const forward = (ord) => EDGES.every(([u, v]) => ord.indexOf(u) < ord.indexOf(v));
+  if (!forward(ORDER) || !forward(ALT)) console.error('[algo] 出力の順か別の並びが、辺の向きに逆らっている');
+  const MAXST = Math.max(...T.evs.map((e) => e.s.st.length));   // rec の箱がいちばん多く積まれるときの数
+
+  /* ============================================================
+     図の部品（ページの中で使い回す）: グラフと、頂点を並べた列
+     ============================================================ */
+  // 頂点の位置（辺が交わらない並べ方。上から、辺の出発点が先になる）。第 3 項は頂点の脇の字を置く側
+  const GBASE = [[60, 20, 'left'], [20, 95, 'left'], [130, 95, 'right'], [75, 170, 'left'], [75, 245, 'right'], [200, 20, 'right']];
+  if (GBASE.length !== N) console.error('[algo] 頂点の位置の数 ' + GBASE.length + ' が N = ' + N + ' と違う');
+  /* o: { labels（辺の脇に入力の順 #1〜 を書く）, r, cls, scls, wcls } */
+  function makeGraph(g, ox, oy, sc, o) {
+    o = Object.assign({ labels: false, r: 16, cls: 't-lg', scls: 't-sm', wcls: 't-md' }, o || {});
+    const nodes = GBASE.map(([x, y, sp], id) => ({ id, x: ox + x * sc, y: oy + y * sc, sp }));
+    const edges = EDGES.map(([u, v], j) => ({ u, v, w: o.labels ? '#' + (j + 1) : null }));
+    const G = A.graph(g, { nodes, edges, directed: true, r: o.r, cls: o.cls, scls: o.scls, wcls: o.wcls });
+    /* fn: { node(v) → 印, edge(j) → 印, sub(v) → 頂点の脇の字 } */
+    G.paint = (fn) => {
+      const ns = {}, es = {};
+      for (let v = 0; v < N; v++) ns[v] = { kind: fn.node(v), sub: fn.sub ? fn.sub(v) : '' };
+      for (let j = 0; j < M; j++) es[j] = { kind: fn.edge(j) };
+      G.set({ nodes: ns, edges: es });
+    };
+    return G;
+  }
+  /* 頂点を並べた列（箱 N 個）と、並びの中の辺（弧）。set(ord, arcs, hot): ord は並び（N 個に足りなければ残りは空の箱）、
+     arcs が真なら、ord の中に両端がある辺を弧で見せる（前から後ろへの辺は上へふくらむ弧、後ろから前への辺も上へふくらむ弧）、hot は照らす位置 */
+  function makeStrip(g, x, y, o) {
+    o = Object.assign({ w: 64, h: 48, gap: 34, cls: 't-xl', name: null }, o || {});
+    const Cc = A.cells(g, x, y, N, { w: o.w, h: o.h, gap: o.gap, name: o.name, cls: o.cls, idxCls: 't-sm t-dim t-mono', ncls: 't-md' });
+    const LK = A.links(g);
+    function arcs(ord) {
+      const pos = (v) => ord.indexOf(v), ends = Array.from({ length: N }, () => []), list = [];
+      EDGES.forEach(([u, v], j) => { if (pos(u) >= 0 && pos(v) >= 0) { ends[pos(u)].push({ k: j + 'a', other: pos(v) }); ends[pos(v)].push({ k: j + 'b', other: pos(u) }); list.push(j); } });
+      const off = {};   // 同じ箱に着く弧の端は、相手の位置の順に横へずらす
+      ends.forEach((lst) => { lst.sort((p, q) => p.other - q.other); lst.forEach((e, k) => { off[e.k] = (k - (lst.length - 1) / 2) * Math.min(14, o.w / 4); }); });
+      return list.map((j) => {
+        const [u, v] = EDGES[j], pu = pos(u), pv = pos(v), span = Math.abs(pv - pu), dir = pv > pu ? 1 : -1;
+        return { x1: Cc.cx(pu) + off[j + 'a'], y1: y - 3, x2: Cc.cx(pv) + off[j + 'b'], y2: y - 3, c: 'mid', bend: dir * (16 + 28 * span), p2: 3 };
+      });
+    }
+    return {
+      C: Cc,
+      set(ord, showArcs, hot) {
+        for (let i = 0; i < N; i++) { Cc.val(i, i < ord.length ? ord[i] : ''); Cc.mark(i, i >= ord.length ? 'empty' : i === hot ? 'cur' : 'hit'); }
+        LK.set(showArcs ? arcs(ord) : []);
+      }
+    };
+  }
+
+  /* ============================================================
+     場面1 入力と出力（出力の順は、上の追跡の結果を使う）
+     ============================================================ */
+  const IO = A.trace({ k: 0, ne: 0, ph: 0 });
+  IO.ev(null, (s) => { s.k = 2; }, { op: 'hdr' }); IO.tag('hdr');
+  EDGES.forEach((e, j) => IO.ev(null, (s) => { s.k = 2 + 2 * (j + 1); s.ne = j + 1; }, { op: 'edge', j }));
+  IO.tag('edges');
+  IO.ev(null, (s) => { s.ph = 1; }, { op: 'out' }); IO.tag('out');
+  IO.ev(null, (s) => { s.ph = 2; }, { op: 'arcs' }); IO.tag('arcs');
+  IO.ev(null, (s) => { s.ph = 3; }, { op: 'alt' }); IO.tag('alt');
+  const LAY1 = {
+    wide: { w: 960, inp: [30, 40, 230, 252, 19, 30, 't-xl'], gr: [300, 44, 1.1], out: [590, 60, 340, 62], stT: [188, 384], st: [188, 456, 64, 48, 40] },
+    tall: { w: 500, inp: [10, 10, 150, 236, 17, 28, 't-lg'], gr: [190, 18, 1.0], out: [10, 292, 480, 62], stT: [49, 382], st: [49, 452, 52, 44, 18] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, Lc = tall ? LAY1.tall : LAY1.wide;
+    V.inp = A.term(g, Lc.inp[0], Lc.inp[1], Lc.inp[2], Lc.inp[3], '標準入力', { cls: Lc.inp[6], fs: Lc.inp[4], lh: Lc.inp[5] });
+    // 行ごとの名前（入力の右端）。1 行め以外は何本めの辺か
+    const y0 = Lc.inp[1] + 22 + Lc.inp[4];
+    V.lab = [];
+    for (let r = 0; r < M + 1; r++) V.lab.push(S.text(Lc.inp[0] + Lc.inp[2] - 10, y0 + r * Lc.inp[5], r === 0 ? '' : r + ' 本め', { cls: 't-end t-sm t-dim' }, g));
+    V.gr = makeGraph(g, ...Lc.gr, { labels: true, r: tall ? 16 : 18, cls: tall ? 't-lg' : 't-xl' });
+    V.out = A.term(g, ...Lc.out, '標準出力', { cls: 't-lg' });
+    V.stT = S.text(Lc.stT[0], Lc.stT[1], '', { cls: 't-md t-mid' }, g);
+    V.st = makeStrip(g, ...Lc.st.slice(0, 2), { w: Lc.st[2], h: Lc.st[3], gap: Lc.st[4], cls: tall ? 't-lg' : 't-xl' });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + Lc.w + ' ' + Math.ceil(Lc.st[1] + Lc.st[3] + 32));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.inp.set(C.in).read(s.k, -1);
+    V.lab[0].textContent = '頂点数 N・辺数 M';
+    // いま読んでいる語（x）。1 行め、辺の行
+    const lit = cur.op === 'hdr' ? [0, 1] : cur.op === 'edge' ? [2 + 2 * cur.j, 3 + 2 * cur.j] : [];
+    lit.forEach((t) => { const tk = V.inp.tok(t); if (tk) tk.el.setAttribute('class', 't-x t-b'); });
+    const ca = cur.op === 'edge' ? EDGES[cur.j] : [];
+    V.gr.paint({
+      node: (v) => (ca.indexOf(v) >= 0 ? 'cur' : ''),
+      edge: (j) => (cur.op === 'edge' && cur.j === j ? 'cur' : j >= s.ne ? 'dim' : 'done')
+    });
+    V.out.set(s.ph >= 1 ? T.s.out : '');
+    const ord = s.ph >= 3 ? ALT : ORDER;
+    V.st.C.g.style.display = V.stT.style.display = s.ph >= 2 ? '' : 'none';
+    V.stT.textContent = s.ph >= 3 ? '別の並びの例（code 13.6 は出さない）' : '出力の順に並べた頂点と、辺';
+    V.st.set(s.ph >= 2 ? ord : [], s.ph >= 2, -1);
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.6, tall: true,
+    steps: [
+      { where: '1 行め', title: '頂点数 N と辺数 M', to: 'hdr', per: 1.0,
+        text: '1 行めの {d|6} と {d|6} は、頂点の数 N と辺の数 M。頂点には 0〜5 の番号が付き、続く M 行、つまり 6 行が辺になる。辺はまだ読んでいないので、図の辺は薄く描き、読んだ行から濃くしていく。' },
+      { where: '2〜7 行め', title: '1 行が 1 本の辺', to: 'edges',
+        text: '続く 6 行が辺で、1 行の a と b が「a から b へ向かう辺」を 1 本表す。0 から出る辺は #1 と #2 の 2 本、5 から出る辺は #6 の 1 本で、4 から出る辺は無い。' },
+      { where: '出力', title: '頂点を「 -> 」でつないだ 1 行', to: 'out', per: 1.0,
+        text: '出力は、6 個の頂点を並べ、各頂点の後ろに「 -> 」を付けた 1 行である。辺 a → b があれば、a は b より前に出る。最後の 4 の後ろにも「 -> 」が付き、そのあと改行する。' },
+      { where: '辺との関係', title: '辺は前から後ろへ向かう', to: 'arcs', per: 1.0,
+        text: '出力の順に頂点を並べ、6 本の辺を弧で重ねる。どの辺も、出発点が行き先より前にある。0 → 1 も 5 → 2 も、並びの中では前から後ろへ向かう。6 本すべてがそうなっている並びが、辺の向きに逆らわない並びである。' },
+      { where: '別の並び', title: '答えは 1 通りとは限らない', to: 'alt', per: 1.0,
+        text: '0 5 1 2 3 4 の並びでも、6 本の辺はすべて前から後ろへ向かう。0 と 5、1 と 2 の間に辺が無いので、順を入れ替えられる。code 13.6 が出すのは、探索の順で決まる 1 つである。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で並べる（追跡のうち、始める・印を付ける・飛ばす・足す・逆にする だけを見せる）
+     ============================================================ */
+  // 頂点の色: 並びに入った頂点は d、いまいる頂点は x、いまの道の途中の頂点は done（薄い字）
+  function gkind(v, s, tv, path, cur) {
+    if (s.order.indexOf(v) >= 0) return 'hit';
+    if (v === tv || (cur.op === 'mcall' && cur.v === v)) return 'cur';
+    return path.indexOf(v) >= 0 ? 'done' : '';
+  }
+  const LAY2 = {
+    wide: { w: 960, say: [40, 64, 't-xl'], gr: [40, 96, 1.15, 20, 't-xl'], pathT: [400, 150], path: [400, 164, 70, 60, 10], st: [400, 404, 64, 48, 34] },
+    tall: { w: 500, say: [14, 32, 't-lg'], gr: [10, 52, 0.9, 16, 't-lg'], pathT: [230, 84], path: [230, 96, 56, 52, 8], st: [80, 352, 52, 44, 14] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, Lc = tall ? LAY2.tall : LAY2.wide;
+    V.say = S.text(Lc.say[0], Lc.say[1], '', { cls: Lc.say[2] }, g);
+    V.gr = makeGraph(g, Lc.gr[0], Lc.gr[1], Lc.gr[2], { r: Lc.gr[3], cls: Lc.gr[4] });
+    S.text(Lc.pathT[0], Lc.pathT[1], 'いまの道', { cls: 't-md t-mid' }, g);
+    V.path = A.cells(g, Lc.path[0], Lc.path[1], MAXST, { w: Lc.path[2], h: Lc.path[3], gap: Lc.path[4], idx: false, cls: tall ? 't-xl' : 't-xxl' });
+    V.st = makeStrip(g, Lc.st[0], Lc.st[1], { w: Lc.st[2], h: Lc.st[3], gap: Lc.st[4], cls: tall ? 't-lg' : 't-xl', name: 'order' });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + Lc.w + ' ' + Math.ceil(Lc.st[1] + Lc.st[3] + 32));
+    return V;
+  }
+  function sayHand(ev) {
+    switch (ev.op) {
+      case 'mcall': return '印の無い ' + ev.v + ' から始める';
+      case 'mark': return ev.from == null ? ev.v + ' に印を付ける' : ev.from + ' → ' + ev.v + '：印が無いので進み、' + ev.v + ' に印を付ける';
+      case 'chk': return ev.v + ' → ' + ev.nv + '：印があるので進まない';
+      case 'push': return ev.v + ' の行き先を見終えた。' + ev.v + ' を並びの末尾に足し、' + (ev.back == null ? '探索を終える' : ev.back + ' へ戻る');
+      case 'rev': return '並びを逆にする';
+    }
+    return '';
+  }
+  function drawHand(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    const path = s.st.filter((fr) => fr.ph !== 'push' && fr.ph !== 'ret').map((fr) => fr.v), tv = path.length ? path[path.length - 1] : null;
+    const ce = cur.op === 'chk' ? cur.e : cur.op === 'mark' ? cur.via : null;
+    V.gr.paint({
+      node: (v) => gkind(v, s, tv, path, cur),
+      edge: (j) => (j === ce ? 'cur' : s.tree.indexOf(j) >= 0 ? 'done' : '')
+    });
+    for (let i = 0; i < MAXST; i++) V.path.val(i, i < path.length ? path[i] : '').mark(i, i < path.length ? (i === path.length - 1 ? 'cur' : 'done') : 'empty');
+    V.st.set(s.order, true, cur.op === 'push' && f >= 0.5 ? s.order.length - 1 : -1);
+    V.say.textContent = sayHand(cur);
+  }
+  const s2 = A.scene({
+    trace: T, per: 1.0, tall: true,
+    only: (e) => e.op === 'mcall' || e.op === 'mark' || e.op === 'push' || e.op === 'rev' || (e.op === 'chk' && e.yes),
+    steps: [
+      { where: '0 から', title: '印の無い 0 から始める', to: 'm0',
+        text: '探索は頂点 0 から始める。いる頂点に印を付け、印の無い行き先へ進む。頂点が行き先をすべて見終えたら、その頂点を並びの末尾に足して戻る。足す順が、この探索の結果になり、最後に逆にして答えにする。' },
+      { where: '進む', title: '行き止まりまで進む', to: 'm4', per: 0.8,
+        text: '0 から出る辺は 1 と 2 の 2 本で、入力で先の 1 へ向かう辺から試す。1 には印が無いので進む。同じに 1 → 3 → 4 と進み、いまの道は 0、1、3、4 と伸びる。4 から出る辺は無く、ここが行き止まりである。' },
+      { where: '足す', title: '行き止まりの 4 を足す', to: 'p4',
+        text: '4 は出る辺が無く、行き先を見終えているので、並びの末尾に足して 3 へ戻る。いまの道から 4 が外れる。頂点を足すのは進むときではなく、戻るときである。' },
+      { where: '戻る', title: '戻りながら 3、1 を足す', to: 'p1', per: 0.9,
+        text: '3 も 1 も、残る辺が無く、行き先を見終えている。3、1 の順に足して戻ると、並びは 4、3、1 になる。足す時点で行き先の 4 も 3 も並びにあるので、弧は 3 → 4 や 1 → 3 のように後ろから前へ向かう。' },
+      { where: '残りの辺', title: '0 の 2 本めで 2、そして 0', to: 'p0', per: 0.9,
+        text: '0 には 2 本めの辺が残る。2 に印を付けるが、行き先 3 には印があり、並びにもあるので進まず、2 を足す。0 の辺も尽きるので 0 を足し、並びは 4、3、1、2、0 になる。' },
+      { where: '別の出発点', title: '印の無い 5 から、やり直す', to: 'p5', per: 0.8,
+        text: '0 から行ける頂点は足し終えたが、5 には印が無い。5 から同じ操作をする。5 の辺は 2 へ向かうが、2 には印があるので進まず、5 を足す。並びは 4、3、1、2、0、5 になる。' },
+      { where: '逆にする', title: '並びを逆にする', to: 'rev', per: 1.2,
+        text: '並びを逆にすると 5、0、2、1、3、4 になり、場面1 の出力と同じになる。足した順では辺がどれも後ろから前へ向かっていたが、逆にすると 6 本とも前から後ろへ向かい、辺の向きに逆らわない。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 コードにする（広い画面は左にグラフ・スタック・seen・order・出力、右にコード。スマートフォンは縦長）
+     ============================================================ */
+  const FH = 44, FG = 3, MAXF = MAXST + 1, FRH = MAXF * FH + (MAXF - 1) * FG;   // スタックの箱は、最も深いときの数（main を含む）に高さを合わせる
+  const LAY3 = {
+    wide: { w: 960, gr: [20, 24, 0.9], fr: [250, 262, 206], sn: [70, 296], od: [70, 366], out: [14, 428, 442, 46], say: [14, 482, 442, 66], code: [466, 14, 488] },
+    tall: { w: 500, gr: [6, 14, 0.9], fr: [222, 256, 268], sn: [70, 292], od: [70, 362], out: [10, 430, 480, 46], say: [10, 484, 480, 66], code: [6, 562, 488] }
+  };
+  function setupCode(ctx, tall) {
+    const g = ctx.svg, V = {}, Lc = tall ? LAY3.tall : LAY3.wide;
+    V.gr = makeGraph(g, ...Lc.gr, { r: 16, cls: 't-lg' });
+    S.text(Lc.fr[0], Lc.fr[1] - FRH - 7, '呼び出しのスタック（下から積む）', { cls: 't-xs t-dim' }, g);
+    V.fr = A.frames(g, Lc.fr[0], Lc.fr[1], Lc.fr[2], { fh: FH, gap: FG, cls: 't-md', ncls: 't-md', max: MAXF });
+    V.sn = A.cells(g, Lc.sn[0], Lc.sn[1], N, { w: 48, h: 36, gap: 6, name: 'seen', cls: 't-md', ncls: 't-md', idxCls: 't-xs t-dim t-mono' });
+    V.od = A.cells(g, Lc.od[0], Lc.od[1], N, { w: 48, h: 36, gap: 6, name: 'order', cls: 't-lg', ncls: 't-md', idxCls: 't-xs t-dim t-mono' });
+    V.out = A.term(g, ...Lc.out, '標準出力', { cls: 't-lg' });
+    V.say = A.say(g, ...Lc.say, 'この行でしたこと', { lines: 2, cls: 't-md' });
+    V.code = A.code(g, ...Lc.code, SRC, { title: 'codes/' + LIST.file('13.6'), cls: 't-lg', lh: tall ? 19 : 18, show: [[8, 19], [32, 43]], headGap: false, tailGap: false });
+    if (!tall && Lc.code[1] + V.code.h > 556) console.error('[algo] コードの板が高すぎて、図の外へ出る: ' + (Lc.code[1] + V.code.h));
+    if (tall) g.setAttribute('viewBox', '0 0 ' + Lc.w + ' ' + Math.ceil(Lc.code[1] + V.code.h + 8));
+    V.L = Lc;
+    return V;
+  }
+  const brace = (a) => '{' + a.join(', ') + '}';
+  const gset = (v) => brace(ADJ[v].map((x) => x.to));
+  // この行でしたこと（1 行めはコード、2 行めはその行の式を例の値で書いたもの）
+  function sayCode(ev, s) {
+    switch (ev.op) {
+      case 'assign': return 'seen.assign(N, false);\n  → ' + N + ' 個の false を並べる';
+      case 'clear': return 'order.clear();\n  → order を空にする';
+      case 'mloop': return 'for (int v = 0; v < N; ++v)\n  → ' + (ev.v === 0 ? 'v = 0。' : '++v で v = ' + ev.v + '。') + ev.v + ' < ' + N + ' は true';
+      case 'mexit': return 'for (int v = 0; v < N; ++v)\n  → ++v で v = ' + ev.v + '。' + ev.v + ' < ' + N + ' は false、ループを出る';
+      case 'mchk': return 'if (seen[v]) continue;\n  → seen[' + ev.v + '] は ' + ev.yes + (ev.yes ? '。continue で次の v へ' : '。continue しない');
+      case 'mcall': return 'rec(G, v);\n  → 頂点 ' + ev.v + ' から rec を呼ぶ';
+      case 'enter': return 'void rec(const Graph &G, int v)\n  → v = ' + ev.v + ' を受け取る。箱が 1 つ積まれる';
+      case 'mark': return 'seen[v] = true;\n  → seen[' + ev.v + '] を true にする';
+      case 'next': return 'for (auto next_v : G[v])\n  → G[' + ev.v + '] = ' + gset(ev.v) + ' の ' + (ev.k + 1) + ' つめで、next_v = ' + ev.nv;
+      case 'chk': return 'if (seen[next_v]) continue;\n  → seen[' + ev.nv + '] は ' + ev.yes + (ev.yes ? '。continue で 14 行めを飛ばす' : '。continue しない');
+      case 'call': return 'rec(G, next_v);\n  → rec(G, ' + ev.nv + ') を呼ぶ';
+      case 'dend': return 'for (auto next_v : G[v])\n  → G[' + ev.v + '] = ' + gset(ev.v) + ' を見終えた。for 文を出る';
+      case 'push': return 'order.push_back(v);\n  → order の末尾に ' + ev.v + ' を足す（' + brace(s.order) + '）';
+      case 'ret': return '}\n  → rec(G, ' + ev.v + ') が終わり、' + (ev.back == null ? 'main へ戻る' : 'rec(G, ' + ev.back + ') へ戻る');
+      case 'rev': return 'reverse(order.begin(), order.end());\n  → order は ' + brace(s.order) + ' になる';
+      case 'out': return 'for (auto v : order) cout << v << " -> ";\n  → v = ' + ev.v + '（order[' + ev.k + ']）を出す';
+      case 'oexit': return 'for (auto v : order) cout << v << " -> ";\n  → order の ' + N + ' 個を出し終えて、for 文を出る';
+      case 'endl': return 'cout << endl;\n  → 改行を出す';
+    }
+    return '';
+  }
+  const noteOf = (fr) => (fr.ph === 'in' ? 'v = ' + fr.v : fr.ph === 'next' ? 'next_v = ' + fr.nx : fr.ph === 'wait' ? 'next_v = ' + fr.nx + ' を待つ' : fr.ph === 'end' ? 'G[' + fr.v + '] を見終えた' : fr.ph === 'push' ? fr.v + ' を order へ足した' : '終わる');
+  function drawCode(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.code.at(cur.line);
+    // グラフ: order に足した頂点は d、いま rec が入っている頂点は x、呼び出し中の頂点は薄い字。辺は、いま調べている辺が x、呼び出しに使った辺が濃い線
+    const ce = cur.op === 'next' || cur.op === 'chk' || cur.op === 'call' ? cur.e : cur.op === 'enter' || cur.op === 'mark' ? cur.via : null;
+    const path = s.st.map((fr) => fr.v), tv = path.length ? path[path.length - 1] : null;
+    V.gr.paint({
+      node: (v) => gkind(v, s, tv, path, cur),
+      edge: (j) => (j === ce ? 'cur' : s.tree.indexOf(j) >= 0 ? 'done' : '')
+    });
+    // seen: 読む・書く箱が x、true の箱が d
+    const at = cur.op === 'mark' || cur.op === 'mchk' ? cur.v : cur.op === 'chk' ? cur.nv : -1;
+    for (let i = 0; i < N; i++) V.sn.val(i, s.seen ? s.seen[i] : '').mark(i, i === at ? 'cur' : s.seen && s.seen[i] ? 'hit' : '');
+    // order: 足した箱が d、足した（出力している）ところが x
+    const hot = cur.op === 'push' ? s.order.length - 1 : cur.op === 'out' ? cur.k : -1;
+    for (let i = 0; i < N; i++) V.od.val(i, i < s.order.length ? s.order[i] : '').mark(i, i >= s.order.length ? 'empty' : i === hot && f >= 0.5 ? 'cur' : 'hit');
+    V.out.set(s.out);
+    // 呼び出しのスタック（下から main、rec）
+    const fl = [{ name: 'main', note: s.mv == null ? '' : 'v = ' + s.mv, kind: s.st.length ? '' : 'cur' }];
+    s.st.forEach((fr, i) => fl.push({ name: 'rec(G, ' + fr.v + ')', note: noteOf(fr), kind: fr.ph === 'push' || fr.ph === 'ret' ? 'ret' : i === s.st.length - 1 ? 'cur' : '' }));
+    V.fr.set(fl);
+    V.say.set(sayCode(cur, cur.s));
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.45, tall: true,
+    steps: [
+      { where: '32〜36・11 行め', title: 'seen と order を用意し、0 から呼ぶ', to: 'm0', per: 0.7,
+        text: '32 行めが seen を 6 個の false に、33 行めが order を空にする。34〜36 行めの for 文は v = 0 を見て、seen[0] が false なので `rec(G, 0)` を呼ぶ。rec は 11 行めで seen[0] を true にする。' },
+      { where: '12〜14 行め', title: '0 から 1、3、4 へ進む', to: 'm4',
+        text: 'rec(G, 0) の for 文は、G[0] の 1 つめの 1 を next_v にする。seen[1] が false なので、14 行めが rec(G, 1) を呼ぶ。1 の中でも同じに 3、4 と呼び、箱が積まれ、seen が 1 つずつ true になる。' },
+      { where: '12・18 行め', title: '見終えた 4 を order に足す', to: 'p4', per: 0.6,
+        text: 'G[4] は空なので、rec(G, 4) は for 文を回らずに抜け、18 行めで order の末尾に 4 を足す。足すのは、頂点から出る辺を調べ終えた後（帰りがけ）で、rec が終わる直前である。' },
+      { where: '19・12・18 行め', title: '戻りながら 3、1 を足す', to: 'p1', per: 0.5,
+        text: 'rec(G, 4) が終わると、rec(G, 3) が 12 行めの続きに戻る。G[3] には 4 しか無く、見終えているので、18 行めで 3 を足す。1 も同じで、order は {4, 3, 1} になる。' },
+      { where: '12〜18 行め', title: '2 と 0 を足す', to: 'p0', per: 0.5,
+        text: 'rec(G, 0) は G[0] の 2 つめの 2 を next_v にして、rec(G, 2) を呼ぶ。2 の行き先 3 は seen が true なので 13 行めで飛ばし、2 を足す。0 も足して、order は {4, 3, 1, 2, 0} になる。' },
+      { where: '34〜36・18 行め', title: 'main の for 文が 5 を呼ぶ', to: 'p5', per: 0.35,
+        text: 'v = 1〜4 は seen が true なので 35 行めで飛ばし、v = 5 で rec(G, 5) を呼ぶ。5 の行き先 2 も飛ばして、5 を足す。この例では 5 に 0 から行けないので、36 行めの rec は 2 回になる。' },
+      { where: '38 行め', title: 'order を逆にする', to: 'rev', per: 0.8,
+        text: 'v = 6 で for 文を出た後、38 行めが order を逆にして {5, 0, 2, 1, 3, 4} にする。最後に rec を呼んだ 5 は最後に足されたので、逆にすると先頭に来る。' },
+      { where: '41・42 行め', title: '先頭から出力する', to: 'end', per: 0.6,
+        text: '41 行めの for 文が order を先頭から出し、頂点ごとに「 -> 」を付ける。42 行めの endl で改行する。出力は 5 -> 0 -> 2 -> 1 -> 3 -> 4 -> で、場面1 の出力と同じになる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+  // 本文の「頂点ごとに 1 回、辺ごとに 1 回」を、追跡の回数で確かめる
+  if (T.evs.filter((e) => e.op === 'push').length !== N || T.evs.filter((e) => e.op === 'chk').length !== M) console.error('[algo] 18 行めの回数が N と、13 行めの回数が M と合わない');
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>幅優先探索 — アルゴリズム — 透き通る</title>
+<meta name="description" content="頂点 8 個・辺 8 本の無向グラフで、近い頂点から順にキューへ入れて取り出し、頂点 0 からの距離を決める幅優先探索を、手の操作と本のコード（code 13.3）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="幅優先探索 — アルゴリズム — 透き通る">
+<meta property="og:description" content="近い頂点から順にキューへ入れて取り出し、始点からの距離を決める幅優先探索を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">幅優先探索</h1>
+    <p class="standfirst">頂点 0 から各頂点までの距離（辺の本数）は、近い頂点から順に調べていけば、見つけた時点で決まる。この探し方が幅優先探索で、調べる順は、先に入れた頂点から取り出す<a href="queue.html">キュー</a>で保つ。このページでは、頂点 8 個・辺 8 本の無向グラフで、本の code 13.3 が全頂点の距離を出す様子を、手の操作と 1 行ずつの実行で見る。行けない頂点は -1 になる。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>頂点数・辺数と辺の行。出力は、頂点ごとの 0 からの距離。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で探索</a><p>キューの先頭を取り出し、隣へ距離を付けて、末尾へ入れる。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 13.3 を 1 行ずつ。dist とキューの変わり方を追う。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>深さ優先と比べる</a><p>同じグラフを深さ優先で調べたときの、訪れる順の違い。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰めた。コードの板には、BFS の関数と main の呼び出し・出力の行だけを出し、#include と入力を読む行、BFS の中のコメントだけの 2 行は省いた。出力は g++ 15.2 でコンパイルした本のコードで確かめた。例の入力はこのページで選んだ。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 無向グラフと、頂点 0 からの距離</h2>
+    <p class="sh-meta"><span class="chip">N = 8</span><span class="chip">M = 8</span><span class="chip">無向グラフ</span><span class="chip">始点は 0</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">幅優先探索は、始点から各頂点までの距離（辺の本数）を求める。入力は頂点数 N、辺数 M と、辺 M 本。code 13.3 は辺を無向として読み、頂点 0 からの距離を頂点ごとに 1 行出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">辺を読んで G に足す 42〜48 行めは、<a href="graph-input.html">グラフを隣接リストで持つ</a>のページと同じ形である。無向なので、46・47 行めで a の行と b の行の両方に足す。G[v] の並びは、辺が入力に出てきた順になる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 9 行、8 つの頂点を 8 本の辺で結んだ無向グラフ、頂点ごとの距離 dist の 8 個の箱、標準出力の 8 行"></svg></div>
+    <figcaption>図1　辺の脇の #1〜#8 は入力の行の順。読んだ行の辺は濃く、まだ読まない辺は薄い。出力の行は dist の箱と同じ値で、頂点の脇の数も同じ。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で探索 ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で探索" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で探索 — 近い頂点から順に距離を付ける</h2>
+    <p class="sh-meta"><span class="chip">距離を付ける</span><span class="chip">キューに入れる</span><span class="chip">先頭から取り出す</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じグラフを手で調べる。キューの先頭の頂点を取り出し、隣のうち距離の付いていない頂点に距離を付けて、キューの末尾へ入れる。これをキューが空になるまでくり返す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">付ける距離は、取り出した頂点の距離に 1 を足した値になる。キューには距離の小さい頂点から先に入るので、距離 1 の頂点をすべて調べ終えてから、距離 2 の頂点を調べることになる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="8 つの頂点を 8 本の辺で結んだ無向グラフ。取り出した頂点が照らされ、距離を付けた頂点には距離の数が付く。キューの箱の列と、取り出した頂点・見ている隣・距離を付けた数の表"></svg></div>
+    <figcaption>図2　照らした頂点が、キューから取り出した頂点。頂点の脇の数は付けた距離で、辺は、見ている辺が照らされ、頂点を見つけた辺はデータの色になる。キューは先頭から末尾の順に並ぶ。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 13.3 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 13.3</span><span class="chip">dist・que</span><span class="chip">while 文</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが code 13.3 の BFS である。距離は配列 dist に持ち、-1 は距離が付いていない印。キューは std::queue で、front・pop で取り出し、push で入れる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">12 行めの queue は標準ライブラリの <code>std::queue</code> で、<a href="queue.html">キュー</a>のページの配列とは作りが違う。先頭から取り出し、末尾へ入れる動きは同じである。front は先頭を読むだけで、取り除くのは pop である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 13.3 の BFS の関数と main の呼び出し・出力の行と、実行中の行の照らし。グラフ、dist の 8 個の箱、キューの箱の列、G[v] の行、変数 s・v・x の表、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 13.3 の BFS の関数（9〜34 行め。コメントだけの 23・27・28 行めは省いた）か、main の 36・50〜55 行めを、段階に合わせて出す。図は、その行を実行した後の様子。頂点の脇の数と dist の箱は距離で、キューは先頭から末尾の順に並ぶ。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 深さ優先と比べる ================= -->
+<section class="scene sc-anim" id="s4" data-tab="深さ優先と比べる" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>深さ優先と比べる — 訪れる順が違う</h2>
+    <p class="sh-meta"><span class="chip">キュー</span><span class="chip">スタック</span><span class="chip">訪れた順</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">同じグラフを<a href="dfs.html">深さ優先探索</a>で調べると、0 から行ける頂点は同じでも、訪れる順が変わる。幅優先は 0 に近い頂点から訪れ、深さ優先は行き止まりまで進む。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">どちらも、0 から行ける 6 頂点を 1 回ずつ訪れ、6 と 7 には着かない。違うのは入れ物で、幅優先は先に入れた頂点から取り出すキュー、深さ優先は最後に呼んだ dfs から先に戻る呼び出しの<a href="stack.html">スタック</a>を使う。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="同じグラフを 2 つ並べた図。幅優先で訪れた順と、深さ優先で訪れた順が、頂点の脇の数と、グラフごとの 2 段の箱（訪れた順の頂点と、頂点 0 からの距離）で示される"></svg></div>
+    <figcaption>図4　頂点の脇の数は訪れた順で、データの色の辺は、頂点を見つけた辺。グラフごとの 2 段の箱は、訪れた順の頂点と、その頂点の 0 からの距離。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 近い頂点から取り出して、距離を決める</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>幅優先探索は、始点に近い頂点から順に調べ、頂点を見つけた時点で、始点からの距離（辺の本数）を決める（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>調べる順は、先に入れた頂点から取り出すキューで保つ。見つけた頂点を末尾に入れ、先頭の頂点を取り出して、その隣を調べる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>距離は配列 dist に持ち、-1 は距離が付いていない印。新しい頂点の dist は、取り出した頂点の dist に 1 を足した値になる。26 行めで dist[x] が -1 でない頂点を飛ばすので、一度付いた距離は書き換わらない（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>始点から行けない頂点は、キューに入らず、dist が -1 のまま残る。この例では 6 と 7 がそうなる（<a class="xref" href="#s1" data-go="1">1</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>頂点は 1 回しかキューに入らず、取り出した頂点の隣を 1 回ずつ見るので、手間は頂点数と辺数の和に比例し、O(N + M) と書く。この例で 26 行めを実行するのは 14 回で、9 回は飛ばす（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>深さ優先探索は、同じグラフで 0、1、3、2、4、5 の順に訪れ、距離の順にならない。幅優先は 0、1、2、3、4、5 と、距離の小さい順に訪れる（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>幅優先探索</th><td>始点に近い頂点から順に、キューを使って調べていく探索。BFS と略す。</td></tr>
+        <tr><th>距離</th><td>始点から辺をたどって頂点に着くときの、最も少ない辺の本数。code 13.3 では dist[v]。辺に重みがあるときの最短距離は、<a href="dijkstra.html">ダイクストラ法</a>で求める。</td></tr>
+        <tr><th>キュー</th><td>先に入れた値から先に取り出す入れ物。ここでは std::queue の push・front・pop を使う。<a href="queue.html">配列で作る形</a>もある。</td></tr>
+        <tr><th>dist</th><td>頂点ごとの距離を持つ <code>vector&lt;int&gt;</code>。-1 は距離が付いていない印で、始点から行けない頂点は -1 のまま残る。</td></tr>
+        <tr><th>無向グラフ</th><td>辺に向きが無いグラフ。辺 a b は G[a] と G[b] の両方に足す。持ち方は<a href="graph-input.html">隣接リスト</a>。</td></tr>
+        <tr><th>continue</th><td>くり返しの残りを飛ばして、次の回へ進む文。26 行めでは、距離が付いた頂点について 29〜30 行めを飛ばす。</td></tr>
+        <tr><th>深さ優先探索</th><td>行き止まりまで進み、戻って別の辺を試す探索。<a href="dfs.html">深さ優先探索</a>のページで見られる。</td></tr>
+        <tr><th>O(N + M)</th><td>手間が頂点数 N と辺数 M の和に比例して増えること。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-13-3" data-code="13.3">
+#include <iostream>
+#include <vector>
+#include <queue>
+using namespace std;
+using Graph = vector<vector<int>>;
+
+// 入力: グラフ G と，探索の始点 s
+// 出力: s から各頂点への最短路長を表す配列
+vector<int> BFS(const Graph &G, int s) {
+    int N = (int)G.size(); // 頂点数
+    vector<int> dist(N, -1); // 全頂点を「未訪問」に初期化
+    queue<int> que;
+
+    // 初期条件 (頂点 s を初期頂点とする)
+    dist[s] = 0;
+    que.push(s); // s を橙色頂点にする
+
+    // BFS 開始 (キューが空になるまで探索を行う)
+    while (!que.empty()) {
+        int v = que.front(); // キューから先頭頂点を取り出す
+        que.pop();
+
+        // v からたどれる頂点をすべて調べる
+        for (int x : G[v]) {
+            // すでに発見済みの頂点は探索しない
+            if (dist[x] != -1) continue; 
+
+            // 新たな白色頂点 x について距離情報を更新してキューに挿入
+            dist[x] = dist[v] + 1;
+            que.push(x);
+        }
+    }
+    return dist;
+}
+
+int main() {
+    // 頂点数と辺数
+    int N, M;
+    cin >> N >> M;
+
+    // グラフ入力受取 (ここでは無向グラフを想定)
+    Graph G(N);
+    for (int i = 0; i < M; ++i) {
+        int a, b;
+        cin >> a >> b;
+        G[a].push_back(b);
+        G[b].push_back(a);
+    }
+
+    // 頂点 0 を始点とした BFS
+    vector<int> dist = BFS(G, 0);
+
+    // 結果出力 (各頂点の頂点 0 からの距離を見る)
+    for (int v = 0; v < N; ++v) cout << v << ": " << dist[v] << endl;
+}
+</script>
+<!-- 例（入力は頂点 8 個・辺 8 本。頂点 6・7 は 0 から行けない。out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "13.3", "code": "13.3", "in": "8 8\n0 1\n0 2\n1 3\n2 3\n2 4\n3 5\n4 5\n6 7\n", "out": "0: 0\n1: 1\n2: 1\n3: 2\n4: 2\n5: 3\n6: -1\n7: -1\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-13-3');
+  const C = A.caseOf('13.3');
+  // 行番号が本のコードと合っているかを確かめる（合わなければ console.error）
+  const LN = (n, re) => { if (!re.test(SRC.lines[n - 1] || '')) console.error('[algo] code 13.3 の ' + n + ' 行めが ' + re + ' に合わない'); return n; };
+  const L = {
+    enter: LN(9, /^vector<int> BFS\(const Graph &G, int s\) \{/), size: LN(10, /^\s*int N = \(int\)G\.size\(\);/), init: LN(11, /^\s*vector<int> dist\(N, -1\);/),
+    mkq: LN(12, /^\s*queue<int> que;/), set0: LN(15, /^\s*dist\[s\] = 0;/), push0: LN(16, /^\s*que\.push\(s\);/),
+    wloop: LN(19, /^\s*while \(!que\.empty\(\)\) \{/), front: LN(20, /^\s*int v = que\.front\(\);/), pop: LN(21, /^\s*que\.pop\(\);/),
+    loop: LN(24, /^\s*for \(int x : G\[v\]\) \{/), chk: LN(26, /^\s*if \(dist\[x\] != -1\) continue;/), set: LN(29, /^\s*dist\[x\] = dist\[v\] \+ 1;/),
+    push: LN(30, /^\s*que\.push\(x\);/), ret: LN(33, /^\s*return dist;/), main: LN(36, /^int main\(\) \{/),
+    call: LN(51, /^\s*vector<int> dist = BFS\(G, 0\);/), print: LN(54, /^\s*for \(int v = 0; v < N; \+\+v\) cout << v << ": " << dist\[v\] << endl;/), end: LN(55, /^\}/)
+  };
+  const S0 = Number(/BFS\(G, (\d+)\)/.exec(SRC.lines[L.call - 1])[1]);   // 始点は main の 51 行めから読む
+
+  /* ============================================================
+     入力（例の in）から、頂点数・辺数・辺を読む。図の頂点の数と辺は、ここから決める（値の出どころを 1 つにする）
+     ============================================================ */
+  const io = A.cin(C.in), N = io.int(), M = io.int(), EDGES = [];
+  for (let i = 0; i < M; i++) EDGES.push([io.int(), io.int()]);
+  // G[v]: v の行（行き先 to）。無向なので、辺 a b を G[a] と G[b] の両方に、入力の順に足したもの（46・47 行め）
+  const ADJ = Array.from({ length: N }, () => []);
+  EDGES.forEach(([a, b]) => { ADJ[a].push(b); ADJ[b].push(a); });
+  const edgeOf = (u, v) => EDGES.findIndex(([a, b]) => (a === u && b === v) || (a === v && b === u));
+  const MAXDEG = Math.max(...ADJ.map((r) => r.length));
+
+  /* ============================================================
+     追跡: BFS（9〜34 行め）と main の 51・54 行めを 1 行ずつ写したもの
+     状態: s 引数、v 取り出した頂点（main の出力では main の v）、x for 文の変数、k G[v] の中の x の位置（x の添字）、
+           dist（11 行め以降）、que キュー（先頭から）、hq que がある間（12 行めから BFS を出るまで）、tree 距離を決めた辺（頂点を見つけた辺）、out 標準出力、
+           skips 26 行めで飛ばした回数、popped 取り出した順
+     ============================================================ */
+  const edgeBetween = (u, v) => edgeOf(u, v);
+  function runBFS() {
+    const T = A.trace({ s: null, v: null, x: null, k: null, dist: null, que: [], hq: false, tree: [], out: '', skips: 0, popped: [] });
+    T.ev(L.call, null, { op: 'call' }); T.tag('call');
+    T.ev(L.enter, (s) => { s.s = S0; }, { op: 'enter' }); T.tag('enter');
+    T.ev(L.size, null, { op: 'size' });
+    T.ev(L.init, (s) => { s.dist = Array(N).fill(-1); }, { op: 'init' });
+    T.ev(L.mkq, (s) => { s.hq = true; }, { op: 'mkq' }); T.tag('ready');
+    T.ev(L.set0, (s) => { s.dist[s.s] = 0; }, { op: 'set0', x: S0 });
+    T.ev(L.push0, (s) => { s.que.push(s.s); }, { op: 'push0', x: S0 }); T.tag('start');
+    for (;;) {
+      const go = T.s.que.length > 0;
+      T.ev(L.wloop, (s) => { s.v = null; s.x = null; s.k = null; }, { op: go ? 'wloop' : 'wexit' });   // v・x は while の中の変数なので、条件を見る時点では無い
+      if (!go) { T.tag('wexit'); break; }
+      const v = T.s.que[0];
+      T.ev(L.front, (s) => { s.v = v; }, { op: 'front', v });
+      T.ev(L.pop, (s) => { s.que.shift(); s.popped.push(v); }, { op: 'pop', v }); T.tag('pop' + v);
+      for (let k = 0; ; k++) {
+        if (k === ADJ[v].length) { T.ev(L.loop, (s) => { s.x = null; s.k = ADJ[v].length; }, { op: 'dend', v }); break; }
+        const x = ADJ[v][k];
+        T.ev(L.loop, (s) => { s.x = x; s.k = k; }, { op: 'next', v, x, k });
+        const yes = T.s.dist[x] !== -1;
+        T.ev(L.chk, (s) => { if (yes) s.skips++; }, { op: 'chk', v, x, yes });
+        if (yes) continue;   // 26 行めの continue
+        T.ev(L.set, (s) => { s.dist[x] = s.dist[v] + 1; s.tree.push(edgeBetween(v, x)); }, { op: 'set', v, x });
+        T.ev(L.push, (s) => { s.que.push(x); }, { op: 'push', v, x });
+      }
+      T.tag('v' + v);
+    }
+    T.ev(L.ret, null, { op: 'ret' }); T.tag('ret');
+    T.ev(L.call, (s) => { s.s = null; s.v = null; s.x = null; s.k = null; s.hq = false; }, { op: 'back' }); T.tag('back');   // 戻ると、BFS の中の s・v・x・que は無くなる
+    for (let v = 0; ; ++v) {
+      const go = v < N;
+      T.ev(L.print, (s) => { s.v = go ? v : null; }, { op: go ? 'ploop' : 'pexit', v });
+      if (!go) { T.tag('end'); break; }
+      T.ev(L.print, (s) => { s.out += v + ': ' + s.dist[v] + '\n'; }, { op: 'print', v }); T.tag('p' + v);
+    }
+    return T;
+  }
+  const T = runBFS();
+  A.check('code 13.3', T.s.out, C.out);
+  const DIST = T.s.dist;
+  A.check('26 行めを実行した回数と、飛ばした回数（補足の「14 回・9 回」）', T.evs.filter((e) => e.op === 'chk').length + ' ' + T.s.skips, '14 9');
+  const MAXQ = Math.max(...T.evs.map((e) => e.s.que.length));   // キューにいちばん多く入るときの数
+
+  /* ============================================================
+     図の部品（ページの中で使い回す）: グラフ
+     ============================================================ */
+  // 頂点の位置（辺が交わらない並べ方。0〜5 は 0 から行ける頂点で、列が 0 からの距離。6・7 は別のまとまり）。第 3 項は頂点の脇の字を置く側
+  const GBASE = [[24, 92, 'left'], [100, 34, 'above'], [100, 150, 'below'], [184, 34, 'above'], [184, 150, 'below'], [268, 92, 'right'], [356, 48, 'right'], [356, 136, 'right']];
+  if (GBASE.length !== N) console.error('[algo] 頂点の位置の数 ' + GBASE.length + ' が N = ' + N + ' と違う');
+  /* o: { labels（辺の脇に入力の順 #1〜 を書く）, r, cls, scls, wcls } */
+  function makeGraph(g, ox, oy, sc, o) {
+    o = Object.assign({ labels: false, r: 16, cls: 't-lg', scls: 't-md', wcls: 't-md' }, o || {});
+    const nodes = GBASE.map(([x, y, sp], id) => ({ id, x: ox + x * sc, y: oy + y * sc, sp }));
+    const edges = EDGES.map(([u, v], j) => ({ u, v, w: o.labels ? '#' + (j + 1) : null }));
+    const G = A.graph(g, { nodes, edges, directed: false, r: o.r, cls: o.cls, scls: o.scls, wcls: o.wcls });
+    /* fn: { node(v) → 印, edge(j) → 印, sub(v) → 頂点の脇の字, subCls(v) → その字の色 } */
+    G.paint = (fn) => {
+      const ns = {}, es = {};
+      for (let v = 0; v < N; v++) ns[v] = { kind: fn.node(v), sub: fn.sub ? fn.sub(v) : '', subCls: fn.subCls ? fn.subCls(v) : 't-d t-b' };
+      for (let j = 0; j < M; j++) es[j] = { kind: fn.edge(j) };
+      G.set({ nodes: ns, edges: es });
+    };
+    return G;
+  }
+
+  /* キュー（std::queue）の箱の列。先頭から取り出し、末尾へ入れることだけを見せる。arr は先頭から並べた頂点。中身が無い箱は描かない */
+  function makeQueue(g, x, y, o) {
+    o = Object.assign({ w: 56, h: 46, gap: 6, n: MAXQ + 1, cls: 't-xl', lcls: 't-sm' }, o || {});
+    const pad = 8, W = o.n * o.w + (o.n - 1) * o.gap + pad * 2, H = o.h + pad * 2, grp = S.g({}, g);
+    S.rect(x, y, W, H, { rx: 6, cls: 'f-in s-rule w1' }, grp);
+    const Cc = A.cells(grp, x + pad, y + pad, o.n, { w: o.w, h: o.h, gap: o.gap, idx: false, cls: o.cls });
+    const em = S.text(x + W / 2, y + H / 2 + 5, '（空）', { cls: 't-c t-md t-dim' }, grp);
+    S.text(x + 2, y + H + 16, '先頭', { cls: o.lcls + ' t-mid' }, grp);
+    S.text(x + W - 2, y + H + 16, '末尾', { cls: 't-end ' + o.lcls + ' t-mid' }, grp);
+    return {
+      g: grp, x, y, W, H, cy: y + pad + o.h / 2, cx: (i) => Cc.cx(i),
+      /* hot: { 位置: 印 }（照らす箱。省いた箱はデータの色） */
+      set(arr, hot) {
+        for (let i = 0; i < o.n; i++) {
+          const has = i < arr.length;
+          Cc.R[i].style.display = Cc.T[i].style.display = has ? '' : 'none';
+          Cc.val(i, has ? arr[i] : '');
+          if (has) Cc.mark(i, (hot && hot[i]) || 'hit');
+        }
+        em.style.display = arr.length ? 'none' : '';
+        return this;
+      }
+    };
+  }
+
+  /* ============================================================
+     場面1 入力と出力（出力は、上の追跡の最後の姿を使う）
+     ============================================================ */
+  const REACH = DIST.reduce((m, d, v) => (d >= 0 ? v : m), -1);   // 0 から行ける頂点のうち、番号が最大のもの
+  const IO = A.trace({ k: 0, ne: 0, q: 0 });
+  IO.ev(null, (s) => { s.k = 2; }, { op: 'hdr' }); IO.tag('hdr');
+  EDGES.forEach((e, j) => IO.ev(null, (s) => { s.k = 2 + 2 * (j + 1); s.ne = j + 1; }, { op: 'edge', j }));
+  IO.tag('edges');
+  for (let v = 0; v < N; v++) { IO.ev(null, (s) => { s.q = v + 1; }, { op: 'res', v }); if (v === REACH) IO.tag('reach'); }
+  IO.tag('res');
+  const LAY1 = {
+    wide: { w: 960, inp: [30, 64, 232, 338, 19, 32, 't-xl'], gr: [282, 86, 1.3], dc: [346, 410, 56, 58, 8], out: [808, 64, 132, 300] },
+    tall: { w: 500, inp: [10, 222, 214, 270, 15, 26, 't-lg'], gr: [18, 14, 1.0], dc: [62, 530, 44, 40, 4], out: [236, 222, 150, 270] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L1 = tall ? LAY1.tall : LAY1.wide;
+    V.inp = A.term(g, L1.inp[0], L1.inp[1], L1.inp[2], L1.inp[3], '標準入力', { cls: L1.inp[6], fs: L1.inp[4], lh: L1.inp[5] });
+    // 行ごとの名前（入力の右端）。1 行め以外は何本めの辺か
+    const y0 = L1.inp[1] + 22 + L1.inp[4];
+    for (let r = 0; r < M + 1; r++) S.text(L1.inp[0] + L1.inp[2] - 10, y0 + r * L1.inp[5], r === 0 ? '頂点数・辺数' : r + ' 本め', { cls: 't-end t-sm t-dim' }, g);
+    V.gr = makeGraph(g, ...L1.gr, { labels: true, r: tall ? 16 : 19, cls: tall ? 't-lg' : 't-xl', scls: tall ? 't-md' : 't-lg' });
+    V.dc = A.cells(g, L1.dc[0], L1.dc[1], N, { w: L1.dc[2], h: L1.dc[3], gap: L1.dc[4], name: 'dist', cls: tall ? 't-lg' : 't-xl', ncls: 't-md', idxCls: 't-sm t-dim t-mono' });
+    V.out = A.term(g, ...L1.out, '標準出力', { cls: tall ? 't-lg' : 't-xl', fs: tall ? 15 : 19, lh: tall ? 26 : 32 });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L1.w + ' ' + Math.ceil(L1.dc[1] + L1.dc[3] + 24));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.inp.set(C.in).read(s.k, -1);
+    // いま読んでいる語（x）。1 行め、辺の行
+    const lit = cur.op === 'hdr' ? [0, 1] : cur.op === 'edge' ? [2 + 2 * cur.j, 3 + 2 * cur.j] : [];
+    lit.forEach((t) => { const tk = V.inp.tok(t); if (tk) tk.el.setAttribute('class', 't-x t-b'); });
+    const ca = cur.op === 'edge' ? EDGES[cur.j] : [];
+    V.gr.paint({
+      node: (v) => (ca.indexOf(v) >= 0 || (cur.op === 'res' && cur.v === v) ? 'cur' : v < s.q && DIST[v] >= 0 ? 'hit' : ''),
+      edge: (j) => (cur.op === 'edge' && cur.j === j ? 'cur' : j >= s.ne ? 'dim' : 'done'),
+      sub: (v) => (v < s.q ? DIST[v] : ''),
+      subCls: (v) => (DIST[v] < 0 ? 't-x t-b' : 't-d t-b')
+    });
+    for (let v = 0; v < N; v++) V.dc.val(v, v < s.q ? DIST[v] : '').mark(v, cur.op === 'res' && cur.v === v ? 'cur' : v < s.q && DIST[v] >= 0 ? 'hit' : '');
+    V.out.set(T.s.out.split('\n').slice(0, s.q).join('\n') + (s.q ? '\n' : ''));
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.6, tall: true,
+    steps: [
+      { where: '1 行め', title: '頂点数 N と辺数 M', to: 'hdr', per: 1.0,
+        text: '1 行めの {d|8} と {d|8} は、頂点の数 N と辺の数 M。頂点には 0〜7 の番号が付き、続く M 行、つまり 8 行が辺になる。辺はまだ 1 本も読んでいないので、図の辺は薄く描いてある。' },
+      { where: '2〜9 行め', title: '1 行が 1 本の辺', to: 'edges',
+        text: '1 行が 1 本の辺。無向なので、「0 1」は 0 から 1 へも、1 から 0 へも行ける。読み終えると、0〜5 がつながった 1 つのまとまりと、6 と 7 だけを結ぶ 1 本ができる。' },
+      { where: '出力 0〜5 行め', title: '0 から行ける頂点の距離', to: 'reach',
+        text: '出力は、頂点 v ごとに「v: dist[v]」の 1 行。0 の距離は 0、1 と 2 は辺 1 本で {d|1}、3 と 4 は 2 本で {d|2}、5 は 3 本で {d|3} になる。距離は、0 から辺をたどるときの最少の本数である。' },
+      { where: '出力 6・7 行め', title: '行けない頂点は -1', to: 'res', per: 1.0,
+        text: '6 と 7 は、0 から辺をたどって行けない。dist が -1 のまま残り、出力の最後の 2 行に {x|-1} と出る。-1 は距離ではなく、頂点がまだ見つかっていないことを表す印である。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で探索（追跡のうち、始点を入れる・取り出す・飛ばす・距離を付ける・入れる だけを見せる）
+     ============================================================ */
+  const LAY2 = {
+    wide: { w: 960, say: [40, 60, 't-xl'], gr: [30, 112, 1.5, 22, 't-xl', 't-lg'], qT: [668, 138], q: [668, 150, 66, 56, 8], vars: [660, 300, 270, 130, 40, 8, 't-xl'] },
+    tall: { w: 500, say: [14, 30, 't-lg'], gr: [18, 66, 1.0, 16, 't-lg', 't-md'], qT: [14, 302], q: [14, 314, 56, 46, 6], vars: [14, 420, 290, 140, 32, 6, 't-lg'] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L2 = tall ? LAY2.tall : LAY2.wide;
+    V.say = S.text(L2.say[0], L2.say[1], '', { cls: L2.say[2] }, g);
+    V.gr = makeGraph(g, L2.gr[0], L2.gr[1], L2.gr[2], { r: L2.gr[3], cls: L2.gr[4], scls: L2.gr[5] });
+    S.text(L2.qT[0], L2.qT[1], 'キュー', { cls: 't-md t-mid' }, g);
+    V.q = makeQueue(g, L2.q[0], L2.q[1], { w: L2.q[2], h: L2.q[3], gap: L2.q[4] > 8 ? 8 : L2.q[4], cls: tall ? 't-lg' : 't-xl' });
+    V.vars = A.vars(g, L2.vars[0], L2.vars[1], [['v', '取り出した頂点'], ['x', '見ている隣'], ['cnt', '距離を付けた数']], { cols: 1, cw: L2.vars[2], nw: L2.vars[3], h: L2.vars[4], gy: L2.vars[5], cls: L2.vars[6], ncls: tall ? 't-sm' : 't-md' });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L2.w + ' ' + Math.ceil(L2.vars[1] + 3 * (L2.vars[4] + L2.vars[5]) + 8));
+    return V;
+  }
+  function sayHand(ev, s) {
+    switch (ev.op) {
+      case 'set0': return ev.x + ' の距離を 0 にする';
+      case 'push0': return ev.x + ' をキューに入れる';
+      case 'pop': return 'キューの先頭の ' + ev.v + ' を取り出す（隣は ' + ADJ[ev.v].join('、') + '）';
+      case 'chk': return ev.v + ' → ' + ev.x + ': 距離 ' + s.dist[ev.x] + ' が付いているので飛ばす';
+      case 'set': return ev.v + ' → ' + ev.x + ': 距離 = ' + s.dist[ev.v] + ' + 1 = ' + s.dist[ev.x];
+      case 'push': return ev.x + ' をキューの末尾に入れる';
+      case 'wexit': return 'キューが空になった。探索は終わり';
+    }
+    return '';
+  }
+  const handOnly = (e) => ['set0', 'push0', 'pop', 'set', 'push', 'wexit'].indexOf(e.op) >= 0 || (e.op === 'chk' && e.yes);
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.5, s = done ? cur.s : prev.s, c = cur.s;
+    const first = cur.op === 'set0' || cur.op === 'push0';
+    const hv = first ? cur.x : s.v;   // 照らす頂点（取り出した頂点。始点を入れるときは始点）
+    const ce = cur.op === 'chk' || cur.op === 'set' || cur.op === 'push' ? edgeOf(cur.v, cur.x) : -1;
+    const end = cur.op === 'wexit';
+    V.gr.paint({
+      node: (v) => (v === hv ? 'cur' : s.dist && s.dist[v] >= 0 ? 'hit' : ''),
+      edge: (j) => (j === ce ? 'cur' : s.tree.indexOf(j) >= 0 ? 'hit' : ''),
+      sub: (v) => (s.dist && s.dist[v] >= 0 ? s.dist[v] : end ? -1 : ''),
+      subCls: (v) => (s.dist && s.dist[v] >= 0 ? 't-d t-b' : 't-x t-b')
+    });
+    // キュー: 取り出す前は先頭、入れた後は末尾を照らす
+    const hot = {};
+    if (cur.op === 'pop' && !done) hot[0] = 'cur';
+    if ((cur.op === 'push' || cur.op === 'push0') && done) hot[s.que.length - 1] = 'cur';
+    V.q.set(s.que, hot);
+    V.say.textContent = sayHand(cur, c);
+    const vals = (st) => ({ v: st.v, x: st.x, cnt: st.dist ? st.dist.filter((d) => d >= 0).length : 0 });
+    V.vars.set(vals(s), done && cur !== prev ? A.changed(vals(prev.s), vals(s), ['v', 'x', 'cnt']) : []);
+  }
+  const s2 = A.scene({
+    trace: T, per: 1.0, tall: true, only: handOnly,
+    steps: [
+      { where: '始点', title: '始点の距離を 0 にして入れる', to: 'start',
+        text: '始点の 0 に距離 {d|0} を付け、キューに入れる。キューは、入れた順に先頭から取り出す入れ物で、これから隣を調べる頂点を待たせておく。距離が付いた頂点は、必ず一度キューに入り、取り出されて隣を調べられる。' },
+      { where: '0 を取り出す', title: '先頭を取り出し、隣へ距離を付ける', to: 'v0',
+        text: '先頭の 0 を取り出し、隣の 1 と 2 を、入力の辺の順に見る。どちらも距離が付いていないので、0 の距離 0 に 1 を足した {d|1} を付け、キューの末尾へ順に入れる。これで距離 1 の頂点が 2 つ、キューに並ぶ。' },
+      { where: '1 を取り出す', title: '距離が付いた頂点は飛ばす', to: 'v1',
+        text: '次の先頭の 1 を取り出す。隣の 0 は、すでに距離が付いているので飛ばし、3 には 1 + 1 = {d|2} を付けて入れる。キューには、距離 1 の 2 のあとに距離 2 の 3 が並ぶ。' },
+      { where: '2 を取り出す', title: '同じ距離の別の道では書き換えない', to: 'v2',
+        text: '2 を取り出す。0 と 3 は距離が付いているので飛ばす。3 には 2 からも辺があるが、1 のときに距離 2 が付いているので、同じ距離でも書き換えない。4 には {d|2} を付ける。' },
+      { where: '3 を取り出す', title: '戻る辺は飛ばし、5 を見つける', to: 'v3',
+        text: '3 を取り出す。隣の 1 と 2 は距離 1 が付いているので飛ばす。書き換えると 3 の距離 2 に 1 を足した 3 になり、かえって大きくなる。5 には距離 {d|3} を付けて入れる。' },
+      { where: '4・5 を取り出す', title: '新しい頂点が無くなり、終わる', to: 'wexit', per: 0.7,
+        text: '4 と 5 を順に取り出しても、隣（2 と 5、3 と 4）はすべて距離が付いていて、新しく入る頂点は無い。キューが空になったら、探索は終わる。6 と 7 は見つからず、距離は {x|-1} のまま残る。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 コードにする（BFS の関数と、main の 51・54 行め）。板は、実行中の行が BFS の中か main かで切り替える
+     ============================================================ */
+  const SHOW = { M: [[L.main, L.main], [50, 55]], B: [[9, 22], [24, 26], [29, 34]] };
+  const LAY3 = {
+    wide: { w: 960, gr: [14, 16, 1.0], dc: [62, 214, 44, 38, 4], q: [62, 286, 48, 44, 6], vars: [262, 286, 192, 34, 26, 6], gv: [62, 392, 44, 34, 4], say: [14, 446, 442, 66], code: [466, 14, 488] },
+    tall: { w: 500, gr: [20, 14, 1.0], dc: [62, 214, 46, 40, 4], q: [62, 288, 52, 46, 6], vars: [270, 288, 220, 36, 26, 6], gv: [62, 400, 46, 34, 4], say: [10, 448, 480, 66], code: [6, 530, 488] }
+  };
+  function setupCode(ctx, tall) {
+    const g = ctx.svg, V = {}, L3 = tall ? LAY3.tall : LAY3.wide;
+    V.gr = makeGraph(g, L3.gr[0], L3.gr[1], L3.gr[2], { r: 16, cls: 't-lg', scls: 't-md' });
+    V.dc = A.cells(g, L3.dc[0], L3.dc[1], N, { w: L3.dc[2], h: L3.dc[3], gap: L3.dc[4], name: 'dist', cls: 't-lg', ncls: 't-md', idxCls: 't-sm t-dim t-mono' });
+    V.qg = S.g({}, g);
+    S.text(L3.q[0] - 10, L3.q[1] + 8 + L3.q[3] / 2 + 5, 'que', { cls: 't-end t-mono t-md t-mid' }, V.qg);
+    V.q = makeQueue(V.qg, L3.q[0], L3.q[1], { w: L3.q[2], h: L3.q[3], gap: L3.q[4], cls: 't-lg' });
+    V.vars = A.vars(g, L3.vars[0], L3.vars[1], ['s', 'v', 'x'], { cols: 1, cw: L3.vars[2], nw: L3.vars[3], h: L3.vars[4], gy: L3.vars[5], cls: 't-lg', ncls: 't-md' });
+    V.gvT = S.text(L3.gv[0] - 10, L3.gv[1] + L3.gv[3] / 2 + 5, 'G[v]', { cls: 't-end t-mono t-md t-mid' }, g);
+    V.gv = A.cells(g, L3.gv[0], L3.gv[1], MAXDEG, { w: L3.gv[2], h: L3.gv[3], gap: L3.gv[4], idx: false, cls: 't-lg' });
+    V.say = A.say(g, ...L3.say, 'この行でしたこと', { lines: 2, cls: 't-md' });
+    V.fly = A.flyer(g, { cls: 't-lg', arc: 24 });
+    V.boards = {};
+    Object.keys(SHOW).forEach((k) => {
+      V.boards[k] = A.code(g, ...L3.code, SRC, { title: 'codes/' + LIST.file('13.3'), cls: 't-lg', lh: 18, show: SHOW[k], headGap: false, tailGap: false });
+      if (!tall && L3.code[1] + V.boards[k].h > 556) console.error('[algo] code 13.3 の板 ' + k + ' が図の高さ（560）からはみ出す: ' + Math.round(L3.code[1] + V.boards[k].h));
+    });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L3.w + ' ' + Math.ceil(L3.code[1] + Math.max(...Object.keys(V.boards).map((k) => V.boards[k].h)) + 8));
+    V.L = L3;
+    return V;
+  }
+  // この行でしたこと（1 行めはコード、2 行めはその行の式を例の値で書いたもの）
+  function sayCode(ev, s) {
+    switch (ev.op) {
+      case 'call': return 'vector<int> dist = BFS(G, 0);\n  → 頂点 ' + S0 + ' を始点にして BFS を呼ぶ';
+      case 'enter': return 'vector<int> BFS(const Graph &G, int s)\n  → s = ' + S0 + ' を受け取る';
+      case 'size': return 'int N = (int)G.size();\n  → 頂点数 N = ' + N;
+      case 'init': return 'vector<int> dist(N, -1);\n  → ' + N + ' 個の -1 を並べる';
+      case 'mkq': return 'queue<int> que;\n  → 空のキューを作る';
+      case 'set0': return 'dist[s] = 0;\n  → dist[' + ev.x + '] = 0';
+      case 'push0': return 'que.push(s);\n  → ' + ev.x + ' をキューの末尾に入れる';
+      case 'wloop': return 'while (!que.empty())\n  → キューには ' + s.que.length + ' 個あり、空でないので true';
+      case 'wexit': return 'while (!que.empty())\n  → キューが空なので false。ループを出る';
+      case 'front': return 'int v = que.front();\n  → 先頭の ' + ev.v + ' を v にする（取り除かない）';
+      case 'pop': return 'que.pop();\n  → 先頭の ' + ev.v + ' を取り除く';
+      case 'next': return 'for (int x : G[v])\n  → G[' + ev.v + '] の ' + (ev.k + 1) + ' つめで x = ' + ev.x;
+      case 'dend': return 'for (int x : G[v])\n  → G[' + ev.v + '] を見終えた。for 文を出る';
+      case 'chk': return 'if (dist[x] != -1) continue;\n  → dist[' + ev.x + '] = ' + s.dist[ev.x] + (ev.yes ? ' は -1 でない。continue' : ' は -1。continue しない');
+      case 'set': return 'dist[x] = dist[v] + 1;\n  → dist[' + ev.x + '] = ' + s.dist[ev.v] + ' + 1 = ' + s.dist[ev.x];
+      case 'push': return 'que.push(x);\n  → ' + ev.x + ' をキューの末尾に入れる';
+      case 'ret': return 'return dist;\n  → dist を返す';
+      case 'back': return 'vector<int> dist = BFS(G, 0);\n  → 返った dist を main の dist にする';
+      case 'ploop': return 'for (int v = 0; v < N; ++v)\n  → ' + (ev.v === 0 ? 'v = 0' : '++v で v = ' + ev.v) + '。' + ev.v + ' < ' + N + ' は true';
+      case 'pexit': return 'for (int v = 0; v < N; ++v)\n  → ++v で v = ' + ev.v + '。' + ev.v + ' < ' + N + ' は false。ループを出る';
+      case 'print': return 'cout << v << ": " << dist[v] << endl;\n  → "' + ev.v + ': ' + s.dist[ev.v] + '" を出す';
+    }
+    return '';
+  }
+  function drawCode(V, cur, prev, f) {
+    const fly = cur.op === 'front' || cur.op === 'push' || cur.op === 'push0';
+    const s = (fly ? f >= 1 : f >= 0.5) ? cur.s : prev.s, c = cur.s;
+    // 板: main の行を実行しているときは main、BFS の中なら BFS
+    const bd = cur.line != null && cur.line >= L.main ? 'M' : 'B';
+    Object.keys(V.boards).forEach((k) => { V.boards[k].g.style.display = k === bd ? '' : 'none'; });
+    if (cur.line != null && V.boards[bd].y(cur.line) == null) console.error('[algo] ' + cur.line + ' 行めが板 ' + bd + ' に無い');
+    V.boards[bd].at(cur.line);
+    // グラフ: 取り出した頂点（main の出力では v）は x、距離が付いた頂点は d。辺は、いま見ている辺が x、頂点を見つけた辺が d
+    const hv = s.v != null ? s.v : cur.op === 'set0' || cur.op === 'push0' ? cur.x : -1;
+    const ce = cur.op === 'next' || cur.op === 'chk' || cur.op === 'set' || cur.op === 'push' ? edgeOf(cur.v, cur.x) : -1;
+    V.gr.paint({
+      node: (v) => (v === hv ? 'cur' : s.dist && s.dist[v] >= 0 ? 'hit' : ''),
+      edge: (j) => (j === ce ? 'cur' : s.tree.indexOf(j) >= 0 ? 'hit' : ''),
+      sub: (v) => (s.dist && s.dist[v] >= 0 ? s.dist[v] : '')
+    });
+    // dist: 読む・書く箱が x、距離が付いた箱が d
+    const at = cur.op === 'chk' || cur.op === 'set' || cur.op === 'set0' ? cur.x : cur.op === 'print' ? cur.v : -1;
+    for (let i = 0; i < N; i++) V.dc.val(i, s.dist ? s.dist[i] : '').mark(i, !s.dist ? 'empty' : i === at ? 'cur' : s.dist[i] >= 0 ? 'hit' : '');
+    // キュー: 取り出す先頭と、入れた末尾を照らす
+    V.qg.style.display = s.hq ? '' : 'none';
+    const hot = {};
+    if ((cur.op === 'front' || cur.op === 'pop') && !(cur.op === 'pop' && f >= 0.5)) hot[0] = 'cur';
+    if ((cur.op === 'push' || cur.op === 'push0') && f >= 1) hot[s.que.length - 1] = 'cur';
+    V.q.set(s.que, hot);
+    // G[v]: いまの頂点の行。見終えた x は done、いまの x は x
+    const row = s.hq && s.v != null ? ADJ[s.v] : [];
+    V.gvT.textContent = s.hq && s.v != null ? 'G[' + s.v + ']' : 'G[v]';
+    for (let i = 0; i < MAXDEG; i++) {
+      const has = i < row.length;
+      V.gv.R[i].style.display = V.gv.T[i].style.display = has ? '' : 'none';
+      V.gv.val(i, has ? row[i] : '').mark(i, !has ? '' : s.k != null && i < s.k ? 'done' : s.k === i ? 'cur' : '');
+    }
+    const vals = { s: s.s, v: s.v, x: s.x };
+    V.vars.set(vals, s === c && cur !== prev ? A.changed({ s: prev.s.s, v: prev.s.v, x: prev.s.x }, vals, ['s', 'v', 'x']) : []);
+    V.say.set(sayCode(cur, c));
+    // 飛ぶ札: 取り出す値は先頭の箱から v へ、入れる値は x（始点なら s）から末尾の箱へ
+    const Lq = V.q;
+    if (cur.op === 'front') { const to = V.vars.center('v'); V.fly.at(String(cur.v), Lq.cx(0), Lq.cy, to[0], to[1], f); }
+    else if (cur.op === 'push' || cur.op === 'push0') { const from = V.vars.center(cur.op === 'push' ? 'x' : 's'); V.fly.at(String(cur.x), from[0], from[1], Lq.cx(c.que.length - 1), Lq.cy, f); }
+    else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.45, tall: true,
+    steps: [
+      { where: '51・9〜12 行め', title: 'BFS を呼び、dist を -1 で埋める', to: 'ready', per: 0.8,
+        text: 'main の 51 行めが `BFS(G, 0)` を呼ぶ。BFS は 10 行めで頂点数 N を求め、11 行めの `dist(N, -1)` で 8 個の -1 を並べ、12 行めで空のキュー que を作る。G は main が先に作ってある。' },
+      { where: '15〜16 行め', title: '始点の距離を 0 にして入れる', to: 'start', per: 1.0,
+        text: '15 行めの `dist[s] = 0` が始点の距離を 0 にし、16 行めの `que.push(s)` がキューの末尾へ s を入れる。dist が -1 でなくなった頂点は、キューの中にいるか、取り出し済みである。' },
+      { where: '19〜21 行め', title: '先頭を取り出す', to: 'pop0', per: 0.8,
+        text: '19 行めの `!que.empty()` は、キューが空でない間くり返す条件。20 行めの `que.front()` が先頭の 0 を v にし、21 行めの `que.pop()` がそれをキューから取り除く。' },
+      { where: '24〜30 行め', title: '隣に距離を付けて入れる', to: 'v0',
+        text: '24 行めの for 文が G[0] の 1 と 2 を順に x にする。どちらも dist[x] が -1 なので 26 行めは何もせず、29 行めが dist[x] = dist[v] + 1 = {d|1} とし、30 行めが x をキューの末尾へ入れる。' },
+      { where: '26 行め', title: 'dist が -1 でなければ飛ばす', to: 'v1',
+        text: '次は v = 1。x = 0 は dist[0] が 0 で -1 でないので、26 行めの `continue` が 29〜30 行めを飛ばす。x = 3 は -1 なので、dist[3] = 1 + 1 = {d|2} を付けて入れる。' },
+      { where: '26 行め', title: '3 は距離が付いているので飛ばす', to: 'v2',
+        text: 'v = 2 の x = 3 は、1 を取り出したときに dist[3] = 2 になっているので、26 行めで飛ばす。一度 -1 でなくなった dist は、書き換えられない。x = 4 には {d|2} を付ける。' },
+      { where: '24〜30 行め', title: '3 から 5 を見つける', to: 'v3', per: 0.4,
+        text: 'v = 3 の x = 1 と 2 は dist が付いているので飛ばし、x = 5 に dist[5] = 2 + 1 = {d|3} を付けて入れる。これでキューには 4 と 5 が残る。' },
+      { where: '19 行め', title: 'キューが空になって終わる', to: 'wexit', per: 0.35,
+        text: 'v = 4 と v = 5 の隣は、すべて dist が付いていて、新しい頂点は入らない。5 を取り出した後でキューが空になり、19 行めの条件が false になって while 文を出る。' },
+      { where: '33・51・54 行め', title: 'dist を返して出力する', to: 'end', per: 0.25,
+        text: '33 行めが dist を返し、main の 51 行めの dist になる。54 行めの for 文が v = 0〜7 を順に出す。6 と 7 は一度もキューに入らず、dist が {x|-1} のまま出る。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4 深さ優先と比べる（同じグラフを、頂点 0 から。訪れた順と、頂点を見つけた辺を並べる）
+     ============================================================ */
+  // 幅優先: 訪れる順は、キューから取り出す順（= dist が付く順）。見つけた辺は、29 行めを実行した辺（追跡の tree の順）
+  const ORD_B = T.s.popped.filter((v) => DIST[v] >= 0), VIA_B = [null].concat(T.s.tree);
+  // 深さ優先: code 13.2 の dfs と同じ手順（隣を G[v] の順に見て、印のある頂点は飛ばす）を、無向グラフで頂点 0 から
+  const ORD_D = [], VIA_D = [];
+  { const seen = Array(N).fill(false);
+    const dfs = (v, via) => { seen[v] = true; ORD_D.push(v); VIA_D.push(via); ADJ[v].forEach((x) => { if (!seen[x]) dfs(x, edgeOf(v, x)); }); };
+    dfs(S0, null); }
+  A.check('幅優先で訪れる順（キューから取り出す順）', ORD_B.join(' '), '0 1 2 3 4 5');
+  A.check('深さ優先で訪れる順（g++ で動かした値）', ORD_D.join(' '), '0 1 3 2 4 5');
+  if (ORD_B.length !== ORD_D.length) console.error('[algo] 訪れる頂点の数が幅優先 ' + ORD_B.length + ' と深さ優先 ' + ORD_D.length + ' で違う');
+  const NV = ORD_B.length;
+  const INV = ORD_D.findIndex((v, i) => i > 0 && DIST[v] < DIST[ORD_D[i - 1]]);   // 深さ優先の順で、距離が減る最初の位置
+  const CMP = A.trace({ k: 0 });
+  for (let k = 1; k <= NV; k++) { CMP.ev(null, (s) => { s.k = k; }, { op: 'visit', i: k - 1 }); CMP.tag('k' + k); }
+  const LAY4 = {
+    wide: { w: 960, x: [18, 498], ty: 54, gr: [10, 86, 1.1], oc: [82, 372, 52, 48, 8], dc: [82, 440, 52, 42, 8] },
+    tall: { w: 500, x: [10, 10], ty: [22, 342], gr: [14, 34, 1.0], oc: [66, 232, 44, 38, 6], dc: [66, 280, 44, 32, 6] }
+  };
+  function setupCmp(ctx, tall) {
+    const g = ctx.svg, V = { col: [] }, L4 = tall ? LAY4.tall : LAY4.wide;
+    [0, 1].forEach((c) => {
+      const X = L4.x[c], dy = tall ? c * 320 : 0, col = {};
+      S.text(X + 4, tall ? L4.ty[c] : L4.ty, c === 0 ? '幅優先探索（code 13.3）' : '深さ優先探索（再帰の dfs）', { cls: 't-lg t-b' }, g);
+      col.gr = makeGraph(g, X + L4.gr[0], L4.gr[1] + dy, L4.gr[2], { r: 16, cls: 't-lg', scls: 't-md' });
+      col.oc = A.cells(g, X + L4.oc[0], L4.oc[1] + dy, NV, { w: L4.oc[2], h: L4.oc[3], gap: L4.oc[4], idx: false, name: '訪れた順', cls: 't-lg', ncls: 't-sm' });
+      col.dc = A.cells(g, X + L4.dc[0], L4.dc[1] + dy, NV, { w: L4.dc[2], h: L4.dc[3], gap: L4.dc[4], idx: false, name: '距離', cls: 't-md', ncls: 't-sm' });
+      V.col.push(col);
+    });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L4.w + ' ' + Math.ceil(L4.dc[1] + 320 + L4.dc[3] + 16));
+    return V;
+  }
+  function drawCmp(V, cur, prev, f, info) {
+    const k = (f >= 0.5 ? cur : prev).s.k, last = !!info.st.cmp && cur.s.k === NV, settled = last && info.done;   // 最後の姿では、訪れたばかりの頂点より、距離が減る所を照らす
+    [[ORD_B, VIA_B], [ORD_D, VIA_D]].forEach(([ord, via], c) => {
+      const col = V.col[c], seen = ord.slice(0, k), rank = {}, ve = {};
+      ord.forEach((v, i) => { rank[v] = i + 1; if (via[i] != null) ve[via[i]] = i + 1; });
+      const hl = cur.op === 'visit' && cur.i < k && !settled ? ord[cur.i] : -1;   // 訪れたばかりの頂点
+      col.gr.paint({
+        node: (v) => (v === hl || (last && c === 1 && v === ORD_D[INV] && settled) ? 'cur' : rank[v] && rank[v] <= k ? 'hit' : ''),
+        edge: (j) => (ve[j] && ve[j] <= k ? 'hit' : ''),
+        sub: (v) => (rank[v] && rank[v] <= k ? rank[v] : '')
+      });
+      for (let i = 0; i < NV; i++) {
+        const on = i < k, mk = on ? (i === k - 1 && cur.op === 'visit' && !settled ? 'cur' : last && c === 1 && i === INV ? 'cur' : 'hit') : '';
+        col.oc.val(i, on ? ord[i] : '').mark(i, mk);
+        col.dc.val(i, on ? DIST[ord[i]] : '').mark(i, on && last && c === 1 && i === INV ? 'cur' : '');
+      }
+    });
+  }
+  const s4 = A.scene({
+    trace: CMP, per: 1.0, tall: true,
+    steps: [
+      { where: '1・2 番め', title: '0 と 1 までは同じ', to: 'k2',
+        text: 'どちらも 0 から始め、G[0] の先頭の 1 を 2 番めに訪れる。ここまでは同じ順になる。幅優先は、1 を調べる前に 0 の隣の 2 にも距離を付ける。深さ優先は、そのまま 1 から先へ進む。' },
+      { where: '3・4 番め', title: '3 番めから分かれる', to: 'k4',
+        text: '幅優先の 3 番めは 0 の隣の 2、深さ優先の 3 番めは 1 の先の 3 になる。深さ優先は 3 の隣の 2 へそのまま進み、2 を 4 番めに訪れる。幅優先は、0 の隣をすべて訪れてから 3 を訪れる。' },
+      { where: '5・6 番め', title: '距離が減る順と、減らない順', to: 'k6', cmp: true,
+        text: '幅優先の順は、距離が 0、1、1、2、2、3 と減らない。深さ優先の順は 0、1、2、1、2、3 で、4 番めの 2 は、距離 1 なのに、深さ優先の木では 0、1、3、2 と 3 本の辺をたどって着く。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupCmp(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { drawCmp(ctx.state.V, cur, prev, f, info); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

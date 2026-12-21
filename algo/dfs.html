@@ -148,7 +148,7 @@
   <div class="tbl-wrap a-tbl">
     <table class="gloss">
       <tbody>
-        <tr><th><i class="sw d"></i>深さ優先探索</th><td>ある頂点から、辺をたどれるだけたどり、行き止まりで戻って別の辺を試す探索。DFS と略す。</td></tr>
+        <tr><th><i class="sw d"></i>深さ優先探索</th><td>ある頂点から、辺をたどれるだけたどり、行き止まりで戻って別の辺を試す探索。DFS と略す。始点に近い頂点から順に調べるのは<a href="bfs.html">幅優先探索</a>である。</td></tr>
         <tr><th>seen</th><td>頂点ごとに、探索で訪れたかを持つ <code>vector&lt;bool&gt;</code>。dfs の入口で true にし、true の頂点へは進まない。</td></tr>
         <tr><th>再帰呼び出し</th><td>関数が自分自身を呼ぶこと。dfs は、行き先の頂点を引数にして dfs を呼ぶ。<a href="recursion-sum.html">再帰関数</a>と同じ仕組み。</td></tr>
         <tr><th>呼び出しのスタック</th><td>呼び出し中の関数の箱を、呼んだ順に積んだもの。最後に呼んだ dfs から先に終わる。<a href="stack.html">スタック</a>と同じ入れ物。</td></tr>
