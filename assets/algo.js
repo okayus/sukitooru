@@ -232,7 +232,8 @@
   }
   /* 字下げを半分（4 字 → 2 字）に詰める */
   const squeeze = (s) => s.replace(/^( +)/, (sp) => ' '.repeat(Math.ceil(sp.length / 2)));
-  /* src は src() の戻り値。o: { show: [[from, to], …]（省くと全部）, title, lh（行の高さ）, cls（字の大きさ）, ncls（行番号の字） }
+  /* src は src() の戻り値。o: { show: [[from, to], …]（省くと全部）, title, lh（行の高さ）, cls（字の大きさ）, ncls（行番号の字）,
+       headGap・tailGap（false で、show の前・後ろを省いた印の「…」の行を出さない。板が 1 行ぶん低くなる） }
      板の幅に収まらない行は折り返す（行番号は最初の行にだけ付け、照らすときは折り返した行をまとめて照らす） */
   function code(parent, x, y, w, sc, o) {
     o = o || {};
@@ -243,8 +244,8 @@
     const rows = [];      // { gap } か { ln, first, parts }
     const span = new Map();   // 行番号 → [最初の行, 行の数]
     let prevEnd = 0;
-    show.forEach(([a, b]) => {
-      if (a > prevEnd + 1) rows.push({ gap: true });
+    show.forEach(([a, b], i) => {
+      if (a > prevEnd + 1 && !(i === 0 && o.headGap === false)) rows.push({ gap: true });
       for (let ln = a; ln <= b; ln++) {
         const line = squeeze(sc.lines[ln - 1] || '');
         const cont = ' '.repeat((/^ */.exec(line)[0].length) + 2);

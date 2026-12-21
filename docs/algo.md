@@ -99,7 +99,7 @@ A.nav();
 
 | 部品 | 中身 |
 |---|---|
-| `A.code(親, x, y, w, src, o)` | 行番号つきのコードの板。`at(行)` で照らす。`o.show` で見せる行の範囲（`[[5, 28]]`）。省いた所には「…」の行が 1 行入る（末尾の「…」は `o.tailGap: false` で消せる）。板に収まらない行は折り返す（続きの行の行番号の位置に ↪） |
+| `A.code(親, x, y, w, src, o)` | 行番号つきのコードの板。`at(行)` で照らす。`o.show` で見せる行の範囲（`[[5, 28]]`）。省いた所には「…」の行が 1 行入る（先頭の「…」は `o.headGap: false`、末尾の「…」は `o.tailGap: false` で消せる）。板に収まらない行は折り返す（続きの行の行番号の位置に ↪） |
 | `A.cells(親, x, y, n, o)` | 値の箱の列。`val(i, v)`・`vals(配列)`・`mark(i, 種類)`。種類は `cur`（今の操作）・`hit`（見つけた・答え）・`done`（比べ終えた）・`dim`（範囲の外・捨てた）・`''` |
 | `A.pointer(親, 名前, o)` | 箱の下の ▲ と添字の名前。`at(x, y)`・`label(名前)`（`top = 3` のように値を添えて書き換える）。`o.up: false` で ▼ にして箱の上に置く。`o.cls` で名前の字（既定 `t-sm`） |
 | `A.range(親, 箱の列, o)` | 箱の l〜r 番を囲む括弧と、両端の名前（left・right）。`set(l, r)` |
@@ -113,7 +113,7 @@ A.nav();
 | `A.grid(親, x, y, 行, 列, o)` | 2 次元の表（dp の表・距離の表）。`val(i, j, v)`・`vals(2 次元配列)`・`mark(i, j, 種類)`・`markAll(種類)`、マスの中心は `cx(j)`・`cy(i)`。`o.rowNames`・`colNames`・`colTitle` |
 | `A.frames(親, x, 一番下の y, 幅, o)` | 呼び出しのスタック。`set([{ name, note, kind }])`（下から上へ）。kind は `''`（戻りを待つ）・`cur`（動いている）・`ret`（値を返す）。note を書くなら段の高さ o.fh は 44 以上（小さいと名前と note が重なる） |
 | `A.tree(親, x, y, 幅, 節, o)` | 根付き木・森。節は `{ id, parent, label }`。`set(map, 既定)` で節ごとの `kind`・`show`・`sub`（節のそばの字）・`ekind`・`elabel`（親への辺）。`o.heap`（添字で完全二分木の位置）、`o.arrows: 'up'`（子から親への矢印。Union-Find）、`o.subPos: 'right'`、`build(節)` で形を変える |
-| `A.graph(親, o)` | グラフ。`o.nodes`（`{ id, x, y, label, sp }`。位置はページが決める）・`o.edges`（`{ u, v, w, dir }`）・`o.directed`。`set({ nodes: { id: { kind, sub } }, edges: { 添字: { kind, w } } })`、辺の添字は `edge(u, v)`。逆向きの辺が両方あれば弧にして離す |
+| `A.graph(親, o)` | グラフ。`o.nodes`（`{ id, x, y, label, sp }`。位置はページが決める）・`o.edges`（`{ u, v, w, dir }`）・`o.directed`。`set({ nodes: { id: { kind, label, sub, subCls } }, edges: { 添字: { kind, w } } })`（`sub` は頂点の脇の字、`subCls` はその字に足すクラス）、辺の添字は `edge(u, v)`。逆向きの辺が両方あれば弧にして離す |
 
 部品の使い方の見本は `docs/algo-parts.html`（配らない。`node tools/verify.mjs --nav --overlap docs/algo-parts.html` で部品の試験にもなる）。部品を直したら、これと公開しているページを verify.mjs にかける。ページの中だけで使う図（2 次元の点、ビット列、区間など）は、ページの `<script>` に書く。
 
