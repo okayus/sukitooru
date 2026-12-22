@@ -158,7 +158,7 @@
 
 ## 5. アルゴリズムのページの作成の雛形（Sonnet の担当向け）
 
-`algo/<slug>.html` を 1 人に 1 ページずつ頼むときの指示書。下の `{…}` を埋め、[plans/algo-pages.md](plans/algo-pages.md) のそのページの差し込みを末尾に足して、Agent ツールに `model: "sonnet"`・`subagent_type: "general-purpose"`・`run_in_background: true` で渡す。頼み方（波・受け取り方）は plans/algo-pages.md §1。
+`algo/<slug>.html` を 1 人に 1 ページずつ頼むときの指示書。下の `{…}` を埋め、[log/2026-12-22-algo-pages.md](log/2026-12-22-algo-pages.md) §3 の差し込みの形でそのページの差し込みを末尾に足して、Agent ツールに `model: "sonnet"`・`subagent_type: "general-purpose"`・`run_in_background: true` で渡す。頼み方（波・受け取り方）は log/2026-12-22-algo-pages.md §1。
 
 ```text
 あなたは学習教材「透き通る」（純粋な HTML/CSS/JS、ビルドなし）の**アルゴリズムのページ algo/{slug}.html「{題}」を新しく作る**担当です。返答・コード内コメント・教材の文章はすべて日本語で書いてください。
@@ -210,7 +210,7 @@
 - 本の別のコードを「同じ」と書く前に、そのコードを --show で読む。辺を無向で読むページが「code 10.3 と同じ読み方」と書いていたが、code 10.3 は逆向きの辺を足す行をコメントにしてあり、有向で読む。
 - 段階の本文で辺や頂点を挙げる順は、コードが調べる順にそろえ、図の動き（どこから戻り、どこへ進むか）と 1 文ずつ見比べる。深さ優先探索が「3 から戻って 2 を訪れる」と書いたページがあった（3 の隣の 2 へそのまま進む）。
 - 縦長の図（tall）で A.frames を使うなら、段が最も多いときの高さを先に取っておく（gcd.html・recursion-sum.html）。
-- docs/plans/algo-pages.md §2 の「部品に足す候補」に挙がっているものを自前で描いたら、報告にはどれを描いたかだけを書けばよい。
+- docs/log/2026-12-22-algo-pages.md §2 の「部品に足す候補」に挙がっているものを自前で描いたら、報告にはどれを描いたかだけを書けばよい。
 
 ## 検証（完了の条件）
 1. node tools/algocheck.mjs algo/{slug}.html が ✓（「登録簿ではまだ公開していない」の行は出てよい。公開は調整役が登録簿で行う）。
