@@ -25,7 +25,7 @@
   <div class="a-main">
     <p class="eyebrow">アルゴリズム ／ 部品の見本</p>
     <h1 id="h-s0">部品の見本</h1>
-    <p class="standfirst">アルゴリズムのページが共通に使う図の部品（assets/algo.js）を、小さな例で動かす。2 次元の表と矢印、呼び出しのスタック、木、グラフ、連結リスト。値の箱の列やコードの板は、<a href="../algo/linear-search.html">線形探索</a>と<a href="../algo/binary-search.html">二分探索</a>のページが見本になる。</p>
+    <p class="standfirst">アルゴリズムのページが共通に使う図の部品（assets/algo.js）を、小さな例で動かす。2 次元の表と矢印、呼び出しのスタック、木、グラフ、連結リスト、コードの板の切り替え。値の箱の列や 1 枚のコードの板は、<a href="../algo/linear-search.html">線形探索</a>と<a href="../algo/binary-search.html">二分探索</a>のページが見本になる。</p>
   </div>
   <nav class="toc a-toc" aria-labelledby="h-toc">
     <h2 id="h-toc">構成</h2>
@@ -33,8 +33,9 @@
       <li><a href="#s1" data-go="1"><span class="n">1</span>表と矢印</a><p>grid と links。dp の表を埋め、値の出どころを矢印で示す。</p></li>
       <li><a href="#s2" data-go="2"><span class="n">2</span>呼び出しのスタック</a><p>frames。再帰の呼び出しを積み、戻り値で下ろす。</p></li>
       <li><a href="#s3" data-go="3"><span class="n">3</span>木</a><p>tree。再帰の木、Union-Find の森、ヒープ。</p></li>
-      <li><a href="#s4" data-go="4"><span class="n">4</span>グラフ</a><p>graph。頂点と辺、重み、向き、頂点の下の字。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>グラフ</a><p>graph。頂点と辺、重み、向き、頂点の下の字、始点・終点の札。</p></li>
       <li><a href="#s5" data-go="5"><span class="n">5</span>連結リスト</a><p>list と 2 行の say。ポインタを付け替えて挿入・削除する。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>コードの板の切り替え</a><p>codes。見せる行の違う板を重ね、照らす行で切り替える。</p></li>
     </ol>
   </nav>
 </section>
@@ -83,7 +84,7 @@
   </div>
   <figure class="anim-fig a-fig">
     <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="6 頂点の重み付き有向グラフ。頂点 0 から辺をたどり、頂点のそばに距離が書かれていく"></svg></div>
-    <figcaption>図4　辺の数字が重み、頂点のそばの数字が頂点 0 からの距離。今たどる辺と頂点を照らし、決まった頂点はデータの色にする。</figcaption>
+    <figcaption>図4　辺の数字が重み、頂点のそばの数字が頂点 0 からの距離。今たどる辺と頂点を照らし、決まった頂点はデータの色にする。s と t は、頂点に添えた札。</figcaption>
   </figure>
 </section>
 
@@ -99,9 +100,49 @@
   </figure>
 </section>
 
+<section class="scene sc-anim" id="s6" data-tab="板の切り替え" aria-labelledby="h-s6">
+  <header class="sh a-sh"><h2 id="h-s6"><span class="n">6</span>コードの板の切り替え — codes</h2></header>
+  <div class="col a-left">
+    <p class="prose a-lead">codes は、同じコードの、見せる行の違う板を同じ位置に重ね、照らす行に合わせて切り替える。50 行を超えるコードも、場面を分けずに見せられる。</p>
+    <div class="narr-slot a-panel"></div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="main が sum と fact を呼ぶ 26 行のコード。照らす行に合わせて、main・sum・fact の 3 枚の板が切り替わる。左に変数と標準出力"></svg></div>
+    <figcaption>図6　右の板は main・sum・fact の 3 枚を重ねたもので、照らす行のある板だけを見せる。左は変数と標準出力。</figcaption>
+  </figure>
+</section>
+
 </main>
 </div>
 
+<script type="text/plain" id="src-sample">
+#include <iostream>
+using namespace std;
+
+// 1 から n までの和
+int sum(int n) {
+    int s = 0;
+    for (int i = 1; i <= n; ++i) {
+        s += i;
+    }
+    return s;
+}
+
+// n の階乗
+long long fact(int n) {
+    long long r = 1;
+    for (int i = 2; i <= n; ++i) {
+        r *= i;
+    }
+    return r;
+}
+
+int main() {
+    int n = 4;
+    cout << sum(n) << endl;
+    cout << fact(n) << endl;
+}
+</script>
 <script>
 (() => {
   const A = window.YT_ALGO, S = YT.svg;
@@ -232,29 +273,32 @@
 
   /* ---------- 4 グラフ: 頂点 0 から、辺の重みの和で距離を決めていく ---------- */
   // 上の段の頂点（1・3）は、下へ向かう辺と重ならないよう距離を上に書く（sp: 'above'）
-  const GN = [{ id: 0, x: 110, y: 270 }, { id: 1, x: 300, y: 130, sp: 'above' }, { id: 2, x: 300, y: 410 }, { id: 3, x: 520, y: 130, sp: 'above' }, { id: 4, x: 520, y: 410 }, { id: 5, x: 720, y: 270 }];
+  const GN = [{ id: 0, x: 110, y: 270, tp: 'left' }, { id: 1, x: 300, y: 130, sp: 'above' }, { id: 2, x: 300, y: 410 }, { id: 3, x: 520, y: 130, sp: 'above' }, { id: 4, x: 520, y: 410 }, { id: 5, x: 720, y: 270, tp: 'right' }];
   const GE = [{ u: 0, v: 1, w: 3 }, { u: 0, v: 2, w: 5 }, { u: 1, v: 2, w: 1 }, { u: 2, v: 1, w: 4 }, { u: 1, v: 3, w: 6 }, { u: 2, v: 4, w: 2 }, { u: 3, v: 5, w: 1 }, { u: 4, v: 3, w: 2 }, { u: 4, v: 5, w: 7 }];
   const T4 = A.trace({ dist: [0, null, null, null, null, null], done: [true, false, false, false, false, false], cur: 0, edge: -1 });
   // 重みの和が小さい順に頂点を決める（ダイクストラ法の形。見本なので手で並べる）
-  [[0, 0, 1], [0, 1, 2], [1, 2, 2], [2, 5, 4], [1, 4, 3], [4, 7, 3], [3, 6, 5]].forEach(([u, ei, v]) => {
+  [[0, 0, 1], [0, 1, 2], [1, 2, 2], [2, 5, 4], [1, 4, 3], [4, 7, 3], [3, 6, 5]].forEach(([u, ei, v], k) => {
     T4.ev(null, (s) => {
       s.cur = u; s.edge = ei;
       const nd = s.dist[u] + GE[ei].w;
       if (s.dist[v] == null || nd < s.dist[v]) s.dist[v] = nd;
       s.done[u] = true;
+      if (k === 4) s.tags = true;
     });
+    if (k === 3) T4.tag('mid');
   });
   T4.ev(null, (s) => { s.cur = null; s.edge = -1; s.done = s.done.map(() => true); });
   T4.tag('end');
   const s4 = A.scene({
     trace: T4, per: 0.9,
-    steps: [{ where: 'graph', title: '辺をたどり、頂点のそばに距離を書く', to: 'end', text: 'graph(親, { nodes, edges, r, directed }) で作る。set({ nodes: { id: { kind, sub } }, edges: { 辺の添字: { kind } } }) で全部を描き直す。辺の添字は edge(u, v) で引ける。' }],
+    steps: [{ where: 'graph', title: '辺をたどり、頂点のそばに距離を書く', to: 'mid', text: 'graph(親, { nodes, edges, r, directed }) で作る。set({ nodes: { id: { kind, sub } }, edges: { 辺の添字: { kind } } }) で全部を描き直す。辺の添字は edge(u, v) で引ける。' },
+      { where: 'graph', title: '始点と終点に札を添える', to: 'end', text: 'tags({ s: 0, t: 5 }) は、頂点に札を添える。置く所は nodes の tp（above・below・left・right）で選び、ここでは 0 を left、5 を right にした。書いていない札は消え、set では変わらない。' }],
     setup(ctx) { ctx.state.G = A.graph(ctx.svg, { nodes: GN, edges: GE, directed: true, r: 20 }); },
     draw(ctx, cur) {
       const s = cur.s, nodes = {}, edges = {};
       s.dist.forEach((d, i) => { nodes[i] = { kind: i === s.cur ? 'cur' : s.done[i] ? 'hit' : '', sub: d == null ? '∞' : 'dist ' + d }; });
       if (s.edge >= 0) edges[s.edge] = { kind: 'cur' };
-      ctx.state.G.set({ nodes, edges });
+      ctx.state.G.set({ nodes, edges }).tags(s.tags ? { s: 0, t: 5 } : {});
     }
   });
 
@@ -312,9 +356,49 @@
     }
   });
 
+  /* ---------- 6 コードの板の切り替え: main が sum と fact を呼ぶ ---------- */
+  const SRC6 = A.src('src-sample');
+  const T6 = A.trace({ n: null, i: null, s: null, r: null, out: '', hot: [] });
+  T6.ev(23, (s) => { s.n = 4; s.hot = ['n']; });
+  T6.ev(6, (s) => { s.s = 0; s.hot = ['s']; });
+  for (let i = 1; i <= 4; i++) T6.ev(8, (s) => { s.i = i; s.s += i; s.hot = ['i', 's']; });
+  T6.ev(10, (s) => { s.i = null; s.hot = []; });
+  T6.tag('sum');
+  T6.ev(24, (s) => { s.out += s.s + '\n'; s.s = null; s.hot = []; });
+  T6.tag('out1');
+  T6.ev(15, (s) => { s.r = 1; s.hot = ['r']; });
+  for (let i = 2; i <= 4; i++) T6.ev(17, (s) => { s.i = i; s.r *= i; s.hot = ['i', 'r']; });
+  T6.ev(19, (s) => { s.i = null; s.hot = []; });
+  T6.ev(25, (s) => { s.out += s.r + '\n'; s.r = null; s.hot = []; });
+  T6.tag('end');
+  A.check('部品の見本 6 の出力', T6.evs[T6.evs.length - 1].s.out, '10\n24\n');
+  const s6 = A.scene({
+    trace: T6, per: 0.7,
+    steps: [
+      { where: 'codes', title: '照らす行の板に切り替わる', to: 'sum', text: 'codes(親, x, y, w, src, { boards: { 名前: show } }) は、見せる行の違う板を同じ位置に重ねる。at(行) は、その行を見せている板に切り替えて照らす。' },
+      { where: 'codes', title: '呼び出し元の板に戻る', to: 'out1', text: '24 行めは main の板にだけあるので、main の板に戻る。今の板にその行があれば、板は切り替えない。どの板にも無い行を照らすと console.error を出す。' },
+      { where: 'codes', title: '高さと下端', to: 'end', text: 'h は板の高さの最大で、縦長の図の高さを決めるのに使う。bottom を渡すと、板の下端がそこを超えたとき console.error を出す。「…」と折り返しの行も高さに入る。' }
+    ],
+    setup(ctx) {
+      const V = ctx.state.V = {}, g = ctx.svg;
+      V.vars = A.vars(g, 40, 40, ['n', 'i', 's', 'r'], { cols: 2, cw: 180, nw: 40, h: 32, gy: 8, cls: 't-lg', ncls: 't-md' });
+      V.out = A.term(g, 40, 140, 380, 90, '標準出力', { cls: 't-lg', fs: 15 });
+      V.code = A.codes(g, 470, 20, 460, SRC6, { title: 'sample.cpp', cls: 't-lg', lh: 20, bottom: 556, boards: { main: [[22, 26]], sum: [[4, 11]], fact: [[13, 20]] } });
+      V.note = S.text(40, 270, '', { cls: 't-md t-mid' }, g);
+    },
+    draw(ctx, cur) {
+      const V = ctx.state.V, s = cur.s;
+      V.vars.set({ n: s.n, i: s.i, s: s.s, r: s.r }, s.hot);
+      V.out.set(s.out);
+      V.code.at(cur.line);
+      const t = cur.line == null ? '' : '今の板: ' + V.code.key + '（' + cur.line + ' 行めを照らす）';
+      if (V.note.textContent !== t) V.note.textContent = t;
+    }
+  });
+
   YT.chapter({
     meta: { title: '部品の見本', eyebrow: 'アルゴリズム ／ 部品の見本', home: '../algo/index.html', legend: [{ c: 'd', label: 'データ（値）' }, { c: 'x', label: '今の操作・変わった所' }] },
-    scenes: { s1, s2, s3, s4, s5 }
+    scenes: { s1, s2, s3, s4, s5, s6 }
   });
 })();
 </script>

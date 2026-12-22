@@ -233,7 +233,8 @@
   /* 字下げを半分（4 字 → 2 字）に詰める */
   const squeeze = (s) => s.replace(/^( +)/, (sp) => ' '.repeat(Math.ceil(sp.length / 2)));
   /* src は src() の戻り値。o: { show: [[from, to], …]（省くと全部）, title, lh（行の高さ）, cls（字の大きさ）, ncls（行番号の字）,
-       headGap・tailGap（false で、show の前・後ろを省いた印の「…」の行を出さない。板が 1 行ぶん低くなる） }
+       headGap・tailGap（false で、show の前・後ろを省いた印の「…」の行を出さない。板が 1 行ぶん低くなる）,
+       bottom（板の下端がこの y を超えたら console.error。「…」の行と折り返しの行の分も高さに入るので、行数だけでは決まらない） }
      板の幅に収まらない行は折り返す（行番号は最初の行にだけ付け、照らすときは折り返した行をまとめて照らす） */
   function code(parent, x, y, w, sc, o) {
     o = o || {};
@@ -258,6 +259,7 @@
     if (prevEnd < sc.lines.length && o.tailGap !== false) rows.push({ gap: true });
     const head = o.title ? 22 : 0;
     const h = pad * 2 + head + rows.length * lh;
+    if (o.bottom != null && y + h > o.bottom) console.error('[algo] A.code「' + (o.title || '') + '」: 板の下端 ' + Math.round(y + h) + ' が ' + o.bottom + ' を超える');
     const g = S.g({}, parent);
     S.rect(x, y, w, h, { rx: 6, cls: 'f-sf s-rule w1' }, g);
     if (o.title) S.text(x + pad + 2, y + pad + 12, o.title, { cls: 't-xs t-dim t-mono' }, g);
@@ -290,6 +292,42 @@
         return api;
       }
     };
+    return api;
+  }
+  /* 同じコードの、見せる行の違う板を何枚か同じ位置に重ね、照らす行に合わせて切り替える（長いコードを、場面を分けずに見せる）。
+     o は code と同じ（title・cls・lh・bottom など）に、boards: { 名前: show } か [show, …]。show の代わりに { show, headGap, tailGap } も書ける。
+     at(ln) は、ln を見せている板に切り替えて照らす（今の板に ln があれば今の板のまま。どの板にも無ければ console.error）。
+     at(ln, 名前) は板を決めて照らし、view(名前) は照らさずに切り替える。h は板の高さの最大で、1 枚ずつの高さは boards[名前].h */
+  function codes(parent, x, y, w, sc, o) {
+    o = o || {};
+    const g = S.g({}, parent), B = {}, src0 = o.boards || [null];
+    Object.keys(src0).forEach((k) => {
+      const b = src0[k], bo = b && !Array.isArray(b) ? b : { show: b };
+      B[k] = code(g, x, y, w, sc, Object.assign({}, o, { show: bo.show || null, headGap: bo.headGap == null ? o.headGap : bo.headGap, tailGap: bo.tailGap == null ? o.tailGap : bo.tailGap }));
+    });
+    const keys = Object.keys(B);
+    const api = {
+      g, boards: B, key: keys[0], h: Math.max(...keys.map((k) => B[k].h)),
+      view(k) {
+        if (!B[k]) { console.error('[algo] A.codes: 板 ' + k + ' が無い'); return api; }
+        api.key = k;
+        keys.forEach((q) => { B[q].g.style.display = q === k ? '' : 'none'; });
+        return api;
+      },
+      /* ln を見せている板の名前（今の板を先に見る）。どの板にも無ければ null */
+      find(ln) { return ln == null ? null : B[api.key].y(ln) != null ? api.key : keys.find((k) => B[k].y(ln) != null) || null; },
+      at(ln, k) {
+        const kk = k != null ? k : ln == null ? api.key : api.find(ln);
+        if (kk == null) { console.error('[algo] A.codes: ' + ln + ' 行めはどの板にも無い'); B[api.key].at(null); return api; }
+        api.view(kk);
+        if (ln != null && B[kk] && B[kk].y(ln) == null) console.error('[algo] A.codes: ' + ln + ' 行めが板 ' + kk + ' に無い');
+        if (B[kk]) B[kk].at(ln);
+        return api;
+      },
+      y(ln) { const k = api.find(ln); return k == null ? null : B[k].y(ln); },
+      mid(ln) { const k = api.find(ln); return k == null ? null : B[k].mid(ln); }
+    };
+    api.view(api.key);
     return api;
   }
 
@@ -897,10 +935,12 @@
      u→v と v→u の辺が両方あれば、2 本を弧にして離す。頂点・辺の印は cells と同じ名前（'' / cur / hit / done / dim）。
      set({ nodes: { id: { kind, sub, label } }, edges: { 添字: { kind, w } } }) で全部を描き直す（書いていない頂点・辺は既定の姿）。
      sub は頂点のそばに書く小さい字（距離・訪問の順など）。置く所は nodes の sp（'below'（既定）・'above'・'left'・'right'）で選び、
-     sx・sy でさらにずらせる（辺と重なる頂点で使う） */
+     sx・sy でさらにずらせる（辺と重なる頂点で使う）。subCls は sub の字に足すクラス。
+     tags({ s: 0, t: 5 }) は、頂点に札（始点の s・終点の t など。データの色の太字）を添える。書いていない札は消え、set では変わらない。
+     置く所は nodes の tp（'above'（既定）・'below'・'left'・'right'）と tx・ty、字の大きさは o.tcls */
   function graph(parent, o) {
-    o = Object.assign({ nodes: [], edges: [], r: 18, directed: false, cls: 't-md', wcls: 't-sm', scls: 't-sm' }, o || {});
-    const g = S.g({}, parent), EG = S.g({}, g), NG = S.g({}, g);
+    o = Object.assign({ nodes: [], edges: [], r: 18, directed: false, cls: 't-md', wcls: 't-sm', scls: 't-sm', tcls: 't-md' }, o || {});
+    const g = S.g({}, parent), EG = S.g({}, g), NG = S.g({}, g), TG = S.g({}, g), TAG = new Map();
     const mk = S.markers(g.ownerSVGElement);
     const N = new Map();
     o.nodes.forEach((n) => N.set(n.id, n));
@@ -947,6 +987,24 @@
       pos(id) { const n = N.get(id); return n ? [n.x, n.y] : null; },
       /* 辺の添字（edges の並び）。u と v の辺（向きの無い辺はどちら向きでも）を探す。無ければ -1 */
       edge(u, v) { return E.findIndex((x) => (x.e.u === u && x.e.v === v) || (!x.dir && x.e.u === v && x.e.v === u)); },
+      tags(m) {
+        m = m || {};
+        TAG.forEach((el, k) => { if (m[k] == null) el.style.display = 'none'; });
+        Object.keys(m).forEach((k) => {
+          if (m[k] == null) return;
+          const n = N.get(m[k]);
+          if (!n) { console.error('[algo] A.graph の札 ' + k + ': 頂点 ' + m[k] + ' が無い'); return; }
+          if (!TAG.has(k)) TAG.set(k, S.text(0, 0, k, {}, TG));
+          const el = TAG.get(k), tp = n.tp || 'above', fs = FS[o.tcls] || 12.5;
+          S.attrs(el, {
+            x: n.x + (n.tx || 0) + (tp === 'left' ? -o.r - 6 : tp === 'right' ? o.r + 6 : 0),
+            y: n.y + (n.ty || 0) + (tp === 'above' ? -o.r - 6 : tp === 'below' ? o.r + fs + 4 : fs * 0.36)
+          });
+          el.setAttribute('class', (tp === 'left' ? 't-end' : tp === 'right' ? '' : 't-c') + ' t-mono t-d t-b ' + o.tcls);
+          el.style.display = '';
+        });
+        return api;
+      },
       set(st) {
         st = st || {};
         const ns = st.nodes || {}, es = st.edges || {};
@@ -1021,5 +1079,5 @@
     });
   }
 
-  window.YT_ALGO = { src, cases, caseOf, cin, trace, check, changed, scene, narrow, mw, FS, code, cells, pointer, range, vars, term, card, say, flyer, links, list, grid, frames, tree, graph, meta, nav, page, LEAD, MOVE };
+  window.YT_ALGO = { src, cases, caseOf, cin, trace, check, changed, scene, narrow, mw, FS, code, codes, cells, pointer, range, vars, term, card, say, flyer, links, list, grid, frames, tree, graph, meta, nav, page, LEAD, MOVE };
 })();
