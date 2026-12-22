@@ -45,7 +45,8 @@
       <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>最小の頂点を確定し、辺を使って行き先の距離を縮める。</p></li>
       <li><a href="#s3" data-go="3"><span class="n">3</span>最小を探す</a><p>code 14.3。最小の頂点を、全頂点を見て選ぶ。O(N²)。</p></li>
       <li><a href="#s4" data-go="4"><span class="n">4</span>ヒープで選ぶ</a><p>code 14.4。(dist, 頂点) の組を priority_queue に入れ、先頭を取り出す。</p></li>
-      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>que の中</a><p>push した組が、取り出す順のどこに入るか。que の中身の木で見る。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>まとめ</a><p>要点と用語。</p></li>
     </ol>
   </nav>
   <footer class="cover-foot a-foot">
@@ -126,14 +127,33 @@
   </div>
   <figure class="anim-fig a-fig">
     <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 14.4 の 42〜49 行め、52〜69 行め、71〜75 行めのどれかと、実行中の行の照らし。グラフ、dist の表、que の中身、変数の表、その行でしたことの説明"></svg></div>
-    <figcaption>図4　本の code 14.4（段階ごとに 42〜49 行め、52〜69 行め、71〜75 行めのどれかを見せる）と、その行を実行した後の様子。que は先頭の組から取り出す順に並べた。</figcaption>
+    <figcaption>図4　本の code 14.4（段階ごとに 42〜49 行め、52〜69 行め、71〜75 行めのどれかを見せる）と、その行を実行した後の様子。que は先頭の組から取り出す順に並べた（中の並びは場面5）。</figcaption>
   </figure>
 </section>
 
-<!-- ================= 5 まとめ ================= -->
-<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+<!-- ================= 5 que の中（push した組の行き先） ================= -->
+<section class="scene sc-anim" id="s5" data-tab="que の中" aria-labelledby="h-s5">
   <header class="sh a-sh">
-    <h2 id="h-s5"><span class="n">5</span>まとめ — 最小の頂点を確定し、辺で縮める</h2>
+    <h2 id="h-s5"><span class="n">5</span>que の中 — push した組はどこへ行くか</h2>
+    <p class="sh-meta"><span class="chip">priority_queue</span><span class="chip">ヒープ</span><span class="chip">pair の大小</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">場面4 の que は、取り出す順に並べ直して描いた。実際の que は列ではなく木（ヒープ）で、push は列の途中に差し込むのではない。2 回めの取り出しと 2 つの push を、木で見直す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">木の形と動かし方は<a href="heap.html">ヒープ</a>のページと同じで、大小の向きだけが逆（根が最小）。標準ライブラリの実装は入れ替えの手順の細部が違いうるが、根が最小という約束と、取り出される順は変わらない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="que の中身の木（ヒープ）と、同じ組を取り出す順に並べた列。push した組が親と比べられて上がるか残るかと、その操作の説明"></svg></div>
+    <figcaption>図5　que の中身の木と、同じ組を取り出す順に並べた列（図4 の que の並び）。今動かしている組は照らす。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 まとめ ================= -->
+<section class="scene sc-wrap" id="s6" data-tab="まとめ" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>まとめ — 最小の頂点を確定し、辺で縮める</h2>
   </header>
   <div class="prose a-text">
     <ol class="keypoints">
@@ -142,6 +162,7 @@
       <li>code 14.3 は、最小の頂点を全頂点の線形探索で選ぶ。N 回の選択に N 個ずつ見るので、手間は O(N²) になる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
       <li>code 14.4 は、(dist, 頂点) の組を priority_queue に入れ、先頭を取り出す。手間は O(M log N) になる（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
       <li>14.4 は、dist が縮むたびに組を足すので、同じ頂点の古い組が que に残る。取り出した d が dist[v] より大きければ、60 行めで捨てる（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>que の中身はヒープという木で、根が最小の組。push した組は末尾の葉に置かれ、親より小さい間だけ上がる。組の大小は first（距離）、同じなら second で決まる（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
       <li>始点から行けない頂点は dist が INF のままで、INF と出力する。14.3 は、未使用の頂点が全部 INF のとき 56 行めの break で出る（<a class="xref" href="#s1" data-go="1">1</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
     </ol>
   </div>
@@ -883,7 +904,109 @@ int main() {
     draw(ctx, cur, prev, f, info) { drawC4(ctx.state.V, cur, prev, f, info); }
   });
 
-  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  /* ============================================================
+     場面5 que の中（push した組が、取り出す順のどこに入るか）
+     14.4 の追跡の 2 回め（(3, 1) を取り出し、(4, 2) と (9, 3) を入れる）と、次の取り出しを、教科書どおりの最小ヒープで動かす。
+     状態: heap 配列で持った木（添字 i の親は (i − 1) / 2）、hot 今動かしている組の添字、cmp 比べている 2 つの添字
+     ============================================================ */
+  const ltP = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);   // pair の大小（first、同じなら second）
+  const H0 = T4.at('p0:end'), H1 = T4.at('p1:end');
+  const HOPS = T4.evs.filter((e) => e.i > H0 && e.i <= H1 && (e.op === 'pop' || e.op === 'push'));
+  HOPS.push(T4.evs.filter((e) => e.i > H1 && e.op === 'pop')[0]);
+  A.check('場面5 の操作の列', HOPS.map((e) => e.op + pr([e.d, e.op === 'pop' ? e.v : e.to])).join(' '), 'pop(3, 1) push(4, 2) push(9, 3) pop(4, 2)');
+  const HQ = A.trace({ heap: T4.evs[H0].s.que.map((q) => q.slice()), hot: -1, cmp: null });   // 小さい順の列は、そのままヒープの配列になる
+  HQ.ev(null, null, { op: 'init', say: 'que の中身は木（ヒープ）。どの親も、子より小さいか等しい\n→ 根の ' + pr(HQ.s.heap[0]) + ' が最小。que.top() は根を返す' });
+  HQ.tag('init');
+  HOPS.forEach((e, n) => {
+    if (e.op === 'push') {
+      const p = [e.d, e.to];
+      HQ.ev(null, (s) => { s.heap.push(p); s.hot = s.heap.length - 1; s.cmp = null; }, { op: 'put', say: 'que.push(make_pair(' + e.d + ', ' + e.to + '))\n→ ' + pr(p) + ' を木の末尾（空いている葉）に置く' });
+      let i = HQ.s.heap.length - 1;
+      while (i > 0) {
+        const par = (i - 1) >> 1, P = HQ.s.heap[par], yes = ltP(p, P), at = i;
+        const why = p[0] !== P[0] ? 'first の ' + p[0] + ' と ' + P[0] : 'first が同じなので second の ' + p[1] + ' と ' + P[1];
+        HQ.ev(null, (s) => { s.cmp = [at, par]; }, { op: 'ucmp', say: '親の ' + pr(P) + ' と比べる（' + why + '）\n→ ' + pr(p) + ' < ' + pr(P) + ' は ' + yes + (yes ? '。親と入れ替える' : '。そのまま葉に残る') });
+        if (!yes) break;
+        HQ.ev(null, (s) => { s.heap[at] = P; s.heap[par] = p; s.hot = par; s.cmp = null; }, { op: 'uswap', say: pr(p) + ' と ' + pr(P) + ' を入れ替える\n→ ' + pr(p) + (par === 0 ? ' が根になり、次に取り出す組になった' : ' が 1 段上がる') });
+        i = par;
+      }
+    } else {
+      const top = HQ.s.heap[0];
+      A.check('場面5 の ' + (n + 1) + ' つめの操作で取り出す組', pr(top), pr([e.d, e.v]));
+      HQ.ev(null, (s) => { s.hot = 0; s.cmp = null; }, { op: 'take', say: 'que.pop()\n→ 根の ' + pr(top) + ' を取り除く' });
+      const last = HQ.s.heap[HQ.s.heap.length - 1], len = HQ.s.heap.length - 1;
+      if (len > 0) {
+        HQ.ev(null, (s) => { s.heap.pop(); s.heap[0] = last; s.hot = 0; }, { op: 'move', say: '空いた根へ、末尾の ' + pr(last) + ' を移す\n→ ' + (len > 1 ? '子と比べて、下へ送るかを決める' : '子が無いので、' + pr(last) + ' が根のまま') });
+        let i = 0;
+        for (;;) {
+          let c = 2 * i + 1;
+          if (c >= len) break;
+          if (c + 1 < len && ltP(HQ.s.heap[c + 1], HQ.s.heap[c])) c++;
+          const C = HQ.s.heap[c], yes = ltP(C, last), at = i, cc = c;
+          HQ.ev(null, (s) => { s.cmp = [cc, at]; }, { op: 'dcmp', say: (len > 2 * i + 2 ? '小さいほうの子の ' : '子の ') + pr(C) + ' と比べる\n→ ' + pr(C) + ' < ' + pr(last) + ' は ' + yes + (yes ? '。子と入れ替える' : '。そのまま') });
+          if (!yes) break;
+          HQ.ev(null, (s) => { s.heap[at] = C; s.heap[cc] = last; s.hot = cc; s.cmp = null; }, { op: 'dswap', say: pr(last) + ' と ' + pr(C) + ' を入れ替える\n→ ' + (at === 0 ? '根は ' + pr(C) + '。次に取り出す組' : pr(last) + ' が 1 段下がる') });
+          i = c;
+        }
+      } else HQ.ev(null, (s) => { s.heap.pop(); s.hot = -1; }, { op: 'move', say: 'que.pop()\n→ que は空になった' });
+    }
+    // 木の中身を小さい順に並べると、14.4 の追跡の que と同じになる
+    A.check('場面5 の ' + (n + 1) + ' つめの操作の後の que', sortQ(HQ.s.heap.map((q) => q.slice())).map(pr).join(' '), e.s.que.map(pr).join(' '));
+    HQ.tag('op' + n);
+  });
+  const MAXH = Math.max(...HQ.evs.map((e) => e.s.heap.length));
+  const LAY5 = {
+    wide: { w: 960, say: [40, 14, 880, 72], tr: [60, 210, 460, 170, 30, 't-xl'], tt: [290, 160, 't-c'], q: [590, 260, 108, 48], qt: [590, 160, ''], nt: [590, 372] },
+    tall: { w: 500, say: [10, 10, 480, 72], tr: [40, 142, 420, 104, 22, 't-lg'], tt: [250, 114, 't-c'], q: [92, 372, 100, 40], qt: [250, 334, 't-c'], nt: [92, 446] }
+  };
+  function setupHeap(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY5.tall : LAY5.wide;
+    V.say = A.say(g, ...L.say, 'いまの操作', { lines: 2, cls: 't-lg' });
+    S.text(L.tt[0], L.tt[1], 'que の中身（ヒープ）: 根が最小', { cls: L.tt[2] + ' t-md t-mid' }, g);
+    const nodes = [];
+    for (let i = 0; i < MAXH; i++) nodes.push({ id: i, parent: i ? (i - 1) >> 1 : null, label: '(0, 0)' });
+    V.tr = A.tree(g, L.tr[0], L.tr[1], L.tr[2], nodes, { heap: true, dy: L.tr[3], r: L.tr[4], cls: L.tr[5] });
+    S.text(L.qt[0], L.qt[1], '取り出す順に並べると（図4 の que の並び）', { cls: L.qt[2] + ' t-md t-mid' }, g);
+    V.q = A.cells(g, L.q[0], L.q[1], MAXH, { w: L.q[2], h: L.q[3], gap: 8, idx: false, cls: 't-lg' });
+    S.text(L.q[0] + L.q[2] / 2, L.q[1] - 8, '先頭', { cls: 't-c t-sm t-mid' }, g);
+    S.text(L.nt[0], L.nt[1], '組の大小は first（距離）で決まり、', { cls: 't-sm t-mid' }, g);
+    S.text(L.nt[0], L.nt[1] + 20, '同じなら second（頂点の番号）で決まる。', { cls: 't-sm t-mid' }, g);
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + (L.nt[1] + 36));
+    return V;
+  }
+  function drawHeap(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, map = {};
+    for (let i = 0; i < MAXH; i++) {
+      const has = i < s.heap.length;
+      map[i] = { show: has, label: has ? pr(s.heap[i]) : '', kind: i === s.hot ? 'cur' : '', ekind: s.cmp && Math.max(s.cmp[0], s.cmp[1]) === i ? 'cur' : '' };
+    }
+    V.tr.set(map);
+    const so = sortQ(s.heap.map((q) => q.slice())), hp = s.hot >= 0 ? s.heap[s.hot] : null;
+    for (let i = 0; i < MAXH; i++) {
+      const has = i < so.length;
+      V.q.val(i, has ? pr(so[i]) : '').mark(i, !has ? 'empty' : hp && so[i][0] === hp[0] && so[i][1] === hp[1] ? 'cur' : '');
+    }
+    V.say.set(cur.say);
+  }
+  const s5 = A.scene({ manual: true,
+    trace: HQ, per: 1.6, tall: true,
+    steps: [
+      { where: '1 回めの後', title: 'que は列ではなく木', to: 'init',
+        text: '1 回めが終わった que には (3, 1) と (5, 2) がある。priority_queue はこれを木で持ち、守る約束は「どの親も子以下」だけ。だから根がいつも最小で、que.top() は根を返す。取り出す順の列は、木の中身を小さい順に並べたものである。' },
+      { where: '57 行め', title: '(3, 1) を取り出す', to: 'op0',
+        text: '2 回めの que.pop() は、根の (3, 1) を取り除き、空いた根へ末尾の組を移す。残りは (5, 2) だけなので、これが根になる。ここから 66 行めの push が 2 回続く。' },
+      { where: '66 行め', title: '(4, 2) — 親より小さく、根へ上がる', to: 'op1',
+        text: 'push は、新しい組をまず末尾の葉に置き、親と比べる。{x|(4, 2)} と親の (5, 2) は first が 4 < 5 なので、入れ替えて (4, 2) が根になる。根は次に取り出す組だから、取り出す順では (5, 2) の前に来る。' },
+      { where: '66 行め', title: '(9, 3) — 親より大きく、葉に残る', to: 'op2',
+        text: '{x|(9, 3)} も末尾の葉に置き、親と比べる。親は根の (4, 2) で、9 < 4 は false なので動かない。(4, 2) より後に出ることだけが決まり、(5, 2) とは比べていない。(5, 2) の後になるのは、取り出すときに決まる。' },
+      { where: '次の 57 行め', title: '取り出すと、次の最小が根に来る', to: 'op3',
+        text: '3 回めの pop は根の (4, 2) を取り除き、末尾の (9, 3) を根へ移して、子と比べる。子の (5, 2) のほうが小さいので入れ替わり、根は (5, 2) になる。こうして、que からは (4, 2)、(5, 2)、(9, 3) の順に出てくる。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHeap(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHeap(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5 } });
   A.nav();
 })();
 </script>
