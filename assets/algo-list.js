@@ -127,10 +127,10 @@
       { slug: 'tree-dfs', ch: 13, title: '木の深さと部分木の大きさ', codes: ['13.9'], scenes: { '13.9': 3 }, ready: true, sub: '入るとき深さを、戻るとき部分木の大きさを決める' },
       { slug: 'bellman-ford', ch: 14, title: 'ベルマン・フォード法', codes: ['14.1', '14.2'], scenes: { '14.1': 3, '14.2': 4 }, ready: true, sub: '全部の辺で距離を下げ、更新が無くなるまでくり返す' },
       { slug: 'dijkstra', ch: 14, title: 'ダイクストラ法', codes: ['14.3', '14.4'], scenes: { '14.3': 3, '14.4': 4 }, ready: true, sub: '最小の頂点を確定し、その辺で行き先の距離を縮める' },
-      { slug: 'floyd-warshall', ch: 14, title: 'フロイド・ワーシャル法', codes: ['14.5'] },
-      { slug: 'kruskal', ch: 15, title: 'クラスカル法', codes: ['15.1'] },
-      { slug: 'ford-fulkerson', ch: 16, title: 'フォード・ファルカーソン法', codes: ['16.1'] },
-      { slug: 'tree-dp', ch: 18, title: '木の上の動的計画法', codes: ['18.1'] }
+      { slug: 'floyd-warshall', ch: 14, title: 'フロイド・ワーシャル法', codes: ['14.5'], scenes: { '14.5': 3 }, ready: true, sub: '中継してよい頂点を 1 つずつ増やし、全部の組の距離を縮める' },
+      { slug: 'kruskal', ch: 15, title: 'クラスカル法', codes: ['15.1'], scenes: { '15.1': 3 }, ready: true, sub: '辺を軽い順に見て、閉路を作らない辺だけを選ぶ' },
+      { slug: 'ford-fulkerson', ch: 16, title: 'フォード・ファルカーソン法', codes: ['16.1'], scenes: { '16.1': 3 }, ready: true, sub: '道を探して最小の容量だけ流し、逆辺で戻せるようにする' },
+      { slug: 'tree-dp', ch: 18, title: '木の上の動的計画法', codes: ['18.1'], scenes: { '18.1': 3 }, ready: true, sub: '頂点を選ぶ・選ばないときの最大値を、子から親へ決める' }
     ]
   };
 

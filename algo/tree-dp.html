@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>木の上の動的計画法 — アルゴリズム — 透き通る</title>
+<meta name="description" content="頂点に重みが付いた 8 頂点の木で、隣り合う頂点を同時に選ばずに重みの和を最大にする問題を、子の値から親の dp1・dp2 を決めていく本のコード（code 18.1）で、手の操作と 1 行ずつの実行で見る。">
+<meta property="og:title" content="木の上の動的計画法 — アルゴリズム — 透き通る">
+<meta property="og:description" content="頂点ごとに「選ばない」と「選ぶ」の最大値を、帰りがけに子の値から決める様子を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">木の上の動的計画法</h1>
+    <p class="standfirst">頂点に重みが付いた木で、隣り合う 2 頂点を同時に選ばずに、選んだ重みの和を最大にしたい。頂点ごとに「その頂点を選ばない場合」と「選ぶ場合」の最大値を、子の値から帰りがけに決めていけば解ける。このページでは、頂点 8 個の木で、本の code 18.1 の dfs が dp1 と dp2 を決める様子を、手の操作と 1 行ずつの実行で見る。再帰の形は<a href="tree-dfs.html">木の深さと部分木の大きさ</a>と同じである。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>頂点数 N、頂点ごとの重み、N − 1 本の辺の行。出力は重みの和の最大値 1 つ。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>葉から根へ、子の値から親の dp1・dp2 を決める。最後に、選ぶ頂点を根からたどる。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>コードにする</a><p>code 18.1 を 1 行ずつ。dfs の帰りがけで dp1・dp2 を決め、main が最大値を出す。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、1〜4 行めの #include などは省いた。出力は g++ 15.2 でコンパイルした本のコードで確かめた。例の入力はこのページで選んだ。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 重みと辺から、重みの和の最大値を 1 つ</h2>
+    <p class="sh-meta"><span class="chip">N = 8</span><span class="chip">重み w[v]</span><span class="chip">辺 N − 1 本</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">code 18.1 は、頂点数 N、頂点ごとの重み、N − 1 本の辺を読む。隣り合う頂点を同時に選ばないとき、選んだ重みの和の最大値を 1 行で出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">重い頂点から順に、隣り合わなければ選ぶ方法では、1・5・6・7 を選んで 13 で止まり、14 に届かない。選ぶ頂点を先に決めず、子の値から決めていくのが、このあとの dp である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 9 行、8 つの頂点を 7 本の辺で結んだ木と頂点ごとの重み、標準出力の 1 行"></svg></div>
+    <figcaption>図1　標準入力の 1 行めが頂点数 N、2 行めが重み、続く N − 1 行が辺。辺に向きは無い。頂点の脇の w は重みで、最後の段階では、和が 14 になる 4 頂点を緑にする。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 子の値から、親の dp1・dp2 を決める</h2>
+    <p class="sh-meta"><span class="chip">dp1 ＝ 選ばない</span><span class="chip">dp2 ＝ 選ぶ</span><span class="chip">葉から根へ</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ木を手で解く。頂点 v の部分木で、v を選ばない場合の最大値 dp1 と、選ぶ場合の最大値 dp2 を、葉から根へ向かって決める。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">dp1 と dp2 の両方を持つのは、親を選ぶかどうかで、子の部分木で使える値が変わるからである。値が決まる順は、<a href="tree-dfs.html">木の深さと部分木の大きさ</a>で subtree_size が決まる順と同じ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="頂点 0 を根にした 8 頂点の木。頂点の脇に dp1 と dp2 が決まった順に付く。いま決める頂点とその子からの辺が照らされる。頂点ごとの重みの列と、いまの頂点の計算式"></svg></div>
+    <figcaption>図2　頂点の脇の字は dp1 / dp2、列は重み w。値が決まった頂点は緑、いま決める頂点とその子からの辺は赤。最後の 3 段階は、選んだ頂点を緑、選ばない頂点を薄くする。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 コードにする ================= -->
+<section class="scene sc-anim" id="s3" data-tab="コードにする" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>コードにする — code 18.1 を 1 行ずつ</h2>
+    <p class="sh-meta"><span class="chip">code 18.1</span><span class="chip">dp1・dp2</span><span class="chip">for 文が 2 回</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手の操作を C++ にしたのが dfs である。1 回めの for 文で子を呼び、帰りがけの 23 行めで dp1・dp2 を初期化し、2 回めの for 文で子の値を足す。main が最大値を出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">dfs は G[v] を 2 回回る。この例では dfs が 8 回呼ばれ、G の 14 個の要素を 2 回ずつ見る。dp1・dp2 は int で重み w は long long なので、重みの和が int に収まらない入力は扱えない。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 18.1 の dfs（5〜29 行め）と main（31〜53 行め）の 2 枚の板が、照らす行に合わせて切り替わる。頂点 0 を根にした木と頂点の脇の dp1 と dp2、呼び出しのスタック、頂点ごとの重みと G、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 18.1（1〜4 行めの #include などは省いた）。板は dfs（5〜29 行め）と main（31〜53 行め）の 2 枚で、照らす行のある板に切り替わる。頂点の脇の字は dp1 / dp2、表は頂点ごとの重み w と G[v]。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 まとめ ================= -->
+<section class="scene sc-wrap" id="s4" data-tab="まとめ" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>まとめ — 頂点ごとに 2 つの最大値を、子から親へ</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>頂点ごとに、その頂点を選ばない場合の dp1[v] と、選ぶ場合の dp2[v] を持つ。どちらも v の部分木での重みの和の最大値である（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>dp1[v] は子ごとに dp1 と dp2 の大きいほうを足し、dp2[v] は w[v] に子の dp1 を足す。v を選ぶと子は選べないので、dp2 には子の dp1 を使う（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>値は子の dfs が終わった帰りがけに決まる。1 回めの for 文で子を呼び、23 行めで初期化し、2 回めの for 文（24〜28 行め）で子の値を足す（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>1 の部分木だけなら dp2[1] = 10 が dp1[1] = 9 より大きいが、答えの選び方は 1 を選ばない。選ぶかどうかは親の値が決めるので、頂点ごとに 2 つの値を持つ（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>答えは max(dp1[root], dp2[root]) = 14。コードは最大値だけを出す。選んだ頂点は dp を根から読み返せば分かるが、本のコードには無い（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>dfs は頂点ごとに 1 回呼ばれ、G の各要素を 2 回ずつ見る。手間は N に比例し、O(N) と書く（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>安定集合</th><td>どの 2 頂点も辺で結ばれていない頂点の集まり（独立集合ともいう）。code 18.1 は、重みの和が最大の安定集合の和を出す。</td></tr>
+        <tr><th>dp1[v]・dp2[v]</th><td>v を根とする部分木で、v を選ばない場合・選ぶ場合の、選んだ重みの和の最大値。13 行めの vector&lt;int&gt;。</td></tr>
+        <tr><th>動的計画法</th><td>小さい問題の答えを表に残し、それを使って大きい問題の答えを決める設計技法。ここでは「v の部分木」が小さい問題。表を埋める例は、<a href="frog.html">Frog 問題</a>と<a href="knapsack.html">ナップサック問題</a>。</td></tr>
+        <tr><th>部分木・帰りがけ</th><td>ある頂点とその子孫が作る木が部分木。dfs が子の呼び出しを終えて戻る前にする処理が帰りがけで、dp は帰りがけに決まる。詳しくは<a href="tree-dfs.html">木の深さと部分木の大きさ</a>。</td></tr>
+        <tr><th>G[v]</th><td>頂点 v と辺で結ばれた頂点の並び。42・43 行めが、辺 1 本ごとに両側へ足す。向きの無いグラフの読み方は<a href="graph-input.html">グラフを隣接リストで持つ</a>。</td></tr>
+        <tr><th>引数 p</th><td>dfs を呼んだ側の頂点で、親にあたる。15 行めの <code>p = -1</code> は省いたときの値で、49 行めの <code>dfs(root)</code> では -1。18・25 行めの ch == p で、親へ戻らない。</td></tr>
+        <tr><th>コンマ演算子</th><td>23 行めの <code>dp1[v] = 0, dp2[v] = w[v];</code> のように、コンマで 2 つの式を左から順に実行する。48 行めの 2 つの assign も同じ。</td></tr>
+        <tr><th>int と long long</th><td>w は long long、dp1・dp2 は int。23 行めの <code>dp2[v] = w[v]</code> は long long の値を int に入れるので、int に収まらない値は正しく入らない。</td></tr>
+        <tr><th>O(N)</th><td>手間が頂点数 N に比例して増えること。木の辺は N − 1 本なので、G の要素の数も N に比例する。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-18-1" data-code="18.1">
+#include <iostream>
+#include <vector>
+#include <cmath>
+using namespace std;
+using Graph = vector<vector<int>>;
+
+// 入力
+int N; // 頂点数
+vector<long long> w; // 各頂点の重み
+Graph G; // グラフ
+
+// 木上の動的計画法テーブル
+vector<int> dp1, dp2;
+
+void dfs(int v, int p = -1) {
+    // 最初に各子頂点を探索しておきます
+    for (auto ch : G[v]) {
+        if (ch == p) continue;
+        dfs(ch, v);
+    }
+
+    // 帰りがけ時に動的計画法
+    dp1[v] = 0, dp2[v] = w[v]; // 初期条件
+    for (auto ch : G[v]) {
+        if (ch == p) continue;
+        dp1[v] += max(dp1[ch], dp2[ch]);
+        dp2[v] += dp1[ch];
+    }
+}
+
+int main() {
+    // 頂点数 (木なので辺数は N - 1 で確定)
+    cin >> N;
+
+    // 重みとグラフの入力受取
+    w.resize(N);
+    for (int i = 0; i < N; ++i) cin >> w[i];
+    G.clear(); G.resize(N);
+    for (int i = 0; i < N - 1; ++i) {
+        int a, b;
+        cin >> a >> b;
+        G[a].push_back(b);
+        G[b].push_back(a);
+    }
+
+    // 探索
+    int root = 0; // 仮に頂点 0 を根とする
+    dp1.assign(N, 0), dp2.assign(N, 0);
+    dfs(root);
+
+    // 結果
+    cout << max(dp1[root], dp2[root]) << endl;
+}
+</script>
+<!-- 例（入力は 1 行めが頂点数 N、2 行めが重み、続く N − 1 行が辺。2 本は大きい番号を先に書き、辺に向きが無いことを見せる） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "18.1", "code": "18.1", "in": "8\n2 6 1 4 5 3 2 2\n0 1\n0 2\n3 1\n1 4\n2 5\n4 6\n7 4\n", "out": "14\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-18-1');
+  const C = A.caseOf('18.1');
+  // 行番号が本のコードと合っているかを確かめる（合わなければ console.error）
+  const LN = (n, re) => { if (!re.test(SRC.lines[n - 1] || '')) console.error('[algo] code 18.1 の ' + n + ' 行めが ' + re + ' に合わない'); return n; };
+  const D = {
+    enter: LN(15, /^void dfs\(int v, int p = -1\) \{/),
+    loop1: LN(17, /^\s*for \(auto ch : G\[v\]\) \{/),
+    chk1: LN(18, /^\s*if \(ch == p\) continue;/),
+    call: LN(19, /^\s*dfs\(ch, v\);/),
+    init: LN(23, /^\s*dp1\[v\] = 0, dp2\[v\] = w\[v\];/),
+    loop2: LN(24, /^\s*for \(auto ch : G\[v\]\) \{/),
+    chk2: LN(25, /^\s*if \(ch == p\) continue;/),
+    add1: LN(26, /^\s*dp1\[v\] \+= max\(dp1\[ch\], dp2\[ch\]\);/),
+    add2: LN(27, /^\s*dp2\[v\] \+= dp1\[ch\];/),
+    ret: LN(29, /^\}/),
+    root: LN(47, /^\s*int root = 0;/),
+    asg: LN(48, /^\s*dp1\.assign\(N, 0\), dp2\.assign\(N, 0\);/),
+    mcall: LN(49, /^\s*dfs\(root\);/),
+    cout: LN(52, /^\s*cout << max\(dp1\[root\], dp2\[root\]\) << endl;/)
+  };
+
+  /* ============================================================
+     入力（例の in）を、33・36〜44 行めと同じに読む。頂点・重み・辺は、ここから決める（値の出どころを 1 つにする）
+     ============================================================ */
+  const io = A.cin(C.in), N = io.int(), W = [], EDGES = [];
+  for (let i = 0; i < N; i++) W.push(io.int());
+  for (let i = 0; i < N - 1; i++) EDGES.push([io.int(), io.int()]);
+  // G[v]: v とつながる頂点。辺ごとに両方の行へ足す（42・43 行め）
+  const ADJ = Array.from({ length: N }, () => []);
+  EDGES.forEach(([a, b]) => { ADJ[a].push(b); ADJ[b].push(a); });
+
+  /* ============================================================
+     追跡: dfs（15〜29 行め）と main の 47〜49・52 行めを 1 行ずつ写したもの
+     状態: st dfs の呼び出しのスタック（下から。{ v, p, c（for 文の ch）, ph, ex（引数を全部書いた呼び出しか） }）、
+           dp1・dp2 の配列（assign の前は null）、ini 頂点ごとの進み（0 まだ、1 dp1 だけ決めた、2 両方決めた）、
+           ent 入った頂点、fin 戻った（dp が決まった）頂点、par 親（根は -1）、root・asg main の 47・48 行めまで進んだか、out 標準出力
+     ph: in 入った ／ l1 1 回めの for 文の ch を決めた ／ w1 子の dfs の戻りを待つ ／ e1 1 回めの for 文を出た ／ ini 23 行めまで ／
+         l2 2 回めの for 文の ch を決めた ／ e2 2 回めの for 文を出た ／ ret 戻る（次の事象で下ろす）
+     ============================================================ */
+  const top = (s) => s.st[s.st.length - 1];
+  const popRet = (s) => { if (s.st.length && top(s).ph === 'ret') s.st.pop(); };   // 戻った dfs の箱は、呼び出し元が次の行へ進むときに下りる
+  const fresh = () => ({ st: [], dp1: null, dp2: null, ini: Array(N).fill(0), ent: Array(N).fill(false), fin: Array(N).fill(false), par: Array(N).fill(null), root: null, asg: false, out: '' });
+  function dfs(T, v, p, ex) {
+    const ev = (line, fn, info) => { T.ev(line, fn, Object.assign({ v, p }, info)); T.tag(info.op + '.' + v + (info.c == null ? '' : '.' + info.c)); };
+    ev(D.enter, (s) => { s.st.push({ v, p, c: null, ph: 'in', ex }); s.par[v] = p; s.ent[v] = true; }, { op: 'enter' });
+    const g = ADJ[v];
+    // 1 回めの for 文（17〜20 行め）。子を呼ぶ
+    for (let k = 0; ; k++) {
+      if (k === g.length) { ev(D.loop1, (s) => { popRet(s); const f = top(s); f.c = null; f.ph = 'e1'; }, { op: 'end1' }); break; }
+      const c = g[k], skip = c === p;
+      ev(D.loop1, (s) => { popRet(s); const f = top(s); f.c = c; f.ph = 'l1'; }, { op: 'next1', c, k });
+      ev(D.chk1, null, { op: 'chk1', c, skip });
+      if (skip) continue;   // 18 行めの continue
+      ev(D.call, (s) => { top(s).ph = 'w1'; }, { op: 'call', c });
+      dfs(T, c, v, true);
+    }
+    // 23 行め。帰りがけの初期条件（コンマで 2 つの代入を並べたもの。左から順に）
+    ev(D.init, (s) => { s.dp1[v] = 0; s.ini[v] = 1; top(s).ph = 'ini'; }, { op: 'init1' });
+    ev(D.init, (s) => { s.dp2[v] = W[v]; s.ini[v] = 2; }, { op: 'init2' });
+    // 2 回めの for 文（24〜28 行め）。子の値を集める
+    for (let k = 0; ; k++) {
+      if (k === g.length) { ev(D.loop2, (s) => { const f = top(s); f.c = null; f.ph = 'e2'; }, { op: 'end2' }); break; }
+      const c = g[k], skip = c === p;
+      ev(D.loop2, (s) => { const f = top(s); f.c = c; f.ph = 'l2'; }, { op: 'next2', c, k });
+      ev(D.chk2, null, { op: 'chk2', c, skip });
+      if (skip) continue;   // 25 行めの continue
+      const b1 = T.s.dp1[v], a1 = T.s.dp1[c], a2 = T.s.dp2[c];
+      ev(D.add1, (s) => { s.dp1[v] += Math.max(s.dp1[c], s.dp2[c]); }, { op: 'add1', c, before: b1, a1, a2 });
+      const b2 = T.s.dp2[v];
+      ev(D.add2, (s) => { s.dp2[v] += s.dp1[c]; }, { op: 'add2', c, before: b2, a1 });
+    }
+    ev(D.ret, (s) => { top(s).ph = 'ret'; s.fin[v] = true; }, { op: 'ret' });
+  }
+  const T = A.trace(fresh());
+  T.ev(D.root, (s) => { s.root = 0; }, { op: 'root' }); T.tag('root');
+  T.ev(D.asg, (s) => { s.asg = true; s.dp1 = Array(N).fill(0); s.dp2 = Array(N).fill(0); }, { op: 'asg' });
+  T.ev(D.mcall, null, { op: 'mcall', v: 0, p: -1 }); T.tag('mcall');
+  dfs(T, 0, -1, false);
+  T.ev(D.mcall, (s) => { popRet(s); }, { op: 'mret' }); T.tag('mret');   // dfs(root) が戻る
+  T.ev(D.cout, (s) => { s.out += Math.max(s.dp1[0], s.dp2[0]) + '\n'; }, { op: 'cout' }); T.tag('out');
+  A.check('code 18.1', T.s.out, C.out);
+  const PAR = T.s.par;   // 親（根は -1）
+  const NODES = Array.from({ length: N }, (_, v) => ({ id: v, parent: PAR[v] < 0 ? null : PAR[v] }));
+  const KIDS = Array.from({ length: N }, (_, v) => ADJ[v].filter((c) => c !== PAR[v]));
+  const MAXST = Math.max(...T.evs.map((e) => e.s.st.length));   // dfs の箱がいちばん多く積まれるときの数
+  const DP1 = T.s.dp1, DP2 = T.s.dp2;   // 最後の dp1・dp2
+
+  /* ============================================================
+     選ぶ頂点をたどる（コードには無い。手で決める）: 根から、dp2 が大きければ選ぶ。選んだ頂点の子は選ばない。選ばない頂点の子は、dp2 が dp1 より大きければ選ぶ
+     ============================================================ */
+  const TP = A.trace(Object.assign(JSON.parse(JSON.stringify(T.s)), { pick: Array(N).fill(null), sum: 0 }));
+  (function pick(v, chosen) {
+    TP.ev(null, (s) => { s.pick[v] = chosen; if (chosen) s.sum += W[v]; }, { op: 'pick', v, p: PAR[v], chosen }); TP.tag('pick.' + v);
+    KIDS[v].forEach((c) => pick(c, chosen ? false : DP2[c] > DP1[c]));
+  })(0, DP2[0] > DP1[0]);
+  A.check('選んだ頂点の重みの和', TP.s.sum, T.s.out.trim());
+  const CHOSEN = TP.s.pick.map((x, v) => (x ? v : -1)).filter((v) => v >= 0);
+
+  /* ============================================================
+     図の部品: 向きの無い辺の木（場面1）。位置は根を決めない並べ方（辺が交わらない）。sp は重みの字を置く側
+     ============================================================ */
+  const FREE = [[170, 150, 'below'], [250, 90, 'right'], [90, 90, 'above'], [250, 10, 'right'], [330, 150, 'below'], [10, 150, 'below'], [410, 90, 'right'], [410, 210, 'below']];
+  if (FREE.length !== N) console.error('[algo] 頂点の位置の数 ' + FREE.length + ' が N = ' + N + ' と違う');
+  function makeGraph(g, ox, oy, sc, o) {
+    o = Object.assign({ r: 16, cls: 't-lg', scls: 't-md' }, o || {});
+    const nodes = FREE.map(([x, y, sp], id) => ({ id, x: ox + x * sc, y: oy + y * sc, sp }));
+    const edges = EDGES.map(([u, v]) => ({ u, v }));
+    const G = A.graph(g, { nodes, edges, directed: false, r: o.r, cls: o.cls, scls: o.scls });
+    /* fn: { node(v) → { kind, sub }, edge(j) → 印 } */
+    G.paint = (fn) => {
+      const ns = {}, es = {};
+      for (let v = 0; v < N; v++) ns[v] = fn.node(v);
+      for (let j = 0; j < EDGES.length; j++) es[j] = { kind: fn.edge(j) };
+      G.set({ nodes: ns, edges: es });
+    };
+    return G;
+  }
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace({ k: 0, nw: 0, ne: 0, out: false });
+  IO.ev(null, (s) => { s.k = 1; }, { op: 'hdr' }); IO.tag('hdr');
+  W.forEach((w, v) => IO.ev(null, (s) => { s.k = 2 + v; s.nw = v + 1; }, { op: 'wt', v })); IO.tag('wts');
+  EDGES.forEach((e, j) => IO.ev(null, (s) => { s.k = 1 + N + 2 * (j + 1); s.ne = j + 1; }, { op: 'edge', j })); IO.tag('edges');
+  IO.ev(null, (s) => { s.out = true; }, { op: 'out' }); IO.tag('out');
+  const LAY1 = {
+    wide: { w: 960, inp: [30, 36, 250, 330, 19, 30, 't-xl'], gr: [330, 40, 1.2, 19, 't-xl', 't-md'], out: [330, 400, 300, 90, 19, 30, 't-xl'] },
+    tall: { w: 500, inp: [10, 14, 200, 306, 17, 28, 't-lg'], gr: [20, 336, 1.0, 16, 't-lg', 't-sm'], out: [220, 14, 270, 90, 17, 28, 't-lg'] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY1.tall : LAY1.wide;
+    V.inp = A.term(g, L.inp[0], L.inp[1], L.inp[2], L.inp[3], '標準入力', { cls: L.inp[6], fs: L.inp[4], lh: L.inp[5] });
+    V.inp.set(C.in);
+    // 行ごとの名前（入力の右端）。1 行めは頂点数、2 行めは重み、あとは何本めの辺か
+    const y0 = L.inp[1] + 22 + L.inp[4];
+    for (let r = 0; r < N + 1; r++) S.text(L.inp[0] + L.inp[2] - 10, y0 + r * L.inp[5], r === 0 ? '頂点数' : r === 1 ? '重み' : (r - 1) + ' 本め', { cls: 't-end t-sm t-dim' }, g);
+    V.gr = makeGraph(g, L.gr[0], L.gr[1], L.gr[2], { r: L.gr[3], cls: L.gr[4], scls: L.gr[5] });
+    V.out = A.term(g, L.out[0], L.out[1], L.out[2], L.out[3], '標準出力', { cls: L.out[6], fs: L.out[4], lh: L.out[5] });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.gr[1] + 210 * L.gr[2] + L.gr[3] + 34));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.inp.read(s.k, -1);
+    // いま読んでいる語（x）。1 行め、重み 1 つ、辺の行
+    const lit = cur.op === 'hdr' ? [0] : cur.op === 'wt' ? [1 + cur.v] : cur.op === 'edge' ? [1 + N + 2 * cur.j, 2 + N + 2 * cur.j] : [];
+    lit.forEach((t) => { const tk = V.inp.tok(t); if (tk) tk.el.setAttribute('class', 't-x t-b'); });
+    const ca = cur.op === 'edge' ? EDGES[cur.j] : [];
+    const out = s.out;
+    V.gr.paint({
+      node: (v) => ({ kind: out ? (CHOSEN.indexOf(v) >= 0 ? 'hit' : '') : ca.indexOf(v) >= 0 || (cur.op === 'wt' && cur.v === v) ? 'cur' : '', sub: v < s.nw ? 'w=' + W[v] : '' }),
+      edge: (j) => (cur.op === 'edge' && cur.j === j ? 'cur' : j >= s.ne ? 'dim' : 'done')
+    });
+    V.out.set(out ? T.s.out : '');
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.7, tall: true,
+    steps: [
+      { where: '1 行め', title: '頂点数 N', to: 'hdr', per: 1.0,
+        text: '1 行めの {d|8} が頂点の数 N で、頂点は 0〜7。木の辺は頂点より 1 本少ない {d|7} 本なので、辺の行の数は N だけで決まり、辺の数を別に読む必要が無い。33 行めの cin が N を読む。' },
+      { where: '2 行め', title: '頂点ごとの重み w', to: 'wts', per: 0.45,
+        text: '2 行めは、頂点 0〜7 の重み w[v] を N 個並べたもので、37 行めの for 文が読む。重みは頂点ごとに 1 つで、図の頂点の脇に付く。頂点 1 が {d|6} で最も重く、頂点 2 が {d|1} で最も軽い。' },
+      { where: '3〜9 行め', title: '1 行が 1 本の辺', to: 'edges', per: 0.55,
+        text: '続く 7 行が辺で、1 行の「a b」が頂点 a と b を結ぶ辺 1 本を表す。向きは無く、「3 1」は「1 3」と同じ辺なので、42・43 行めは G[a] と G[b] の両方に足す。' },
+      { where: '出力', title: '重みの和の最大値', to: 'out', per: 1.0,
+        text: '出力は {d|14} の 1 行。隣り合わない頂点を選んだ重みの和の最大値で、0・3・4・5 を選ぶと 2 + 4 + 5 + 3 = 14 になる。コードが出すのは 14 だけで、選んだ頂点は出さない。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で解く（追跡のうち、dp が決まって戻る事象 ret と、選ぶ頂点をたどる事象 pick だけを見せる）
+     ============================================================ */
+  const LAY2 = {
+    wide: { w: 960, say: [40, 20, 880, 84, 't-xl'], tree: [40, 132, 560, 66, 18, 't-xl', 't-lg', 140], wst: [110, 420, 56, 44, 10, 't-xl', 't-lg'] },
+    tall: { w: 500, say: [10, 10, 480, 72, 't-lg'], tree: [14, 140, 460, 54, 15, 't-lg', 't-md', 115], wst: [34, 352, 50, 36, 8, 't-lg', 't-md'] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAY2.tall : LAY2.wide;
+    V.say = A.say(g, L.say[0], L.say[1], L.say[2], L.say[3], '計算', { lines: 2, cls: L.say[4] });
+    if (tall) {
+      S.text(14, 108, '頂点の脇の字は「dp1 / dp2」（その頂点の部分木での値）', { cls: 't-sm t-mid' }, g);
+      S.text(14, 124, 'dp1 は選ばない場合、dp2 は選ぶ場合の最大値', { cls: 't-sm t-mid' }, g);
+    } else {
+      S.text(660, 170, '頂点の脇の字は「dp1 / dp2」', { cls: 't-md t-mid' }, g);
+      S.text(660, 196, 'dp1: その頂点を選ばない場合の最大値', { cls: 't-md t-mid' }, g);
+      S.text(660, 218, 'dp2: その頂点を選ぶ場合の最大値', { cls: 't-md t-mid' }, g);
+      S.text(660, 240, '（どちらもその頂点の部分木での値）', { cls: 't-md t-mid' }, g);
+    }
+    V.tree = A.tree(g, L.tree[0], L.tree[1], L.tree[2], NODES, { dy: L.tree[3], r: L.tree[4], cls: L.tree[5], scls: L.tree[6] + ' t-mono', maxGap: L.tree[7], subPos: 'right' });
+    V.w = A.cells(g, L.wst[0], L.wst[1], N, { w: L.wst[2], h: L.wst[3], gap: L.wst[4], name: 'w', cls: L.wst[5], ncls: L.wst[6], idxCls: 't-sm t-dim t-mono' });
+    V.w.vals(W);
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.wst[1] + L.wst[3] + 28));
+    return V;
+  }
+  // 頂点の脇の字: dp1 / dp2（決まるまで空。dp1 だけ決まっていれば、dp2 は –）
+  const subOf = (s, v) => (s.ini[v] === 0 ? '' : s.dp1[v] + ' / ' + (s.ini[v] === 2 ? s.dp2[v] : '–'));
+  // 計算の式（2 行）。dp1・dp2 の値は、決まった後の状態 s から読む
+  function sayHand(ev, s) {
+    const v = ev.v;
+    if (ev.op === 'ret') {
+      const k = KIDS[v];
+      const l1 = k.length ? 'dp1[' + v + '] = ' + k.map((c) => 'max(' + s.dp1[c] + ', ' + s.dp2[c] + ')').join(' + ') + ' = ' + s.dp1[v] : 'dp1[' + v + '] = 0（子が無い）';
+      const l2 = k.length ? 'dp2[' + v + '] = ' + [W[v]].concat(k.map((c) => s.dp1[c])).join(' + ') + ' = ' + s.dp2[v] : 'dp2[' + v + '] = w[' + v + '] = ' + s.dp2[v];
+      return l1 + '\n' + l2;
+    }
+    if (ev.op === 'pick') {
+      const p = ev.p, d1 = s.dp1[v], d2 = s.dp2[v];
+      const l1 = p < 0 ? 'dp2[' + v + '] = ' + d2 + ' が dp1[' + v + '] = ' + d1 + ' より大きい → ' + v + ' を選ぶ'
+        : s.pick[p] ? '親の ' + p + ' を選んだので、' + v + ' は選ばない'
+        : ev.chosen ? 'dp2[' + v + '] = ' + d2 + ' が dp1[' + v + '] = ' + d1 + ' より大きい → ' + v + ' を選ぶ' : 'dp1[' + v + '] = ' + d1 + ' が dp2[' + v + '] = ' + d2 + ' 以上 → ' + v + ' は選ばない';
+      const ws = s.pick.map((x, u) => (x ? W[u] : null)).filter((x) => x != null);
+      return l1 + '\n選んだ重みの和 = ' + (ws.length > 1 ? ws.join(' + ') + ' = ' + s.sum : s.sum);
+    }
+    return '';
+  }
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.5, s = done ? cur.s : prev.s, pk = s.pick || null, ev = cur;
+    const kids = ev.op === 'ret' ? KIDS[ev.v] : [];
+    const map = {}, ws = [];
+    for (let v = 0; v < N; v++) {
+      let kind;
+      if (pk) kind = v === ev.v && !done ? 'cur' : pk[v] === true ? 'hit' : pk[v] === false ? 'dim' : '';
+      else kind = v === ev.v ? 'cur' : s.fin[v] ? 'hit' : '';
+      map[v] = { kind, sub: subOf(s, v), ekind: kids.indexOf(v) >= 0 ? 'cur' : pk ? (v === ev.v && !done ? 'cur' : pk[v] != null ? 'done' : '') : s.fin[v] ? 'done' : '' };
+      ws.push(pk ? (pk[v] === true ? 'hit' : '') : v === ev.v ? 'cur' : '');
+    }
+    V.tree.set(map);
+    ws.forEach((m, i) => V.w.mark(i, m));
+    V.say.set(sayHand(ev, cur.s));
+  }
+  const s2 = A.scene({
+    trace: T, per: 1.1, tall: true,
+    only: (e) => e.op === 'ret' || e.op === 'pick',
+    steps: [
+      { where: '葉 3', title: '葉の dp1 は 0、dp2 は重み', to: 'ret.3',
+        text: '頂点 3 は子が無い。3 を選ばなければ重みの和は 0 なので dp1 は {d|0}、選べば 3 の重み w[3] の {d|4} が dp2 になる。葉は、この 2 つが 3 の部分木（3 だけ）での最大値で、そのまま値になる。' },
+      { where: '6・7・4', title: '子の値から、親の dp1・dp2 を決める', to: 'ret.4', per: 1.0,
+        text: '6 と 7 も葉で、dp1 は 0、dp2 は重みの 2。4 を選ばなければ、子は選んでも選ばなくてもよいので、dp1 は max(0, 2) を 2 つ足して {d|4}。選べば、子は選べず、dp2 は w[4] に子の dp1 を足して {d|5}。' },
+      { where: '1', title: '部分木だけなら、1 を選ぶほうが大きい', to: 'ret.1',
+        text: '1 の子は 3 と 4。dp1 は max(0, 4) + max(4, 5) = {d|9}、dp2 は w[1] + 0 + 4 = {d|10}。1 の部分木だけを見れば、1 を選ぶ 10 のほうが大きい。だが、1 を選ぶと決まったわけではない。' },
+      { where: '5・2', title: '2 も同じ', to: 'ret.2', per: 1.0,
+        text: '5 は葉で、dp1 は 0、dp2 は {d|3}。2 の子は 5 だけで、dp1 は max(0, 3) = {d|3}、dp2 は w[2] + 0 = {d|1}。2 の重みは 1 しか無く、2 を選ぶより、子の 5 を選ぶほうが大きい。' },
+      { where: '根 0', title: '根の答えは max(dp1, dp2)', to: 'ret.0',
+        text: '0 の子は 1 と 2。dp1 は max(9, 10) + max(3, 1) = {d|13}、dp2 は w[0] + 9 + 3 = {d|14}。0 を選ぶと 1 は選べないので、dp2 には 1 の dp2 の 10 でなく dp1 の 9 を使う。答えは max(13, 14) = {d|14}。' },
+      { where: 'コードには無い', title: '選んだ頂点を、根からたどる', trace: TP, to: 'pick.0',
+        text: 'コードが出すのは 14 だけだが、dp を根から読み返せば、選んだ頂点も分かる。この読み返しは、本のコードには無い。根の 0 は、dp2 の 14 が dp1 の 13 より大きいので選ぶ。' },
+      { where: 'コードには無い', title: '選んだ頂点の子は選ばない', trace: TP, to: 'pick.7', per: 0.9,
+        text: '0 を選ぶと、子の 1 と 2 は選べない。選ばない 1 の子は、dp1 と dp2 の大きいほうを取り、3（0 < 4）と 4（4 < 5）を選ぶ。選んだ 4 の子の 6 と 7 は選ばない。' },
+      { where: 'コードには無い', title: '選んだのは 0・3・4・5', trace: TP, to: 'pick.5',
+        text: '2 も選ばず、2 の子の 5 は dp1 の 0 より dp2 の 3 が大きいので選ぶ。選んだ 0・3・4・5 の重みの和は 2 + 4 + 5 + 3 = {d|14} で、max(dp1[0], dp2[0]) と一致する。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3 コードにする（広い画面は左に木・スタック・表、右にコードの板。スマートフォンは縦長）
+     ============================================================ */
+  const FH = 44, FG = 3, MAXF = MAXST + 1, FRH = MAXF * FH + (MAXF - 1) * FG;   // スタックの箱は、最も深いときの数（main を含む）に高さを合わせる
+  const BOARDS = { main: [[31, 53]], dfs: [[5, 29]] };   // 2 枚の板。照らす行のある板に切り替わる
+  function layout3(tall) {
+    if (!tall) {
+      const yb = 546, ty = yb - FRH - 7;
+      return { w: 960, tree: [14, 14, 430, 50, 15], leg: [14, 24], say: [14, 204, 442, 63], fr: [14, yb, 236], frT: [14, ty], gt: [262, ty], code: [466, 14, 488] };
+    }
+    const ty = 236, yb = ty + 8 + FRH;
+    return { w: 500, tree: [14, 28, 460, 52, 15], leg: [14, 18], fr: [10, yb, 240], frT: [10, ty], gt: [262, ty], say: [10, yb + 12, 480, 68], code: [6, yb + 12 + 68 + 10, 488] };
+  }
+  function setup3(ctx, tall) {
+    const g = ctx.svg, V = {}, L = layout3(tall);
+    S.text(L.leg[0], L.leg[1], '頂点の脇の字は dp1 / dp2', { cls: 't-sm t-mid' }, g);
+    V.tree = A.tree(g, L.tree[0], L.tree[1], L.tree[2], NODES, { dy: L.tree[3], r: L.tree[4], cls: 't-md', scls: 't-md t-mono', maxGap: 110, subPos: 'right' });
+    S.text(L.frT[0], L.frT[1], '呼び出しのスタック（下から積む）', { cls: 't-xs t-dim' }, g);
+    V.fr = A.frames(g, L.fr[0], L.fr[1], L.fr[2], { fh: FH, gap: FG, cls: 't-md', ncls: 't-md', max: MAXF });
+    // 頂点ごとの重み w と、G[v]（辺の入力から作ったもの）
+    const gx = L.gt[0], gy = L.gt[1];
+    S.text(gx + 14, gy, 'v', { cls: 't-end t-xs t-dim t-mono' }, g);
+    S.text(gx + 46, gy, 'w[v]', { cls: 't-end t-xs t-dim t-mono' }, g);
+    S.text(gx + 66, gy, 'G[v]', { cls: 't-xs t-dim t-mono' }, g);
+    V.tb = ADJ.map((row, v) => {
+      const y = gy + 22 + v * 22;
+      return [S.text(gx + 14, y, String(v), { cls: 't-end t-mono t-md' }, g), S.text(gx + 46, y, String(W[v]), { cls: 't-end t-mono t-md' }, g), S.text(gx + 66, y, '{' + row.join(', ') + '}', { cls: 't-mono t-md' }, g)];
+    });
+    V.code = A.codes(g, ...L.code, SRC, { title: 'codes/' + LIST.file('18.1'), cls: 't-lg', lh: tall ? 19 : 18, bottom: tall ? undefined : 556, boards: BOARDS });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2, cls: 't-md' });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  // この行でしたこと（1 行めはコード、2 行めはその行の式を例の値で書いたもの）
+  function say3(ev, s) {
+    const v = ev.v, c = ev.c;
+    switch (ev.op) {
+      case 'root': return 'int root = 0;\n  → root = 0。頂点 0 を根にする';
+      case 'asg': return 'dp1.assign(N, 0), dp2.assign(N, 0);\n  → dp1 と dp2 を、0 が ' + N + ' 個の列にする';
+      case 'mcall': return 'dfs(root);\n  → dfs(0) を呼ぶ。p は省いた引数で -1';
+      case 'mret': return 'dfs(root);\n  → 頂点 0 の dfs が終わり、main へ戻る';
+      case 'enter': return 'void dfs(int v, int p = -1)\n  → v = ' + v + '、p = ' + ev.p + ' を受け取る';
+      case 'next1': case 'next2': return 'for (auto ch : G[v])\n  → G[' + v + '] の ' + (ev.k + 1) + ' つめで、ch = ' + c;
+      case 'chk1': case 'chk2': return 'if (ch == p) continue;\n  → ' + c + ' == ' + ev.p + ' は ' + ev.skip + (ev.skip ? '。親なので continue' : '。continue しない');
+      case 'call': return 'dfs(ch, v);\n  → dfs(' + c + ', ' + v + ') を呼ぶ';
+      case 'end1': case 'end2': return 'for (auto ch : G[v])\n  → G[' + v + '] を見終えた。for 文を出る';
+      case 'init1': return 'dp1[v] = 0, dp2[v] = w[v];\n  → まず dp1[' + v + '] = 0';
+      case 'init2': return 'dp1[v] = 0, dp2[v] = w[v];\n  → 次に dp2[' + v + '] = w[' + v + '] = ' + W[v];
+      case 'add1': return 'dp1[v] += max(dp1[ch], dp2[ch]);\n  → dp1[' + v + '] = ' + ev.before + ' + max(' + ev.a1 + ', ' + ev.a2 + ') = ' + s.dp1[v];
+      case 'add2': return 'dp2[v] += dp1[ch];\n  → dp2[' + v + '] = ' + ev.before + ' + ' + ev.a1 + ' = ' + s.dp2[v];
+      case 'ret': return '}\n  → 頂点 ' + v + ' の dfs が終わり、' + (ev.p < 0 ? 'main へ戻る' : '頂点 ' + ev.p + ' へ戻る');
+      case 'cout': return 'cout << max(dp1[root], dp2[root]) << endl;\n  → max(' + s.dp1[0] + ', ' + s.dp2[0] + ') = ' + Math.max(s.dp1[0], s.dp2[0]) + ' を出す';
+    }
+    return '';
+  }
+  // いま調べている辺（子の側の頂点で呼ぶ）。親へ戻る・親を飛ばすときは、いる頂点の親への辺
+  function edgeNode(ev) {
+    switch (ev.op) {
+      case 'enter': case 'ret': return ev.v;
+      case 'next1': case 'chk1': case 'next2': case 'chk2': return ev.c === ev.p ? ev.v : ev.c;
+      case 'call': case 'add1': case 'add2': return ev.c;
+    }
+    return null;
+  }
+  const noteOf = (fr) => 'v=' + fr.v + ' p=' + fr.p + (fr.c == null ? '' : ' ch=' + fr.c);
+  function draw3(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.code.at(cur.line);
+    const tv = s.st.length ? top(s).v : null, ce = edgeNode(cur);
+    const map = {};
+    for (let v = 0; v < N; v++) map[v] = { kind: s.fin[v] ? 'hit' : v === tv ? 'cur' : '', sub: subOf(s, v), ekind: v === ce ? 'cur' : s.ent[v] ? 'done' : '' };
+    V.tree.set(map);
+    const fl = [{ name: 'main', note: s.root == null ? '' : 'root = ' + s.root, kind: s.st.length ? '' : 'cur' }];
+    s.st.forEach((fr, i) => fl.push({ name: fr.ex ? 'dfs(' + fr.v + ', ' + fr.p + ')' : 'dfs(' + fr.v + ')', note: noteOf(fr), kind: fr.ph === 'ret' ? 'ret' : i === s.st.length - 1 ? 'cur' : '' }));
+    V.fr.set(fl);
+    V.tb.forEach((row, v) => row.forEach((t, k) => t.setAttribute('class', (k === 0 || k === 1 ? 't-end ' : '') + 't-mono t-md' + (v === tv ? ' t-x t-b' : ''))));
+    V.say.set(say3(cur, cur.s));
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.45, tall: true,
+    steps: [
+      { where: '47〜49・15 行め', title: 'main から dfs(0) を呼ぶ', to: 'enter.0', per: 0.8,
+        text: '33〜44 行めが入力から w と G を作る（ここでは動かさない）。47 行めで根を 0 に、48 行めで dp1 と dp2 を 0 が 8 個の列にし、49 行めの dfs(root) では p が省いた引数の -1 になる。' },
+      { where: '17〜19 行め', title: '子へ進む', to: 'enter.1', per: 0.8,
+        text: '17 行めが G[0] の 1 つめの 1 を ch にし、18 行めの ch == p は偽なので、19 行めが dfs(1, 0) を呼ぶ。dp は子の値が決まってから求めるので、1 回めの for 文は子を呼ぶだけである。' },
+      { where: '18 行め', title: '親の 0 は飛ばす', to: 'enter.3', per: 0.6,
+        text: '向きの無い辺を両側に足したので、G[1] には親の 0 も入っている。ch = 0 は p と等しいので、18 行めの continue が 19 行めを飛ばす。次の ch = 3 で、dfs(3, 1) を呼ぶ。' },
+      { where: '23〜25・29 行め', title: '葉の 3 は dp1 = 0、dp2 = w[3]', to: 'ret.3', per: 0.5,
+        text: '3 の G は親の 1 だけなので、2 回の for 文とも ch を飛ばす。23 行めが dp1[3] = 0 と dp2[3] = w[3] = 4 を決めて、29 行めで 1 へ戻る。子の無い頂点は、この 2 つがそのまま値になる。' },
+      { where: '17〜29 行め', title: '4 へ進み、葉の 6 を終える', to: 'ret.6', per: 0.35,
+        text: '1 の 3 つめの ch = 4 へ進み、G[4] の先頭の 1 は親なので飛ばして、2 つめの 6 へ進む。6 も葉で、dp1[6] = 0、dp2[6] = w[6] = 2 になって 4 へ戻る。' },
+      { where: '17〜20 行め', title: '7 を終え、1 回めの for 文が終わる', to: 'end1.4', per: 0.35,
+        text: 'G[4] の 3 つめの ch = 7 も葉で、dp1[7] = 0、dp2[7] = 2。これで dfs(4, 1) の 1 回めの for 文が G[4] を見終える。子の dp が全部決まったので、ここから 4 の dp を求める。' },
+      { where: '23〜29 行め', title: '2 回めの for 文で子の値を足す', to: 'ret.4', per: 0.45,
+        text: '23 行めが dp1[4] = 0、dp2[4] = w[4] = 5 にし、2 回めの for 文が子の 6 と 7 の値を足す。dp1 には max(0, 2) を 2 回足して 4、dp2 には dp1[6] と dp1[7] の 0 を足して 5 のまま。' },
+      { where: '23〜29 行め', title: '1 の dp は 9 と 10', to: 'ret.1', per: 0.4,
+        text: '4 から戻った 1 は、1 回めの for 文を終えて 23 行めへ進む。dp1[1] = 0 + max(0, 4) + max(4, 5) = 9、dp2[1] = 6 + 0 + 4 = 10。子の 3 と 4 の値から決まる。' },
+      { where: '17〜29 行め', title: '2 へ進み、葉の 5 を終える', to: 'ret.5', per: 0.35,
+        text: 'G[0] の 2 つめの ch = 2 へ進み、G[2] の先頭の 0 は親なので飛ばして、5 へ進む。5 は葉で、dp1[5] = 0、dp2[5] = w[5] = 3 になって 2 へ戻る。' },
+      { where: '23〜29 行め', title: '2 の dp は 3 と 1', to: 'ret.2', per: 0.45,
+        text: 'dp1[2] = 0 + max(0, 3) = 3、dp2[2] = 1 + 0 = 1。2 は重みが 1 しか無いので、2 を選ぶ dp2 より、2 を選ばず子の 5 を選べる dp1 のほうが大きい。' },
+      { where: '23〜29 行め', title: '根の dp は 13 と 14', to: 'ret.0', per: 0.4,
+        text: 'dp1[0] = 0 + max(9, 10) + max(3, 1) = 13、dp2[0] = 2 + 9 + 3 = 14。dp2 には、1 の dp2 の 10 でなく dp1 の 9 を足す。0 を選ぶと、隣の 1 は選べないからである。' },
+      { where: '49・52 行め', title: '最大値を出す', to: 'out', per: 0.8,
+        text: 'dfs(root) が終わって 49 行めへ戻り、52 行めが max(dp1[0], dp2[0]) = max(13, 14) = 14 を出す。コードは最大値だけを出し、選んだ頂点は出さない。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setup3(ctx, tall); },
+    draw(ctx, cur, prev, f) { draw3(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

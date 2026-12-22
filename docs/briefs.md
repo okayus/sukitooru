@@ -174,7 +174,7 @@
 1. CLAUDE.md（地図。「アルゴリズムのページ」の項）
 2. docs/algo.md — アルゴリズムのページの書き方。これが仕様。全部守る
 3. algo/linear-search.html と algo/binary-search.html — 手本。HTML の骨組み（表紙・場面・まとめ・本のコードと例の script）、場面の JS（追跡 A.trace、場面 A.scene、setup と draw、tall の組み替え）、文章の密度をこれに合わせる。骨組みは binary-search.html を写して中身を入れ替えるのが早い
-4. docs/algo-parts.html — 共通部品（links・grid・frames・tree・graph・list と 2 行の say）の使い方の見本。assets/algo.js は部品の API の確認に読む
+4. docs/algo-parts.html — 共通部品（links・grid・frames・tree・graph と札の tags・list と 2 行の say・コードの板を切り替える codes）の使い方の見本。assets/algo.js は部品の API の確認に読む
 5. docs/authoring.md の §6（字数）・§8（文章の書き方）・§9（よくある誤り）と色の約束。assets/engine.js・assets/base.css は API とクラス名の確認だけ
 
 ## 作るもの
@@ -182,8 +182,8 @@
 - 本のコードは手で写さない。空の <script type="text/plain" id="src-X-Y" data-code="X.Y"></script> を置き、node tools/algocheck.mjs --write algo/{slug}.html で埋める。
 - 例（#algo-cases）の out は、本のコードを g++ で動かした標準出力そのもの。main の無いコード・何も出力しないコードの例の書き方は docs/algo.md §3（pre・post・compileOnly、#define main book_main）。
 - 図の動きは、本のコードを 1 行ずつ写した JS の追跡（A.trace）から描き、A.check で例の出力（出力の無いコードは、並べた配列などの結果）と比べる。draw は cur・prev・f だけから全部を描く（差分で描かない）。
-- コードの場面は tall: true にして、スマートフォンの幅では縦長の図に組み替える（binary-search.html の LAY と同じ形）。30 行を超えるコードは、場面ごとに show で見せる範囲を選ぶ。
-- 図は、まず共通部品（cells・grid・links・list・frames・tree・graph・vars・term・say・code など）で組む。部品に無い図（2 次元の点、ビット列、区間の帯など）だけをページの <script> に書く。
+- コードの場面は tall: true にして、スマートフォンの幅では縦長の図に組み替える（binary-search.html の LAY と同じ形）。30 行を超えるコードは、場面ごとに show で見せる範囲を選ぶか、A.codes で見せる範囲の違う板を切り替える（場面を分けずに見せられる。bottom: 556 を渡すと、板が図の下端を超えたとき console.error になる）。
+- 図は、まず共通部品（cells・grid・links・list・frames・tree・graph・vars・term・say・code・codes など）で組む。部品に無い図（2 次元の点、ビット列、区間の帯など）だけをページの <script> に書く。
 
 ## 守ること
 - 変更してよいのは algo/{slug}.html だけ。assets/・tools/・docs/・他のページは変えない。共通部品の不具合や、部品に足したほうがよいものは、ページの中で済ませたうえで最後の報告に書く（調整役が直す）。
@@ -196,7 +196,7 @@
 
 ## 公開済みのページから分かっていること
 - 公開済みのページも、同じ部品を使う所の参考に読んでよい（手本は linear-search と binary-search のまま）。A.frames は recursion-sum・gcd・fibonacci、A.grid は loop-count・pair-sum、DP の表は knapsack・edit-distance・interval-partition、A.links は subset-sum-bit・recursion-sum・knapsack、A.tree は subset-sum-rec・fibonacci・frog、A.pointer で箱の列をたどる形は multiple-array・coins、平面の点は closest-pair、数直線の上の区間の帯は interval-partition、A.list は doubly-linked-list、A.tree の heap: true と A.cells を並べて同じ添字を照らす形は heap、A.graph と頂点ごとの行（隣接リスト）は graph-input、添字が端から 0 に戻る配列は queue。コードの板を段階ごとに切り替える形は queue（3 枚の A.code を重ねる）と union-find（2 枚の板）、値を札で持って動かす形は heap（A.card と A.flyer）。グラフの探索（頂点の訪れた順、呼び出しのスタック、seen）は dfs、整列の箱の入れ替えと区間 [left, right) は quick-sort・merge-sort、呼び出し木は merge-sort。重み付きの有向グラフと dist の列・1 周ごとの dist の表は bellman-ford・dijkstra、木の上の再帰（行きがけ・帰りがけ）は tree-dfs、頂点の脇の字は bipartite（A.graph の set の sub・subCls）と tree-dfs（A.tree の sub と subPos: 'right'）。
-- 2 行の「この行でしたこと」は A.say の lines: 2、連結リストの箱と矢印は A.list、添字の札の名前の書き換えは A.pointer の label() を使う。1 行めから始めない show で先頭の「…」の行が要らなければ、A.code に headGap: false を渡す。公開済みのページの say2・listView・V.ptr.g.lastChild の書き換えは、これらの部品を足す前に自前で描いたもので、写さない（linked-list.html は、場面の組み立てと縦長の組み替えの参考には読んでよい）。A.grid の行名・列名を今の i・j に合わせて照らすなら、pair-sum.html の V.ahd・V.bhd のように、見出しを 1 列・1 行の A.grid にして mark で照らす形がある。
+- 2 行の「この行でしたこと」は A.say の lines: 2、連結リストの箱と矢印は A.list、添字の札の名前の書き換えは A.pointer の label() を使う。1 行めから始めない show で先頭の「…」の行が要らなければ、A.code に headGap: false を渡す。長いコードの板の切り替えは A.codes、グラフの頂点の札（始点 s・終点 t など）は A.graph の tags を使う。queue・union-find・bfs・dijkstra・bellman-ford の板の切り替えと、dfs・dijkstra・bellman-ford の札は、部品を足す前に自前で描いたもので、写さない。公開済みのページの say2・listView・V.ptr.g.lastChild の書き換えは、これらの部品を足す前に自前で描いたもので、写さない（linked-list.html は、場面の組み立てと縦長の組み替えの参考には読んでよい）。A.grid の行名・列名を今の i・j に合わせて照らすなら、pair-sum.html の V.ahd・V.bhd のように、見出しを 1 列・1 行の A.grid にして mark で照らす形がある。
 - 場面のタブ名（data-tab）は短くする（手本は「手で探す」「位置を出す」「最小値」）。長いと 1280×688 で上部バーが詰まり、凡例が 2 行に畳まれる。1280×688 の写真では上部バーも見る。
 - 回数や計算量などの事実は、確かめた範囲で書く。「6 桁の数どうしでも呼び出しは 29 回」と書いたページは、引数の順によっては 30 回になり、例の組に限る言い方に直した。
 - 図の説明の「…行めは省いた」は、その場面の show から書く。4 ページで、板に出した行とずれていた。
@@ -214,7 +214,7 @@
 
 ## 検証（完了の条件）
 1. node tools/algocheck.mjs algo/{slug}.html が ✓（「登録簿ではまだ公開していない」の行は出てよい。公開は調整役が登録簿で行う）。
-2. node tools/verify.mjs --nav --overlap algo/{slug}.html で、JS のエラー（A.check の食い違いを含む）・はみ出し・横スクロール・リンク切れ・時刻送りの例外・未定義のクラス・段階の行き来の違い・文字の重なりがすべて無い。Google Fonts が引けないと「読み込みの問題 net::ERR_NAME_NOT_RESOLVED」で ✗ になることがある。そのときは走らせ直す。
+2. node tools/verify.mjs --nav --overlap algo/{slug}.html で、JS のエラー（A.check の食い違いを含む）・はみ出し・横スクロール・リンク切れ・時刻送りの例外・未定義のクラス・段階の行き来の違い・文字の重なりがすべて無い。Google Fonts が引けないと「読み込みの問題 … Font」（net::ERR_NAME_NOT_RESOLVED など）で ✗ になることがある。そのときは走らせ直す。
    node tools/lencheck.mjs algo/{slug}.html が「超過なし」（字数の上限。下限は自分で守る。数えるための自前のスクリプトは要らない）。
 3. node tools/verify.mjs --shots {scratchpad}/al-{slug}/shots --all-steps algo/{slug}.html で全場面・全段階の写真を撮り、Read ツールで全部見る（縦読み版の *-phone-sK.png も）。コードの場面は node tools/shot.mjs algo/{slug}.html --scene N --step K --at 0,2 --out {scratchpad}/al-{slug}/at --size 1280x688 でも撮り、コードの字が読めるかを見る。動く札・矢印は --at で止まる位置も確かめる。--dark を付けて数枚撮る。docs/authoring.md §9 の項目を 1 つずつ確かめて直す。
 

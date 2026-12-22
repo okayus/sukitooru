@@ -148,7 +148,7 @@
   <div class="tbl-wrap a-tbl">
     <table class="gloss">
       <tbody>
-        <tr><th><i class="sw d"></i>ダイクストラ法</th><td>始点から各頂点までの最短距離を、距離の小さい頂点から順に確定して求める方法。辺の重みが 0 以上であることを使う。重みがどれも 1 なら<a href="bfs.html">幅優先探索</a>でも求まり、負の辺があれば<a href="bellman-ford.html">ベルマン・フォード法</a>を使う。</td></tr>
+        <tr><th><i class="sw d"></i>ダイクストラ法</th><td>始点から各頂点までの最短距離を、距離の小さい頂点から順に確定して求める方法。辺の重みが 0 以上であることを使う。重みがどれも 1 なら<a href="bfs.html">幅優先探索</a>でも求まり、負の辺があれば<a href="bellman-ford.html">ベルマン・フォード法</a>を使う。全部の頂点の組なら<a href="floyd-warshall.html">フロイド・ワーシャル法</a>。</td></tr>
         <tr><th>dist</th><td>始点から頂点 v までの、今分かっている距離。始点だけ 0、ほかは INF で始め、最後の dist[v] が最短距離になる。</td></tr>
         <tr><th>緩和</th><td>辺 (u, v, w) を使い、dist[u] + w が dist[v] より小さければ dist[v] を書き換えること。コードでは chmin。</td></tr>
         <tr><th>used</th><td>頂点の dist が確定し、出る辺の緩和を終えたことを表す vector&lt;bool&gt;。code 14.3 だけが持つ。</td></tr>

@@ -28,7 +28,7 @@
 | 4（済み 2026-12-20） | doubly-linked-list、stack、queue、graph-input、heap、union-find |
 | 5（済み 2026-12-20） | insertion-sort、merge-sort、quick-sort、heap-sort、bucket-sort、dfs |
 | 6（済み 2026-12-21） | bfs、bipartite、topological-sort、tree-dfs、bellman-ford、dijkstra |
-| 7 | floyd-warshall、kruskal、ford-fulkerson、tree-dp |
+| 7（済み 2026-12-22） | floyd-warshall、kruskal、ford-fulkerson、tree-dp |
 
 第1波は、6 人が並列に約 20〜25 分で作り終え、利用上限にはかからなかった（1 人あたり 27〜35 万トークン）。調整役が直したのは、gcd のまとめの言い過ぎ 1 文、loop-count の段階の本文の <code> 1 か所、pair-sum のタブ名（1280×688 で凡例が畳まれるのを減らす）だけだった。
 
@@ -69,17 +69,25 @@
 - 図の説明に、板に出した行を書いた（bfs の図3、bellman-ford の図4）。topological-sort のまとめの、閉路の項目が指す場面を直した。
 - 同じ波のページへのリンクを受け取るときに張った（dijkstra と bellman-ford の用語表どうしと、dijkstra の場面3 の補足から bellman-ford の場面3（code 14.1）。dijkstra の用語表から bfs、bfs の用語表から dijkstra、dfs の用語表から bfs。topological-sort と tree-dfs の用語表どうし（帰りがけ））。
 
+第7波は、4 人とも止まらずに約 19〜26 分（1 人あたり 15〜36 万トークン）で作り終えた。頼む前に `A.codes`・`A.code` の `bottom`・`A.graph` の `tags` を足し、例の入力は調整役が決めて確かめてから指示書に書いた（§3）。4 ページとも `A.codes` で板を切り替えた。tree-dp は直す所が無かった。調整役が直したのは次のとおり。
+
+- 一部の回でだけ成り立つことを、どの回にも成り立つように書いていた: floyd-warshall の場面4 の「閉路に含まれる頂点の値は、中継を増やすたびに下がる」（k = 3 では変わらない。dp[2][2] の -2 は閉路を 2 周する道の重み、と書き直した）。ford-fulkerson の用語表の「探索が終わった後の seen は、s から行ける頂点」（道が見つかった探索は途中で戻る。道が見つからずに終わった探索に限った）。
+- 作ったことと値を変えたことの取り違え: ford-fulkerson の「1 回めに足した逆辺」（逆辺は addedge が作り、1 回めは容量を足した。3 か所）。Edge の欄から from が抜けていた（2 か所）。
+- 段階の見出しの行と、終わりに照らす行の食い違い: kruskal の場面4 の 2 段階は「34 行め」で、終わりに照らすのは 79 行め（「34・79 行め」にした）。ford-fulkerson の「2 回め・102〜104 行め」（75 行めで飛ばす段階。「102〜104・75 行め」にした）。kruskal の表紙の「中身は」の主語。
+- 公開済みのページから第7波のページへのリンクを張った（bellman-ford と dijkstra の用語表から floyd-warshall、union-find の用語表から kruskal、tree-dfs の用語表から tree-dp）。
+
 ### 部品に足す候補（担当の報告。まだ足していない）
 
 ページの中で済ませてあるので、2 つ以上のページが同じものを自前で描き始めたら足す。括弧の中は自前で描いたページ。
 
-2026-12-20、第4波を頼む前に 3 つを足した（assets/algo.js。見本は docs/algo-parts.html の場面5 と場面1 の札）。`A.say` の `lines`（2 行以上。subset-sum-bit・recursion-sum・interval-partition・knapsack・fibonacci・linked-list の 6 ページが自前で描いた）、連結リストの `A.list`（linked-list の listView を元に、双方向の prev の欄と矢印、箱の位置からの道すじ、間の箱を弧で越すことを足した。doubly-linked-list が使う）、`A.pointer` の `label()` と `o.cls`（multiple-array・linked-list）。公開済みのページは自前の描き方のままにした（書き換えると、写真を撮り直して確かめ直すことになるため）。区間の帯（interval-partition・interval-scheduling・coins）は、残りのページで使わないので足さない。第6波を頼む前に、`A.code` の先頭の「…」を出さない `headGap: false` を足した（`tailGap` と対。1 行めから始めない show で 1 行ぶん取られる。heap・heap-sort・quick-sort・merge-sort が欲しがった。公開済みのページは書き換えていない）。
+2026-12-20、第4波を頼む前に 3 つを足した（assets/algo.js。見本は docs/algo-parts.html の場面5 と場面1 の札）。`A.say` の `lines`（2 行以上。subset-sum-bit・recursion-sum・interval-partition・knapsack・fibonacci・linked-list の 6 ページが自前で描いた）、連結リストの `A.list`（linked-list の listView を元に、双方向の prev の欄と矢印、箱の位置からの道すじ、間の箱を弧で越すことを足した。doubly-linked-list が使う）、`A.pointer` の `label()` と `o.cls`（multiple-array・linked-list）。公開済みのページは自前の描き方のままにした（書き換えると、写真を撮り直して確かめ直すことになるため）。区間の帯（interval-partition・interval-scheduling・coins）は、残りのページで使わないので足さない。第6波を頼む前に、`A.code` の先頭の「…」を出さない `headGap: false` を足した（`tailGap` と対。1 行めから始めない show で 1 行ぶん取られる。heap・heap-sort・quick-sort・merge-sort が欲しがった。公開済みのページは書き換えていない）。2026-12-22、第7波を頼む前に、`A.codes`（見せる行の違う板を同じ位置に重ね、照らす行で切り替える。queue・union-find・bfs・dijkstra・bellman-ford の 5 ページが自前で描き、第7波の 4 ページのコードは 50〜136 行ある）、`A.code` の `bottom`（板の下端が超えたら console.error。bellman-ford の `setupBoards` の検査）、`A.graph` の `tags`（頂点の札。dfs・dijkstra・bellman-ford が自前で描き、ford-fulkerson が s・t に使う）を足した。見本は docs/algo-parts.html の場面6 と場面4。
 
-- `A.code` の `show` を段階ごとに切り替える（35 行前後のコードを、場面を分けずに全部見せる。closest-pair は 12〜17 行めを省いた。interval-partition・edit-distance・knapsack は場面を 2 つに分けた。queue は 3 枚の A.code を同じ位置に重ねて切り替え、union-find は 2 枚の板を切り替えた。第6波でも bfs・dijkstra・bellman-ford が板を重ねて切り替えた）。「…」の行と折り返しの行を部品が足すので、板の高さは行数だけでは決まらない（bellman-ford は `setupBoards` で高さを自前で確かめた）。板の高さを返すか、枠を超えたら console.error にする。
-- `A.graph` の頂点の脇の始点の札 s（dfs の s・t、dijkstra の `G.tag`、bellman-ford）。第7波の ford-fulkerson も s・t を使う。塗り分けを `G.g.firstChild.children` で直接触る形（graph-input・bellman-ford）は、部品の中身が変わると壊れる。
 - キューの箱の列（bfs の `makeQueue` は先頭・末尾の札と「（空）」、dijkstra は空きの枠を見せる A.cells）。残りのページで使わないので足さない。
 - `A.say` の字が欄の幅（418px）を超えても気づかない（bellman-ford は一時的に測った）。幅を超えたら console.error にする。
 - 並べた頂点の箱と、並びの中の辺を弧で見せる列（topological-sort の `makeStrip`）。`A.tree` の頂点の脇の字に足すクラス（tree-dfs。A.graph の `subCls` と同じもの）。
+- `A.tree` の頂点の脇の字が 1 行だけで、葉の間が狭いと隣の字と重なる（tree-dp は「9 / 10」に縮めて凡例を添えた）。根の上に置く `subPos: 'above'`（kruskal は根の siz を自前の S.text で描いた）。
+- `A.codes` の枠の高さが板の高さの最大で決まり、縦読み版で短い板の下が空く（ford-fulkerson）。`A.vars` の名前の欄の幅が全部の名前で同じ（floyd-warshall は exist_negative_cycle を別の A.vars に分けた）。`A.changed` は JSON.stringify で比べるので BigInt で落ちる（floyd-warshall は文字列にして渡した）。
+- 列を滑らせて並べ替える辺の表（kruskal の `mkTable`）。頂点ごとの静的な表（tree-dp・tree-dfs の v・w[v]・G[v]）。
 - `A.code` の板の幅 488 だと heap の 36 行めが 1 字ぶん折り返す（heap は幅 494 に広げた）。行の高さ lh が小さいと、「…」の行が隣の行に重なる（stack・dfs。lh 18 で直る）。
 - `A.grid` の行名・列名を照らす（今の i・j。loop-count は自前で描いた。pair-sum・edit-distance は見出しを 1 行・1 列の A.grid にして mark で照らした）。行と列で別の gap（knapsack）。
 - `A.links` の矢印を、マスの縁で止める（両端の縮め量をマスの大きさと向きから決める。knapsack の `dpArrow`・edit-distance の `arrow`・interval-partition）。弧の字の大きさと、弧の上に地の色を敷いて置く字（interval-partition・frog の `arcsSet`）。
@@ -96,7 +104,7 @@
 - `A.graph` の頂点の脇の s・t の札と、G[v] の行の字（dfs）。呼び出し木（A.tree）と配列の区間（A.cells）を同じ図に置く形（merge-sort。15 節で葉の間が 55px だと、t-sm の字でもきつい）。
 - 再帰の戻りを追跡に記録するときの `fr`（戻った呼び出し）の欄（heap-sort）。
 - 平面の点の図（closest-pair の `mkPlane`・shooting-king の `mkPlane`（時刻と高さのグラフ））。
-- `A.graph` の辺を 1 本ずつ現す（graph-input は、`G.g.firstChild.children` が辺ごとに線・字の下地・字の 3 つ並ぶことに頼って display を切り替えた。部品の中身が変わると壊れる）。
+- `A.graph` の辺を 1 本ずつ現す（graph-input は、`G.g.firstChild.children` が辺ごとに線・字の下地・字の 3 つ並ぶことに頼って display を切り替えた。bellman-ford も同じ所を直接触って塗った。部品の中身が変わると壊れる）。
 - `A.list` の札（tags）が、縦の列の組み方で長い弧と重なる（doubly-linked-list）。札のずらし量か、長い弧を外へ逃がす値。
 - 配列の外を表す破線の箱と、端から 0 へ戻る弧に沿って札が回り込む動き（queue）。
 - main の呼び出しを 1 行ずつ並べ、今の行を照らして戻り値を添える表（union-find の ROWS・heap の場面1）。
@@ -293,6 +301,8 @@
 - 14.3 は未確定の頂点から dist 最小のものを線形探索で選ぶ（O(N²)）。14.4 は priority_queue で選ぶ（O(M log N)）。負の辺は無い前提。同じ入力で同じ出力になることを見せる。
 - 図: A.graph（確定した頂点は hit、今の頂点は cur、緩和した辺を照らす。docs/algo-parts.html の場面4 と同じ形）。14.4 は priority_queue の中身を (dist, 頂点) の並びで見せ、古い組を捨てる所も見せる。
 - 例は頂点 6、辺 8〜9。コードは 70 行を超えるので show で分ける。
+
+第7波の例は、頼むときに調整役が決め、本のコードを g++ で動かした出力と、同じ手順を Python で動かした途中の数を確かめてから指示書に書いた（2026-12-22）。floyd-warshall は頂点 4・辺 6 で、負の辺と、出る辺の無い頂点を入れた（k ごとに変わるマスの数が 1・3・3・0 になり、INF に負の重みを足した値が 44 行めの INF/2 で INF と出る）。kruskal は頂点 6・辺 9 で、木ができる前に閉路で捨てる辺、重みの等しい辺の並び、union by size の入れ替え、経路圧縮が出る。ford-fulkerson は頂点 5・辺 6 で、2 回めの道が逆辺を通らないと最大流 3 に届かない。tree-dp は tree-dfs と同じ木に重みを付け、部分木では選ぶほうが大きい頂点 1 を、全体では選ばない例にした。
 
 ### floyd-warshall — フロイド・ワーシャル法（第14章、code 14.5）
 - 全頂点の組の最短距離。dp[i][j] を、中継してよい頂点を k = 0, 1, … と増やしながら dp[i][k] + dp[k][j] で緩和する。dp[v][v] < 0 の頂点があれば NEGATIVE CYCLE。出力は距離の表（INF を含む）。

@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>フォード・ファルカーソン法 — アルゴリズム — 透き通る</title>
+<meta name="description" content="頂点 5・辺 6 の容量付きの有向グラフで、s から t へ流せる量の最大を、道を探して流すのをくり返して求めるフォード・ファルカーソン法を、手の操作と本のコード（code 16.1）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="フォード・ファルカーソン法 — アルゴリズム — 透き通る">
+<meta property="og:description" content="残っている容量で s から t への道を探し、道の最小の容量を流す。逆向きの辺を足すコードを、手の操作と 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">フォード・ファルカーソン法</h1>
+    <p class="standfirst">辺に容量のあるグラフで、頂点 s から頂点 t へ流せる量の最大（最大流量）は、容量が残っている辺で s から t への道を探し、道の最小の容量だけ流す、をくり返せば求まる。この方法がフォード・ファルカーソン法である。流した分を取り消せるよう、辺ごとに逆向きの辺を持つのが要点になる。このページでは、頂点 5・辺 6 の例で、本の code 16.1 を、手の操作とコードの 1 行ずつの実行で見る。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>容量付きの有向グラフ。出力は s から t へ流せる最大の量。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>道を探して流す。逆向きの辺を通る 2 回めが要になる。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>グラフを作る</a><p>addedge が、辺と容量 0 の逆辺を組にして G に足す。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>道を探す</a><p>fodfs。深さ優先で t を探し、戻りながら流す。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>くり返す</a><p>solve。道が見つからなくなるまで、fodfs を呼ぶ。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返し、場面ごとに実行する部分だけを見せた。出力は g++ 15.2 でコンパイルした本のコードで確かめた。例の入力はこのページで選んだ。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — 容量付きの有向グラフと、最大流量</h2>
+    <p class="sh-meta"><span class="chip">N = 5</span><span class="chip">M = 6</span><span class="chip">s = 0・t = 4</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">最大流問題は、辺に容量のある有向グラフで、頂点 s から頂点 t へ流せる量の最大を求める。入力は頂点数 N、辺数 M と、u から v へ向かう容量 c の辺が M 行。出力は最大流量の 1 行。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">入力にある辺は 6 本だけで、1 → 2 の辺に対する 2 → 1 の辺は入力に無い。コードが足す逆向きの辺は、場面 3 で見る。頂点の番号は 0 から N − 1 までで読む。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 7 行、5 つの頂点を容量付きの 6 本の矢印で結んだグラフ、標準出力の 1 行"></svg></div>
+    <figcaption>図1　辺の脇の数が容量。読んだ行の辺は濃く、まだ読まない辺は薄い。最後の段階では、辺の字を「流した量／容量」に変える。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 道を探して流し、逆向きの辺も使う</h2>
+    <p class="sh-meta"><span class="chip">道を探す</span><span class="chip">最小の容量を流す</span><span class="chip">逆向きの辺</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ入力を手で解く。容量が 1 以上の辺だけをたどって s から t への道を探し、道の最小の容量だけ流す。流した辺の容量は減り、逆向きの辺の容量は増える。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">0〜3 から外へ出る元の辺は 2 → 4（容量 2）と 3 → 4（容量 1）の 2 本で、容量の和は最大流量の 3 と等しい。一般に、最大流量は、頂点を s 側と t 側に分ける切り方（カット）のうち最小のものの容量に等しい（最大流最小カット定理）。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="5 つの頂点を、元の 6 本の辺とその逆向きの 6 本の辺で結んだグラフ。辺の字は残りの容量。道の辺が照らされ、流すと容量が書き換わる。元の辺ごとの容量と流した量の表、流量の合計"></svg></div>
+    <figcaption>図2　辺の字は残りの容量で、逆向きの辺も含む。容量 0 の辺は薄い。表は、元の 6 本の辺の容量と流した量（逆向きの辺の容量）。道の辺と、変わった所を照らす。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 グラフを作る ================= -->
+<section class="scene sc-anim" id="s3" data-tab="グラフを作る" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>グラフを作る — 辺と逆辺を G に足す</h2>
+    <p class="sh-meta"><span class="chip">code 16.1</span><span class="chip">struct Edge</span><span class="chip">addedge</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">辺は Edge という要素で、頂点ごとの行 G[v] に並ぶ。addedge は、元の辺を from の行に、容量 0 の逆向きの辺を to の行に足し、rev に組の相手の位置を覚える。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">redge(e) は、辺 e の逆辺 G[e.to][e.rev] を返す関数（34〜36 行め）で、この rev を使う。流すときに呼ぶので、場面 4 で見る。頂点ごとの行に辺を並べる持ち方は、<a href="graph-input.html">グラフを隣接リストで持つ</a>のページと同じ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 16.1 の main の 118〜130 行めか、Edge・G・addedge の 7〜14・16〜20・46〜53 行めと、実行中の行の照らし。標準入力、変数の表、頂点ごとの行 G[0] から G[4] の要素、その行でしたことの説明"></svg></div>
+    <figcaption>図3　本の code 16.1（板は main の 118〜130 行めと、Edge・G・addedge の 7〜14・16〜20・46〜53 行め。省いた行は「…」）と、その行を実行した後の標準入力・変数・G。G の要素は to (cap, rev)。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 道を探す ================= -->
+<section class="scene sc-anim" id="s4" data-tab="道を探す" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>道を探す — 深さ優先で t を探し、戻りながら流す</h2>
+    <p class="sh-meta"><span class="chip">fodfs</span><span class="chip">seen</span><span class="chip">run_flow</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">fodfs は、残っている容量で v から t への道を深さ優先で探す。t に着いたら、道の最小の容量 f を返す。戻るとき、道の辺ごとに run_flow が容量を f 減らし、逆向きの辺に f 足す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">run_flow が減らす辺と増やす辺は、いつも rev でつながった組になる。流した量は別の変数に持たず、逆向きの辺の cap が増えた分として残るので、最後の流し方は逆辺の cap を読めば分かる。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 16.1 の solve と main、fodfs、Edge と redge と run_flow の 3 枚の板のどれかと、実行中の行の照らし。残余グラフ、seen、fodfs の呼び出しごとの変数の表、solve の変数、その行でしたことの説明"></svg></div>
+    <figcaption>図4　本の code 16.1（板は、solve と main の 96〜111・131〜136 行め、fodfs の 65〜75・80〜94 行め、Edge・redge・run_flow の 7〜14・33〜36・38〜44 行め）と、その行を実行した後の様子。辺の字は残りの容量 cap で、容量 0 の辺は薄く、いまの呼び出しまでの道は濃く、調べる辺は照らす。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 くり返す ================= -->
+<section class="scene sc-anim" id="s5" data-tab="くり返す" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>くり返す — 道が見つからなくなるまで</h2>
+    <p class="sh-meta"><span class="chip">while (true)</span><span class="chip">逆辺を通る</span><span class="chip">return res</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">solve は、fodfs が 0 を返すまで、seen を作り直して fodfs を呼び、返った flow を res に足す。2 回めは、1 回めで容量の増えた逆辺を通り、3 回めは道が見つからずに終わる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">道が見つかるたびに res は 1 以上増える。容量が整数なら、res が増えるくり返しは最大流量以下の回数で済む。この例では、流せた 2 回と、道が無かった 1 回の、合わせて 3 回だった。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 16.1 の solve と main、fodfs、Edge と redge と run_flow の 3 枚の板のどれかと、実行中の行の照らし。残余グラフ、seen、fodfs の呼び出しごとの変数の表、solve の変数、その行でしたことの説明"></svg></div>
+    <figcaption>図5　場面 4 と同じ板と図（板は、solve と main、fodfs、Edge・redge・run_flow の 3 枚）。2 回めと 3 回めのくり返しを見せる。最後の段階では、seen が 1 の頂点を塗る。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 6 まとめ ================= -->
+<section class="scene sc-wrap" id="s6" data-tab="まとめ" aria-labelledby="h-s6">
+  <header class="sh a-sh">
+    <h2 id="h-s6"><span class="n">6</span>まとめ — 道を探して流し、逆辺で戻せるようにする</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>最大流は、容量つきの辺で s から t へ流せる最大の量。フォード・ファルカーソン法は、容量が 1 以上の辺で s から t への道を探し、道の最小の容量だけ流す、を道が無くなるまでくり返す。例の答えは 3 だった（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>辺は Edge（逆辺の位置 rev、両端 from・to、容量 cap）で、G[v] に並ぶ。addedge は、元の辺と容量 0 の逆辺を、rev で互いの位置を持たせて足す（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>fodfs は、seen を使う深さ優先探索で、cap が 0 の辺と seen の頂点を飛ばす。t に着くと、道の最小の容量を返す。seen は solve が毎回 0 に戻す（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>戻りながら run_flow が、辺の cap を減らし、逆辺の cap を増やす。流した量は別の変数に持たず、逆辺の cap として残る。例では 6 本の流量が、入力の順に 2・1・1・1・2・1 になった（<a class="xref" href="#s1" data-go="1">1</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>逆辺があるので、流した分を戻せる。例の 2 回めは、逆辺 2 → 1 を通って 1 → 2 の流れを 1 戻した。この例で逆辺を使えなければ、1 回めの後に道が無くなり、流量は 2 で止まる（<a class="xref" href="#s2" data-go="2">2</a>・<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>最後の seen は 0・1・2・3 で、そこから出る元の辺 2 → 4 と 3 → 4 の容量の和 3 が流量と等しかった。一般に、最大流は最小カットの容量に等しい（最大流最小カット定理）（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+      <li>容量が整数なら、道が見つかるたびに res は 1 以上増えるので、道が見つかるくり返しは最大流量 F 回以下。1 回の探索は、seen で各頂点に 1 回しか入らず、O(N + M)。全体で O(F(N + M)) になり、容量が大きいと遅くなりうる（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>最大流</th><td>容量つきの有向グラフで、s から t へ流せる最大の量。各辺には容量を超えて流せず、s と t 以外の頂点では入る量と出る量が等しい。</td></tr>
+        <tr><th>容量・流量</th><td>辺ごとの、流せる上限と、実際に流した量。コードは流量を持たず、容量が残りの量（cap）になる。</td></tr>
+        <tr><th>残余グラフ</th><td>あと流せる量を cap として持つグラフ。流した辺の cap は減り、逆向きの辺の cap は増える。コードの G は、solve が終わったとき残余グラフになっている。</td></tr>
+        <tr><th>逆辺（rev・redge）</th><td>元の辺と逆向きで、容量 0 から始まる辺。rev は組の相手が相手の行の何番めかで、redge(e) は G[e.to][e.rev]。流した量を戻すときに通る。</td></tr>
+        <tr><th>seen</th><td>1 回の探索で、入った頂点に 1 を付ける vector。solve が探索の前に 0 に戻す。道が見つからずに終わった探索の後の seen は、s から容量 1 以上の辺で行ける頂点を表す。</td></tr>
+        <tr><th>run_flow</th><td>辺 e に量 f を流す関数。e.cap を f 減らし、redge(e).cap を f 増やす。</td></tr>
+        <tr><th>カット・最小カット</th><td>頂点を s 側と t 側に分けたとき、s 側から t 側へ出る辺の容量の和がカットの容量。そのうち最小のものが最小カットで、最大流と同じ値になる。</td></tr>
+        <tr><th>深さ優先探索</th><td>行き止まりまで進み、戻って別の辺を試す探索。fodfs の道探しに使う。<a href="dfs.html">深さ優先探索</a>のページで詳しく見られる。隣接リストの持ち方は<a href="graph-input.html">グラフを隣接リストで持つ</a>のページと同じ。</td></tr>
+        <tr><th>INF</th><td>fodfs に最初に渡す f の値で、コードでは 1 &lt;&lt; 30。min(f, e.cap) で道の最小の容量に下がる。どの容量より大きくしておく。</td></tr>
+        <tr><th>O(F(N + M))</th><td>容量が整数のときの手間の上限。F は最大流量、N は頂点数、M は辺数。探索のくり返しは F 回以下で、1 回は O(N + M)。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-16-1" data-code="16.1">
+#include <iostream>
+#include <vector>
+using namespace std;
+
+// グラフを表す構造体
+struct Graph {
+    // 辺を表す構造体
+    // rev: 逆辺 (to, from) が G[to] の中で何番目の要素か
+    // cap: 辺 (from, to) の容量
+    struct Edge {
+        int rev, from, to, cap;
+        Edge(int r, int f, int t, int c) :
+            rev(r), from(f), to(t), cap(c) {}
+    };
+
+    // 隣接リスト
+    vector<vector<Edge>> list;
+
+    // N: 頂点数
+    Graph(int N = 0) : list(N) { }
+
+    // グラフの頂点数取得
+    size_t size() {
+        return list.size();
+    }
+    
+    // Graph インスタンスを G として，
+    // G.list[v] を G[v] と書けるようにしておく
+    vector<Edge> &operator [] (int i) {
+        return list[i];
+    }
+
+    // 辺 e = (u, v) の逆辺 (v, u) を取得する
+    Edge& redge(const Edge &e) {
+        return list[e.to][e.rev];
+    }
+
+    // 辺 e = (u, v) に流量 f のフローを流す
+    // e = (u, v) の流量が f だけ減少する
+    // このとき逆辺 (v, u) の流量を増やす
+    void run_flow(Edge &e, int f) {
+        e.cap -= f;
+        redge(e).cap += f;
+    }
+
+    // 頂点 from から頂点 to へ容量 cap の辺を張る
+    // このとき to から from へも容量 0 の辺を張っておく
+    void addedge(int from, int to, int cap) {
+        int fromrev = (int)list[from].size();
+        int torev = (int)list[to].size();
+        list[from].push_back(Edge(torev, from, to, cap));
+        list[to].push_back(Edge(fromrev, to, from, 0));
+    }
+};
+
+struct FordFulkerson {
+    static const int INF = 1 << 30; // 無限大を表す値を適切に
+    vector<int> seen;
+
+    FordFulkerson() { }
+
+    // 残余グラフ上で s-t パスを見つける (深さ優先探索)
+    // 返り値は s-t パス上の容量の最小値 (見つからなかったら 0)
+    // f: s から v へ到達した過程の各辺の容量の最小値
+    int fodfs(Graph &G, int v, int t, int f) {
+        // 終端 t に到達したらリターン
+        if (v == t) return f;
+
+        // 深さ優先探索
+        seen[v] = true;
+        for (auto &e : G[v]) {
+            if (seen[e.to]) continue;
+
+            // 容量 0 の辺は実際には存在しない
+            if (e.cap == 0) continue;
+
+            // s-t パスを探す
+            // 見つかったら flow はパス上の最小容量
+            // 見つからなかったら f = 0
+            int flow = fodfs(G, e.to, t, min(f, e.cap));
+
+            // s-t パスが見つからなかったら次辺を試す
+            if (flow == 0) continue;
+
+            // 辺 e に容量 flow のフローを流す
+            G.run_flow(e, flow);
+
+            // s-t パスを見つけたらパス上最小容量を返す
+            return flow;
+        }
+
+        // s-t パスが見つからなかったことを示す
+        return 0;
+    }
+
+    // グラフ G の s-t 間の最大流量を求める
+    // ただしリターン時に G は残余グラフになる
+    int solve(Graph &G, int s, int t) {
+        int res = 0;
+
+        // 残余グラフに s-t パスがなくなるまで反復
+        while (true) {
+            seen.assign((int)G.size(), 0);
+            int flow = fodfs(G, s, t, INF);
+
+            // s-t パスが見つからなかったら終了
+            if (flow == 0) return res;
+
+            // 答えを加算
+            res += flow;
+        }
+
+        // no reach
+        return 0;
+    }
+};
+
+int main() {
+    // グラフの入力
+    // N: 頂点数、M: 辺数
+    int N, M;
+    cin >> N >> M;
+    Graph G(N);
+    for (int i = 0; i < M; ++i) {
+        int u, v, c;
+        cin >> u >> v >> c;
+
+        // 容量 c の辺 (u, v) を張る
+        G.addedge(u, v, c);
+    }
+
+    // フォード・ファルカーソン法
+    FordFulkerson ff;
+    int s = 0, t = N - 1;
+    cout << ff.solve(G, s, t) << endl;
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま。最大流量が 1 行出る） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "16.1", "code": "16.1", "in": "5 6\n0 1 2\n0 2 3\n1 2 2\n1 3 2\n2 4 2\n3 4 1\n", "out": "3\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-16-1'), C = A.caseOf('16.1');
+  const INF = 1 << 30;   // 57 行めの INF
+  const D = (x) => (x >= INF ? 'INF' : x);
+  // 行番号が本のコードと合っているかを確かめる（合わなければ console.error）
+  const LN = (n, re) => { if (!re.test(SRC.lines[n - 1] || '')) console.error('[algo] code 16.1 の ' + n + ' 行めが ' + re + ' に合わない'); return n; };
+  LN(57, /static const int INF = 1 << 30;/);
+  const L = {
+    redge: LN(35, /^\s*return list\[e\.to\]\[e\.rev\];/), rf1: LN(42, /^\s*e\.cap -= f;/), rf2: LN(43, /^\s*redge\(e\)\.cap \+= f;/),
+    fromrev: LN(49, /^\s*int fromrev = \(int\)list\[from\]\.size\(\);/), torev: LN(50, /^\s*int torev = \(int\)list\[to\]\.size\(\);/),
+    pushf: LN(51, /^\s*list\[from\]\.push_back\(Edge\(torev, from, to, cap\)\);/), pushr: LN(52, /^\s*list\[to\]\.push_back\(Edge\(fromrev, to, from, 0\)\);/),
+    tchk: LN(67, /^\s*if \(v == t\) return f;/), seenset: LN(70, /^\s*seen\[v\] = true;/), eloop: LN(71, /^\s*for \(auto &e : G\[v\]\) \{/),
+    seenchk: LN(72, /^\s*if \(seen\[e\.to\]\) continue;/), capchk: LN(75, /^\s*if \(e\.cap == 0\) continue;/),
+    rec: LN(80, /^\s*int flow = fodfs\(G, e\.to, t, min\(f, e\.cap\)\);/), flowchk: LN(83, /^\s*if \(flow == 0\) continue;/),
+    runflow: LN(86, /^\s*G\.run_flow\(e, flow\);/), ret: LN(89, /^\s*return flow;/), ret0: LN(93, /^\s*return 0;/),
+    res0: LN(99, /^\s*int res = 0;/), wloop: LN(102, /^\s*while \(true\) \{/), seen0: LN(103, /^\s*seen\.assign\(\(int\)G\.size\(\), 0\);/),
+    callff: LN(104, /^\s*int flow = fodfs\(G, s, t, INF\);/), chk0: LN(107, /^\s*if \(flow == 0\) return res;/), acc: LN(110, /^\s*res \+= flow;/),
+    readNM: LN(122, /^\s*cin >> N >> M;/), graph: LN(123, /^\s*Graph G\(N\);/), floop: LN(124, /^\s*for \(int i = 0; i < M; \+\+i\) \{/),
+    readE: LN(126, /^\s*cin >> u >> v >> c;/), add: LN(129, /^\s*G\.addedge\(u, v, c\);/),
+    ff: LN(133, /^\s*FordFulkerson ff;/), st: LN(134, /^\s*int s = 0, t = N - 1;/), callsolve: LN(135, /^\s*cout << ff\.solve\(G, s, t\) << endl;/)
+  };
+
+  /* ============================================================
+     入力（例の in）から、頂点数・辺数・辺を読む。図の頂点と辺の数は、ここから決める（値の出どころを 1 つにする）
+     ============================================================ */
+  const io0 = A.cin(C.in), N = io0.int(), M = io0.int(), EDGES = [];
+  for (let i = 0; i < M; i++) EDGES.push([io0.int(), io0.int(), io0.int()]);
+  const SV = 0, TV = N - 1;   // 134 行めの s と t
+
+  /* ============================================================
+     追跡: main（121〜136 行め）・addedge・solve・fodfs・run_flow を 1 行ずつ写したもの。
+     状態: k 読んだ語の数、N・M・i・mu・mv・mc main の変数（u・v・c）、fromrev・torev addedge の変数、
+           G[v] = [{ to, cap, rev, ix（入力の何本めの辺か）, fw（元の辺なら true、逆辺なら false）}]、seen、
+           stk fodfs の呼び出し（[{ v, f, ek（見ている辺 e の G[v] の中の位置）, flow, ret }]。下が最初の呼び出し）、
+           rf run_flow の最中（{ u, k, f, st }）、sv・tv・res・sflow solve の変数、round、
+           lp 見つけた道（図のための記録。{ e: [[頂点, 位置], …], f }）、out 標準出力
+     ============================================================ */
+  function runFF() {
+    const T = A.trace({
+      k: 0, N: null, M: null, i: null, mu: null, mv: null, mc: null, fromrev: null, torev: null,
+      G: null, seen: null, stk: [], rf: null, sv: null, tv: null, res: null, sflow: null, round: 0, lp: null, out: ''
+    });
+    const io = A.cin(C.in);
+    let tt = null;
+    // fodfs（65〜94 行め）。呼ぶ側が、呼ぶ行の事象でフレームを積んでから呼ぶ。戻るときの事象（ret）はここで積み、フレームを外すのは呼んだ側の事象（got）
+    function fodfs(v, f, r) {
+      const d = T.s.stk.length - 1;
+      const isT = v === tt;
+      T.ev(L.tchk, null, { op: 'tchk', v, d, yes: isT });
+      if (isT) {
+        T.ev(L.tchk, (s) => { s.stk[d].ret = f; s.lp = { e: s.stk.slice(0, -1).map((fr) => [fr.v, fr.ek]), f }; }, { op: 'ret', v, d, val: f, atT: true, bottom: d === 0 });
+        T.tag('r' + r + ':ret' + d);
+        return f;
+      }
+      T.ev(L.seenset, (s) => { s.seen[v] = 1; }, { op: 'seenset', v, d });
+      for (let k = 0; ; k++) {
+        const go = k < T.s.G[v].length;
+        T.ev(L.eloop, (s) => { s.stk[d].ek = go ? k : null; s.stk[d].flow = null; }, { op: go ? 'eloop' : 'eexit', v, k, d });
+        if (!go) break;
+        const to = T.s.G[v][k].to, sn = !!T.s.seen[to];
+        T.ev(L.seenchk, null, { op: 'seenchk', v, k, d, to, yes: sn });
+        if (sn) continue;
+        const cap = T.s.G[v][k].cap, z = cap === 0;
+        T.ev(L.capchk, null, { op: 'capchk', v, k, d, to, cap, yes: z });
+        if (z) continue;
+        const nf = Math.min(f, cap);
+        T.ev(L.rec, (s) => { s.stk.push({ v: to, f: nf, ek: null, flow: null, ret: null }); }, { op: 'call', v, k, d, to, f: nf });
+        T.tag('r' + r + ':call' + (d + 1));
+        const flow = fodfs(to, nf, r);
+        T.ev(L.rec, (s) => { s.stk.pop(); s.stk[d].flow = flow; }, { op: 'got', v, k, d, flow });
+        T.tag('r' + r + ':got' + d);
+        T.ev(L.flowchk, null, { op: 'flowchk', v, k, d, flow, yes: flow === 0 });
+        if (flow === 0) continue;
+        T.ev(L.runflow, (s) => { s.rf = { u: v, k, f: flow, st: 0 }; }, { op: 'runflow', v, k, d, flow });
+        T.ev(L.rf1, (s) => { s.G[v][k].cap -= flow; s.rf.st = 1; }, { op: 'rf1', v, k, d, flow });
+        T.ev(L.redge, (s) => { s.rf.st = 2; }, { op: 'redge', v, k, d, flow });
+        T.ev(L.rf2, (s) => { const e = s.G[v][k]; s.G[e.to][e.rev].cap += flow; s.rf.st = 3; }, { op: 'rf2', v, k, d, flow });
+        T.tag('r' + r + ':rf' + d);
+        T.ev(L.ret, (s) => { s.rf = null; s.stk[d].ret = flow; }, { op: 'ret', v, d, val: flow, bottom: d === 0 });
+        T.tag('r' + r + ':ret' + d);
+        return flow;
+      }
+      T.ev(L.ret0, (s) => { s.stk[d].ret = 0; }, { op: 'ret', v, d, val: 0, zero: true, bottom: d === 0 });
+      T.tag('r' + r + ':ret' + d);
+      return 0;
+    }
+
+    // main の入力と、辺を足す（addedge 49〜52 行め）
+    T.ev(L.readNM, (s) => { s.N = io.int(); s.M = io.int(); s.k = io.k; }, { op: 'readNM' }); T.tag('readNM');
+    T.ev(L.graph, (s) => { s.G = Array.from({ length: s.N }, () => []); }, { op: 'graph' }); T.tag('graph');
+    for (let i = 0; ; i++) {
+      const go = i < T.s.M;
+      // for 文の頭。本体で宣言した u・v・c と、addedge の fromrev・torev は、ここでは無い
+      T.ev(L.floop, (s) => { s.i = go ? i : null; s.mu = s.mv = s.mc = null; s.fromrev = s.torev = null; }, { op: go ? 'floop' : 'fexit', i });
+      if (!go) break;
+      T.tag('i' + i);
+      T.ev(L.readE, (s) => { s.mu = io.int(); s.mv = io.int(); s.mc = io.int(); s.k = io.k; }, { op: 'readE', i });
+      const u = T.s.mu, v = T.s.mv, c = T.s.mc;
+      T.ev(L.add, null, { op: 'add', i, u, v, c });
+      T.ev(L.fromrev, (s) => { s.fromrev = s.G[u].length; }, { op: 'fromrev', i, u });
+      T.ev(L.torev, (s) => { s.torev = s.G[v].length; }, { op: 'torev', i, v });
+      T.ev(L.pushf, (s) => { s.G[u].push({ to: v, cap: c, rev: s.torev, ix: i, fw: true }); }, { op: 'pushf', i, u, v });
+      T.tag('i' + i + ':pushf');
+      T.ev(L.pushr, (s) => { s.G[v].push({ to: u, cap: 0, rev: s.fromrev, ix: i, fw: false }); }, { op: 'pushr', i, u, v });
+      T.tag('i' + i + ':pushr');
+    }
+    T.tag('built');
+    const n = T.s.N;
+    // main の後半と solve（98〜111 行め）
+    T.ev(L.ff, null, { op: 'ff' }); T.tag('ff');
+    T.ev(L.st, (s) => { s.sv = SV; s.tv = n - 1; tt = n - 1; }, { op: 'st' });
+    T.ev(L.callsolve, null, { op: 'callsolve' });
+    T.ev(L.res0, (s) => { s.res = 0; }, { op: 'res0' });
+    for (let r = 1; ; r++) {
+      T.ev(L.wloop, (s) => { s.round = r; s.sflow = null; s.lp = null; }, { op: 'wloop', r }); T.tag('r' + r + ':loop');
+      T.ev(L.seen0, (s) => { s.seen = Array(n).fill(0); }, { op: 'seen0', r });
+      T.ev(L.callff, (s) => { s.stk.push({ v: SV, f: INF, ek: null, flow: null, ret: null }); }, { op: 'call', d: -1, to: SV, f: INF }); T.tag('r' + r + ':call0');
+      const flow = fodfs(SV, INF, r);
+      T.ev(L.callff, (s) => { s.stk.pop(); s.sflow = flow; }, { op: 'got', d: -1, top: true, flow }); T.tag('r' + r + ':gotS');
+      T.ev(L.chk0, null, { op: 'chk0', flow, yes: flow === 0 });
+      if (flow === 0) { T.ev(L.chk0, null, { op: 'sret', res: T.s.res }); T.tag('sret'); break; }
+      T.ev(L.acc, (s) => { s.res += flow; }, { op: 'acc', flow }); T.tag('r' + r + ':acc');
+    }
+    T.ev(L.callsolve, (s) => { s.out += s.res + '\n'; }, { op: 'out' }); T.tag('out');
+    A.check('code 16.1', T.s.out, C.out);
+    return T;
+  }
+  const T = runFF();
+  const GB = T.evs[T.at('built')].s.G;   // 作り終えた G
+  const gstr = (G) => G.map((row, v) => 'G[' + v + '] = [' + row.map((e) => e.to + ' (' + e.cap + ', ' + e.rev + ')').join(', ') + ']').join(' ');
+  // 調整役が Python で確かめた G・流す順・各辺の流した量・最後の seen
+  A.check('code 16.1 の G（作り終えたとき）', gstr(GB), 'G[0] = [1 (2, 0), 2 (3, 0)] G[1] = [0 (0, 0), 2 (2, 1), 3 (2, 0)] G[2] = [0 (0, 1), 1 (0, 1), 4 (2, 0)] G[3] = [1 (0, 2), 4 (1, 1)] G[4] = [2 (0, 2), 3 (0, 1)]');
+  A.check('code 16.1 の run_flow を呼ぶ順', T.evs.filter((e) => e.op === 'runflow').map((e) => e.v + '→' + e.s.G[e.v][e.k].to + ':' + e.flow).join(' '), '2→4:2 1→2:2 0→1:2 3→4:1 1→3:1 2→1:1 0→2:1');
+  A.check('code 16.1 の最後の seen', T.evs[T.at('sret')].s.seen.join(''), '11110');
+  A.check('code 16.1 の res', T.evs[T.at('sret')].s.res, 3);
+
+  // 元の辺 j（入力の j 本め）の G の中の位置 [u, k]。残余グラフの辺（G の要素ぜんぶ）の並び RED と、その添字 RIX[u][k]
+  const OPOS = [], RED = [], RIX = GB.map(() => []);
+  GB.forEach((row, u) => row.forEach((e, k) => { if (e.fw) OPOS[e.ix] = [u, k]; RIX[u][k] = RED.length; RED.push({ u, k, v: e.to }); }));
+  // 辺 j に流した量（逆辺の cap）
+  const flowOf = (G, j) => { const [u, k] = OPOS[j], e = G[u][k]; return G[e.to][e.rev].cap; };
+  const FINAL = T.evs[T.at('sret')].s.G;
+  A.check('code 16.1 の各辺に流した量', EDGES.map((e, j) => flowOf(FINAL, j)).join(','), '2,1,1,1,2,1');
+
+  /* ============================================================
+     図の部品: グラフ（頂点の位置の基準。辺は交わらない並べ方）。set で頂点・辺の印と辺の字を渡す
+     ============================================================ */
+  const BASE = [[0, 100], [140, 0], [140, 200], [300, 0], [300, 200]];
+  if (BASE.length !== N) console.error('[algo] 頂点の位置の数 ' + BASE.length + ' が N = ' + N + ' と違う');
+  /* o: { r, cls（頂点の字）, wcls（辺の字）, tcls（s・t の札） }。res が真なら、G の要素ぜんぶ（逆辺も）を辺にする */
+  function makeGraph(g, ox, oy, sx, sy, o, res) {
+    o = Object.assign({ r: 16, cls: 't-lg', wcls: 't-md', tcls: 't-lg' }, o || {});
+    const nodes = BASE.map(([x, y], id) => ({ id, x: ox + x * sx, y: oy + y * sy, tp: id === SV ? 'left' : id === TV ? 'right' : 'above' }));
+    const list = res ? RED.map((e) => ({ u: e.u, v: e.v, w: GB[e.u][e.k].cap })) : EDGES.map(([u, v, c]) => ({ u, v, w: c }));
+    const Gr = A.graph(g, { nodes, edges: list, directed: true, r: o.r, cls: o.cls, wcls: o.wcls, tcls: o.tcls });
+    /* fn: { node(v) → 印, edge(i) → 印, w(i) → 辺の字 } */
+    Gr.paint = (fn) => {
+      const ns = {}, es = {};
+      for (let v = 0; v < N; v++) ns[v] = { kind: fn.node ? fn.node(v) : '' };
+      for (let i = 0; i < list.length; i++) es[i] = { kind: fn.edge ? fn.edge(i) : '', w: fn.w ? fn.w(i) : list[i].w };
+      Gr.set({ nodes: ns, edges: es });
+    };
+    Gr.tags({ s: SV, t: TV });
+    return Gr;
+  }
+
+  /* ============================================================
+     場面1 入力と出力
+     ============================================================ */
+  const IO = A.trace({ k: 0, ne: 0, show: false });
+  IO.ev(null, (s) => { s.k = 2; }, { op: 'hdr' }); IO.tag('hdr');
+  EDGES.forEach((e, j) => IO.ev(null, (s) => { s.k = 2 + 3 * (j + 1); s.ne = j + 1; }, { op: 'edge', j }));
+  IO.tag('edges');
+  IO.ev(null, (s) => { s.show = true; }, { op: 'out' }); IO.tag('out');
+  const LAY1 = {
+    wide: { w: 960, inp: [30, 50, 250, 270, 19, 30, 't-xl'], gr: [350, 110, 1.4, 1.2, 20, 't-lg'], out: [350, 420, 200, 72] },
+    tall: { w: 500, inp: [10, 10, 220, 214, 15, 26, 't-lg'], out: [250, 10, 240, 72], gr: [50, 270, 1.3, 1.1, 18, 't-lg'] }
+  };
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, L1 = tall ? LAY1.tall : LAY1.wide;
+    V.inp = A.term(g, L1.inp[0], L1.inp[1], L1.inp[2], L1.inp[3], '標準入力', { cls: L1.inp[6], fs: L1.inp[4], lh: L1.inp[5] });
+    // 行ごとの名前（入力の右端）。1 行め以外は何本めの辺か
+    const y0 = L1.inp[1] + 22 + L1.inp[4];
+    for (let r = 0; r < M + 1; r++) S.text(L1.inp[0] + L1.inp[2] - 10, y0 + r * L1.inp[5], r === 0 ? 'N・M' : r + ' 本め', { cls: 't-end t-sm t-dim' }, g);
+    V.out = A.term(g, L1.out[0], L1.out[1], L1.out[2], L1.out[3], '標準出力', { cls: 't-xxl', fs: 26, lh: 34 });
+    V.gr = makeGraph(g, L1.gr[0], L1.gr[1], L1.gr[2], L1.gr[3], { r: L1.gr[4], cls: L1.gr[5] }, false);
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L1.w + ' ' + Math.ceil(L1.gr[1] + 200 * L1.gr[3] + L1.gr[4] + 40));
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.inp.set(C.in).read(s.k, -1);
+    const lit = cur.op === 'hdr' ? [0, 1] : cur.op === 'edge' ? [2 + 3 * cur.j, 3 + 3 * cur.j, 4 + 3 * cur.j] : [];
+    lit.forEach((t) => { const tk = V.inp.tok(t); if (tk) tk.el.setAttribute('class', 't-x t-b'); });
+    V.out.set(s.show ? C.out : '');
+    if (s.show) { const tk = V.out.tok(0); if (tk) tk.el.setAttribute('class', 't-x t-b'); }
+    const ca = cur.op === 'edge' ? EDGES[cur.j] : [];
+    V.gr.paint({
+      node: (v) => (ca.indexOf(v) >= 0 && ca.indexOf(v) < 2 ? 'cur' : ''),
+      edge: (j) => (j >= s.ne ? 'dim' : s.show ? 'hit' : cur.op === 'edge' && cur.j === j ? 'cur' : ''),
+      w: (j) => (s.show ? flowOf(FINAL, j) + '/' + EDGES[j][2] : EDGES[j][2])
+    });
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.6, tall: true,
+    steps: [
+      { where: '1 行め', title: '頂点数 N と辺数 M', to: 'hdr', per: 1.0,
+        text: '1 行めの {d|5} は頂点の数 N、{d|6} は辺の数 M で、頂点には 0〜4 の番号が付く。流し始める頂点 s は 0、流し終える頂点 t は N − 1 = 4 で、どちらも 134 行めでコードが決める。' },
+      { where: '2〜7 行め', title: '1 行が容量付きの 1 本の辺', to: 'edges',
+        text: '続く 6 行が辺で、1 行の u・v・c は「u から v へ向かう容量 c の辺」を表す。容量は、その辺に流せる量の上限である。「0 1 2」は、0 から 1 へ 2 まで流せる辺になる。' },
+      { where: '出力', title: '最大流量', to: 'out', per: 1.2,
+        text: '出力は {x|3} の 1 行。図の辺の字は「流した量／容量」で、s から出る量 2 + 1 も、t に入る量 2 + 1 も 3 になる。どの辺も容量を超えず、頂点 1・2・3 では入る量と出る量が等しい。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で解く（追跡のうち、作り終えた・道が t に着いた・solve に戻った・道が無かった 事象だけを見せる）
+     ============================================================ */
+  const capOf = (G, i) => G[RED[i].u][RED[i].k].cap;
+  // 流量の合計。solve が res に足すのは 110 行めなので、solve に戻った事象では、返った流量を足して見せる
+  const totOf = (ev) => (ev.s.res || 0) + (ev.op === 'got' && ev.top ? ev.flow : 0);
+  const LAY2 = {
+    wide: { w: 960, say: [40, 14, 880, 72], gr: [64, 156, 1.4, 1.35, 20, 't-lg'], tT: [720, 196], tbl: [720, 210, 96, 38], tot: [700, 482, 232, 112] },
+    tall: { w: 500, say: [10, 10, 480, 72], gr: [50, 126, 1.3, 1.1, 18, 't-md'], tT: [176, 406], tbl: [176, 408, 96, 30], tot: [10, 616, 260, 120] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, L2 = tall ? LAY2.tall : LAY2.wide;
+    V.say = A.say(g, ...L2.say, 'いまの操作', { lines: 2, cls: 't-lg' });
+    V.gr = makeGraph(g, L2.gr[0], L2.gr[1], L2.gr[2], L2.gr[3], { r: L2.gr[4], cls: L2.gr[5], wcls: 't-md', tcls: 't-lg' }, true);
+    S.text(L2.tT[0], L2.tT[1], '元の辺ごとの容量と、流した量', { cls: 't-md t-mid' }, g);
+    V.tbl = A.grid(g, L2.tbl[0], L2.tbl[1] + 20, M, 2, { w: L2.tbl[2], h: L2.tbl[3], gap: 3, rowNames: EDGES.map((e) => e[0] + ' → ' + e[1]), colNames: ['容量', '流した量'], cls: 't-lg', hcls: 't-sm t-mid' });
+    V.tot = A.vars(g, L2.tot[0], tall ? L2.tbl[1] + 20 + M * (L2.tbl[3] + 3) + 18 : L2.tot[1], [['res', '流量の合計']], { cols: 1, cw: L2.tot[2], nw: L2.tot[3], h: 34, cls: 't-xl', ncls: 't-md' });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L2.w + ' ' + (L2.tbl[1] + 20 + M * (L2.tbl[3] + 3) + 18 + 34 + 12));
+    return V;
+  }
+  function sayHand(ev) {
+    const s = ev.s, lp = s.lp;
+    switch (ev.op) {
+      case 'fexit': return ['各辺に、逆向きの辺を容量 0 で添える', '使える辺は、容量が 1 以上の辺だけ。初めは元の ' + M + ' 本'];
+      case 'ret':
+        if (ev.atT) {
+          const vs = lp.e.map((x) => x[0]).concat([s.stk[s.stk.length - 1].v]);
+          return ['道 ' + vs.join(' → ') + '（辺の容量は ' + lp.e.map(([u, k]) => s.G[u][k].cap).join('・') + '）', '最小の容量 ' + lp.f + ' だけ流せる'];
+        }
+        return ['使える辺で行けるのは ' + s.seen.map((x, v) => (x ? v : -1)).filter((v) => v >= 0).join('・') + ' まで。t には着かない', '道が無いので終わり。流量の合計 ' + s.res + ' が最大流量'];
+      case 'got': return ['道の辺の容量を ' + ev.flow + ' ずつ減らし、逆向きの辺に ' + ev.flow + ' ずつ足す', '流量の合計は ' + totOf(ev)];
+    }
+    return ['', ''];
+  }
+  function drawHand(V, cur, prev, f) {
+    const done = f >= 0.5, s = done ? cur.s : prev.s, c = cur.s, K = {};
+    if (cur.op === 'ret' && cur.atT) c.lp.e.forEach(([u, k]) => { K[RIX[u][k]] = 'cur'; });
+    else if (cur.op === 'got') {
+      if (!done) c.lp.e.forEach(([u, k]) => { K[RIX[u][k]] = 'cur'; });
+      else RED.forEach((e, i) => { if (capOf(cur.s.G, i) !== capOf(prev.s.G, i)) K[i] = 'cur'; });
+    } else if (cur.op === 'ret' && cur.zero) RED.forEach((e, i) => { if (c.seen[e.u] && !c.seen[e.v]) K[i] = 'cur'; });
+    const cut = cur.op === 'ret' && cur.zero;
+    V.gr.paint({
+      node: (v) => (cut && c.seen[v] ? 'hit' : ''),
+      edge: (i) => K[i] || (capOf(s.G, i) === 0 ? 'dim' : ''),
+      w: (i) => capOf(s.G, i)
+    });
+    for (let j = 0; j < M; j++) {
+      const [u, k] = OPOS[j], fl = flowOf(s.G, j);
+      V.tbl.val(j, 0, s.G[u][k].cap + fl).val(j, 1, fl);
+      V.tbl.mark(j, 0, '').mark(j, 1, done && cur.op === 'got' && fl !== flowOf(prev.s.G, j) ? 'cur' : fl > 0 ? 'hit' : '');
+    }
+    const t = sayHand(cur);
+    V.say.set(t[0] + '\n' + t[1]);
+    const tot = done ? totOf(cur) : totOf(prev);
+    V.tot.set({ res: tot }, done && cur.op === 'got' ? ['res'] : []);
+  }
+  const s2 = A.scene({
+    trace: T, per: 1.4, tall: true,
+    only: (e) => e.op === 'fexit' || (e.op === 'ret' && (e.atT || (e.bottom && e.zero))) || (e.op === 'got' && e.top),
+    steps: [
+      { where: '始める', title: '元の辺に、逆向きの辺を添える', to: 'built',
+        text: '各辺に、逆向きの辺を容量 0 で添える。流した量は、この逆向きの辺の容量として残る。以降は、容量が 1 以上の辺だけを使える辺とみなす。初めは元の 6 本が使え、逆向きの辺（薄い線）は使えない。' },
+      { where: '1 回め', title: '使える辺で 0 から 4 への道を探す', to: 'r1:ret3',
+        text: '使える辺をたどって、0 から 4 への道を 1 つ探す。0 → 1 → 2 → 4 が見つかった。道の辺の容量は 2・2・2 で、最小の {d|2} だけ流せる。どの道を選ぶかは、コードの探し方で決まる（場面 4）。' },
+      { where: '1 回め', title: '流すと、容量が減り、逆向きが増える', to: 'r1:gotS',
+        text: '道の 3 本の辺から容量を 2 ずつ引き、それぞれの逆向きの辺に 2 ずつ足す。逆向きの辺の容量が、その辺に流した量になる。流量の合計は {x|2} で、0 → 1・1 → 2・2 → 4 は使えなくなった。' },
+      { where: '2 回め', title: '逆向きの辺 2 → 1 を通る', to: 'r2:ret4',
+        text: '次の道は 0 → 2 → 1 → 3 → 4。2 → 1 は逆向きの辺で、1 回めに足した容量 2 が残っている。最小は 3 → 4 の {d|1}。元の辺だけでは、0 → 2 の先の 2 → 4 が満杯で、流量 2 のまま止まる。' },
+      { where: '2 回め', title: '1 → 2 に流した量が 1 戻る', to: 'r2:gotS',
+        text: '2 → 1 に 1 流すと、逆向きの辺 1 → 2 の容量が 0 から 1 に増える。1 → 2 に流していた 2 のうち 1 を取り消し、その 1 を 1 → 3 → 4 へ回したことになる。流量の合計は {x|3}。' },
+      { where: '3 回め', title: '道が無くなって終わる', to: 'r3:ret0',
+        text: '使える辺をたどっても、0 から行けるのは 0・1・2・3 までで、4 には着かない。道が無いので終わりで、流量の合計 {d|3} が最大流量になる。2 → 4 と 3 → 4 は、容量を使い切っている。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     コードの場面に共通のもの
+     ============================================================ */
+  // for 文の頭の言い方（int i = 0 か ++i と、i < M の判定）
+  const headSay = (name, k, n, go) => (k === 0 && go ? name + ' = 0  → 0 < ' + n + ' は true' : '++' + name + ' で ' + name + ' = ' + k + '  → ' + k + ' < ' + n + ' は ' + go);
+  const bd = (show, o) => Object.assign({ show }, o || {});
+
+  /* ============================================================
+     場面3 グラフを作る（main の入力と addedge。板は main と、Edge・G・addedge の 2 枚）
+     ============================================================ */
+  const LAY3 = {
+    wide: { w: 960, ox: 0, code: [466, 14, 488] },
+    tall: { w: 500, ox: 29, code: [6, 562, 488] }
+  };
+  const el3 = (e) => (e ? e.to + ' (' + e.cap + ', ' + e.rev + ')' : '');
+  function setupBuild(ctx, tall) {
+    const g = ctx.svg, V = {}, L3 = tall ? LAY3.tall : LAY3.wide, ox = L3.ox;
+    V.inp = A.term(g, 14 + ox, 14, 150, 186, '標準入力', { cls: 't-md', fs: 12.5, lh: 22 });
+    V.vars = A.vars(g, 178 + ox, 14, ['N', 'M', 'i', 'u', 'v', 'c', 'fromrev', 'torev'], { cols: 2, cw: 136, nw: 64, gx: 4, h: 30, gy: 6, cls: 't-lg', ncls: 't-md' });
+    V.G = A.grid(g, 72 + ox, 250, N, 3, { w: 120, h: 34, gap: 4, rowNames: GB.map((r, v) => 'G[' + v + ']'), colNames: [0, 1, 2], colTitle: 'G[v] の 0・1・2 番めの要素。中身は to (cap, rev)', cls: 't-lg', hcls: 't-sm t-mid t-mono' });
+    V.say = A.say(g, tall ? 10 : 14, 480, tall ? 480 : 442, 68, 'この行でしたこと', { lines: 2, cls: 't-md' });
+    V.code = A.codes(g, ...L3.code, SRC, { title: 'codes/' + LIST.file('16.1'), cls: 't-lg', lh: 18, bottom: tall ? null : 556, boards: { main: bd([[118, 130]], { headGap: false }), graph: bd([[7, 14], [16, 20], [46, 53]], { headGap: false }) } });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L3.w + ' ' + Math.ceil(L3.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayBuild(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'readNM': return 'cin >> N >> M\n→ N = ' + s.N + ', M = ' + s.M;
+      case 'graph': return 'Graph G(N)\n→ 空の行が N = ' + s.N + ' 本（G[0]〜G[' + (s.N - 1) + ']）';
+      case 'floop': return 'for (int i = 0; i < M; ++i)\n→ ' + headSay('i', ev.i, s.M, true);
+      case 'fexit': return 'for (int i = 0; i < M; ++i)\n→ ' + headSay('i', s.M, s.M, false) + '。ループを出る';
+      case 'readE': return 'cin >> u >> v >> c\n→ u = ' + s.mu + ', v = ' + s.mv + ', c = ' + s.mc;
+      case 'add': return 'G.addedge(u, v, c)\n→ addedge(from = ' + ev.u + ', to = ' + ev.v + ', cap = ' + ev.c + ') を呼ぶ';
+      case 'fromrev': return 'fromrev = list[from].size()\n→ G[' + ev.u + '] は ' + s.fromrev + ' 個なので ' + s.fromrev;
+      case 'torev': return 'torev = list[to].size()\n→ G[' + ev.v + '] は ' + s.torev + ' 個なので ' + s.torev;
+      case 'pushf': return 'list[from].push_back(Edge(torev, from, to, cap))\n→ G[' + ev.u + '][' + (s.G[ev.u].length - 1) + '] に to = ' + ev.v + ', cap = ' + s.G[ev.u][s.G[ev.u].length - 1].cap + ', rev = ' + s.torev;
+      case 'pushr': return 'list[to].push_back(Edge(fromrev, to, from, 0))\n→ G[' + ev.v + '][' + (s.G[ev.v].length - 1) + '] に to = ' + ev.u + ', cap = 0, rev = ' + s.fromrev;
+    }
+    return '';
+  }
+  const vals3 = (s) => ({ N: s.N, M: s.M, i: s.i, u: s.mu, v: s.mv, c: s.mc, fromrev: s.fromrev, torev: s.torev });
+  function drawBuild(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    V.inp.set(C.in).read(s.k, -1);
+    const lit = cur.op === 'readNM' ? [0, 1] : cur.op === 'readE' ? [2 + 3 * cur.i, 3 + 3 * cur.i, 4 + 3 * cur.i] : [];
+    lit.forEach((t) => { const tk = V.inp.tok(t); if (tk) tk.el.setAttribute('class', 't-x t-b'); });
+    // 足した要素と、逆辺を足したときの組の相手を照らす
+    const hot = {};
+    if (cur.op === 'pushf') hot[cur.u + ',' + (c.G[cur.u].length - 1)] = true;
+    if (cur.op === 'pushr') { hot[cur.v + ',' + (c.G[cur.v].length - 1)] = true; hot[cur.u + ',' + c.fromrev] = true; }
+    for (let v = 0; v < N; v++) for (let j = 0; j < 3; j++) {
+      const e = s.G ? s.G[v][j] : null;
+      V.G.val(v, j, el3(e)).mark(v, j, !e ? 'dim' : hot[v + ',' + j] ? 'cur' : '');
+    }
+    V.say.set(sayBuild(cur));
+    const vals = vals3(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(vals3(prev.s), vals, Object.keys(vals)) : []);
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.5, tall: true,
+    steps: [
+      { where: '122〜123 行め', title: '入力を読み、空の行を N 本作る', to: 'graph', per: 1.0,
+        text: '122 行めが N と M を読み、123 行めの `Graph G(N)` が空の行 G[0]〜G[4] を作る。G[v] には、v から出る辺が Edge として並ぶ。Edge は逆辺の位置 rev、両端 from・to、容量 cap を持つ（10〜14 行め）。' },
+      { where: '124〜129・49〜52 行め', title: '辺 0 → 1 を足す', to: 'i0:pushr', per: 0.6,
+        text: '辺 0 → 1（容量 2）では、addedge が両方の行の長さを fromrev・torev に控え、G[0] の末尾に容量 2 の辺、G[1] の末尾に容量 0 の逆辺を足す。どちらの行も空だったので、rev は 0 と 0 になる。' },
+      { where: '2 本め', title: '辺 0 → 2 — rev が変わる', to: 'i1:pushr', per: 0.55,
+        text: '辺 0 → 2 では、G[0] に 1 個あるので fromrev は 1、G[2] は空なので torev は 0。G[0][1] の rev = 0 は G[2][0] を、G[2][0] の rev = 1 は G[0][1] を指す。rev で、お互いの位置が分かる。' },
+      { where: '3〜6 本め', title: '残りの 4 本', to: 'built', per: 0.2,
+        text: '残りの辺も同じで、足すたびに 2 つの要素が組になる。6 本が終わると、G には 12 個の要素が並ぶ。容量 0 で始まる 6 個が逆辺で、使える辺は元の 6 個だけである。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupBuild(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawBuild(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面4・5 コードの場面（solve・fodfs・run_flow。板は 3 枚を同じ位置に重ね、いま実行する行が入っている板を見せる）
+     ============================================================ */
+  const LAYR = {
+    wide: { w: 960, ox: 0, code: [466, 14, 488], say: [14, 486, 442, 68] },
+    tall: { w: 500, ox: 29, code: [6, 562, 488], say: [10, 486, 480, 68] }
+  };
+  const STK_ROWS = ['v', 'f', 'e.to', 'e.cap', 'flow', 'return'], DEPTH = 5;
+  // 呼び出しの表（行 = 変数、列 = 深さ）。e は G[v][ek] を指す参照なので、cap は G から読む
+  function stackCells(s) {
+    const m = STK_ROWS.map(() => Array(DEPTH).fill(''));
+    s.stk.forEach((fr, d) => {
+      const e = fr.ek == null ? null : s.G[fr.v][fr.ek];
+      m[0][d] = fr.v; m[1][d] = D(fr.f); m[2][d] = e ? e.to : ''; m[3][d] = e ? e.cap : ''; m[4][d] = fr.flow == null ? '' : fr.flow; m[5][d] = fr.ret == null ? '' : fr.ret;
+    });
+    return m;
+  }
+  const maxDepth = Math.max(...T.evs.map((e) => e.s.stk.length));
+  if (maxDepth > DEPTH) console.error('[algo] fodfs の呼び出しが ' + maxDepth + ' 段で、表の ' + DEPTH + ' 列を超える');
+  function setupRun(ctx, tall) {
+    const g = ctx.svg, V = {}, L = tall ? LAYR.tall : LAYR.wide, ox = L.ox;
+    V.gr = makeGraph(g, 40 + ox, 36, 1.2, 0.64, { r: 15, cls: 't-md', wcls: 't-sm', tcls: 't-md' }, true);
+    V.seen = A.cells(g, 74 + ox, 200, N, { w: 54, h: 28, gap: 6, name: 'seen', cls: 't-md', ncls: 't-md', idxCls: 't-xs t-dim t-mono' });
+    V.stk = A.grid(g, 74 + ox, 282, STK_ROWS.length, DEPTH, { w: 64, h: 22, gap: 3, rowNames: STK_ROWS, colNames: [0, 1, 2, 3, 4], colTitle: 'fodfs の呼び出し（深さ 0 が最初）', cls: 't-md', hcls: 't-sm t-mid t-mono' });
+    S.text(14 + ox, 446, 'solve の変数', { cls: 't-xs t-dim' }, g);
+    V.vars = A.vars(g, 14 + ox, 452, ['s', 't', 'res', 'flow'], { cols: 4, cw: 104, nw: 44, gx: 4, h: 28, cls: 't-md', ncls: 't-md' });
+    V.say = A.say(g, ...L.say, 'この行でしたこと', { lines: 2, cls: 't-md' });
+    V.code = A.codes(g, ...L.code, SRC, { title: 'codes/' + LIST.file('16.1'), cls: 't-lg', lh: 18, bottom: tall ? null : 556, boards: {
+      solve: bd([[96, 111], [131, 136]], { headGap: false }), fodfs: bd([[65, 75], [80, 94]], { headGap: false, tailGap: false }), flow: bd([[7, 14], [33, 36], [38, 44]], { headGap: false, tailGap: false }) } });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + L.w + ' ' + Math.ceil(L.code[1] + V.code.h + 8));
+    return V;
+  }
+  function sayRun(ev) {
+    const s = ev.s, G = s.G;
+    switch (ev.op) {
+      case 'ff': return 'FordFulkerson ff\n→ ff を作る。seen はまだ空の vector';
+      case 'st': return 'int s = 0, t = N - 1\n→ s = ' + s.sv + ', t = ' + s.tv;
+      case 'callsolve': return 'cout << ff.solve(G, s, t)\n→ solve を呼ぶ';
+      case 'res0': return 'int res = 0\n→ res = 0';
+      case 'wloop': return 'while (true)\n→ ' + ev.r + ' 回めのくり返しに入る';
+      case 'seen0': return 'seen.assign(G.size(), 0)\n→ seen は ' + N + ' 個とも 0';
+      case 'call':
+        if (ev.d < 0) return 'fodfs(G, s, t, INF)\n→ fodfs(G, ' + SV + ', ' + TV + ', INF) を呼ぶ';
+        return 'fodfs(G, e.to, t, min(f, e.cap))\n→ fodfs(G, ' + ev.to + ', ' + TV + ', min(' + D(s.stk[ev.d].f) + ', ' + G[ev.v][ev.k].cap + ')) を呼ぶ';
+      case 'tchk': return 'v == t\n→ ' + ev.v + ' == ' + TV + ' は ' + ev.yes + (ev.yes ? '。f をそのまま返す' : '');
+      case 'seenset': return 'seen[v] = true\n→ seen[' + ev.v + '] = 1';
+      case 'eloop': return 'for (auto &e : G[v])\n→ e は ' + ev.v + ' → ' + G[ev.v][ev.k].to + '（cap = ' + G[ev.v][ev.k].cap + '）';
+      case 'eexit': return 'G[' + ev.v + '] の辺を全部見た\n→ for 文を出る';
+      case 'seenchk': return 'seen[e.to]\n→ seen[' + ev.to + '] は ' + s.seen[ev.to] + (ev.yes ? '。continue で次の辺へ' : '。進む');
+      case 'capchk': return 'e.cap == 0\n→ ' + ev.cap + ' == 0 は ' + ev.yes + (ev.yes ? '。continue で次の辺へ' : '。進む');
+      case 'got': return (ev.d < 0 ? 'int flow = fodfs(G, s, t, INF)' : 'int flow = fodfs(…)') + '\n→ 戻り値 ' + ev.flow + ' が flow になる';
+      case 'flowchk': return 'flow == 0\n→ ' + ev.flow + ' == 0 は ' + ev.yes + (ev.yes ? '。continue で次の辺へ' : '。続ける');
+      case 'runflow': return 'G.run_flow(e, flow)\n→ 辺 ' + ev.v + ' → ' + G[ev.v][ev.k].to + ' に ' + ev.flow + ' を流す';
+      case 'rf1': return 'e.cap -= f\n→ ' + ev.v + ' → ' + G[ev.v][ev.k].to + ' の cap は ' + (G[ev.v][ev.k].cap + ev.flow) + ' - ' + ev.flow + ' = ' + G[ev.v][ev.k].cap;
+      case 'redge': { const e = G[ev.v][ev.k]; return 'redge(e)\n→ G[e.to][e.rev] = G[' + e.to + '][' + e.rev + ']（辺 ' + e.to + ' → ' + ev.v + '）'; }
+      case 'rf2': { const e = G[ev.v][ev.k], r = G[e.to][e.rev]; return 'redge(e).cap += f\n→ ' + e.to + ' → ' + ev.v + ' の cap は ' + (r.cap - ev.flow) + ' + ' + ev.flow + ' = ' + r.cap; }
+      case 'ret': return ev.atT ? 'return f\n→ f = ' + ev.val + ' を返す' : ev.zero ? 'return 0\n→ 道が見つからなかったので 0 を返す' : 'return flow\n→ ' + ev.val + ' を返す';
+      case 'chk0': return 'flow == 0\n→ ' + ev.flow + ' == 0 は ' + ev.yes + (ev.yes ? '。return res へ' : '。続ける');
+      case 'sret': return 'return res\n→ res = ' + ev.res + ' を返す';
+      case 'acc': return 'res += flow\n→ res = ' + (s.res - ev.flow) + ' + ' + ev.flow + ' = ' + s.res;
+      case 'out': return 'cout << ff.solve(…) << endl\n→ ' + s.res + ' を出す';
+    }
+    return '';
+  }
+  // 調べている辺を持つ事象（見ている頂点 v と、G[v] の中の位置 k）
+  const CAND = ['eloop', 'seenchk', 'capchk', 'call', 'got', 'flowchk', 'runflow', 'rf1', 'redge', 'rf2'];
+  const vals4 = (s) => ({ s: s.sv, t: s.tv, res: s.res, flow: s.sflow });
+  function drawRun(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    // 辺の印: 道（呼び出しの列が持つ辺）は濃く、調べる辺と run_flow の組は照らし、容量 0 は薄く
+    const K = {};
+    c.stk.forEach((fr) => { if (fr.ek != null) K[RIX[fr.v][fr.ek]] = 'done'; });
+    if (CAND.indexOf(cur.op) >= 0 && cur.d >= 0) K[RIX[cur.v][cur.k]] = 'cur';
+    if (c.rf && c.rf.st >= 2) { const e = c.G[c.rf.u][c.rf.k]; K[RIX[e.to][e.rev]] = 'cur'; }
+    const top = c.stk.length ? c.stk[c.stk.length - 1].v : -1;
+    const cut = (cur.op === 'chk0' && cur.yes) || cur.op === 'sret' || cur.op === 'out';
+    V.gr.paint({
+      node: (v) => (cut && s.seen && s.seen[v] ? 'hit' : v === top ? 'cur' : s.seen && s.seen[v] ? 'done' : ''),
+      edge: (i) => K[i] || (capOf(s.G, i) === 0 ? 'dim' : ''),
+      w: (i) => capOf(s.G, i)
+    });
+    // seen（solve が毎回 0 に戻す）
+    const chg = (a, b, i) => s === c && cur !== prev && (!b || a[i] !== b[i]);
+    V.seen.vals(s.seen || Array(N).fill(null));
+    for (let v = 0; v < N; v++) V.seen.mark(v, s.seen && chg(s.seen, prev.s.seen, v) ? 'cur' : '');
+    // fodfs の呼び出しの表
+    const mc = stackCells(s), mp = stackCells(prev.s);
+    for (let r = 0; r < STK_ROWS.length; r++) for (let d = 0; d < DEPTH; d++) {
+      V.stk.val(r, d, mc[r][d]);
+      V.stk.mark(r, d, r === 5 && mc[r][d] !== '' ? 'hit' : mc[r][d] !== '' && s === c && cur !== prev && mc[r][d] !== mp[r][d] ? 'cur' : '');
+    }
+    V.say.set(sayRun(cur));
+    const vals = vals4(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(vals4(prev.s), vals, Object.keys(vals)) : []);
+  }
+  const s4 = A.scene({
+    trace: T, per: 0.4, tall: true,
+    steps: [
+      { where: '133〜135・99〜104 行め', title: 'solve が fodfs を呼ぶ', from: 'ff', to: 'r1:call0', per: 0.7,
+        text: 'main が s = 0、t = 4 を決めて solve を呼ぶ。solve は res = 0 にして、102 行めの while で 1 回めに入り、seen を全部 0 にして、104 行めで fodfs(G, 0, 4, INF) を呼ぶ。INF は 57 行めの 1 << 30。' },
+      { where: '67〜80 行め', title: '0 から 1 へ進む', to: 'r1:call1', per: 0.6,
+        text: 'fodfs は、67 行めで v が t かを調べ、違えば 70 行めで seen[v] を 1 にして、G[v] の辺を順に見る。0 から出る最初の辺は 1 への容量 2 で、seen でも容量 0 でもないので、min(INF, 2) = 2 を f にして呼ぶ。' },
+      { where: '72 行め', title: '戻る辺は seen で飛ばす', to: 'r1:call2', per: 0.5,
+        text: '1 から 0 への辺は、0 が seen なので 72 行めで飛ばす。2 への辺は容量 2 で、f = min(2, 2) = 2 で呼ぶ。深さ優先なので、行き止まりになるまで先へ進み、戻ってから残りの辺を試す。' },
+      { where: '67 行め', title: 't に着いて f を返す', to: 'r1:ret3', per: 0.4,
+        text: '2 から 0・1 への辺は、行き先が seen なので飛ばす。4 への辺（容量 2）に進み、4 では 67 行めの v == t が true になって、f = 2 を返す。呼び出しは 0 → 1 → 2 → 4 の 4 段になった。' },
+      { where: '80〜89・42〜43 行め', title: '戻りながら流す', to: 'r1:ret0', per: 0.4,
+        text: '4 から戻った fodfs は、返った flow が 0 でなければ、86 行めの run_flow で辺 e に flow を流す。e の cap を 2 減らし、redge(e) = G[e.to][e.rev] の cap を 2 増やす。2 → 4、1 → 2、0 → 1 の順に流す。' },
+      { where: '104〜110 行め', title: 'res に足して、次のくり返しへ', to: 'r1:acc', per: 0.8,
+        text: '0 の fodfs が 2 を返し、solve は 107 行めで flow == 0 でないと確かめ、110 行めで res を 2 にする。道の 0 → 1・1 → 2・2 → 4 は、すべて容量 0 になった。while に戻り、2 回めに入る。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupRun(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawRun(ctx.state.V, cur, prev, f); }
+  });
+  const s5 = A.scene({
+    trace: T, per: 0.3, tall: true,
+    steps: [
+      { where: '102〜104・75 行め', title: '2 回め — 容量 0 の辺は飛ばす', from: T.tags['r1:acc'] + 1, to: 'r2:call1', per: 0.45,
+        text: 'seen を全部 0 に戻し、また fodfs を 0 から呼ぶ。0 から 1 への辺は、1 回めで容量が 0 になったので、75 行めで飛ばす。2 への辺は容量 3 が残っていて、min(INF, 3) = 3 を f にして呼ぶ。' },
+      { where: '72〜80 行め', title: '逆辺 2 → 1 を通る', to: 'r2:ret4', per: 0.3,
+        text: '2 から 1 への辺は逆辺で、1 回めに足した容量 2 が残っている。1 から 2 への辺は 2 が seen なので飛ばし、3 へ進む。3 → 4 の容量が 1 なので f は 1 に下がり、4 に着いて 1 を返す。呼び出しは 5 段になる。' },
+      { where: '86・42〜43 行め', title: '戻りながら流す — 1 → 2 が 1 戻る', to: 'r2:acc', per: 0.25,
+        text: '戻りながら、3 → 4、1 → 3、2 → 1、0 → 2 に 1 ずつ流す。2 → 1 は逆辺なので、その cap が 2 から 1 に減り、組の元の辺 1 → 2 の cap が 0 から 1 に増える。res は 2 + 1 = 3 になる。' },
+      { where: '3 回め', title: '3 回め — 3 → 4 で行き止まり', to: 'r3:ret3', per: 0.27,
+        text: '3 回めも 0 → 2 → 1 → 3 と進む。3 から 1 への辺は seen、4 への辺は 2 回めで容量 0 になっていて、どちらも飛ばされる。辺を見終わり、93 行めの return 0 で、道が無かったと返す。' },
+      { where: '83・93 行め', title: '戻ると、全部の辺が 0 を返す', to: 'r3:ret0', per: 0.3,
+        text: '戻った先は、flow が 0 なので 83 行めで次の辺へ進む。残る辺は、容量 0 で飛ばされるか、もう無い。1・2・0 の順に、どの fodfs も 93 行めで 0 を返す。' },
+      { where: '107・135 行め', title: '0 が返ったら res を返す', to: 'out', per: 0.8,
+        text: 'solve は、返った flow が 0 なので 107 行めで res = 3 を返し、main の 135 行めが 3 を出す。このときの seen は 0・1・2・3 で、そこから出る元の辺 2 → 4 と 3 → 4 は流しきっている。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupRun(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawRun(ctx.state.V, cur, prev, f); }
+  });
+
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>

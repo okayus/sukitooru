@@ -168,7 +168,7 @@
   <div class="tbl-wrap a-tbl">
     <table class="gloss">
       <tbody>
-        <tr><th><i class="sw d"></i>ベルマン・フォード法</th><td>全部の辺で緩和する周を、更新が無くなるまで（多くて N 回）くり返し、始点からの最短距離を求める方法。辺の重みが負でもよい点が、<a href="dijkstra.html">ダイクストラ法</a>と違う。</td></tr>
+        <tr><th><i class="sw d"></i>ベルマン・フォード法</th><td>全部の辺で緩和する周を、更新が無くなるまで（多くて N 回）くり返し、始点からの最短距離を求める方法。辺の重みが負でもよい点が、<a href="dijkstra.html">ダイクストラ法</a>と違う。全部の頂点の組の最短距離は、<a href="floyd-warshall.html">フロイド・ワーシャル法</a>で一度に求める。</td></tr>
         <tr><th>緩和</th><td>辺 u → v（重み w）を使い、dist[u] + w が dist[v] より小さければ dist[v] を書き換える操作。code 14.1 の chmin。</td></tr>
         <tr><th>dist</th><td>始点からの距離の、いまの値を頂点ごとに持つ配列。始点だけ 0、ほかは INF から始まり、緩和のたびに下がる。</td></tr>
         <tr><th>最短距離</th><td>始点からその頂点までの道のうち、辺の重みの和が最小のものの和。</td></tr>

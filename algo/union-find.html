@@ -168,7 +168,7 @@
   <div class="tbl-wrap a-tbl">
     <table class="gloss">
       <tbody>
-        <tr><th><i class="sw d"></i>Union-Find</th><td>頂点をグループに分けて持ち、グループの併合と、同じグループかの判定を行うデータ構造。素集合データ構造ともいう。</td></tr>
+        <tr><th><i class="sw d"></i>Union-Find</th><td>頂点をグループに分けて持ち、グループの併合と、同じグループかの判定を行うデータ構造。素集合データ構造ともいう。<a href="kruskal.html">クラスカル法</a>は、辺が閉路を作るかの判定に使う。</td></tr>
         <tr><th>根</th><td>木の親を持たない頂点で、par が -1。グループの代表になる。root(x) が x の根を返す。</td></tr>
         <tr><th>par・siz</th><td>par[x] は x の親（根なら -1）。siz[x] は、x が根のときの木の頂点数。根でない x の値は使わない。</td></tr>
         <tr><th>unite・issame</th><td>unite(x, y) は 2 つのグループを併合する。issame(x, y) は同じグループかを bool で返し、cout では 1 か 0 になる。</td></tr>

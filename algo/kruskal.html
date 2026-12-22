@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<title>クラスカル法 — アルゴリズム — 透き通る</title>
+<meta name="description" content="6 頂点 9 辺の重み付きグラフで、辺を重みの小さい順に見て閉路を作らないものだけを選ぶクラスカル法を、手の操作と本のコード（code 15.1）の 1 行ずつの実行で見る。">
+<meta property="og:title" content="クラスカル法 — アルゴリズム — 透き通る">
+<meta property="og:description" content="辺を重みの小さい順に見て、閉路を作らないものだけを選ぶクラスカル法を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="透き通る">
+<meta property="og:image" content="https://sukitooru.shiraoka.workers.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="透き通る — 電子から画素まで。本編の 6 部の層を 1 本の道が通り抜ける図">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/engine.js"></script>
+<script src="../assets/algo-list.js"></script>
+<script src="../assets/algo.js"></script>
+</head>
+<body>
+<div class="app">
+<main class="scenes">
+
+<!-- ================= 表紙 ================= -->
+<section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
+  <div class="a-main">
+    <p class="eyebrow" data-algo></p>
+    <h1 id="h-s0">クラスカル法</h1>
+    <p class="standfirst">全頂点をつなぐ辺の選び方のうち、重みの和が最小のもの（最小全域木）は、辺を重みの小さい順に見て、閉路を作らない辺だけを選べば求まる。この方法がクラスカル法である。このページでは、6 頂点 9 辺の例で、手で辺を選ぶ手順と、本の code 15.1 が Union-Find で閉路を判定しながら選ぶ様子を 1 行ずつ見る。Union-Find の中身は、<a href="union-find.html">Union-Find のページ</a>で追える。</p>
+    <p class="legend" data-auto></p>
+    <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
+  </div>
+  <nav class="toc a-toc" aria-labelledby="h-toc">
+    <h2 id="h-toc">構成</h2>
+    <ol>
+      <li><a href="#s1" data-go="1"><span class="n">1</span>入力と出力</a><p>6 頂点 9 辺の重み付きグラフを読み、選んだ辺の重みの和の最小値を出す。</p></li>
+      <li><a href="#s2" data-go="2"><span class="n">2</span>手で解く</a><p>辺を軽い順に並べ、別のグループどうしをつなぐ辺だけを選ぶ。</p></li>
+      <li><a href="#s3" data-go="3"><span class="n">3</span>辺を並べる</a><p>code 15.1 の 51〜64 行め。辺を読み、sort で重みの小さい順にする。</p></li>
+      <li><a href="#s4" data-go="4"><span class="n">4</span>辺を選ぶ</a><p>66〜82 行め。issame で閉路を判定し、unite でグループをつなぐ。</p></li>
+      <li><a href="#s5" data-go="5"><span class="n">5</span>まとめ</a><p>要点と用語。</p></li>
+    </ol>
+  </nav>
+  <footer class="cover-foot a-foot">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+    <p class="al-src">コードは、大槻兼資『問題解決力を鍛える!アルゴリズムとデータ構造』（講談社）のサンプルコード（<a href="https://github.com/drken1215/book_algorithm_solution">drken1215/book_algorithm_solution</a>、CC0）をそのまま載せた。行番号は元のファイルのもので、字下げだけ 4 字を 2 字に詰め、板に収まらない行は折り返した。長いので、見せる行の違う板に分けて切り替える。例の入力はこのページで選び、出力は g++ 15.2 でコンパイルした本のコードで確かめた。説明はこのページで書いたもので、本の文章は使っていない。</p>
+  </footer>
+</section>
+
+<!-- ================= 1 入力と出力 ================= -->
+<section class="scene sc-anim" id="s1" data-tab="入力と出力" aria-labelledby="h-s1">
+  <header class="sh a-sh">
+    <h2 id="h-s1"><span class="n">1</span>入力と出力 — グラフを読み、重みの和を出す</h2>
+    <p class="sh-meta"><span class="chip">N = 6</span><span class="chip">M = 9</span><span class="chip">重みの和を 1 行</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">重み付きの無向グラフから、全頂点をつなぐ辺を選ぶ。選んだ辺の重みの和が最小になる選び方（最小全域木）の、その和を求める。本のコードは、グラフを標準入力から読み、和を 1 行出す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">N 個の頂点を N − 1 本の辺でつなげば、閉路は残らない（木になる）。この例の 9 本から 5 本を選んで全頂点をつなぐ選び方は 55 通りあり、全部の和を調べた最小が 12 である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="標準入力の 10 行と、6 頂点 9 辺の重み付きの無向グラフ、標準出力。入力を 1 行読むごとに辺が 1 本増え、最後に選んだ 5 本の辺と重みの和が示される"></svg></div>
+    <figcaption>図1　入力の行を読むたびに、グラフの辺が 1 本増える。辺のそばの数字が重み w。選んだ辺の重みの和を、標準出力に 1 行出す。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 2 手で解く ================= -->
+<section class="scene sc-anim" id="s2" data-tab="手で解く" aria-labelledby="h-s2">
+  <header class="sh a-sh">
+    <h2 id="h-s2"><span class="n">2</span>手で解く — 軽い辺から、別のグループをつなぐ</h2>
+    <p class="sh-meta"><span class="chip">重みの小さい順</span><span class="chip">別のグループなら選ぶ</span><span class="chip">選ぶのは N − 1 本</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">コードの前に、同じ入力を手で解く。辺を重みの小さい順に並べ、頂点を「つながっているグループ」に分けておき、順に辺を見て、両端が別のグループなら選んで 1 つにする。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">軽い順に見るので、選ぶ辺は、両端の一方のグループと、その外側をつなぐ辺のうち最も軽い。そういう辺は最小全域木に入れてよい、という性質があるので、選んだ辺の重みの和が最小になる（証明は省く）。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="重みの小さい順に並んだ 9 本の辺の表と、6 頂点のグラフ。見ている辺を照らし、選んだ辺は太い線、捨てた辺は薄い線にする。頂点のグループと、選んだ辺の数、重みの和も示される"></svg></div>
+    <figcaption>図2　表の 1 列が辺 1 本（w は重み、u と v は両端）。見ている辺を照らし、選べば太い線に、捨てれば薄い線にする。グループは、辺でつながった頂点の集まり。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 3 辺を並べる ================= -->
+<section class="scene sc-anim" id="s3" data-tab="辺を並べる" aria-labelledby="h-s3">
+  <header class="sh a-sh">
+    <h2 id="h-s3"><span class="n">3</span>辺を並べる — code 15.1 の 51〜64 行め</h2>
+    <p class="sh-meta"><span class="chip">code 15.1</span><span class="chip">Edge = pair</span><span class="chip">sort</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">手で行った「重みの小さい順に並べる」までが、code 15.1 の main の前半である。辺を、重み w を先頭にした組 Edge に入れて読み込み、sort で並べ替える。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">重みが等しい辺の並べ方は、重み 2 の 3 本と重み 4 の 2 本で 3! × 2! = 12 通りある。全部試すと、重みの和は 12 のままで、選ぶ辺は (1, 3) と (2, 3) のどちらかだけが変わった。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 15.1 の 49〜64 行めと、標準入力の 10 行、変数の表、辺の箱の表（1 列が 1 本で、行は w・u・v）、その行でしたことの説明。sort で辺の列が重みの小さい順に入れ替わる"></svg></div>
+    <figcaption>図3　本の code 15.1（49〜64 行め。それ以外は省いた）と、その行を実行した後の変数と辺の箱。表の 1 列が edges の 1 要素で、sort の行で列が入れ替わる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 4 辺を選ぶ ================= -->
+<section class="scene sc-anim" id="s4" data-tab="辺を選ぶ" aria-labelledby="h-s4">
+  <header class="sh a-sh">
+    <h2 id="h-s4"><span class="n">4</span>辺を選ぶ — code 15.1 の 66〜82 行め</h2>
+    <p class="sh-meta"><span class="chip">code 15.1</span><span class="chip">issame・unite</span><span class="chip">res</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">並べた辺を for 文で順に見る。75 行めの issame が両端のグループが同じかを調べ、別なら 78 行めで重みを res に足し、79 行めの unite でグループをつなぐ。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">UnionFind（7〜46 行め）は、<a href="union-find.html">Union-Find のページ</a>の code 11.3 と同じで、43〜45 行めの size は main から呼ばれない。root の再帰と経路圧縮の動きは、そのページで追える。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="code 15.1 の main（66〜82 行め）と UnionFind（7〜22 行め、24〜40 行め）。照らす行に合わせて板が切り替わる。並んだ辺の表、6 頂点のグラフ、Union-Find の森、変数の表、その行でしたことの説明"></svg></div>
+    <figcaption>図4　辺の表・グラフ・森は、その行を実行した後の姿。照らす行に合わせて、コードの板が main（66〜82 行め）と UnionFind（7〜22 行め、24〜40 行め）に切り替わる。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 5 まとめ ================= -->
+<section class="scene sc-wrap" id="s5" data-tab="まとめ" aria-labelledby="h-s5">
+  <header class="sh a-sh">
+    <h2 id="h-s5"><span class="n">5</span>まとめ — 軽い順に見て、閉路を作らない辺を選ぶ</h2>
+  </header>
+  <div class="prose a-text">
+    <ol class="keypoints">
+      <li>クラスカル法は、辺を重みの小さい順に並べ、順に見て、両端が別のグループなら選び、同じグループなら捨てる。選んだ辺の重みの和が最小になる（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>辺は、重み w を先頭にした組 Edge に入れ、sort で重みの小さい順に並べる。w が等しい辺は、u、v の小さい順になる（<a class="xref" href="#s3" data-go="3">3</a>）。</li>
+      <li>「同じグループか」の判定と併合は Union-Find に任せる。issame が true の辺は閉路を作るので捨て、false なら重みを res に足して、unite でグループをつなぐ（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>軽い順に見るので、選ぶ辺は、両端の一方のグループとその外側をつなぐ辺のうち最も軽い。そのような辺は最小全域木に入れてよい、という性質が、この選び方の根拠である（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
+      <li>全頂点がつながると、選んだ辺は N − 1 本になる。このコードは途中で抜けず、最後の辺まで調べる（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>手間は、sort の O(M log M) で決まる。ループは辺ごとに Union-Find の操作を行い、1 回の手間はならして O(α(N)) と知られている（<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+    </ol>
+  </div>
+  <div class="tbl-wrap a-tbl">
+    <table class="gloss">
+      <tbody>
+        <tr><th><i class="sw d"></i>最小全域木</th><td>全頂点をつなぐ辺の選び方のうち、選んだ辺の重みの和が最小のもの。閉路の無い木になる。</td></tr>
+        <tr><th>木</th><td>閉路が無く、全体がつながったグラフ。N 頂点なら、辺はちょうど N − 1 本。</td></tr>
+        <tr><th>閉路</th><td>辺をたどって、同じ頂点に戻ってくる道。例では、(1, 2)・(1, 3)・(2, 3) の三角形。</td></tr>
+        <tr><th>グループ</th><td>選んだ辺でたどって行き来できる頂点の集まり（連結成分）。Union-Find では 1 本の木になる。</td></tr>
+        <tr><th>Edge</th><td>辺を {w, {u, v}} の組で表す型（49 行め）。w が先頭なので、sort が重みの順に並べる。</td></tr>
+        <tr><th>Union-Find</th><td>グループの判定（issame）と併合（unite）を行うデータ構造。<a href="union-find.html">Union-Find のページ</a>で詳しく見る。</td></tr>
+        <tr><th>経路圧縮</th><td>root が通った頂点の親を、根につなぎ直す工夫。例では 5 の親が 4 から 1 になった。</td></tr>
+        <tr><th>O(M log M)</th><td>手間が M log M に比例して増えること。M は辺の数で、sort の手間がこれにあたる。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="a-after">
+    <nav class="chnav" data-algo-nav aria-label="ページの移動"></nav>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- 本のコード（tools/algocheck.mjs --write がリポジトリのファイルで埋める） -->
+<script type="text/plain" id="src-15-1" data-code="15.1">
+#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+// Union-Find
+struct UnionFind {
+    vector<int> par, siz;
+
+    // 初期化
+    UnionFind(int n) : par(n, -1) , siz(n, 1) { }
+    
+    // 根を求める
+    int root(int x) {
+        if (par[x] == -1) return x; // x が根の場合は x を返す
+        else return par[x] = root(par[x]);
+    }
+
+    // x と y が同じグループに属するかどうか (根が一致するかどうか)
+    bool issame(int x, int y) {
+        return root(x) == root(y);
+    }
+
+    // x を含むグループと y を含むグループとを併合する
+    bool unite(int x, int y) {
+        // x, y をそれぞれ根まで移動する
+        x = root(x);
+        y = root(y);
+
+        // すでに同じグループのときは何もしない
+        if (x == y) return false; 
+
+        // union by size (y 側のサイズが小さくなるようにする)
+        if (siz[x] < siz[y]) swap(x, y);
+
+        // y を x の子とする
+        par[y] = x;
+        siz[x] += siz[y];
+        return true;
+    }
+
+    // x を含むグループのサイズ
+    int size(int x) {
+        return siz[root(x)];
+    }
+};
+
+// 辺 e = (u, v) を {w(e), {u, v}} で表す
+using Edge = pair<int, pair<int,int>>;
+
+int main() {
+    // 入力
+    int N, M; // 頂点数と辺数
+    cin >> N >> M;
+    vector<Edge> edges(M); // 辺集合
+    for (int i = 0; i < M; ++i) {
+        int u, v, w; // w は重み
+        cin >> u >> v >> w;
+        edges[i] = Edge(w, make_pair(u, v));
+    }
+
+    // 各辺を，辺の重みが小さい順にソートする
+    // pair はデフォルトで (第一要素, 第二要素) の辞書順比較
+    sort(edges.begin(), edges.end());
+
+    // クラスカル法
+    long long res = 0;
+    UnionFind uf(N);
+    for (int i = 0; i < M; ++i) {
+        int w = edges[i].first;
+        int u = edges[i].second.first;
+        int v = edges[i].second.second;
+
+        // 辺 (u, v) の追加によってサイクルが形成されるときは追加しない
+        if (uf.issame(u, v)) continue;
+
+        // 辺 (u, v) を追加する
+        res += w;
+        uf.unite(u, v);
+    }
+    cout << res << endl;
+}
+</script>
+<!-- 例（out は本のコードの標準出力そのまま） -->
+<script type="application/json" id="algo-cases">
+[
+  { "id": "15.1", "code": "15.1", "in": "6 9\n0 1 5\n0 2 4\n1 2 1\n1 3 2\n2 3 2\n3 4 3\n2 4 6\n4 5 2\n3 5 4\n", "out": "12\n" }
+]
+</script>
+
+<script>
+(() => {
+  const A = window.YT_ALGO, S = YT.svg, U = YT.util, LIST = window.YT_ALGO_LIST;
+  const SRC = A.src('src-15-1');
+  const CASE = A.caseOf('15.1');
+
+  /* ============================================================
+     本のコードと例から読む値（行番号・辺・頂点の数）
+     ============================================================ */
+  // 行番号は正規表現で確かめる（コードが変わったら、図が違う行を照らす前に console.error で分かる）
+  const LN = (n, re) => { if (!re.test(SRC.lines[n - 1] || '')) console.error('[algo] code 15.1 の ' + n + ' 行めが ' + re + ' に合わない'); return n; };
+  const L = {
+    ctor: LN(11, /UnionFind\(int n\)/),
+    rcall: LN(16, /par\[x\] = root\(par\[x\]\)/),
+    same: LN(21, /root\(x\) == root\(y\)/),
+    ux: LN(27, /x = root\(x\)/), uy: LN(28, /y = root\(y\)/), usame: LN(31, /if \(x == y\) return false/),
+    usz: LN(34, /siz\[x\] < siz\[y\]/), link: LN(37, /par\[y\] = x/), siz: LN(38, /siz\[x\] \+= siz\[y\]/), uret: LN(39, /return true/),
+    decl: LN(53, /int N, M/), cin: LN(54, /cin >> N >> M/), alloc: LN(55, /vector<Edge> edges\(M\)/), for1: LN(56, /for \(int i = 0; i < M; \+\+i\)/),
+    decl2: LN(57, /int u, v, w/), cin2: LN(58, /cin >> u >> v >> w/), store: LN(59, /edges\[i\] = Edge\(w, make_pair\(u, v\)\)/),
+    sort: LN(64, /sort\(edges\.begin\(\), edges\.end\(\)\)/),
+    res0: LN(67, /long long res = 0/), mk: LN(68, /UnionFind uf\(N\)/), for2: LN(69, /for \(int i = 0; i < M; \+\+i\)/),
+    gw: LN(70, /int w = edges\[i\]\.first/), gu: LN(71, /int u = edges\[i\]\.second\.first/), gv: LN(72, /int v = edges\[i\]\.second\.second/),
+    cond: LN(75, /if \(uf\.issame\(u, v\)\) continue/), add: LN(78, /res \+= w/), unite: LN(79, /uf\.unite\(u, v\)/), out: LN(81, /cout << res/)
+  };
+  const IN = A.cin(CASE.in);
+  const N0 = Number(IN.toks[0]), M0 = Number(IN.toks[1]);
+  const EDGES = [];   // 入力の順の辺 [u, v, w]
+  for (let j = 0; j < M0; j++) EDGES.push(IN.toks.slice(2 + 3 * j, 5 + 3 * j).map(Number));
+  if (N0 !== 6) console.error('[algo] 図の頂点の位置は 6 頂点の帯の形に決めてある');
+  const edgeIdx = (u, v) => EDGES.findIndex((e) => (e[0] === u && e[1] === v) || (e[0] === v && e[1] === u));
+
+  /* ============================================================
+     追跡: main（51〜82 行め）と UnionFind の root・issame・unite を 1 行ずつ写したもの
+     状態: k 読んだ語の数、N・M、edges 辺の箱（{ id, w, u, v }。id は読んだ順。sort で並び替わる）、st 辺ごとの採否（図の印。'hit' 選んだ・'dim' 捨てた）、
+           i・u・v・w main のループの変数、res、par・siz UnionFind、fn どの関数の中か（main・issame・unite）、x・y 関数の引数、rx・ry issame の root の値、
+           ret 関数の戻り値、cmp いまの比べ、out 標準出力
+     事象の印: path root をたどった道（たどる前の par で）、chg 経路圧縮で書き換わった親（[頂点, 前, 後]）
+     ============================================================ */
+  const cmpEdge = (a, b) => a.w - b.w || a.u - b.u || a.v - b.v;   // pair の辞書順（w、u、v の順）
+  const pathOf = (par, x) => { const r = [x]; while (par[x] !== -1) { x = par[x]; r.push(x); } return r; };
+  function run(c) {
+    const io = A.cin(c.in);
+    const T = A.trace({ k: 0, N: null, M: null, edges: [], st: [], i: null, u: null, v: null, w: null, res: null, par: [], siz: [], fn: 'main', x: null, y: null, rx: null, ry: null, ret: null, cmp: null, out: '' });
+    // root(z) を呼ぶ。経路圧縮で親が変わるなら、16 行めの事象を積む（root の再帰そのものは、Union-Find のページで追う）
+    const callRoot = (z) => {
+      const path = pathOf(T.s.par, z), r = path[path.length - 1];
+      const chg = path.slice(0, -1).filter((q) => T.s.par[q] !== r).map((q) => [q, T.s.par[q], r]);
+      if (chg.length) T.ev(L.rcall, (s) => { chg.forEach(([q, , rr]) => { s.par[q] = rr; }); }, { op: 'compress', chg, path });
+      return { r, path };
+    };
+    // 入力（53〜60 行め）
+    T.ev(L.decl, null, { op: 'decl' });
+    T.ev(L.cin, (s) => { s.N = io.int(); s.k = io.k; }, { op: 'read', to: 'N', tok: 0 });
+    T.ev(L.cin, (s) => { s.M = io.int(); s.k = io.k; }, { op: 'read', to: 'M', tok: 1 });
+    T.ev(L.alloc, (s) => { s.edges = new Array(s.M).fill(null); s.st = new Array(s.M).fill(null); }, { op: 'alloc' }); T.tag('alloc');
+    for (let i = 0; i < T.s.M; i++) {
+      T.ev(L.for1, (s) => { s.i = i; s.u = s.v = s.w = null; }, { op: 'rloop', e: i });
+      T.ev(L.decl2, null, { op: 'rdecl', e: i });
+      ['u', 'v', 'w'].forEach((nm) => T.ev(L.cin2, (s) => { s[nm] = io.int(); s.k = io.k; }, { op: 'read', to: nm, tok: io.k, e: i }));
+      T.ev(L.store, (s) => { s.edges[i] = { id: i, w: s.w, u: s.u, v: s.v }; }, { op: 'store', e: i }); T.tag('e' + i);
+    }
+    T.ev(L.for1, (s) => { s.i = null; s.u = s.v = s.w = null; }, { op: 'rexit' }); T.tag('read');
+    // 64 行め: sort
+    T.ev(L.sort, (s) => { s.edges = s.edges.slice().sort(cmpEdge); }, { op: 'sort' }); T.tag('sort');
+    // 66〜82 行め: クラスカル法
+    T.ev(L.res0, (s) => { s.res = 0; }, { op: 'res0' }); T.tag('res0');
+    T.ev(L.mk, null, { op: 'mk' });
+    T.ev(L.ctor, (s) => { s.par = new Array(s.N).fill(-1); s.siz = new Array(s.N).fill(1); }, { op: 'ctor' }); T.tag('init');
+    for (let i = 0; i < T.s.M; i++) {
+      const e = T.s.edges[i], k = 'i' + i;
+      T.ev(L.for2, (s) => { s.i = i; s.w = s.u = s.v = null; }, { op: 'loop', e: i });
+      T.ev(L.gw, (s) => { s.w = e.w; }, { op: 'gw', e: i });
+      T.ev(L.gu, (s) => { s.u = e.u; }, { op: 'gu', e: i });
+      T.ev(L.gv, (s) => { s.v = e.v; }, { op: 'gv', e: i }); T.tag(k + ':look');
+      // 75 行め: if (uf.issame(u, v)) continue;
+      T.ev(L.cond, (s) => { s.fn = 'issame'; s.x = e.u; s.y = e.v; s.rx = s.ry = null; s.ret = null; s.cmp = null; }, { op: 'scall', e: i });
+      const X = callRoot(e.u);
+      T.ev(L.same, (s) => { s.rx = X.r; }, { op: 'srx', e: i, path: X.path, r: X.r });
+      const Y = callRoot(e.v);
+      T.ev(L.same, (s) => { s.ry = Y.r; }, { op: 'sry', e: i, path: Y.path, r: Y.r });
+      const same = X.r === Y.r;
+      T.ev(L.same, (s) => { s.ret = same; s.cmp = ['==', same]; }, { op: 'sret', e: i, same });
+      T.ev(L.cond, (s) => { s.fn = 'main'; s.x = s.y = s.rx = s.ry = null; s.ret = null; s.cmp = null; if (same) s.st[i] = 'dim'; }, { op: 'cond', e: i, same });
+      if (same) { T.tag(k + ':end'); continue; }
+      // 78〜79 行め: res += w; uf.unite(u, v);
+      T.ev(L.add, (s) => { s.res += e.w; s.st[i] = 'hit'; }, { op: 'add', e: i });
+      T.ev(L.unite, (s) => { s.fn = 'unite'; s.x = e.u; s.y = e.v; s.rx = s.ry = null; }, { op: 'ucall', e: i });
+      const P = callRoot(e.u);
+      T.ev(L.ux, (s) => { s.x = P.r; }, { op: 'ux', e: i, path: P.path, r: P.r });
+      const Q = callRoot(e.v);
+      T.ev(L.uy, (s) => { s.y = Q.r; }, { op: 'uy', e: i, path: Q.path, r: Q.r });
+      let x = P.r, y = Q.r;
+      if (x === y) console.error('[algo] unite の 31 行めが true になる（main が先に issame で確かめているので起きないはず）');
+      T.ev(L.usame, (s) => { s.cmp = ['==', false]; }, { op: 'usame' });
+      const sw = T.s.siz[x] < T.s.siz[y];
+      T.ev(L.usz, (s) => { s.cmp = ['<', sw]; }, { op: 'usz', sw, sx: T.s.siz[x], sy: T.s.siz[y] });
+      if (sw) { T.ev(L.usz, (s) => { const t = s.x; s.x = s.y; s.y = t; }, { op: 'uswap' }); [x, y] = [y, x]; }
+      T.ev(L.link, (s) => { s.par[y] = x; }, { op: 'ulink', cx: x, cy: y });
+      T.ev(L.siz, (s) => { s.siz[x] += s.siz[y]; }, { op: 'usiz', cx: x, cy: y });
+      T.ev(L.uret, (s) => { s.ret = true; }, { op: 'uret' });
+      T.ev(L.unite, (s) => { s.fn = 'main'; s.x = s.y = null; s.ret = null; s.cmp = null; }, { op: 'uback', e: i }); T.tag(k + ':end');
+    }
+    T.ev(L.for2, (s) => { s.i = null; s.w = s.u = s.v = null; }, { op: 'exit' }); T.tag('exit');
+    T.ev(L.out, (s) => { s.out += s.res + '\n'; }, { op: 'out' }); T.tag('out');
+    A.check('code 15.1（例 ' + c.id + '）', T.s.out, c.out);
+    return T;
+  }
+  const T = run(CASE);
+  const SORTED = T.evs[T.at('sort')].s.edges;                  // 並べた後の辺（{ id, w, u, v }）
+  const BEST = SORTED.filter((e, j) => T.s.st[j] === 'hit');   // 選んだ辺（選んだ順）
+  // 調整役が別に確かめた値（並べた後の順・res・par）と合わせる
+  A.check('並べた後の辺', SORTED.map((e) => e.u + '-' + e.v + ':' + e.w).join(' '), '1-2:1 1-3:2 2-3:2 4-5:2 3-4:3 0-2:4 3-5:4 0-1:5 2-4:6');
+  A.check('選んだ辺', BEST.map((e) => e.u + '-' + e.v).join(' '), '1-2 1-3 4-5 3-4 0-2');
+  A.check('res の増え方', ['i0', 'i1', 'i3', 'i4', 'i5'].map((k) => T.evs[T.at(k + ':end')].s.res).join(' '), '1 3 5 8 12');
+  [['i0', [-1, -1, 1, -1, -1, -1]], ['i1', [-1, -1, 1, 1, -1, -1]], ['i3', [-1, -1, 1, 1, -1, 4]], ['i4', [-1, -1, 1, 1, 1, 4]], ['i5', [1, -1, 1, 1, 1, 4]], ['i6', [1, -1, 1, 1, 1, 1]]]
+    .forEach(([k, par]) => A.check('par（' + k + ' の後）', JSON.stringify(T.evs[T.at(k + ':end')].s.par), JSON.stringify(par)));
+
+  /* ---------- 図の道具 ---------- */
+  // 6 頂点を、三角形を並べた帯の形に置く（偶数番が上、奇数番が下。辺は 0-1・0-2・1-2・1-3・2-3・… と隣り合う 3 頂点が三角形になる）
+  const STRIP = (x0, y0, dx, dy) => [0, 1, 2, 3, 4, 5].map((id) => ({ id, x: x0 + (id % 2 ? dx / 2 : 0) + (id >> 1) * dx, y: y0 + (id % 2) * dy }));
+  const mkGraph = (g, x0, y0, dx, dy, o, edges) => A.graph(g, Object.assign({ nodes: STRIP(x0, y0, dx, dy), edges: (edges || EDGES).map(([u, v, w]) => ({ u, v, w })) }, o));
+  const nodesOf = (par) => par.map((p, i) => ({ id: i, parent: p === -1 ? null : p, label: i }));
+  const rootOf = (par, x) => { while (par[x] !== -1) x = par[x]; return x; };
+  // グループ（根が同じ頂点の集まり）を、最も小さい頂点の順に並べる。par が空（UnionFind を作る前）なら、頂点ごとの 6 グループ
+  function groupsOf(par) {
+    par = par.length ? par : new Array(N0).fill(-1);
+    const g = new Map();
+    par.forEach((p, i) => { const r = rootOf(par, i); if (!g.has(r)) g.set(r, []); g.get(r).push(i); });
+    return Array.from(g.values());
+  }
+  const groupText = (m) => '{' + m.join(', ') + '}';
+  const groupsText = (par) => groupsOf(par).map(groupText).join(' ');
+  const grpOf = (par, x) => groupText(groupsOf(par).find((m) => m.indexOf(x) >= 0));
+
+  /* 辺の表（edges の中身。1 列が 1 本で、上から w・u・v）。列ごとに A.grid（3 行 1 列）を置き、sort で並び替わるときは列をすべらせる。
+     draw(cur の状態, prev の状態, f, kind) の kind(id, 位置, 状態) は列の印（cur・hit・dim・''）。位置は edges の添字 */
+  function mkTable(parent, x, y, o) {
+    o = Object.assign({ cw: 44, ch: 24, gx: 3, gy: 3, cls: 't-md', cap: '' }, o || {});
+    const g = S.g({}, parent), pitch = o.cw + o.gx, n = M0;
+    if (o.cap) S.text(x, y - 24, o.cap, { cls: 't-xs t-dim' }, g);
+    for (let k = 0; k < n; k++) S.text(x + k * pitch + o.cw / 2, y - 7, String(k), { cls: 't-c t-xs t-dim t-mono' }, g);
+    ['w', 'u', 'v'].forEach((nm, r) => S.text(x - 8, y + r * (o.ch + o.gy) + o.ch / 2 + 4, nm, { cls: 't-end t-sm t-mono t-mid' }, g));
+    const cols = [];
+    for (let id = 0; id < n; id++) cols.push(A.grid(g, x + id * pitch, y, 3, 1, { w: o.cw, h: o.ch, gap: o.gy, cls: o.cls }));
+    const at = (st, id) => { const k = st.edges.findIndex((e) => e && e.id === id); return k < 0 ? id : k; };   // 列 id（読んだ順の番号）の今の位置
+    return {
+      g, x, y, pitch, h: 3 * o.ch + 2 * o.gy,
+      draw(cur, prev, f, kind) {
+        const sd = f >= 0.5 ? cur : prev;
+        for (let id = 0; id < n; id++) {
+          const pos = at(sd, id), e = sd.edges[pos], col = cols[id];
+          col.g.setAttribute('transform', 'translate(' + ((U.lerp(at(prev, id), at(cur, id), f) - id) * pitch).toFixed(1) + ',0)');
+          col.val(0, 0, e && e.id === id ? e.w : null).val(1, 0, e && e.id === id ? e.u : null).val(2, 0, e && e.id === id ? e.v : null);
+          col.markAll(e && e.id === id ? kind(id, pos, sd) : kind(id, pos, sd, true));
+        }
+      }
+    };
+  }
+  // 辺（sort した後の edges[j]）の採否の印。ループの添字 i の辺は、見ている間 cur
+  const kindOf = (s, j) => s.st[j] || (s.i === j && s.v != null ? 'cur' : '');
+
+  /* ============================================================
+     場面1 入力と出力（入力の行を 1 行ずつ読み、辺を足す。選んだ辺は上の追跡の結果）
+     ============================================================ */
+  const ALT = [[0, 1], [1, 2], [1, 3], [3, 4], [4, 5]];   // 全頂点をつなぐが、最小ではない選び方
+  const wOf = (u, v) => EDGES[edgeIdx(u, v)][2];
+  const sumText = (list) => list.map(([u, v]) => wOf(u, v)).join(' + ') + ' = ' + list.reduce((a, [u, v]) => a + wOf(u, v), 0);
+  A.check('別の選び方の和', sumText(ALT), '5 + 1 + 2 + 3 + 2 = 13');
+  A.check('最小の選び方の和', sumText(BEST.map((e) => [e.u, e.v])), '1 + 2 + 2 + 3 + 4 = 12');
+  const IO = A.trace({ q: 0, tree: 0, out: '' });
+  IO.ev(null, (s) => { s.q = 1; }, { op: 'n' }); IO.tag('n');
+  EDGES.forEach((e, j) => IO.ev(null, (s) => { s.q = 2 + j; }, { op: 'e', j })); IO.tag('edges');
+  IO.ev(null, (s) => { s.tree = 1; }, { op: 'alt' }); IO.tag('alt');
+  IO.ev(null, (s) => { s.tree = 2; s.out = CASE.out; }, { op: 'best' }); IO.tag('best');
+  const LAYIO = {
+    wide: { inp: [40, 36, 240, 296], out: [40, 372, 240, 110], g: [380, 120, 180, 170], r: 22, sum: [380, 410] },
+    tall: { w: 500, inp: [10, 10, 200, 296], out: [222, 10, 268, 100], g: [60, 346, 140, 110], r: 20, sum: [222, 150] }
+  };
+  const lineStart = (q) => (q <= 1 ? 0 : 2 + 3 * (q - 2));   // q 行めの最初の語の番号
+  function setupIO(ctx, tall) {
+    const g = ctx.svg, V = {}, Y = tall ? LAYIO.tall : LAYIO.wide;
+    V.inp = A.term(g, ...Y.inp, '入力（標準入力）', { cls: 't-xl', fs: 19, lh: 27 });
+    V.inp.set(CASE.in);
+    V.band = S.rect(0, 0, 10, 25, { rx: 4, cls: 'f-x-soft' }, g);
+    V.out = A.term(g, ...Y.out, '出力（標準出力）', { cls: 't-xxl', fs: 26, lh: 40 });
+    // 辺を読んだ数だけの辺を持つグラフを重ねておき、今の数のものだけを見せる（辺が 1 本ずつ現れる）
+    V.gs = EDGES.map((e, j) => mkGraph(g, Y.g[0], Y.g[1], Y.g[2], Y.g[3], { r: Y.r, cls: 't-lg', wcls: 't-md' }, EDGES.slice(0, j)))
+      .concat([mkGraph(g, Y.g[0], Y.g[1], Y.g[2], Y.g[3], { r: Y.r, cls: 't-lg', wcls: 't-md' })]);
+    V.sumL = S.text(Y.sum[0], Y.sum[1], '選んだ辺の重みの和', { cls: 't-sm t-dim' }, g);
+    V.sum = S.text(Y.sum[0], Y.sum[1] + 32, '', { cls: 't-xl t-mono' }, g);
+    if (tall) g.setAttribute('viewBox', '0 0 ' + Y.w + ' 490');
+    return V;
+  }
+  function drawIO(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, nE = Math.max(0, s.q - 1);
+    V.gs.forEach((gr, j) => { gr.g.style.display = j === nE ? '' : 'none'; });
+    const edges = {};
+    if (s.tree === 0 && nE > 0) edges[nE - 1] = { kind: 'cur' };
+    if (s.tree === 1) ALT.forEach(([u, v]) => { edges[edgeIdx(u, v)] = { kind: 'cur' }; });
+    if (s.tree === 2) BEST.forEach((e) => { edges[edgeIdx(e.u, e.v)] = { kind: 'hit' }; });
+    V.gs[nE].set({ edges });
+    const line = s.tree === 0 && s.q > 0;
+    V.inp.read(line ? lineStart(s.q) : IN.toks.length, -1);
+    V.band.style.display = line ? '' : 'none';
+    if (line) { const tk = V.inp.tok(lineStart(s.q)); S.attrs(V.band, { x: V.inp.x + 5, y: tk.y - 18, width: V.inp.w - 10 }); }
+    V.out.set(s.out);
+    V.sumL.style.display = s.tree ? '' : 'none';
+    V.sum.textContent = s.tree === 1 ? sumText(ALT) : s.tree === 2 ? sumText(BEST.map((e) => [e.u, e.v])) : '';
+    V.sum.setAttribute('class', 't-xl t-mono' + (s.tree === 2 ? ' t-x t-b' : ''));
+  }
+  const s1 = A.scene({
+    trace: IO, per: 0.6, tall: true,
+    steps: [
+      { where: '入力 1 行め', title: 'N と M：頂点と辺の数', to: 'n',
+        text: '1 行めの {d|6} と {d|9} は、頂点の数 N と辺の数 M。頂点は 0〜5 の番号で呼び、図に 6 つの丸として置く。辺はまだ無く、続く行を読むたびに 1 本ずつ現れる。辺の両端も、この番号で書かれる。' },
+      { where: '入力 2〜10 行め', title: '辺は「u v w」の 1 行', to: 'edges', per: 0.5,
+        text: '続く 9 行が辺で、1 行が「u v w」。頂点 u と頂点 v を結ぶ、重み w の辺を表す。辺に向きは無い。1 行読むたびに辺が 1 本増え、辺のそばの数字が重み w である。' },
+      { where: '問い', title: '全頂点をつなぐ選び方', to: 'alt',
+        text: '辺の一部を選んで、全頂点を 1 つにつなぐ。例えば {x|0-1・1-2・1-3・3-4・4-5} の 5 本でもつながり、重みの和は 13 になる。選び方は他にも多く、和が最小のものを求めたい。' },
+      { where: '答え', title: '最小は 12', to: 'best',
+        text: '{d|1-2・1-3・4-5・3-4・0-2} の 5 本を選ぶと、全頂点がつながり、重みの和は {x|12} になる。5 本は N − 1 本で、これより少ないと全頂点はつながらない。出力は和の 12 だけで、選んだ辺は出力しない。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupIO(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawIO(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面2 手で解く（追跡のうち、並べる・辺を見る・捨てる・選ぶ・答えだけ）
+     ============================================================ */
+  const LAYH = {
+    wide: { say: [40, 14, 880, 72], scls: 't-lg', tbl: [120, 140], cw: 80, ch: 30, gx: 4, gy: 4, tcls: 't-lg', g: [70, 300, 190, 150], r: 22, grp: [580, 300], vars: [580, 380, 340, 120, 36] },
+    tall: { w: 500, say: [10, 10, 480, 72], scls: 't-md', tbl: [40, 132], cw: 44, ch: 26, gx: 3, gy: 3, tcls: 't-md', g: [62, 262, 150, 104], r: 18, grp: [10, 402], vars: [10, 458, 238, 92, 34] }
+  };
+  function setupHand(ctx, tall) {
+    const g = ctx.svg, V = {}, Y = tall ? LAYH.tall : LAYH.wide;
+    V.say = A.say(g, ...Y.say, '操作', { cls: Y.scls, lines: 2 });
+    V.tbl = mkTable(g, ...Y.tbl, { cw: Y.cw, ch: Y.ch, gx: Y.gx, gy: Y.gy, cls: Y.tcls, cap: 'edges（添字 0 から。行は w・u・v）' });
+    V.gr = mkGraph(g, ...Y.g, { r: Y.r, cls: 't-lg', wcls: 't-md' });
+    S.text(Y.grp[0], Y.grp[1], 'グループ（辺でつながった頂点の集まり）', { cls: 't-sm t-dim' }, g);
+    V.grp = S.text(Y.grp[0], Y.grp[1] + 38, '', { cls: 't-xl t-mono' }, g);
+    V.vars = A.vars(g, Y.vars[0], Y.vars[1], [['cnt', '選んだ辺'], ['res', '重みの和']], { cols: tall ? 2 : 1, cw: Y.vars[2], nw: Y.vars[3], h: Y.vars[4], gx: 8, gy: 10, cls: 't-xl', ncls: 't-md' });
+    if (tall) g.setAttribute('viewBox', '0 0 ' + Y.w + ' 510');
+    return V;
+  }
+  function sayHand(ev) {
+    const s = ev.s, par = s.par;
+    switch (ev.op) {
+      case 'rexit': return '辺が入力の順に並んでいる\n重みはばらばらで、小さい順ではない';
+      case 'sort': return '重みの小さい順に並べ替える\n同じ重みなら、u、v の小さい順';
+      case 'gv': return '辺 (' + s.u + ', ' + s.v + ')、重み ' + s.w + ' を見る\n' + s.u + ' は ' + grpOf(par, s.u) + '、' + s.v + ' は ' + grpOf(par, s.v) + ' のグループ';
+      case 'cond': return s.u + ' と ' + s.v + ' は同じグループ ' + grpOf(par, s.u) + '\n選ぶと閉路ができるので、捨てる';
+      case 'uback': return s.u + ' と ' + s.v + ' は別のグループなので、選ぶ\nグループが 1 つになる: ' + grpOf(par, s.u);
+      case 'out': return '全部の辺を見終えた\n選んだ辺の重みの和 ' + s.res + ' が答え';
+    }
+    return '';
+  }
+  const handVals = (s) => ({ cnt: s.res == null ? '' : s.st.filter((k) => k === 'hit').length + ' 本', res: s.res == null ? '' : s.res });
+  function drawHand(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s;
+    V.tbl.draw(cur.s, prev.s, f, (id, pos, sd, empty) => (empty ? '' : kindOf(sd, pos)));
+    const nodes = {}, edges = {};
+    if (s.i != null && s.u != null) nodes[s.u] = { kind: 'cur' };
+    if (s.i != null && s.v != null) nodes[s.v] = { kind: 'cur' };
+    s.edges.forEach((e, j) => { if (e && kindOf(s, j)) edges[V.gr.edge(e.u, e.v)] = { kind: kindOf(s, j) }; });
+    V.gr.set({ nodes, edges });
+    V.grp.textContent = groupsText(s.par);
+    V.say.set(sayHand(cur));
+    const vals = handVals(s);
+    V.vars.set(vals, f >= 0.5 && cur !== prev ? A.changed(handVals(prev.s), vals, ['cnt', 'res']) : []);
+  }
+  const s2 = A.scene({
+    trace: T, per: 1.3, tall: true,
+    only: (e) => e.op === 'rexit' || e.op === 'sort' || e.op === 'gv' || (e.op === 'cond' && e.same) || e.op === 'uback' || e.op === 'out',
+    steps: [
+      { where: '並べる', title: '重みの小さい順に並べる', to: 'sort', per: 1.6,
+        text: '辺を入力の順に見ても、重みはばらばらである。重みの小さい順に並べ直す。同じ重みの辺は、u、v の小さい順にしておく（場面3 のコードの sort がそうする）。最も軽い辺が先頭に来る。' },
+      { where: '辺 (1, 2)', title: '最も軽い辺は選ぶ', to: 'i0:end',
+        text: '最も軽い辺は、重み 1 の (1, 2)。初めは頂点が 1 つずつ別のグループなので、1 と 2 は別である。選んで、{1, 2} を 1 つのグループにする。選んだ辺は 1 本、重みの和は 1。' },
+      { where: '辺 (1, 3)・(2, 3)', title: '同じグループの辺は捨てる', to: 'i2:end',
+        text: '(1, 3) は、3 が別のグループなので選ぶ。次の (2, 3) は、2 も 3 も {1, 2, 3} にいる。選ぶと 1・2・3 が三角形に閉じるので、{x|捨てる}。同じグループの 2 頂点を結ぶ辺は、必ず閉路を作る。' },
+      { where: '辺 (4, 5)・(3, 4)', title: '別々のグループをつなぐ', to: 'i4:end',
+        text: '(4, 5) と (3, 4) は、どちらも別のグループをつなぐので選ぶ。グループは {1, 2, 3, 4, 5} と {0} の 2 つになり、選んだ辺は 4 本、重みの和は 8。' },
+      { where: '辺 (0, 2)', title: '全頂点が 1 つになる', to: 'i5:end',
+        text: '(0, 2) は、{0} と {1, 2, 3, 4, 5} をつなぐので選ぶ。選んだ辺が 5 本、重みの和が 12 になり、6 頂点がすべて 1 つのグループにつながった。ここからは、どの辺も同じグループの 2 点を結ぶ。' },
+      { where: '残りの辺', title: '残りはすべて捨てる', to: 'out',
+        text: '残りの (3, 5)、(0, 1)、(2, 4) は、両端がすでに同じグループなので、すべて捨てる。選んだ辺は N − 1 = 5 本で、重みの和 {x|12} が答えになる。手では、5 本選んだ時点で終えてよい。コードは最後まで調べる（場面4）。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
+    draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
+  });
+
+  /* ============================================================
+     場面3・4 コードの場面（長いので、見せる行の違う板を重ねて切り替える）
+     ============================================================ */
+  const CODE = { title: 'codes/' + LIST.file('15.1'), cls: 't-lg', lh: 18 };
+  /* ---------- 場面3 辺を並べる（51〜64 行め） ---------- */
+  const LAY3 = {
+    wide: { inp: [14, 14, 200, 236], vars: [228, 14, 110, 30, 8], tbl: [40, 316], cap: 292, say: [14, 410, 442, 66], code: [466, 14, 488] },
+    tall: { w: 500, inp: [10, 10, 200, 236], vars: [222, 10, 134, 30, 8], tbl: [40, 316], cap: 292, say: [10, 410, 480, 66], code: [6, 490, 488] }
+  };
+  function setup3(ctx, tall) {
+    const g = ctx.svg, V = {}, Y = tall ? LAY3.tall : LAY3.wide;
+    V.inp = A.term(g, ...Y.inp, '標準入力', { cls: 't-lg', fs: 15, lh: 20 });
+    V.inp.set(CASE.in);
+    V.vars = A.vars(g, Y.vars[0], Y.vars[1], ['N', 'M', 'i', 'u', 'v', 'w'], { cols: 2, cw: Y.vars[2], nw: Y.vars[3], gx: Y.vars[4], h: 30, gy: 8, cls: 't-lg', ncls: 't-md' });
+    V.tblG = S.g({}, g);
+    V.tbl = mkTable(V.tblG, ...Y.tbl, { cw: 44, ch: 26, gx: 3, gy: 3, cls: 't-md', cap: 'edges（vector<Edge>。行は w・u・v）' });
+    V.say = A.say(g, ...Y.say, 'この行でしたこと', { cls: 't-md', lines: 2 });
+    V.fly = A.flyer(g, { cls: 't-lg' });
+    V.code = A.codes(g, ...Y.code, SRC, Object.assign({ bottom: tall ? null : 556, boards: { input: [[49, 64]] } }, CODE));
+    if (tall) g.setAttribute('viewBox', '0 0 ' + Y.w + ' ' + Math.ceil(Y.code[1] + V.code.h + 8));
+    return V;
+  }
+  function say3(ev) {
+    const s = ev.s;
+    switch (ev.op) {
+      case 'decl': return 'int N, M;\n整数の箱 N と M を用意する';
+      case 'read': return (ev.to === 'N' || ev.to === 'M' ? 'cin >> N >> M' : 'cin >> u >> v >> w') + '\n' + ev.to + ' に ' + s[ev.to] + ' を読む';
+      case 'alloc': return 'vector<Edge> edges(M)\n辺の箱を ' + s.M + ' 個作る';
+      case 'rloop': return (s.i === 0 ? 'int i = 0' : '++i で i = ' + s.i) + '  → ' + s.i + ' < ' + s.M + ' は true\n' + (s.i + 1) + ' 本めの辺を読む';
+      case 'rdecl': return 'int u, v, w;\n整数の箱 u、v、w を用意する';
+      case 'store': return 'edges[' + ev.e + '] = Edge(w, make_pair(u, v))\nedges[' + ev.e + '] は w = ' + s.w + '、(u, v) = (' + s.u + ', ' + s.v + ')';
+      case 'rexit': return '++i で i = ' + s.M + '  → ' + s.M + ' < ' + s.M + ' は false、ループを出る\n辺が入力の順に ' + s.M + ' 本入った';
+      case 'sort': return 'sort(edges.begin(), edges.end())\nw の小さい順（同じなら u、v の順）に並ぶ';
+    }
+    return '';
+  }
+  const TIES = new Set(SORTED.filter((e, j) => SORTED.some((q, k) => k !== j && q.w === e.w)).map((e) => e.w));   // 同じ重みの辺が 2 本以上ある重み
+  const vals3 = (s) => ({ N: s.N, M: s.M, i: s.i, u: s.u, v: s.v, w: s.w });
+  function draw3(V, cur, prev, f, info) {
+    const read = cur.op === 'read', s = (read ? f >= 1 : f >= 0.5) ? cur.s : prev.s;
+    V.code.at(cur.line);
+    V.inp.read(s.k, read && f < 1 ? cur.tok : -1);
+    V.tblG.style.display = s.edges.length ? '' : 'none';
+    V.tbl.draw(cur.s, prev.s, f, (id, pos, sd) => { const e = sd.edges[pos]; return info.st.ties ? (e && TIES.has(e.w) ? 'cur' : '') : sd.i === pos ? 'cur' : ''; });
+    V.say.set(say3(cur));
+    const vals = vals3(s);
+    V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(vals3(prev.s), vals, Object.keys(vals)) : []);
+    if (read) {
+      const tk = V.inp.tok(cur.tok), to = V.vars.center(cur.to);
+      V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
+    } else V.fly.at(null, 0, 0, 0, 0, 0);
+  }
+  const s3 = A.scene({
+    trace: T, per: 0.6, tall: true,
+    steps: [
+      { where: '51〜55 行め', title: 'N と M を読み、辺の箱を用意する', to: 'alloc', per: 0.8,
+        text: '54 行めが N = {d|6}、M = {d|9} を読む。55 行めの `vector<Edge> edges(M)` が、辺を入れる箱を 9 個作る。Edge は重み w が先頭の組 (w, (u, v)) で、49 行めで決めてある。' },
+      { where: '56〜59 行め', title: '1 本めの辺を読む', to: 'e0', per: 0.7,
+        text: '58 行めが 1 行 `0 1 5` を u = {d|0}、v = {d|1}、w = {d|5} と読む。59 行めの `Edge(w, make_pair(u, v))` が、w を先頭にした組を作って edges[0] に入れる。' },
+      { where: '56〜59 行め', title: '残りの 8 本を読む', to: 'read', per: 0.4, only: (e) => e.op === 'store' || e.op === 'rexit',
+        text: '56〜59 行めの 4 行が M = 9 回くり返され、edges に入力の順で 9 本が入る。この時点では、重みは 5・4・1・2・2・3・6・2・4 とばらばらで、i = 9 で for 文を出る。' },
+      { where: '64 行め', title: 'sort で重みの小さい順に並べる', to: 'sort', per: 1.6,
+        text: '64 行めの `sort(edges.begin(), edges.end())` が、組の辞書順（w、同じなら u、それも同じなら v の順）に並べ替える。重みの小さい辺が先頭に集まる。' },
+      { where: '64 行め', title: '同じ重みの辺の並び', to: 'sort', ties: true,
+        text: '重み 2 の辺は 3 本あり、u の小さい順に (1, 3)、(2, 3)、(4, 5) と並ぶ。重み 4 の (0, 2) と (3, 5) も同じである。次の場面から、edges[0] を先頭に順に使う。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setup3(ctx, tall); },
+    draw(ctx, cur, prev, f, info) { draw3(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ---------- 場面4 辺を選ぶ（66〜82 行めと UnionFind） ---------- */
+  const LAY4 = {
+    wide: { tbl: [34, 40], g: [64, 160, 134, 78], tree: [14, 304, 442], cap: 276, vars: [14, 424, 84], say: [14, 486, 442, 64], code: [466, 14, 488] },
+    tall: { w: 500, tbl: [40, 40], g: [70, 160, 150, 90], tree: [10, 304, 480], cap: 276, vars: [10, 424, 94], say: [10, 486, 480, 64], code: [6, 566, 488] }
+  };
+  function setup4(ctx, tall) {
+    const g = ctx.svg, V = {}, Y = tall ? LAY4.tall : LAY4.wide;
+    V.tbl = mkTable(g, ...Y.tbl, { cw: 44, ch: 24, gx: 3, gy: 3, cls: 't-md', cap: 'edges（sort した後。行は w・u・v）' });
+    V.gr = mkGraph(g, ...Y.g, { r: 16, cls: 't-md', wcls: 't-sm' });
+    V.treeG = S.g({}, g);
+    S.text(Y.tree[0], Y.cap, 'UnionFind の森（矢印は子から親。siz は木の大きさ）', { cls: 't-xs t-dim' }, V.treeG);
+    V.tree = A.tree(V.treeG, ...Y.tree, nodesOf(new Array(N0).fill(-1)), { dy: 42, r: 13, cls: 't-md', arrows: 'up', maxGap: 76 });
+    V.siz = []; for (let v = 0; v < N0; v++) V.siz.push(S.text(0, 0, '', { cls: 't-c t-xs t-mono t-mid' }, V.treeG));   // 根の上に木の大きさを書く（根には外へ出る矢印が無い）
+    V.vars = A.vars(g, Y.vars[0], Y.vars[1], ['i', 'w', 'u', 'v', 'res', 'x', 'y'], { cols: 5, cw: Y.vars[2], nw: 32, gx: 4, h: 26, gy: 4, cls: 't-md', ncls: 't-sm' });
+    V.say = A.say(g, ...Y.say, 'この行でしたこと', { cls: 't-md', lines: 2 });
+    V.code = A.codes(g, ...Y.code, SRC, Object.assign({ bottom: tall ? null : 556, boards: { loop: [[66, 82]], uf: [[7, 22]], unite: [[24, 40]] } }, CODE));
+    if (tall) g.setAttribute('viewBox', '0 0 ' + Y.w + ' ' + Math.ceil(Y.code[1] + V.code.h + 8));
+    return V;
+  }
+  function say4(ev) {
+    const s = ev.s, u = s.u, v = s.v;
+    switch (ev.op) {
+      case 'res0': return 'res = 0\n選んだ辺の重みの和を 0 で始める';
+      case 'mk': return 'UnionFind uf(N)  → uf(' + s.N + ')\nUnionFind を作る（11 行めの初期化へ）';
+      case 'ctor': return 'par(n, -1)、siz(n, 1)\n' + s.N + ' 頂点が、それぞれ大きさ 1 の別のグループになる';
+      case 'loop': return (s.i === 0 ? 'int i = 0' : '++i で i = ' + s.i) + '  → ' + s.i + ' < ' + s.M + ' は true\nedges[' + s.i + '] を、w・u・v に取り出す';
+      case 'gw': return 'int w = edges[i].first  → w は ' + s.w + '\n辺の重み';
+      case 'gu': return 'int u = edges[i].second.first  → u は ' + s.u + '\n辺の一方の端';
+      case 'gv': return 'int v = edges[i].second.second  → v は ' + s.v + '\n辺のもう一方の端';
+      case 'scall': return 'uf.issame(' + u + ', ' + v + ') を呼ぶ\n' + u + ' と ' + v + ' が同じグループかを調べる';
+      case 'compress': return ev.chg.map(([q, a, r]) => 'par[' + q + '] = root(par[' + q + '])  → par[' + q + '] は ' + a + ' から ' + r).join('、') + '\n根までの道の途中の頂点を、根につなぎ直す';
+      case 'srx': case 'ux': return (ev.op === 'srx' ? 'root(x)' : 'x = root(x)') + '  → ' + ev.path[0] + ' の根は ' + ev.r + '\n' + ev.path.join(' → ') + '（根は ' + ev.r + '）';
+      case 'sry': case 'uy': return (ev.op === 'sry' ? 'root(y)' : 'y = root(y)') + '  → ' + ev.path[0] + ' の根は ' + ev.r + '\n' + ev.path.join(' → ') + '（根は ' + ev.r + '）';
+      case 'sret': return 'root(x) == root(y)  → ' + s.rx + ' == ' + s.ry + ' は ' + ev.same + '\n' + (ev.same ? '根が同じなので、同じグループ' : '根が違うので、別のグループ');
+      case 'cond': return ev.same ? 'issame が true  → continue\n同じグループなので、この辺は捨てて次の辺へ' : 'issame が false  → continue しない\n別のグループなので、この辺は選ぶ';
+      case 'add': return 'res += w  → res は ' + (s.res - s.w) + ' + ' + s.w + ' = ' + s.res + '\n辺 (' + u + ', ' + v + ') を選び、重みを足す';
+      case 'ucall': return 'uf.unite(' + u + ', ' + v + ') を呼ぶ\nx = ' + u + '、y = ' + v + ' で入る';
+      case 'usame': return 'x == y  → ' + s.x + ' == ' + s.y + ' は false\nmain が確かめ済みなので、ここでは必ず false';
+      case 'usz': return 'siz[x] < siz[y]  → ' + ev.sx + ' < ' + ev.sy + ' は ' + ev.sw + '\n' + (ev.sw ? 'y 側の木のほうが大きいので、x と y を入れ替える' : 'x 側の木のほうが大きいので、そのまま');
+      case 'uswap': return 'swap(x, y)  → x は ' + s.x + '、y は ' + s.y + '\n大きい木の根が x になる';
+      case 'ulink': return 'par[y] = x  → par[' + ev.cy + '] は ' + ev.cx + '\n根 ' + ev.cy + ' を、根 ' + ev.cx + ' の子にする';
+      case 'usiz': return 'siz[x] += siz[y]  → siz[' + ev.cx + '] は ' + s.siz[ev.cx] + '\nx の木の大きさに、y の木の大きさを足す';
+      case 'uret': return 'return true\n併合した。この戻り値は main では使わない';
+      case 'uback': return 'uf.unite(' + u + ', ' + v + ') から戻る\n次の辺へ（for 文の ++i）';
+      case 'exit': return '++i で i = ' + s.M + '  → ' + s.M + ' < ' + s.M + ' は false\nループを出る';
+      case 'out': return 'cout << res  → ' + s.res + ' を出す\n選んだ辺の重みの和が答え';
+    }
+    return '';
+  }
+  const vals4 = (s) => ({ i: s.i, w: s.w, u: s.u, v: s.v, res: s.res, x: s.x, y: s.y });
+  function draw4(V, cur, prev, f) {
+    const s = f >= 0.5 ? cur.s : prev.s, c = cur.s;
+    V.code.at(cur.line);
+    V.tbl.draw(cur.s, prev.s, f, (id, pos, sd) => sd.st[pos] || (sd.i === pos ? 'cur' : ''));
+    // グラフ: 見ている辺とその両端を照らし、選んだ辺は d、捨てた辺は dim
+    const nodes = {}, edges = {};
+    if (s.i != null && s.u != null) nodes[s.u] = { kind: 'cur' };
+    if (s.i != null && s.v != null) nodes[s.v] = { kind: 'cur' };
+    s.edges.forEach((e, j) => { if (e && kindOf(s, j)) edges[V.gr.edge(e.u, e.v)] = { kind: kindOf(s, j) }; });
+    V.gr.set({ nodes, edges });
+    // 森
+    V.treeG.style.display = s.par.length ? '' : 'none';
+    if (s.par.length) {
+      const map = {}, mark = (v, o) => { map[v] = Object.assign(map[v] || {}, o); };
+      V.tree.build(nodesOf(s.par));
+      switch (cur.op) {
+        case 'srx': case 'sry': case 'ux': case 'uy':
+          cur.path.forEach((v, k) => { mark(v, { kind: 'cur' }); if (k < cur.path.length - 1) mark(v, { ekind: 'cur' }); });
+          mark(cur.r, { kind: 'hit' });
+          break;
+        case 'compress': cur.chg.forEach(([q, , r]) => { mark(q, { kind: 'cur', ekind: 'cur' }); mark(r, { kind: 'hit' }); }); break;
+        case 'usame': case 'usz': case 'uswap': mark(c.x, { kind: 'hit' }); mark(c.y, { kind: 'cur' }); break;
+        case 'ulink': mark(cur.cx, { kind: 'hit' }); mark(cur.cy, { kind: 'cur', ekind: 'cur' }); break;
+        case 'usiz': mark(cur.cx, { kind: 'hit' }); break;
+      }
+      V.tree.set(map);
+      V.siz.forEach((t, v) => {
+        const on = s.par[v] === -1;
+        t.style.display = on ? '' : 'none';
+        if (!on) return;
+        const [px, py] = V.tree.pos(v);
+        S.attrs(t, { x: px, y: py - 20, text: 'siz ' + s.siz[v], class: 't-c t-xs t-mono ' + (cur.op === 'usiz' && cur.cx === v ? 't-x t-b' : 't-mid') });
+      });
+    }
+    V.say.set(say4(cur));
+    const vals = vals4(s);
+    V.vars.set(vals, s === c && cur !== prev ? A.changed(vals4(prev.s), vals, Object.keys(vals)) : []);
+  }
+  const s4 = A.scene({
+    trace: T, per: 0.45, tall: true,
+    steps: [
+      { where: '66〜68 行め', title: '和と Union-Find を用意する', from: 'res0', to: 'init', per: 0.8,
+        text: '67 行めの `res` は、選んだ辺の重みの和を持つ。68 行めの `UnionFind uf(N)` は、6 頂点をそれぞれ大きさ 1 のグループにする（11 行め）。森では、どの頂点も親の無い根になる。' },
+      { where: '69〜79 行め', title: '辺 0 (1, 2) を選ぶ', to: 'i0:end',
+        text: 'i = 0 の辺は、重み 1 の (1, 2)。75 行めの issame は、1 の根が 1、2 の根が 2 で別なので false を返す。78 行めで res が 1 になり、79 行めの unite が 2 を 1 の下に付ける。' },
+      { where: '69〜79 行め', title: '辺 1 (1, 3) を選ぶ', to: 'i1:end', per: 0.4,
+        text: '(1, 3) は、1 の根が 1、3 の根が 3 で別なので選び、res は 3。34 行めで siz[1] = 2 と siz[3] = 1 を比べ、小さい 3 を 1 の下に付ける。' },
+      { where: '69〜75 行め', title: '辺 2 (2, 3) は捨てる', to: 'i2:end', per: 0.6,
+        text: '(2, 3) は、2 の根も 3 の根も 1 で同じなので、issame が true になる。選ぶと 1・2・3 の三角形が閉じるので、res に足さず、continue で次の辺へ進む。' },
+      { where: '69〜79 行め', title: '辺 3 (4, 5) を選ぶ', to: 'i3:end', per: 0.4,
+        text: '(4, 5) は、{4} と {5} という別のグループなので選ぶ。res は 5。5 が 4 の下に付いて siz[4] が 2 になり、{1, 2, 3} と {4, 5} の 2 つのグループができた。' },
+      { where: '34・79 行め', title: '辺 4 (3, 4) — 小さい木を下に', to: 'i4:end', per: 0.4,
+        text: '(3, 4) は、3 の根 1 と 4 の根 4 が別なので選ぶ。res は 8。34 行めで siz[1] = 3 と siz[4] = 2 を比べ、小さい 4 の木を 1 の下に付ける。' },
+      { where: '34・79 行め', title: '辺 5 (0, 2) — 入れ替える', to: 'i5:end', per: 0.4,
+        text: '(0, 2) は、0 の根 0 と 2 の根 1 が別なので選ぶ。res は 12。siz[0] = 1 が siz[1] = 5 より小さいので、34 行めが x と y を入れ替え、0 を 1 の下に付ける。' },
+      { where: '16・75 行め', title: '辺 6 (3, 5) — 経路圧縮して捨てる', to: 'i6:end', per: 0.6,
+        text: '5 の根を求めるとき、16 行めが 5 の親を 4 から根の 1 に付け替える（経路圧縮）。3 の根も 5 の根も 1 で同じなので、issame が true になり、この辺は捨てる。' },
+      { where: '69〜81 行め', title: '残りの辺と出力', to: 'out', per: 0.4,
+        text: '(0, 1) と (2, 4) も、両端がすでに同じグループなので、75 行めの continue で捨てる。全頂点が 1 つになった後も、for 文は最後の辺まで調べる。81 行めが res の {x|12} を出す。' }
+    ],
+    setup(ctx, tall) { ctx.state.V = setup4(ctx, tall); },
+    draw(ctx, cur, prev, f) { draw4(ctx.state.V, cur, prev, f); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4 } });
+  A.nav();
+})();
+</script>
+</body>
+</html>
