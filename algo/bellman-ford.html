@@ -490,7 +490,7 @@ int main() {
     });
     V.gr.startAt(s.k >= 3 ? P[mode].s : null);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.5, tall: true,
     steps: [
       { where: '入力', title: '1 行めと、辺の行', to: 'edges',
@@ -568,7 +568,7 @@ int main() {
     const t = sayHand(cur, done);
     V.say[0].textContent = t[0]; V.say[1].textContent = t[1];
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T0, per: 0.8, tall: true,
     only: (e) => e.op === 'dist0' || e.op === 'upd0' || e.op === 'chmin' || e.op === 'pend',
     steps: [
@@ -661,7 +661,7 @@ int main() {
     V.say.set(sayChmin(cur));
     V.map.style.display = info.st.map ? '' : 'none';
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T1, per: 1.0, tall: true,
     steps: [
       { where: '1・2 行め', title: 'a と b を比べる', to: 'c0cmp',
@@ -768,7 +768,7 @@ int main() {
     V.vneg.set(vals, hot.filter((k) => k === 'neg'));
     V.say.set(sayCode(cur));
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T0, per: 0.3, tall: true,
     steps: [
       { where: '29〜38 行め', title: 'N・M・s を読み、G を作る', to: 'gend', per: 0.45, only: (e) => e.op === 'read' || e.op === 'alloc' || e.op === 'push',
@@ -832,7 +832,7 @@ int main() {
     V.out.set(s.out);
     V.say.set(sayCode(cur));
   }
-  const s5 = A.scene({
+  const s5 = A.scene({ manual: true,
     trace: Tn, per: 0.9, tall: true,
     only: (e) => e.op === 'dist0' || e.op === 'pend' || e.op === 'n62' || e.op === 'iterx' || e.op === 'ochk',
     steps: [

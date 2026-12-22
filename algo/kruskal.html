@@ -469,7 +469,7 @@ int main() {
     V.sum.textContent = s.tree === 1 ? sumText(ALT) : s.tree === 2 ? sumText(BEST.map((e) => [e.u, e.v])) : '';
     V.sum.setAttribute('class', 't-xl t-mono' + (s.tree === 2 ? ' t-x t-b' : ''));
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.6, tall: true,
     steps: [
       { where: '入力 1 行め', title: 'N と M：頂点と辺の数', to: 'n',
@@ -529,7 +529,7 @@ int main() {
     const vals = handVals(s);
     V.vars.set(vals, f >= 0.5 && cur !== prev ? A.changed(handVals(prev.s), vals, ['cnt', 'res']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 1.3, tall: true,
     only: (e) => e.op === 'rexit' || e.op === 'sort' || e.op === 'gv' || (e.op === 'cond' && e.same) || e.op === 'uback' || e.op === 'out',
     steps: [
@@ -602,7 +602,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.6, tall: true,
     steps: [
       { where: '51〜55 行め', title: 'N と M を読み、辺の箱を用意する', to: 'alloc', per: 0.8,
@@ -708,7 +708,7 @@ int main() {
     const vals = vals4(s);
     V.vars.set(vals, s === c && cur !== prev ? A.changed(vals4(prev.s), vals, Object.keys(vals)) : []);
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T, per: 0.45, tall: true,
     steps: [
       { where: '66〜68 行め', title: '和と Union-Find を用意する', from: 'res0', to: 'init', per: 0.8,

@@ -117,9 +117,85 @@
   /* o: { trace, per, only(ev), steps: [{ title, text, where, to, from, trace, only, per }], setup(ctx), draw(ctx, cur, prev, f, info) }
      段階の to は、その段階で最後に見せる事象（番号か tag の名前）。from は最初に見せる事象で、省くと同じ追跡の前の段階の
      to の次から（場面の最初の段階なら 1 番から）。only は場面に見せる事象を選ぶ（例: 手で解く場面では、比べる事象だけ）。
-     prev は、場面に見せる事象の列で cur の 1 つ前（列の最初なら cur 自身）。段階の事象が無いときは to の姿で止まる */
+     prev は、場面に見せる事象の列で cur の 1 つ前（列の最初なら cur 自身）。段階の事象が無いときは to の姿で止まる。
+     o.manual が真の場面は、図の下に「1 つずつ進める」帯（1 つ戻る・何番めか・1 つ進む・続きを流す）を出す。押すと流れを止め、
+     事象を 1 つずつ手で送る（Shift + ← →でも）。段階の端を越えると前後の段階へ移る。ほかの方法で段階を移るか、
+     「続きを流す」「最初から」を押すと、流れに戻る。手で送っている間は ctx.ts を 0 に保つ（「自動で進む」で先へ行かない） */
+  let CUR = null;   // 今の場面の「1 つずつ進める」（Shift + ← →の行き先）
+  document.addEventListener('keydown', (e) => {
+    if (!CUR || e.defaultPrevented || !e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    CUR(e.key === 'ArrowRight' ? 1 : -1);
+    e.preventDefault();
+  });
   function scene(o) {
     const per = o.per || 0.9;
+    let man = null, bar = null;   // man: 手で送っているときの { step, j（段階の事象の列での番号。-1 は最初の事象の前の姿）, t0（移り変わりを始めた時刻） }
+    const now = () => (window.performance ? performance.now() : Date.now());
+    /* 流れているときに、今どの事象まで見せ終えたか（-1 は、まだ最初の事象の前） */
+    const autoJ = (ctx) => {
+      const st = ctx.steps[ctx.step], L = st.list;
+      if (!L.length) return -1;
+      if (!Y.motion.playing) return L.length - 1;
+      const x = (ctx.ts - LEAD) / (st.per || per);
+      return x < 0 ? -1 : Math.min(L.length - 1, Math.floor(x));
+    };
+    const curJ = (ctx) => (man && man.step === ctx.step ? man.j : autoJ(ctx));
+    function move(ctx, d) {
+      const L = ctx.steps[ctx.step].list, j = curJ(ctx) + d, n = ctx.steps.length;
+      if (j >= L.length) {
+        if (ctx.step >= n - 1) return;
+        man = { step: ctx.step + 1, j: ctx.steps[ctx.step + 1].list.length ? 0 : -1, t0: now() };
+        ctx.goStep(ctx.step + 1);
+        return;
+      }
+      if (j < 0 && ctx.step > 0) {
+        man = { step: ctx.step - 1, j: ctx.steps[ctx.step - 1].list.length - 1, t0: -1e12 };
+        ctx.goStep(ctx.step - 1);
+        return;
+      }
+      if (j < -1) return;
+      man = { step: ctx.step, j, t0: d > 0 ? now() : -1e12 };   // 戻るときは、移り変わりを見せずに前の姿にする
+      ctx.settle();
+    }
+    function run(ctx) {
+      const j = man && man.step === ctx.step ? man.j : -1, st = ctx.steps[ctx.step];
+      man = null;
+      ctx.ts = j < 0 ? 0 : LEAD + (j + 1) * (st.per || per);
+      if (!Y.motion.playing && ctx.ui && ctx.ui.mplay) ctx.ui.mplay.click();   // 動きを止めていたら動かす（engine の setPlaying）
+      else ctx.settle();
+    }
+    function buildBar(ctx) {
+      const fig = ctx.svg && ctx.svg.closest('figure');
+      if (!fig || bar) return;
+      const el = document.createElement('div');
+      el.className = 'al-step';
+      el.setAttribute('role', 'group');
+      el.setAttribute('aria-label', '1 つずつ進める');
+      el.innerHTML = '<button type="button" class="btn al-back" title="Shift + ←">‹ 1 つ戻る</button>' +
+        '<span class="counter al-count" aria-live="off"></span>' +
+        '<button type="button" class="btn al-fwd" title="Shift + →">1 つ進む ›</button>' +
+        '<button type="button" class="btn al-run">▶ 続きを流す</button>';
+      fig.insertBefore(el, fig.querySelector('figcaption'));
+      bar = { el, back: el.querySelector('.al-back'), fwd: el.querySelector('.al-fwd'), run: el.querySelector('.al-run'), count: el.querySelector('.al-count') };
+      bar.back.addEventListener('click', () => move(ctx, -1));
+      bar.fwd.addEventListener('click', () => move(ctx, 1));
+      bar.run.addEventListener('click', () => run(ctx));
+      // 「最初から」は流れに戻す（engine の goStep(0) の後に呼ばれる）
+      if (ctx.ui) [ctx.ui.reset, ctx.ui.mreset].forEach((b) => { if (b) b.addEventListener('click', () => { man = null; ctx.ts = 0; ctx.settle(); }); });
+    }
+    function syncBar(ctx) {
+      if (!bar) return;
+      const L = ctx.steps[ctx.step].list, j = curJ(ctx);
+      const txt = L.length ? (j + 1) + ' / ' + L.length : '—';
+      if (bar.count.textContent !== txt) bar.count.textContent = txt;
+      bar.back.disabled = ctx.step === 0 && j < 0;
+      bar.fwd.disabled = ctx.step >= ctx.steps.length - 1 && j >= L.length - 1;
+      bar.run.disabled = !man && Y.motion.playing;
+      bar.el.classList.toggle('on', !!man);
+    }
     const last = {};
     const seqCache = new Map();
     const seqOf = (T, only) => {
@@ -143,7 +219,9 @@
       steps,
       /* o.tall が真の場面は、スマートフォンの幅（narrow()）では縦長の図にする。o.setup(ctx, tall) が tall に合わせて
          viewBox を決めて描く。幅が境目をまたいだら描き直す */
+      enterScene(ctx) { CUR = o.manual ? (d) => move(ctx, d) : null; },
       setup(ctx) {
+        if (o.manual) buildBar(ctx);
         if (!o.setup) return;
         const build = () => {
           const tall = !!o.tall && narrow();
@@ -160,7 +238,13 @@
       frame(ctx) {
         const st = ctx.steps[ctx.step], L = st.list, T = st.T, p_ = st.per || per;
         let k, j, f;
+        if (man && man.step !== ctx.step) man = null;   // ほかの方法で段階を移ったら、流れに戻る
+        if (man) ctx.ts = 0;
         if (!L.length) { k = st.end; j = -1; f = 1; }
+        else if (man) {
+          j = Math.max(0, man.j); k = L[j];
+          f = man.j < 0 ? 0 : !Y.motion.playing ? 1 : U.ease.inOut(U.clamp((now() - man.t0) / 1000 * (Y.motion.speed || 1) / (p_ * MOVE), 0, 1));
+        }
         else if (!Y.motion.playing) { j = L.length - 1; k = L[j]; f = 1; }
         else {
           const x = (ctx.ts - LEAD) / p_;
@@ -173,6 +257,7 @@
         const at = st.seq.indexOf(k);
         const p = at > 0 ? st.seq[at - 1] : k;
         o.draw(ctx, T.evs[k], T.evs[p], f, { j, n: L.length, k, p, T, st, done: f >= 1 && (j === L.length - 1 || j < 0) });
+        syncBar(ctx);
       }
     };
   }

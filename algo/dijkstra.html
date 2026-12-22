@@ -572,7 +572,7 @@ int main() {
     });
     V.gr.tag(s.k > 0 ? P.s : null);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.6, tall: true,
     steps: [
       { where: '1 行め', title: '頂点数 N・辺数 M・始点 s', to: 'hdr', per: 1.0,
@@ -647,7 +647,7 @@ int main() {
     }
     V.say.set(sayHand(cur));
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T3, per: 1.0, tall: true,
     only: (e) => e.op === 'src' || (e.op === 'chk' && !e.yes) || e.op === 'relax',
     steps: [
@@ -769,7 +769,7 @@ int main() {
     V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(vals3(prev.s), vals, Object.keys(vals)) : []);
   }
   const only3 = (e) => e.op === 'chk' || e.op === 'relax' || e.op === 'used' || e.op === 'iterexit';
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T3, per: 0.4, tall: true,
     steps: [
       { where: '41〜43 行め', title: 'used と dist を用意する', to: 'src', per: 0.9, board: 'P',
@@ -859,7 +859,7 @@ int main() {
     const vals = vals4(s);
     V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(vals4(prev.s), vals, Object.keys(vals)) : []);
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T4, per: 0.4, tall: true,
     steps: [
       { where: '42〜49 行め', title: 'dist と que を用意する', to: 'prep', per: 0.8, board: 'I',

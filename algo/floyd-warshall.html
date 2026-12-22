@@ -488,7 +488,7 @@ int main() {
     const rows = FIN0.map((row, i) => (mode === 'main' && i < s.nr ? row : null));
     V.tb.paint(mode === 'main' && s.nr ? rows : null, { fmt: fmtHand, cur: s.ph === 1 ? [0, 3] : null, src: cur.op === 'orow' ? [0, 1, 2, 3].map((j) => [cur.r, j]) : [], hi: s.ph === 1 ? 0 : null, hj: s.ph === 1 ? 3 : null });
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.55, tall: true,
     steps: [
       { where: '入力', title: '1 行めと、辺の行', to: 'edges',
@@ -543,7 +543,7 @@ int main() {
     const vals = handVals(s);
     V.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['k', 'rc']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T0, per: 1.3, tall: true,
     only: (e) => e.op === 'khead' || (e.op === 'relax' && e.real),
     steps: [
@@ -681,7 +681,7 @@ int main() {
       if (tk && to) V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T0, per: 0.3, tall: true,
     steps: [
       { where: '10〜14 行め', title: 'N と M を読み、dp を INF で作る', to: 'alloc', per: 0.8,
@@ -708,7 +708,7 @@ int main() {
     setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, 'main'); },
     draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
   });
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: Tn, per: 0.5, tall: true,
     only: (e) => e.op === 'khead' || e.op === 'kexit' || (e.op === 'relax' && e.chg) || /^(neg0|nloop|nchk|nset|nexit|ifneg|outneg)$/.test(e.op),
     steps: [

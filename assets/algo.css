@@ -12,6 +12,12 @@ svg text.pre { white-space: pre; }
 /* スマートフォンで縦長に組み替えた図（algo.js の scene の tall）。高さの上限（base.css の 580px）を外し、幅いっぱいに描く */
 .anim-fig svg.al-tall { max-height: none; }
 
+/* 図の下の「1 つずつ進める」帯（algo.js の scene の manual）。手で送っている間は、何番めかを今の操作の色にする */
+.al-step { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.3rem 0.6rem; }
+.al-step .btn { font-size: 0.74rem; padding: 0.18rem 0.6rem; min-height: 0; }
+.al-step .al-count { min-width: 4.6em; text-align: center; }
+.al-step.on .al-count { color: var(--c-x); font-weight: 600; }
+
 /* 表紙の出典の行 */
 .al-src { font-size: 0.78rem; color: var(--fg-dim); line-height: 1.75; }
 .al-src code { font-size: 0.92em; }
