@@ -542,7 +542,7 @@ int main() {
       w: (j) => (s.show ? flowOf(FINAL, j) + '/' + EDGES[j][2] : EDGES[j][2])
     });
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.6, tall: true,
     steps: [
       { where: '1 行め', title: '頂点数 N と辺数 M', to: 'hdr', per: 1.0,
@@ -613,7 +613,7 @@ int main() {
     const tot = done ? totOf(cur) : totOf(prev);
     V.tot.set({ res: tot }, done && cur.op === 'got' ? ['res'] : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 1.4, tall: true,
     only: (e) => e.op === 'fexit' || (e.op === 'ret' && (e.atT || (e.bottom && e.zero))) || (e.op === 'got' && e.top),
     steps: [
@@ -694,7 +694,7 @@ int main() {
     const vals = vals3(s);
     V.vars.set(vals, s === c && cur !== prev ? A.changed(vals3(prev.s), vals, Object.keys(vals)) : []);
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.5, tall: true,
     steps: [
       { where: '122〜123 行め', title: '入力を読み、空の行を N 本作る', to: 'graph', per: 1.0,
@@ -806,7 +806,7 @@ int main() {
     const vals = vals4(s);
     V.vars.set(vals, s === c && cur !== prev ? A.changed(vals4(prev.s), vals, Object.keys(vals)) : []);
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T, per: 0.4, tall: true,
     steps: [
       { where: '133〜135・99〜104 行め', title: 'solve が fodfs を呼ぶ', from: 'ff', to: 'r1:call0', per: 0.7,
@@ -825,7 +825,7 @@ int main() {
     setup(ctx, tall) { ctx.state.V = setupRun(ctx, tall); },
     draw(ctx, cur, prev, f) { drawRun(ctx.state.V, cur, prev, f); }
   });
-  const s5 = A.scene({
+  const s5 = A.scene({ manual: true,
     trace: T, per: 0.3, tall: true,
     steps: [
       { where: '102〜104・75 行め', title: '2 回め — 容量 0 の辺は飛ばす', from: T.tags['r1:acc'] + 1, to: 'r2:call1', per: 0.45,

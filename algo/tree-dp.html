@@ -370,7 +370,7 @@ int main() {
     });
     V.out.set(out ? T.s.out : '');
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.7, tall: true,
     steps: [
       { where: '1 行め', title: '頂点数 N', to: 'hdr', per: 1.0,
@@ -447,7 +447,7 @@ int main() {
     ws.forEach((m, i) => V.w.mark(i, m));
     V.say.set(sayHand(ev, cur.s));
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 1.1, tall: true,
     only: (e) => e.op === 'ret' || e.op === 'pick',
     steps: [
@@ -550,7 +550,7 @@ int main() {
     V.tb.forEach((row, v) => row.forEach((t, k) => t.setAttribute('class', (k === 0 || k === 1 ? 't-end ' : '') + 't-mono t-md' + (v === tv ? ' t-x t-b' : ''))));
     V.say.set(say3(cur, cur.s));
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.45, tall: true,
     steps: [
       { where: '47〜49・15 行め', title: 'main から dfs(0) を呼ぶ', to: 'enter.0', per: 0.8,
