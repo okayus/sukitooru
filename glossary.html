@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <title>用語索引 — 透き通る</title>
-<meta name="description" content="教材「透き通る」全 46 章の用語表を 1 か所に集めた索引。部ごとの一覧、検索、同じ語の別の意味。">
+<meta name="description" content="教材「透き通る」全 47 章の用語表を 1 か所に集めた索引。部ごとの一覧、検索、同じ語の別の意味。">
 <meta property="og:title" content="用語索引 — 透き通る">
-<meta property="og:description" content="全 46 章の用語表を 1 か所に集めた索引。">
+<meta property="og:description" content="全 47 章の用語表を 1 か所に集めた索引。">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
@@ -73,8 +73,8 @@
   .homo th, .homo td:first-child { white-space: nowrap; }
   .homo td b { font-weight: 600; }
   .homo small { color: var(--fg-dim); }
-  .fit .homo th, .fit .homo td { padding-top: 0.2rem; padding-bottom: 0.2rem; line-height: 1.45; font-size: 0.86rem; }   /* 18 行を 1 画面に */
-  .fit .sc-homo { grid-template-columns: 24fr 76fr; }
+  .fit .homo th, .fit .homo td { padding-top: 0.2rem; padding-bottom: 0.2rem; line-height: 1.45; font-size: 0.86rem; }   /* 21 行を 1 画面に */
+  .fit .sc-homo { grid-template-columns: 20fr 80fr; }
 </style>
 </head>
 <body>
@@ -84,7 +84,7 @@
 <!-- ================= 表紙 ================= -->
 <section class="scene sc-cover on" id="s0" data-tab="表紙" aria-labelledby="h-s0">
   <div class="a-main">
-    <p class="eyebrow">用語索引 ／ 全46章の用語表から</p>
+    <p class="eyebrow">用語索引 ／ 全47章の用語表から</p>
     <h1 id="h-s0">用語索引</h1>
     <p class="standfirst">各章のまとめにある用語表を 1 か所に集めた。用語を押すと定義が出て、その章のまとめへ飛べる。「探す」では全章から部分一致で引ける。「同じ語」には、章によって別の物を指す語（断片・TTL・フレーム・ポートなど）を並べた。</p>
     <p class="legend" data-auto></p>
@@ -146,6 +146,7 @@
         <tr><td>スタック</td><td><b>最後に積んだ物から降ろす列</b>（コールスタックなど）<small> 第7・9・10・27章</small> ／ <b>開いている要素のスタック</b>（HTML パーサが親子を決めるために積む列）<small> 第10章 場面2・第33章 場面5</small> ／ <b>ネットワークスタック</b>（OS の中の IP・TCP などの処理）<small> 第9章 場面6</small></td></tr>
         <tr><td>ハッシュ</td><td><b>暗号のハッシュ関数</b>（SHA-256。元に戻せない）<small> 第20章</small> ／ <b>ハッシュ表の置き場所の計算</b><small> 第13・22・27章</small></td></tr>
         <tr><td>タグ</td><td><b>HTML のタグ</b>（開始タグ・終了タグ）<small> 第10・27・32章</small> ／ <b>VLAN タグ</b><small> 第13章</small> ／ <b>改ざん検出のタグ</b>（AEAD）<small> 第20章</small> ／ <b>直和型のタグ</b>（どの場合かを示す欄）<small> 第28・29章・第36章（RuntimeValue）</small></td></tr>
+        <tr><td>トークン</td><td><b>字句</b>（HTML やソースを切った最小の単位）<small> 第10・28・32・33章</small> ／ <b>認証や許可のトークン</b>（要求に付ける証明の文字列）<small> 第47章</small></td></tr>
         <tr><td>リンク</td><td><b>ページのリンク</b>（他の章・場面へ移る）<small> 各章</small> ／ <b>リンカがオブジェクトファイルをつなぐこと</b><small> 第28章 場面6</small></td></tr>
         <tr><td>ノード</td><td><b>DOM の木の要素・文字</b>（saba では Node）<small> 第10章 場面2・第33章</small> ／ <b>レイアウトの木の箱</b>（LayoutObject）<small> 第35章</small> ／ <b>JavaScript の構文木の節</b>（ast.rs の Node）<small> 第36章 場面2</small> ／ <b>木の節一般</b><small> 第27章 場面4</small></td></tr>
         <tr><td>別名</td><td><b>同じ物を指す 2 つの名前</b>（エイリアシング）<small> 第28章 場面4・第39章 場面1</small> ／ <b>型の別名</b>（C の typedef、Rust・TypeScript の type。新しい型は作らない）<small> 第29章 場面1</small></td></tr>

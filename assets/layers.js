@@ -57,7 +57,7 @@
       31: ['browser', 'http'], 32: ['browser'], 33: ['browser'], 34: ['browser'], 35: ['browser'], 36: ['runtime'],
       37: ['fp', 'runtime'], 38: ['fp', 'runtime'], 39: ['fp', 'algo'], 40: ['fp', 'runtime'], 41: ['fp', 'type', 'compiler'], 42: ['fp', 'type', 'runtime'], 43: ['fp', 'type'],
       44: ['type', 'os', 'browser', 'tls'], 45: ['compiler', 'os', 'browser'],
-      46: ['cpu', 'compiler', 'runtime']
+      46: ['cpu', 'compiler', 'runtime'], 47: ['http', 'browser', 'tls']
     },
     // 第11章（層モデル）・第25章（通しで見る）・第30章（エミュレータの外側）は、場面ごとに扱う層へ振り分ける
     scenes: {
@@ -91,7 +91,10 @@
       '45-4': ['compiler', 'tls'], '45-5': ['os', 'runtime', 'browser'], '45-6': ['browser', 'http', 'runtime'],
       // 第46章（チューリング完全）も新しい層を足さず、場面ごとに振り分ける（2026-12-16 の持ち主の判断）
       '46-1': ['browser', 'compiler'], '46-2': ['compiler', 'algo'], '46-3': ['cpu', 'kioku'],
-      '46-4': ['cpu', 'runtime', 'fp'], '46-5': ['compiler', 'type'], '46-6': ['browser', 'os', 'runtime']
+      '46-4': ['cpu', 'runtime', 'fp'], '46-5': ['compiler', 'type'], '46-6': ['browser', 'os', 'runtime'],
+      // 第47章（認証と認可）も新しい層を足さず、場面ごとに振り分ける（第44〜46章と同じ扱い）
+      '47-1': ['http'], '47-2': ['browser', 'tls'], '47-3': ['tls', 'http'],
+      '47-4': ['http', 'tls'], '47-5': ['http', 'browser'], '47-6': ['http', 'browser']
     }
   };
 
