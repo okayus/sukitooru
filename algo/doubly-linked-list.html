@@ -365,7 +365,7 @@ int main() {
     V.out.read(0, s.q > 0 ? TOKEN : -1);
     for (let i = 0; i < NN; i++) V.a.mark(i, NAMES[i] === TARGET ? 'cur' : '');
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 1.2, tall: true,
     steps: [
       { where: 'names', title: '入れる名前は 6 つ', to: 'start',
@@ -457,7 +457,7 @@ int main() {
     V.vars.set(vals, cur !== prev && f >= 0.5 ? A.changed(handVals(prev.s), handVals(cur.s), Object.keys(vals)) : []);
     V.say.set(sayHand(f >= 0.5 ? cur : prev));
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T2, per: 0.9, tall: true,
     steps: [
       { where: 'リスト', title: '消す箱は watanabe', to: 'start',
@@ -525,7 +525,7 @@ int main() {
     }
     return '';
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T85, per: 1, tall: true,
     steps: [
       { where: '2 行め', title: 'prev と next の欄', to: 'f-ptr', per: 1.1,
@@ -669,7 +669,7 @@ int main() {
     return '';
   }
   const buildVals = (s) => ({ i: s.i, ni: s.i != null && s.i < NN ? NAMES[s.i] : '', wp: !s.wd ? '' : s.wp == null ? '未設定' : s.wp });
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T86, per: 0.8, tall: true,
     only: (e) => BUILD.has(e.op),
     steps: [
@@ -718,7 +718,7 @@ int main() {
     return '';
   }
   const eraseVals = (s) => ({ v: s.v || '', pv: s.v && s.pv[s.v] ? s.pv[s.v] : '', nx: s.v && s.nx[s.v] ? s.nx[s.v] : '' });
-  const s5 = A.scene({
+  const s5 = A.scene({ manual: true,
     trace: T86, per: 0.9, tall: true,
     only: ERASE,
     steps: [
@@ -770,7 +770,7 @@ int main() {
     }
     return '';
   }
-  const s6 = A.scene({
+  const s6 = A.scene({ manual: true,
     trace: T86, per: 0.5, tall: true,
     only: (e) => PRINT.has(e.op),
     steps: [

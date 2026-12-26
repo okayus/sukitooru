@@ -550,7 +550,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.7, tall: true,
     only: (e) => e.op !== 'alloc',
     steps: [
@@ -617,7 +617,7 @@ int main() {
       t.setAttribute('class', 't-lg t-mono' + (l && l[1] === 'x' ? ' t-x t-b' : l && l[1] === 'dim' ? ' t-dim' : ''));
     });
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T51, per: 1.0, tall: true,
     only: (e) => e.op === 'dp0' || e.op === 'set1' || e.op === 'cand' || e.op === 'set' || e.op === 'out',
     steps: [
@@ -708,7 +708,7 @@ int main() {
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
   function dpScene(o, def) {
-    return A.scene(Object.assign({
+    return A.scene(Object.assign({ manual: true,
       tall: true,
       setup(ctx, tall) { ctx.state.V = setupDP(ctx, o, tall); },
       draw(ctx, cur, prev, f) { drawDP(ctx.state.V, cur, prev, f); }
@@ -972,7 +972,7 @@ int main() {
     V.tree.set(map, { show: false });
     V.say.set(sayRec(cur, s));
   }
-  const s6 = A.scene({
+  const s6 = A.scene({ manual: true,
     trace: T56, per: 0.3, tall: true,
     setup(ctx, tall) { ctx.state.V = setupRec(ctx, {}, tall); },
     draw(ctx, cur, prev, f) { drawRec(ctx.state.V, cur, prev, f); },

@@ -514,7 +514,7 @@ int main() {
     const shown = RES.slice(0, moving && f > 0 ? cur.k + 1 : s.q).filter((r) => r.kind === 'issame').map((r) => r.ret);
     V.out.set(shown.join('\n'));
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 1.2, tall: true,
     steps: [
       { where: '48 行め', title: '7 頂点は別々のグループ', to: 'start',
@@ -584,7 +584,7 @@ int main() {
     const vals = handVals(s);
     V.vars.set(vals, f >= 0.5 && cur !== prev ? A.changed(handVals(prev.s), vals, ['op', 'r1', 'r2', 'ans']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T3, per: 1.3, tall: true,
     only: (e) => e.op === 'ctor' || e.op === 'ux' || e.op === 'uy' || e.op === 'usiz' || e.op === 'srx' || e.op === 'sry' || e.op === 'sret',
     steps: [
@@ -703,7 +703,7 @@ int main() {
     V.out.set(s.out);
     V.say.set(sayChain(ev, c12));
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T111, per: 0.4, tall: true,
     steps: [
       { where: '11.1 の 1〜3 行め', title: '親をたどって根へ', to: 'a1:base', per: 0.3,
@@ -814,7 +814,7 @@ int main() {
     V.out.set(s.out);
     V.say.set(sayUF(ev));
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T3, per: 0.5, tall: true,
     steps: [
       { board: 'A', only: ONLY_A, where: '48・10 行め', title: 'UnionFind を作る', to: 'ctor', per: 0.9,
@@ -935,7 +935,7 @@ int main() {
     V.out.set(s.out);
     V.say.set(sayCount(ev));
   }
-  const s5 = A.scene({
+  const s5 = A.scene({ manual: true,
     trace: T4, per: 0.5, tall: true, only: ONLY_C,
     steps: [
       { where: '41・44 行め', title: '入力を読んで 8 頂点を作る', to: 'ctor', per: 0.9,

@@ -378,7 +378,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, tx, ty, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.6,
     steps: [
       { where: '13〜15 行め', title: 'N と 5 個の点を読む', to: 'read',
@@ -443,7 +443,7 @@ int main() {
     const vals = handVals(s);
     V.vars.set(vals, f >= 0.5 && cur !== prev ? A.changed(handVals(prev.s), vals, ['n', 'min', 'ans']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 1.2,
     only: (e) => e.op === 'init' || e.op === 'sqrt' || e.op === 'cmp' || e.op === 'set' || e.op === 'out',
     steps: [
@@ -556,7 +556,7 @@ int main() {
     // 値が空になった変数（有効範囲を出た i・j・dist_i_j）は照らさない
     V.vars.set(vals, f >= 0.5 && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)).filter((k) => vals[k] !== '' && vals[k] != null) : []);
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.5, tall: true,
     steps: [
       { where: '18 行め', title: '十分大きい値で始める', from: 'init', to: 'init', per: 0.9,

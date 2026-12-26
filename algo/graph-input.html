@@ -411,7 +411,7 @@ int main() {
     V.rt.style.display = s.rows ? '' : 'none';
     V.rows.set(s.rows ? (s.wt ? T4.s.G : T3.s.G) : null, { fmt: s.wt ? fmtE : null });
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.6, tall: true,
     steps: [
       { where: '1 行め', title: '頂点数 N と辺数 M', to: 'hdr',
@@ -464,7 +464,7 @@ int main() {
     V.say.textContent = sayHand(cur);
     if (push) { const p = V.gr.pos(c.b); V.fly.at(String(c.b), p[0], p[1], V.rows.cx(cur.col), V.rows.cy(cur.row), f); } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T3, per: 1.0, tall: true,
     only: (e) => e.op === 'alloc' || e.op === 'push' || (e.op === 'read' && e.to === 'b'),
     steps: [
@@ -555,7 +555,7 @@ int main() {
       V.fly.at(String(K.fmt ? K.fmt(e) : e), from[0], from[1], V.rows.cx(cur.col), V.rows.cy(cur.row), f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const codeScene = (K, def) => A.scene(Object.assign({
+  const codeScene = (K, def) => A.scene(Object.assign({ manual: true,
     tall: true,
     setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, K); },
     draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }

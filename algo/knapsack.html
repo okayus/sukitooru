@@ -327,7 +327,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: T0, per: 0.55,
     only: (e) => e.op !== 'decl',
     steps: [
@@ -459,7 +459,7 @@ int main() {
       V.cl[2].style.display = done ? '' : 'none';
     }
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 0.8, tall: true,
     only: (e) => e.op === 'dpinit' || e.op === 'skip' || e.op === 'out',
     steps: [
@@ -561,7 +561,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.6, tall: true,
     steps: [
       { where: '13〜15 行め', title: 'N と W を読む', to: 'readNW', per: 0.8,
@@ -651,7 +651,7 @@ int main() {
     V.vars.set(vals, s === c && cur !== prev ? A.changed(fillVals(prev.s), vals, Object.keys(vals)) : []);
     V.say.set(...sayFill(cur));
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T, per: 0.4, tall: true,
     only: (e) => e.i >= T.at('dpinit'),
     steps: [

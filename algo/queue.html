@@ -407,7 +407,7 @@ int main() {
     }
     if (fly) V.fly.at(fly[0], fly[1], fly[2], fly[3], fly[4], f); else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 1.4, tall: true,
     steps: [
       { where: '入れる', title: 'enqueue は末尾に足す', to: 'enq',
@@ -547,7 +547,7 @@ int main() {
       V.fly.at(String(cur.val), V.q.cells.cx(cur.from), c.y + c.h / 2, T[0] + 24, T[1] + 22 + 15 - 5 + n * 22, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: R, only: handOnly, per: 0.9, tall: true,
     steps: [
       { where: '初め', title: '空のキュー', to: 'o0:end',
@@ -564,7 +564,7 @@ int main() {
     setup(ctx, tall) { ctx.state.V = setupHand(ctx, HAND.plain, tall); },
     draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
   });
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: D, only: handOnly, per: 0.9, tall: true,
     steps: [
       { where: '続きから', title: '3 つ入れて 2 つ取り出した後', to: 'o5:end', per: 0.3,
@@ -647,7 +647,7 @@ int main() {
     const vals = codeVals(s);
     V.vars.set(vals, s === c && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)) : []);
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: R, per: 0.5, tall: true,
     steps: [
       { where: '4〜12・48 行め', title: '空のキューを用意する', to: 'o0:end', per: 0.6, board: 'I',

@@ -288,7 +288,7 @@ int main() {
       V.card.at(U.lerp(200, tx, f), U.lerp(r.y + 17, V.a.y - 40, f)).val(res.key);
     }
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 1.4,
     steps: [
       { where: '配列', title: '小さい順に並んだ 8 個', to: 'start',
@@ -345,7 +345,7 @@ int main() {
     const vals = handVals(s);
     V.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['looks', 'range', 'ans']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: H, per: 1.4,
     only: (e) => e.op === 'init' || e.op === 'mid' || e.op === 'set' || e.op === 'ret',
     steps: [
@@ -421,7 +421,7 @@ int main() {
     const vals = codeVals(s);
     V.vars.set(vals, s === c && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)) : []);
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.5, tall: true,
     steps: [
       { where: '21・10〜13 行め', title: '10 を探す', to: 'k10:out', per: 0.9,

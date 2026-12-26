@@ -447,7 +447,7 @@ int main() {
     V.out.title(md.title).set(s.mode !== '2' && s.ph === 2 ? md.T.s.out : '');
     V.outNote.style.display = s.mode === '2' && s.show ? '' : 'none';
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.6, tall: true,
     steps: [
       { where: '1 行め', title: '頂点数 N と辺数 M', to: 'hdr', per: 1.0,
@@ -506,7 +506,7 @@ int main() {
     const vals = { now: tv == null ? '—' : tv, back: path.length >= 2 ? path[path.length - 2] : '—', cnt: s.n };
     V.vars.set(vals, s === cur.s && cur !== prev ? A.changed({ now: prev.s.st.length ? top(prev.s).v : null, back: null, cnt: prev.s.n }, { now: tv, back: null, cnt: s.n }, ['now', 'cnt']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T2, per: 1.0, tall: true,
     only: (e) => e.op === 'mcall' || e.op === 'mark' || e.op === 'call' || e.op === 'ret' || (e.op === 'chk' && e.yes),
     steps: [
@@ -602,7 +602,7 @@ int main() {
     V.gt.forEach((t, v) => t.setAttribute('class', 't-mono t-md' + (v === tv ? ' t-x t-b' : '')));
     V.say.set(sayCode(cur, cur.s, K));
   }
-  const codeScene = (K, def) => A.scene(Object.assign({
+  const codeScene = (K, def) => A.scene(Object.assign({ manual: true,
     tall: true,
     setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, K); },
     draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }

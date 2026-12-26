@@ -400,7 +400,7 @@ int main() {
     for (let v = 0; v < N; v++) V.dc.val(v, v < s.q ? DIST[v] : '').mark(v, cur.op === 'res' && cur.v === v ? 'cur' : v < s.q && DIST[v] >= 0 ? 'hit' : '');
     V.out.set(T.s.out.split('\n').slice(0, s.q).join('\n') + (s.q ? '\n' : ''));
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.6, tall: true,
     steps: [
       { where: '1 行め', title: '頂点数 N と辺数 M', to: 'hdr', per: 1.0,
@@ -467,7 +467,7 @@ int main() {
     const vals = (st) => ({ v: st.v, x: st.x, cnt: st.dist ? st.dist.filter((d) => d >= 0).length : 0 });
     V.vars.set(vals(s), done && cur !== prev ? A.changed(vals(prev.s), vals(s), ['v', 'x', 'cnt']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 1.0, tall: true, only: handOnly,
     steps: [
       { where: '始点', title: '始点の距離を 0 にして入れる', to: 'start',
@@ -585,7 +585,7 @@ int main() {
     else if (cur.op === 'push' || cur.op === 'push0') { const from = V.vars.center(cur.op === 'push' ? 'x' : 's'); V.fly.at(String(cur.x), from[0], from[1], Lq.cx(c.que.length - 1), Lq.cy, f); }
     else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.45, tall: true,
     steps: [
       { where: '51・9〜12 行め', title: 'BFS を呼び、dist を -1 で埋める', to: 'ready', per: 0.8,
@@ -663,7 +663,7 @@ int main() {
       }
     });
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: CMP, per: 1.0, tall: true,
     steps: [
       { where: '1・2 番め', title: '0 と 1 までは同じ', to: 'k2',

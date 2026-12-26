@@ -376,7 +376,7 @@ int main() {
     V.stT.textContent = s.ph >= 3 ? '別の並びの例（code 13.6 は出さない）' : '出力の順に並べた頂点と、辺';
     V.st.set(s.ph >= 2 ? ord : [], s.ph >= 2, -1);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.6, tall: true,
     steps: [
       { where: '1 行め', title: '頂点数 N と辺数 M', to: 'hdr', per: 1.0,
@@ -439,7 +439,7 @@ int main() {
     V.st.set(s.order, true, cur.op === 'push' && f >= 0.5 ? s.order.length - 1 : -1);
     V.say.textContent = sayHand(cur);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 1.0, tall: true,
     only: (e) => e.op === 'mcall' || e.op === 'mark' || e.op === 'push' || e.op === 'rev' || (e.op === 'chk' && e.yes),
     steps: [
@@ -535,7 +535,7 @@ int main() {
     V.fr.set(fl);
     V.say.set(sayCode(cur, cur.s));
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.45, tall: true,
     steps: [
       { where: '32〜36・11 行め', title: 'seen と order を用意し、0 から呼ぶ', to: 'm0', per: 0.7,

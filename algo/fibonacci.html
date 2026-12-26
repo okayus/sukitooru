@@ -576,7 +576,7 @@ int main() {
     V.o46.g.style.display = s.stage >= 2 ? '' : 'none';
     V.o47.g.style.display = s.stage >= 3 ? '' : 'none';
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.7, tall: true,
     steps: [
       { where: '数列', title: '0 と 1 から始まる', to: 'f1',
@@ -637,7 +637,7 @@ int main() {
     V.memo.g.style.display = s.memo ? '' : 'none';
     if (s.memo) for (let i = 0; i < V.memo.n; i++) V.memo.val(i, s.memo[i]).mark(i, s.mi === i ? 'cur' : s.memo[i] !== -1 ? 'hit' : 'dim');
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T45, per: 0.5, tall: true,
     only: (e) => e.op === 'enter' || e.op === 'ret' || e.op === 'hit' || e.op === 'done',
     steps: [
@@ -720,7 +720,7 @@ int main() {
     if (fly) { const p0 = V.tree.pos(fly[0]), p1 = V.tree.pos(fly[1]); V.fly.at(String(fly[2]), p0[0], p0[1], p1[0], p1[1], f); } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
   function recScene(T, v46, def) {
-    return A.scene(Object.assign({
+    return A.scene(Object.assign({ manual: true,
       trace: T, tall: true,
       setup(ctx, tall) { ctx.state.V = setupRec(ctx, tall, v46); },
       draw(ctx, cur, prev, f) { drawRec(ctx.state.V, cur, prev, f); }
@@ -821,7 +821,7 @@ int main() {
     V.say.set(...sayIter(cur));
     if (adding) { V.f1.at(String(cur.a), V.c.cx(0), V.cy, V.c.cx(2) - 20, V.cy, f); V.f2.at(String(cur.b), V.c.cx(1), V.cy, V.c.cx(2) + 20, V.cy, f); } else { V.f1.at(null, 0, 0, 0, 0, 0); V.f2.at(null, 0, 0, 0, 0, 0); }
   }
-  const s5 = A.scene({
+  const s5 = A.scene({ manual: true,
     trace: T47, per: 0.7, tall: true,
     steps: [
       { where: '6〜7 行め', title: '配列を用意する', to: 'base', per: 0.8,
@@ -907,7 +907,7 @@ int main() {
     if (printing) tailSet(V.out, s.out, V.K, '標準出力');
     V.say.set(...sayMemo(cur));
   }
-  const s6 = A.scene({
+  const s6 = A.scene({ manual: true,
     trace: T48, per: 0.5, tall: true,
     steps: [
       { where: '22・25 行め', title: 'memo を -1 にして呼ぶ', to: 'start', per: 0.9,
@@ -972,7 +972,7 @@ int main() {
     else if (ev) V.say.set(METHODS[ev.r].name + '（' + METHODS[ev.r].code + '）で N = ' + NS[ev.c], METHODS[ev.r].unit + ' ' + fmt(METHODS[ev.r].val(NS[ev.c])) + ' 回');
     else V.say.set('', '');
   }
-  const s7 = A.scene({
+  const s7 = A.scene({ manual: true,
     trace: CMP, per: 0.6, tall: true,
     steps: [
       { where: '再帰', title: '呼び出しが約 1.6 倍ずつ増える', to: 'row0',

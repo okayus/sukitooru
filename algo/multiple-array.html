@@ -317,7 +317,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 8, box.cx(j), box.y + box.h / 2, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.5, tall: true,
     steps: [
       { where: '入力', title: '5 行の文字を読む', to: 'read', per: 0.5,
@@ -407,7 +407,7 @@ int main() {
     const vals = handVals(s);
     V.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['sum', 'ans']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 1.2, tall: true,
     only: (e) => e.op === 'init' || e.op === 'amari' || e.op === 'sum' || e.op === 'out',
     steps: [
@@ -498,7 +498,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.6, tall: true,
     steps: [
       { where: '7〜10 行め', title: '入力を読む', to: 'read', per: 0.4,

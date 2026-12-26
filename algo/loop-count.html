@@ -396,7 +396,7 @@ int main() {
       o.none.style.display = on && !ROWS[k].out ? '' : 'none';
     });
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 1.6, tall: true,
     steps: [
       { where: 'code 2.1', title: '出力は無く、回数を数える', to: 'q0',
@@ -497,7 +497,7 @@ int main() {
     }
   }
   const handOnly = (e) => e.op === 'read' || e.op === 'init' || e.op === 'inc' || e.op === 'out' || e.op === 'exit';
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T21, only: handOnly, per: 0.8, tall: true,
     steps: [
       { where: 'N = 5・一重', title: '5 つの箱を 1 つずつ数える', ph: 'one', trace: T21, to: 'end',
@@ -594,7 +594,7 @@ int main() {
     V.vars.set(vals, s === c && cur !== prev ? chg({ N: prev.s.N, i: prev.s.i, count: prev.s.count }, vals) : []);
     flyN(V, cur, f);
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T21, per: 0.9, tall: true,
     steps: [
       { where: '5〜6 行め', title: 'N を読む', to: 'read',
@@ -657,7 +657,7 @@ int main() {
     V.vars.set(vals, s === c && cur !== prev ? chg(v0, vals) : []);
     flyN(V, cur, f);
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T22, per: 0.5, tall: true,
     steps: [
       { where: '5〜8 行め', title: 'N と count を用意する', to: 'init', per: 0.9,
@@ -715,7 +715,7 @@ int main() {
     V.vars.set(vals, s === c && cur !== prev ? chg(v0, vals) : []);
     flyN(V, cur, f);
   }
-  const s5 = A.scene({
+  const s5 = A.scene({ manual: true,
     trace: T23, per: 0.9, tall: true,
     steps: [
       { where: '5〜6 行め', title: 'N を読む', to: 'read',
@@ -781,7 +781,7 @@ int main() {
       }
     });
   }
-  const s6 = A.scene({
+  const s6 = A.scene({ manual: true,
     trace: GR, per: 1.2, tall: true,
     steps: [
       { where: 'N = 10', title: '10 のときの回数', to: 'c2',

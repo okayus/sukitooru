@@ -384,7 +384,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.6,
     steps: [
       { where: '入力', title: '2 行を読む', to: 'read',
@@ -533,7 +533,7 @@ int main() {
     }
     V.say.set((info.n ? sayHand(cur) : st.say).join('\n'));
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 0.8, tall: true,
     only: (e) => !!e.hand,
     steps: [
@@ -634,7 +634,7 @@ int main() {
   /* ============================================================
      場面3 Heapify（7〜21 行め。呼び出しは 29・35 行め）
      ============================================================ */
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.5, tall: true,
     only: (e) => e.lv >= 1 || e.op === 'call' || e.op === 'rswap',
     steps: [
@@ -656,7 +656,7 @@ int main() {
   /* ============================================================
      場面4 HeapSort（24〜37 行め、呼び出しは 47 行め）。Heapify の中は見せず、呼び出しと戻りを 1 つずつ
      ============================================================ */
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T, per: 0.6, tall: true,
     only: (e) => e.lv === 0,
     steps: [

@@ -414,7 +414,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.55,
     only: (e) => e.op !== 'alloc',
     steps: [
@@ -478,7 +478,7 @@ int main() {
     const vals = handVals(s);
     H.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['cnt', 'skip', 'min']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T34, per: 0.9,
     only: (e) => e.op === 'init' || e.op === 'skip' || e.op === 'cmp2' || e.op === 'set' || e.op === 'out',
     steps: [
@@ -577,7 +577,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T34, per: 0.5, tall: true,
     steps: [
       { where: '8〜12 行め', title: '入力を読む', to: 'read', per: 0.45,
@@ -708,7 +708,7 @@ int main() {
     const vals = sortVals(s);
     H.vars.set(vals, done && cur !== prev ? A.changed(sortVals(prev.s), vals, ['need', 'val', 'sum', 'min']) : []);
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T64, per: 1.0,
     only: (e) => e.op === 'init' || e.op === 'sort' || e.op === 'push' || e.op === 'lb' || e.op === 'cmp' || e.op === 'set' || e.op === 'out',
     steps: [
@@ -805,7 +805,7 @@ int main() {
     const vals = code64Vals(s);
     V.vars.set(vals, s === c && cur !== prev ? A.changed(code64Vals(prev.s), vals, Object.keys(vals)) : []);
   }
-  const s5 = A.scene({
+  const s5 = A.scene({ manual: true,
     trace: T64, per: 0.6, tall: true,
     steps: [
       { where: '16・19 行め', title: '最小を INF に、b を並べ替える', to: 'sort', per: 0.9,

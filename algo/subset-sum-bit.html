@@ -346,7 +346,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: T0, per: 0.75,
     only: (e) => e.op !== 'decl',
     steps: [
@@ -419,7 +419,7 @@ int main() {
     const vals = handVals(e, n);
     H.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev, shown(prev)), vals, ['W', 'count', 'exist', 'ans']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T1, per: 1.1, only: handOnly,
     steps: [
       { where: '選び方', title: '8 通りを書き出す', to: 'init',
@@ -513,7 +513,7 @@ int main() {
     V.vd.setAttribute('class', 't-lg' + (s.ph === 'and' && s.and ? ' t-x t-b' : ' t-mid'));
     for (let r = 0; r < TOTAL; r++) for (let j = 0; j <= N; j++) V.grid.mark(r, j, r === s.bit ? 'cur' : '');
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T3, per: 0.9,
     steps: [
       { where: '対応', title: 'bit = 3 は 011', to: 'bit3',
@@ -609,7 +609,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T1, per: 0.6, tall: true,
     steps: [
       { where: '7〜10 行め', title: '入力を読む', to: 'read', per: 0.8,

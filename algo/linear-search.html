@@ -428,7 +428,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: T0, per: 0.75,
     only: (e) => e.op !== 'decl',
     steps: [
@@ -485,7 +485,7 @@ int main() {
     const vals = handVals(s);
     H.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['count', 'exist', 'ans']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T1, per: 1.3,
     only: (e) => e.op === 'cmp' || e.op === 'set' || e.op === 'exit' || e.op === 'out',
     steps: [
@@ -583,7 +583,7 @@ int main() {
   const aiOf = (s) => (s.i != null && s.i < s.N ? s.a[s.i] : '');
   // 例が 2 つある場面（4）は、段階の追跡に合わせて標準入力を替える
   function codeScene(sc, o, def) {
-    return A.scene(Object.assign({
+    return A.scene(Object.assign({ manual: true,
       tall: true,
       setup(ctx, tall) { ctx.state.V = setupCode(ctx, sc, o, tall); },
       draw(ctx, cur, prev, f, info) {

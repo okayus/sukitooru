@@ -300,7 +300,7 @@ int main() {
     });
     V.note.textContent = on && s.com ? '共通の約数 ' + com.join('・') + ' のうち最大は ' + G : '';
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 1.2,
     steps: [
       { where: '13 行め', title: '2 つの整数を渡す', to: 'call0',
@@ -406,7 +406,7 @@ int main() {
     const vals = handVals(s);
     V.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s), vals, ['pair', 'rem', 'ans']).filter((k) => vals[k] !== '') : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: H, per: 1.5,
     steps: [
       { where: '51 ÷ 15', title: '余りを出す', to: 'k0:cut0',
@@ -482,7 +482,7 @@ int main() {
     const vals = codeVals(s);
     V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)).filter((k) => vals[k] !== '') : []);
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.8, tall: true,
     steps: [
       { where: '13・6・9 行め', title: 'GCD(51, 15) を呼ぶ', to: 'k0:d1:in',
@@ -563,7 +563,7 @@ int main() {
       if (on) S.attrs(l, { x1: cx(i - 2), x2: cx(i), y1: hy(a[i - 2] / 2), y2: hy(a[i - 2] / 2) });
     });
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: C, per: 0.9,
     steps: [
       { where: 'n の変化', title: '第 2 引数は必ず減る', to: 'a:add4',

@@ -471,7 +471,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.7, tall: true,
     only: (e) => e.op !== 'alloc',
     steps: [
@@ -621,7 +621,7 @@ int main() {
     const vals = handVals(s);
     V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(handVals(prev.s), vals, ['pivot', 'cmp', 'fix']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 1.1, tall: true,
     only: (e) => !!e.hand,
     steps: [
@@ -699,7 +699,7 @@ int main() {
     V.vars.set(vals, s === cur.s && cur !== prev ? hot : []);
     V.say.set(sayCode(cur).join('\n'));
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.45, tall: true,
     steps: [
       { where: '35・8〜12 行め', title: 'QuickSort(a, 0, 8) を呼ぶ', to: 'q0:out', per: 0.8,
@@ -774,7 +774,7 @@ int main() {
     const vals = worstVals(s);
     V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(worstVals(prev.s), vals, ['tot', 'depth']) : []);
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: WT, per: 1.2, tall: true,
     steps: [
       { where: '最初の呼び出し', title: '区間 [0, 8) の pivot は 4', to: 'r0',

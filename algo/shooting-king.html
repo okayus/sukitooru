@@ -501,7 +501,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box[0], box[1], f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.7, tall: true,
     steps: [
       { where: '入力', title: '風船の組を読む', to: 'read',
@@ -610,7 +610,7 @@ int main() {
     const vals = handVals(s, s === c ? c : prev.s);
     V.vars.set(vals, done && cur !== prev ? A.changed(handVals(prev.s, prev.s), vals, ['left', 'right', 'mid', 'res']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 0.8, only: handOnly, tall: true,
     steps: [
       { where: 'x = 21', title: '21 以下で割れるか', from: 'it0:mid', to: 'it0:j3', per: 0.9,
@@ -711,7 +711,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 5, to[0], to[1], f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.5, tall: true,
     steps: [
       { where: '8〜11 行め', title: '入力を読む', to: 'read',
@@ -759,7 +759,7 @@ int main() {
     const vals = s4Vals(s);
     V.vars.set(vals, s === c && cur !== prev ? A.changed(s4Vals(prev.s), vals, Object.keys(vals)) : []);
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T, per: 0.8, only: only4, tall: true,
     steps: [
       { where: '18〜20 行め', title: '範囲の真ん中を取る', from: 'init', to: 'it0:mid',
@@ -823,7 +823,7 @@ int main() {
     const vals = s5Vals(s);
     V.vars.set(vals, s === c && cur !== prev ? A.changed(s5Vals(prev.s), vals, Object.keys(vals)) : []);
   }
-  const s5 = A.scene({
+  const s5 = A.scene({ manual: true,
     trace: T, per: 0.45, only: only5, tall: true,
     steps: [
       { where: '19〜24 行め', title: '判定の準備', from: 'it0:loop', to: 'it0:talloc', per: 0.7,

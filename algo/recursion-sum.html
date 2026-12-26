@@ -263,7 +263,7 @@ int main() {
     V.out1.set(s.stage === 1 ? s.out : '');
     V.out.set(s.stage === 2 ? s.out : '');
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.7,
     steps: [
       { where: '問い', title: '1 から 5 までの和', to: 'total', per: 0.9,
@@ -401,7 +401,7 @@ int main() {
     V.upT.setAttribute('class', 't-lg t-x t-b');
     if (moving) V.fly.at(String(cur.r), HX.box + HX.bw / 2, HY(cur.N - 1), HX.p2 + 14, HY(cur.N), f); else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T41, per: 1.1,
     only: (e) => e.i === 0 || e.op === 'call' || e.op === 'base' || e.op === 'got',
     steps: [
@@ -510,7 +510,7 @@ int main() {
     else V.fly.at(null, 0, 0, 0, 0, 0);
   }
   function sumScene(T, v42, def) {
-    return A.scene(Object.assign({
+    return A.scene(Object.assign({ manual: true,
       trace: T, tall: true,
       setup(ctx, tall) { ctx.state.V = setupSum(ctx, tall, v42); },
       draw(ctx, cur, prev, f) { drawSum(ctx.state.V, cur, prev, f); }

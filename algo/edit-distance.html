@@ -415,7 +415,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(2), box.y + box.h / 2, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 1.0, tall: true,
     steps: [
       { where: '入力', title: '2 つの文字列を読む', to: 'read',
@@ -579,7 +579,7 @@ int main() {
     drawPanel(V, L, cur, done);
   }
   const handOnly = (e) => e.op === 'init' || (e.fin && !(e.s.i === 0 && e.s.j === 0)) || e.op === 'bt' || e.op === 'seq';
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: TH, per: 1.0, only: handOnly, tall: true,
     steps: [
       { where: '表の意味', title: '行は S、列は T', to: 'init',
@@ -694,7 +694,7 @@ int main() {
       } else V.fly.at(null, 0, 0, 0, 0, 0);
     }
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T4, per: 0.9, tall: true,
     steps: [
       { where: '16〜17 行め', title: '2 つの文字列を読む', to: 'read',
@@ -707,7 +707,7 @@ int main() {
     setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, 3); },
     draw(ctx, cur, prev, f, info) { drawCode(ctx.state.V, cur, prev, f, info); }
   });
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T4, per: 0.45, tall: true,
     steps: [
       { where: '26〜42 行め', title: 'dp[0][0] は変わらない', from: T4.tags.init + 1, to: 'c0_0', per: 0.8,

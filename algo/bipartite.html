@@ -408,7 +408,7 @@ int main() {
     for (let i = 0; i < N; i++) V.sn.val(i, res ? md.T.s.color[i] : '').mark(i, res ? 'hit' : '');
     V.out.set(res ? md.T.s.out : '');
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.6, tall: true,
     steps: [
       { where: '1 行め', title: '頂点数 N と辺数 M', to: 'hdr', per: 1.0,
@@ -477,7 +477,7 @@ int main() {
     V.vars.set(vals, !reg && s === cur.s && cur !== prev ? A.changed(handVals(prev.s), vals, ['now', 'col', 'cnt']) : []);
   }
   const handOp = (e) => e.op === 'mcall' || e.op === 'mark' || e.op === 'call' || (e.op === 'cmp' && !e.par) || e.op === 'ret' || e.op === 'yes' || e.op === 'no';
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: TY, per: 1.0, tall: true, only: handOp,
     steps: [
       { where: '0 から', title: '頂点 0 に色 0 を付ける', to: 'm0',
@@ -584,7 +584,7 @@ int main() {
     V.gt.forEach((t, v) => { t.textContent = 'G[' + v + '] = {' + s.G[v].join(', ') + '}'; t.setAttribute('class', 't-mono t-md' + (v === tv ? ' t-x t-b' : '')); });
     V.say.set(sayCode(cur, cur.s));
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: TY, per: 0.45, tall: true,
     steps: [
       { where: '42〜46・8〜9 行め', title: 'color を作り、0 から呼ぶ', to: 'm0', per: 0.8,

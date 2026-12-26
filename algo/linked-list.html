@@ -405,7 +405,7 @@ int main() {
     V.card.show(moving && f > 0 && f < 1);
     if (moving && f > 0 && f < 1) V.card.at(U.lerp(V.a.cx(k), L.out[0] + L.card[3], f), U.lerp(V.a.y + V.a.h / 2, L.out[1] + 22 + V.row[k] * L.out[4] + 8, f)).val(NAMES[k]).box('f-sf s-x w2');
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 1.2, tall: true,
     steps: [
       { where: 'names', title: '入れる名前は 6 つ', to: 'start',
@@ -674,7 +674,7 @@ int main() {
     const vals = handVals(s), hot = cur !== prev && f >= sw ? A.changed(handVals(prev.s), vals, ['mv', 'nw']) : [];
     V.cA.set(vals, hot); V.cL.set(vals, hot);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T2, per: 0.9, tall: true,
     steps: [
       { where: '配列', title: '配列は 5 個ずらす', to: 'a-end', per: 0.8,
@@ -743,7 +743,7 @@ int main() {
     if (on) V.ptr.g.lastChild.textContent = 'a[' + c.idx + ']', V.ptr.at(V.a.cx(c.idx), V.L.ptrY);
     V.say.set(sayArr(cur));
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T81, per: 0.9, tall: true,
     steps: [
       { where: '6 行め', title: '10 個の配列', to: 'init',
@@ -824,7 +824,7 @@ int main() {
     V.lv.links.set(listArrows(V.lv, cur, prev, f));
     V.say.set(sayIns(cur));
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T83, per: 0.9, tall: true,
     steps: [
       { where: '8.2 の 2〜3 行め', title: 'Node の 2 つの欄', to: 'f-name', per: 1.1,
@@ -906,7 +906,7 @@ int main() {
     V.say.set(sayBuild(cur));
   }
   const BUILD = new Set(['initcall', 'nilnew', 'nilself', 'loop', 'exit', 'new', 'call', 'link1', 'link2']);
-  const s5 = A.scene({
+  const s5 = A.scene({ manual: true,
     trace: T84, per: 0.8, tall: true,
     only: (e) => BUILD.has(e.op),
     steps: [
@@ -954,7 +954,7 @@ int main() {
     V.vars.set(vals, s === c && cur !== prev ? A.changed(printVals(prev.s), vals, ['i', 'cur']) : []);
     V.say.set(sayPrint(cur));
   }
-  const s6 = A.scene({
+  const s6 = A.scene({ manual: true,
     trace: T84, per: 0.5, tall: true,
     only: (e) => e.it === NN - 1 && PRINT.has(e.op),
     steps: [

@@ -373,7 +373,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 7, to[0], to[1], f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.32, tall: true,
     steps: [
       { where: '入力', title: '6 行の文字を読む', to: 'read',
@@ -477,7 +477,7 @@ int main() {
     const vals = handVals(v);
     V.vars.set(vals, done && cur !== prev ? A.changed(handVals(viewOf(prev)), handVals(viewOf(cur)), ['i', 'j', 'cand', 'best']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 1.4, only: HAND, tall: true,
     steps: [
       { where: 'dp[0]', title: 'dp[0] = 0 から始める', to: 'dpinit',
@@ -554,7 +554,7 @@ int main() {
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
   const PREP_FAST = (e) => e.op === 'read' || e.op === 'ri' || e.op === 'rie';
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.5, tall: true,
     steps: [
       { where: '15〜17 行め', title: 'N を読み、c の箱を作る', to: 'allocc', per: 0.9,
@@ -626,7 +626,7 @@ int main() {
     V.vars.set(vals, s === c && cur !== prev ? A.changed(loopVals(prev.s), vals, Object.keys(vals)) : []);
   }
   const FROM4 = T.at('dpinit') + 1;
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T, per: 0.5, tall: true,
     steps: [
       { where: '31〜33・5〜7 行め', title: 'i = 0 と 1', from: FROM4, to: 'i1', per: 0.8,

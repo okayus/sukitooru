@@ -394,7 +394,7 @@ int main() {
     V.tree.set(map);
     V.out.set(RES.slice(0, q).filter((r) => r.fn === 'top').map((r) => r.ret).join('\n'));
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.8, tall: true,
     steps: [
       { where: '51 行め', title: 'push で値を入れる', to: 'p4', per: 0.9,
@@ -520,7 +520,7 @@ int main() {
     drawBoard(V, cur, prev, f);
     V.say.set(sayHand(cur).join('\n'));
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 1.1, tall: true,
     only: (e) => !!e.hand,
     steps: [
@@ -588,7 +588,7 @@ int main() {
     V.vars.set(vals, s === c && cur !== prev ? A.changed(codeVals(prev.s), vals, Object.keys(vals)) : []);
     V.say.set(sayCode(cur).join('\n'));
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.55, tall: true,
     only: (e) => e.fn === 'push' || (e.fn === 'top' && e.k === OPS.length - 1),
     steps: [
@@ -606,7 +606,7 @@ int main() {
     setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, [[5, 20], [49, 51], [57, 58]], 19); },
     draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }
   });
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T, per: 0.5, tall: true,
     only: (e) => (e.fn === 'top' || e.fn === 'pop') && e.k < OPS.length - 1,
     steps: [

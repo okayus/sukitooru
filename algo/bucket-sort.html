@@ -375,7 +375,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.6, tall: true,
     steps: [
       { where: '入力', title: '2 行の入力を読む', to: 'read',
@@ -526,7 +526,7 @@ int main() {
     }
     return ['', ''];
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 0.8, tall: true,
     only: (e) => HAND_OPS.indexOf(e.op) >= 0,
     steps: [
@@ -628,7 +628,7 @@ int main() {
   const VARS4 = ['N', 'i', ['ai', 'a[i]'], ['sv', 'sum[a[i]]']];
   const vals4 = (s) => ({ N: s.N, i: s.i, ai: inRange(s.i) ? s.a[s.i] : '', sv: inRange(s.i) && s.sum ? s.sum[s.a[s.i]] : '' });
 
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.5, tall: true,
     steps: [
       { where: '8〜9 行め', title: 'BucketSort(a) が始まる', to: 'N', per: 0.9,
@@ -650,7 +650,7 @@ int main() {
     draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f, vals3); }
   });
 
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T, per: 0.5, tall: true,
     steps: [
       { where: '29 行め', title: 'a2 を 0 で作る', from: 'a2New', to: 'a2New', per: 0.9,

@@ -363,7 +363,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: T0, per: 0.75,
     only: (e) => e.op !== 'decl',
     steps: [
@@ -504,7 +504,7 @@ int main() {
     V.vars.set(vals, f >= 0.5 && cur !== prev ? A.changed(handVals(prev.s, c), vals, ['n', 'ans']) : []);
   }
   const handOnly = (e) => e.i === 0 || e.op === 'call' || e.op === 'ret' || e.op === 'out';
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T1, per: 1.0, tall: true, only: handOnly,
     steps: [
       { where: '最初の問い', title: 'a の 3 個から 8 を作れるか', to: 'call:0',
@@ -598,7 +598,7 @@ int main() {
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
   const callOnly = (e) => e.op === 'call' || e.op === 'ret' || e.op === 'out';
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T1, per: 0.5, tall: true,
     steps: [
       { where: '24〜30・5〜7 行め', title: '入力を読んで、func を呼ぶ', to: 'cmp0:0', per: 0.55,

@@ -413,7 +413,7 @@ int main() {
       V.fly.at(tk.s, tk.x + tk.w / 2, tk.y - 9, box.cx(j), box.y + box.h / 2, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: T0, per: 0.6,
     steps: [
       { where: '入力', title: '2 行の文字を読む', to: 'read',
@@ -511,7 +511,7 @@ int main() {
     const vals = handVals(s);
     V.vars.set(vals, f >= 0.5 && cur !== prev ? A.changed(handVals(prev.s), vals, ['split', 'merge', 'put']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: H, per: 1.6,
     steps: [
       { where: '8 個', title: '全体を 1 つの区間として見る', to: 'start',
@@ -601,7 +601,7 @@ int main() {
       V.fly.at(cur.side === 'L' ? cur.lv : cur.rv, from.cx(fi), from.y + from.h / 2, V.O.cx(cur.to), V.O.y + V.O.h / 2, U.clamp((f - 0.3) / 0.7, 0, 1));
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: M, per: 1.5,
     steps: [
       { where: '2 つの列', title: '並んだ 2 つと、空の結果', to: 'start',
@@ -673,7 +673,7 @@ int main() {
     const vals = recVals(s);
     V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(recVals(prev.s), vals, Object.keys(vals)).filter((k) => vals[k] !== '') : []);
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: T, per: 0.5, tall: true,
     only: (e) => REC.has(e.op),
     steps: [
@@ -785,7 +785,7 @@ int main() {
     else if (take) V.fly.at(c.a[c.i], V.buf.cx(c.src), V.buf.y + V.buf.h / 2, V.a.cx(c.i), V.a.y + V.a.h / 2, f);
     else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s5 = A.scene({
+  const s5 = A.scene({ manual: true,
     trace: T, per: 0.5, tall: true,
     only: (e) => MRG.has(e.op),
     steps: [

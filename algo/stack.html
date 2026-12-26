@@ -363,7 +363,7 @@ int main() {
       V.fly.at(String(RET[k]), L.box[0] + L.box[1] / 2, r.y + 17, L.out[0] + 30, L.out[1] + 22 + 15 + n * L.out[4] - 6, f);
     } else V.fly.at(null, 0, 0, 0, 0, 0);
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 1.0, tall: true,
     steps: [
       { where: '操作', title: '最後に入れた値から先に出す', to: 'start',
@@ -434,7 +434,7 @@ int main() {
     const vals = { stk: stackText(s) };
     V.vars.set(vals, cur !== prev && f >= (push ? 1 : 0.01) ? A.changed({ stk: stackText(p) }, vals, ['stk']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 1.0, tall: true,
     only: (e) => e.op === 'init' || e.op === 'inc' || e.op === 'out',
     steps: [
@@ -519,7 +519,7 @@ int main() {
     else V.fly.at(null, 0, 0, 0, 0, 0);
     V.say.set(sayCode(cur));
   }
-  const codeScene = (show, o) => A.scene({
+  const codeScene = (show, o) => A.scene({ manual: true,
     trace: T, per: 0.5, tall: true, ...o,
     setup(ctx, tall) { ctx.state.V = setupCode(ctx, tall, show); },
     draw(ctx, cur, prev, f) { drawCode(ctx.state.V, cur, prev, f); }

@@ -386,7 +386,7 @@ int main() {
     });
     V.out.set(OUTL.slice(0, s.nq).join('\n'));
   }
-  const s1 = A.scene({
+  const s1 = A.scene({ manual: true,
     trace: IO, per: 0.8, tall: true,
     steps: [
       { where: '1 行め', title: '頂点数 N', to: 'hdr', per: 1.0,
@@ -438,7 +438,7 @@ int main() {
     const pt = prev.s.st.length ? top(prev.s).v : null;
     V.vars.set(vals, s === cur.s && cur !== prev ? A.changed(Object.assign({ v: '', p: '', dep: '', sz: '' }, val(prev.s, pt)), vals, ['v', 'p', 'dep', 'sz']) : []);
   }
-  const s2 = A.scene({
+  const s2 = A.scene({ manual: true,
     trace: T, per: 1.0, tall: true,
     only: (e) => e.op === 'dep' || e.op === 'ret',
     steps: [
@@ -530,7 +530,7 @@ int main() {
     V.gt.forEach((t, v) => t.setAttribute('class', 't-mono t-md' + (v === tv ? ' t-x t-b' : '')));
     V.say.set(say3(cur, cur.s));
   }
-  const s3 = A.scene({
+  const s3 = A.scene({ manual: true,
     trace: T, per: 0.45, tall: true,
     steps: [
       { where: '41〜44・9・10 行め', title: 'main から dfs(G, 0) を呼ぶ', to: 'dep.0', per: 0.7,
@@ -607,7 +607,7 @@ int main() {
     V.out.set(s.out);
     V.say.set(say4(cur, cur.s));
   }
-  const s4 = A.scene({
+  const s4 = A.scene({ manual: true,
     trace: TO, per: 0.45, tall: true,
     steps: [
       { where: '47〜49 行め', title: '頂点 0 の 1 行', to: 'c2.0', per: 0.8,
