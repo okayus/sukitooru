@@ -137,3 +137,12 @@ node tools/shot.mjs algo/<slug>.html --scene 3 --step 2 --at 0,2,5 --out /tmp/at
 - `verify.mjs` は、追跡の出力と例の出力の食い違い（`[algo] …` の console.error）も JS のエラーとして拾う。
 - コードの板の字の大きさは、1280×688 の写真と縦読み版の写真で確かめる。
 - 配信先では `/algo/` が一覧を返す（`_redirects`）。配る範囲は `.assetsignore` の `!/algo/`。
+
+## 8. 章の中で使う
+
+第30章「エミュレータの外側」は、6 場面の図をこの部品で動かしている（[log/2026-12-27-gbemu-step.md](log/2026-12-27-gbemu-step.md)）。`assets/algo.js`・`assets/algo.css` を変えたら、第30章も `verify.mjs --nav --overlap` で確かめる。
+
+- 章の HTML に、`../assets/algo.css` を base.css の後、`../assets/algo.js` を engine.js の後に足す。使うのは `A.trace`・`A.scene`・`A.say`・`A.check`・`A.mw` で、`A.meta()`・`A.nav()` は使わない。章の `meta` と登録簿は、ほかの章と同じ。
+- `A.code` は C++ の予約語で色を付ける。ほかの言語のコードは、章の中に板を持つ（第30章の `codeBoards` は、Rust の予約語で色を付け、関数を呼ぶと別のファイルの板に切り替える）。
+- 行・変数の値・「この行でしたこと」が枠からはみ出すと、第30章は `[ch30] …` を console.error に出す。`verify.mjs` が JS のエラーとして拾う。
+- コードの引用は `algocheck.mjs` の対象外。行番号と本文は、元のリポジトリと別に比べる。
