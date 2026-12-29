@@ -18,6 +18,16 @@ svg text.pre { white-space: pre; }
 .al-step .al-count { min-width: 4.6em; text-align: center; }
 .al-step.on .al-count { color: var(--c-x); font-weight: 600; }
 
+/* 数式（algo-math.js）。変数は斜体のセリフ（m-i）、関数の名前と括弧は立体のセリフ（m-r）、例の値は等幅（m-n）、記号と文は本文の書体（m-s）。
+   IBM Plex Serif は、式を使うページの head だけが読み込む */
+:root { --math: "IBM Plex Serif", "STIX Two Text", "Times New Roman", serif; }
+svg text.m-i { font-family: var(--math); font-style: italic; }
+svg text.m-r { font-family: var(--math); }
+svg text.m-n { font-family: var(--mono); }
+svg text.m-s { font-family: var(--sans); }
+/* 線の下に敷く太い縁取り。集合に入る辺を示す */
+.s-x-soft { stroke: color-mix(in srgb, var(--c-x) 26%, transparent); }
+
 /* 表紙の出典の行 */
 .al-src { font-size: 0.78rem; color: var(--fg-dim); line-height: 1.75; }
 .al-src code { font-size: 0.92em; }

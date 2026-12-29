@@ -463,7 +463,8 @@ const OVERLAP = `(async () => {
             for (let b = a + 1; b < bx.length; b++) {
               const B = bx[b].r;
               const w = Math.min(A.right, B.right) - Math.max(A.left, B.left), h = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
-              if (w <= 1 || h <= 1 || w * h < 0.15 * Math.min(A.width * A.height, B.width * B.height)) continue;
+              const row = bx[a].e.closest('[data-mrow]'), lim = row && row === bx[b].e.closest('[data-mrow]') ? 0.4 : 0.15;   // 式（algo-math.js）の同じ行で隣り合う字は、斜体の張り出しで枠が触れる
+              if (w <= 1 || h <= 1 || w * h < lim * Math.min(A.width * A.height, B.width * B.height)) continue;
               if (!still(bx[a]) || !still(bx[b])) continue;
               // 文書の順で後の要素が上に描かれる
               const lowA = !!(bx[a].e.compareDocumentPosition(bx[b].e) & Node.DOCUMENT_POSITION_FOLLOWING);

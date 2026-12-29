@@ -44,6 +44,7 @@ tools/build-news.mjs  news/*.md からページと一覧を作る（ノートを
 algo/                 アルゴリズムを動かして読む。本のサンプルコードを例の入力で 1 行ずつ動かすページ（index.html が一覧。書き方は docs/algo.md）
 assets/algo-list.js   アルゴリズムのページの登録簿（本の章とコードの題、ページの並び、公開）
 assets/algo.js        アルゴリズムのページの共通部品（追跡、場面、コードの板、箱の列、変数の表）。algo.css はそのスタイル
+assets/algo-math.js   数式の部品（式を組み、項を照らし、値を飛ばす）。式を使うアルゴリズムのページだけが読む
 tools/algobook.mjs    本のサンプルコードを .cache/ に clone し、読む用の UTF-8 の写しを作る（--show 4.9 で行番号つきで出す）
 tools/algocheck.mjs   アルゴリズムのページに載せた本のコードを g++ で動かして例の出力と比べ、.cache/ の clone とも比べる（--write で埋める）
 docs/algo-parts.html  アルゴリズムのページの共通部品（表・矢印・呼び出しのスタック・木・グラフ）の見本と試験台（配らない）

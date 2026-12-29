@@ -8,15 +8,16 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=IBM+Plex+Serif:ital@0;1&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
 <link rel="stylesheet" href="../assets/algo.css">
 <script src="../assets/engine.js"></script>
 <script src="../assets/algo-list.js"></script>
 <script src="../assets/algo.js"></script>
+<script src="../assets/algo-math.js"></script>
 </head>
 <body>
-<!-- アルゴリズムのページの共通部品（assets/algo.js の links・grid・frames・tree・graph・list）の見本と試験台。配らない（docs/ の下）。
+<!-- アルゴリズムのページの共通部品（assets/algo.js の links・grid・frames・tree・graph・list・codes と、assets/algo-math.js の math）の見本と試験台。配らない（docs/ の下）。
      ページを作る担当は、ここの JS を読んで部品の使い方を写す。部品を直したら node tools/verify.mjs --nav --overlap docs/algo-parts.html -->
 <div class="app">
 <main class="scenes">
@@ -25,7 +26,7 @@
   <div class="a-main">
     <p class="eyebrow">アルゴリズム ／ 部品の見本</p>
     <h1 id="h-s0">部品の見本</h1>
-    <p class="standfirst">アルゴリズムのページが共通に使う図の部品（assets/algo.js）を、小さな例で動かす。2 次元の表と矢印、呼び出しのスタック、木、グラフ、連結リスト、コードの板の切り替え。値の箱の列や 1 枚のコードの板は、<a href="../algo/linear-search.html">線形探索</a>と<a href="../algo/binary-search.html">二分探索</a>のページが見本になる。</p>
+    <p class="standfirst">アルゴリズムのページが共通に使う図の部品（assets/algo.js）を、小さな例で動かす。2 次元の表と矢印、呼び出しのスタック、木、グラフ、連結リスト、コードの板の切り替え、数式（assets/algo-math.js）。値の箱の列や 1 枚のコードの板は、<a href="../algo/linear-search.html">線形探索</a>と<a href="../algo/binary-search.html">二分探索</a>のページが見本になる。</p>
   </div>
   <nav class="toc a-toc" aria-labelledby="h-toc">
     <h2 id="h-toc">構成</h2>
@@ -36,6 +37,7 @@
       <li><a href="#s4" data-go="4"><span class="n">4</span>グラフ</a><p>graph。頂点と辺、重み、向き、頂点の下の字、始点・終点の札。</p></li>
       <li><a href="#s5" data-go="5"><span class="n">5</span>連結リスト</a><p>list と 2 行の say。ポインタを付け替えて挿入・削除する。</p></li>
       <li><a href="#s6" data-go="6"><span class="n">6</span>コードの板の切り替え</a><p>codes。見せる行の違う板を重ね、照らす行で切り替える。</p></li>
+      <li><a href="#s7" data-go="7"><span class="n">7</span>数式</a><p>math。式を組み、項を照らし、値を飛ばし、式を変形する。</p></li>
     </ol>
   </nav>
 </section>
@@ -109,6 +111,18 @@
   <figure class="anim-fig a-fig">
     <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="main が sum と fact を呼ぶ 26 行のコード。照らす行に合わせて、main・sum・fact の 3 枚の板が切り替わる。左に変数と標準出力"></svg></div>
     <figcaption>図6　右の板は main・sum・fact の 3 枚を重ねたもので、照らす行のある板だけを見せる。左は変数と標準出力。</figcaption>
+  </figure>
+</section>
+
+<section class="scene sc-anim" id="s7" data-tab="数式" aria-labelledby="h-s7">
+  <header class="sh a-sh"><h2 id="h-s7"><span class="n">7</span>数式 — math</h2></header>
+  <div class="col a-left">
+    <p class="prose a-lead">math は、式の行を決めた位置に組む。読んでいる項を照らして注を付け、図の値を式へ飛ばし、式を変形すると、同じ字は動き、違う字は入れ替わる。</p>
+    <div class="narr-slot a-panel"></div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="配列 a の最小値の式を項ごとに照らし、箱の値が式の中へ飛ぶ。その下で、和の式を変形する"></svg></div>
+    <figcaption>図7　上は値の箱の列、中は最小値の式と例の値、下は和の式の変形。照らした項の下に、その項の読み方が出る。</figcaption>
   </figure>
 </section>
 
@@ -396,9 +410,42 @@ int main() {
     }
   });
 
+  /* ---------- 7 数式: 最小値の式を読み、和の式を変形する ---------- */
+  const A7 = [5, 3, 7];
+  const T7 = A.trace({ rows: {}, hot: [], note: null, from: {}, cell: -1 });
+  // 照らす所・注・飛ばす所は、事象ごとに書いたものだけにする
+  const ev7 = (rows, o) => T7.ev(null, (s) => { Object.assign(s.rows, rows); Object.assign(s, { hot: [], note: null, from: {}, cell: -1 }, o); });
+  const MIN = '[m|m] = [op|min_{[i|i ∈ I]}] [a|a_i]';
+  ev7({ def: MIN });
+  ev7({}, { hot: ['def.i'], note: { at: 'def.i', s: '添字 i を 1 つずつ I から取り' } });
+  ev7({ num: { s: '[m|3] = [op|min] {[v0|5], [v1|3], [v2|7]}', hide: ['m', 'op'] } }, { hot: ['def.a'], note: { at: 'def.a', s: 'その値 a_i を並べる' }, from: { 'num.v0': 0, 'num.v1': 1, 'num.v2': 2 } });
+  ev7({ num: '[m|3] = [op|min] {[v0|5], [v1.x|3], [v2|7]}' }, { hot: ['def.op'], note: { at: 'def.op', s: '一番小さい値が m' }, cell: 1 });
+  T7.tag('read');
+  ev7({ eq: "[a|s'] = [b|s] − [c|x] + [d|y]" });
+  ev7({ eq: "[a|s'] − [b|s] = [d|y] − [c|x]" }, { hot: ['eq.b'], note: { at: 'eq.b', s: 's を左へ移す' } });
+  ev7({ eq: "[d|y] < [c|x] ⇒ [a|s'] < [b|s]" }, { hot: ['eq'] });
+  T7.tag('end');
+  const s7 = A.scene({
+    trace: T7, per: 1.6,
+    steps: [
+      { where: 'math', title: '項を照らして読む', to: 'read', text: 'math(親, { slots, box, at }) の draw(cur, prev, q) に、行ごとの式（rows）を渡す。`[名前|式]` で組を作り、hot で照らし、note で注を付け、from で図の値を飛ばす。' },
+      { where: 'math', title: '式を変形する', to: 'end', text: '同じ行の式を書き換えると、同じ名前の組の同じ字は新しい位置へ動き、無くなった字は消える。hide に入れた組は、場所だけを取って見せない。' }
+    ],
+    setup(ctx) {
+      const V = ctx.state.V = {}, g = ctx.svg;
+      V.cells = A.cells(g, 380, 50, 3, { w: 60, h: 44, name: 'a' }).vals(A7);
+      V.math = A.math(g, { slots: { def: [330, 190, 28], num: [330, 290, 24], eq: [330, 400, 26] }, box: [330, 900], tint: { m: 'd' }, at: (j) => [V.cells.cx(j), 72] });
+    },
+    draw(ctx, cur, prev, f) {
+      const V = ctx.state.V;
+      V.math.draw(cur.s, prev.s, f);
+      for (let i = 0; i < 3; i++) V.cells.mark(i, i === cur.s.cell ? 'hit' : '');
+    }
+  });
+
   YT.chapter({
     meta: { title: '部品の見本', eyebrow: 'アルゴリズム ／ 部品の見本', home: '../algo/index.html', legend: [{ c: 'd', label: 'データ（値）' }, { c: 'x', label: '今の操作・変わった所' }] },
-    scenes: { s1, s2, s3, s4, s5, s6 }
+    scenes: { s1, s2, s3, s4, s5, s6, s7 }
   });
 })();
 </script>
