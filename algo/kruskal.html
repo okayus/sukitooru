@@ -840,7 +840,7 @@ int main() {
   A.check('条件 B が成り立つ木の和', TREES.filter((t) => ALLE.every((e) => has(t, e) || cycOf(t, e).C.every((f) => wt(f) <= wt(e)))).map(sumW).join(' '), '12 12');
 
   /* ---------- 証明の場面のグラフ ---------- */
-  const fade = (e, op) => { e.style.display = op > 0.02 ? '' : 'none'; e.style.opacity = op >= 1 ? '' : op.toFixed(3); };
+  const fade = A.fade;
   /* 頂点の組を囲む形。凸包を r だけ外へ広げ、角を丸める */
   function blob(pts, r) {
     const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
@@ -927,22 +927,8 @@ int main() {
   }
 
   /* ---------- 証明の場面の追跡と、式の組 ---------- */
-  /* add({ net, netT, rows, … }) は、前の姿に重ねて 1 つ進める。net はグラフの姿（場面7 は net が S、netT が T）、rows は式の行（keep を書くと、ほかの行を消してから足す）。
-     hot・note・from（式を照らす所・注・飛ばす所）と、グラフの照らす頂点・輪は、書いた事象だけで見せる */
-  function proof() {
-    const T = A.trace({ net: {}, netT: {}, rows: {}, hot: [], note: null, from: {}, dots: null, tab: null });
-    T.add = (o, tag) => {
-      T.ev(null, (s) => {
-        if (o.keep) Object.keys(s.rows).forEach((k) => { if (!has(o.keep, k)) delete s.rows[k]; });
-        ['net', 'netT'].forEach((k) => Object.assign(s[k], { hot: [], ring: null }, o[k]));
-        ['dots', 'tab'].forEach((k) => { if (k in o) s[k] = o[k]; });
-        Object.assign(s.rows, o.rows);
-        Object.assign(s, { hot: o.hot || [], note: o.note ? { at: o.note[0], s: o.note[1] } : null, from: o.from || {} });
-      }, { op: 'step' });
-      if (tag) T.tag(tag);
-    };
-    return T;
-  }
+  // net はグラフの姿（場面7 は net が S、netT が T）、dots は全域木の点の列、tab は辺の表。グラフの照らす頂点と輪は、書いた事象だけで見せる
+  const proof = () => A.proof({ net: {}, netT: {}, dots: null, tab: null }, { hot: [], ring: null });
   // 式に書く、辺・重み・頂点の組（組の名前は p・w・v に番号。from で、グラフの同じ辺・頂点から飛ばす）
   const pq = (j) => '(' + EDGES[j][0] + ', ' + EDGES[j][1] + ')', pg = (j) => '[p' + j + '|' + pq(j) + ']', wg = (j) => '[w' + j + '|' + wt(j) + ']', vg = (v) => '[v' + v + '|' + v + ']';
   const setRow = (name, list, f) => '[n|' + name + '] = {' + list.map(f || pg).join(', ') + '}';
@@ -958,8 +944,6 @@ int main() {
   const TINT = { T: 'd', S: 'd', e: 'x', f: 'x' };
 
   /* ---------- 証明の場面の図 ---------- */
-  // 式を読む時間を取るため、1 つの事象を長くしても、移り変わりは 0.9 秒までに終える。f から元の時刻の割合に戻して、短い時間で 0→1 にする
-  const quick = (f, per) => { const u = f < 0.5 ? Math.sqrt(f / 2) : 1 - Math.sqrt((1 - f) / 2); return U.ease.inOut(U.clamp(u * Math.max(1, per * A.MOVE / 0.9), 0, 1)); };
   /* Y: { net・netT: グラフの位置, L・R: 左の列と右の列の原点, w・h: 縦長の図の大きさ }。left・right は列ごとの式の行 { 名前: [x, y（基線）, 字の大きさ] } */
   function setupProof(ctx, Y, left, right, more) {
     const g = ctx.svg, V = {}, slots = {};
@@ -973,7 +957,7 @@ int main() {
     ctx.state.V = V;
   }
   function drawProof(V, cur, prev, f, info) {
-    const q = quick(f, info.st.per || 2.4);   // 2.4 は s5〜s7 の per
+    const q = A.quick(f, info.st.per || 2.4);   // 2.4 は s5〜s7 の per
     V.net.draw(cur.s.net, prev.s.net, q);
     if (V.netT) V.netT.draw(cur.s.netT, prev.s.netT, q);
     if (V.more) V.more(cur.s, prev.s, q);

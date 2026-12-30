@@ -37,7 +37,7 @@
       <li><a href="#s4" data-go="4"><span class="n">4</span>グラフ</a><p>graph。頂点と辺、重み、向き、頂点の下の字、始点・終点の札。</p></li>
       <li><a href="#s5" data-go="5"><span class="n">5</span>連結リスト</a><p>list と 2 行の say。ポインタを付け替えて挿入・削除する。</p></li>
       <li><a href="#s6" data-go="6"><span class="n">6</span>コードの板の切り替え</a><p>codes。見せる行の違う板を重ね、照らす行で切り替える。</p></li>
-      <li><a href="#s7" data-go="7"><span class="n">7</span>数式</a><p>math。式を組み、項を照らし、値を飛ばし、式を変形する。</p></li>
+      <li><a href="#s7" data-go="7"><span class="n">7</span>数式</a><p>math・proof。式を組み、項を照らし、値を飛ばし、式を変形する。</p></li>
     </ol>
   </nav>
 </section>
@@ -117,12 +117,12 @@
 <section class="scene sc-anim" id="s7" data-tab="数式" aria-labelledby="h-s7">
   <header class="sh a-sh"><h2 id="h-s7"><span class="n">7</span>数式 — math</h2></header>
   <div class="col a-left">
-    <p class="prose a-lead">math は、式の行を決めた位置に組む。読んでいる項を照らして注を付け、図の値を式へ飛ばし、式を変形すると、同じ字は動き、違う字は入れ替わる。</p>
+    <p class="prose a-lead">math は、式の行を決めた位置に組む。読んでいる項を照らして注を付け、図の値を式へ飛ばし、式を変形すると、同じ字は動き、違う字は入れ替わる。追跡は A.proof で作る。</p>
     <div class="narr-slot a-panel"></div>
   </div>
   <figure class="anim-fig a-fig">
-    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="配列 a の最小値の式を項ごとに照らし、箱の値が式の中へ飛ぶ。その下で、和の式を変形する"></svg></div>
-    <figcaption>図7　上は値の箱の列、中は最小値の式と例の値、下は和の式の変形。照らした項の下に、その項の読み方が出る。</figcaption>
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="配列 a の最小値の式を項ごとに照らし、箱の値が式の中へ飛ぶ。その下で、和の式を変形する。最後に、2 つの不等式を足して、同じ項を打ち消す"></svg></div>
+    <figcaption>図7　上は値の箱の列、中は最小値の式と例の値、下は和の式の変形。照らした項の下に、その項の読み方が出る。段階3 は、2 つの不等式を足して、p(1) を打ち消す。</figcaption>
   </figure>
 </section>
 
@@ -412,29 +412,30 @@ int main() {
 
   /* ---------- 7 数式: 最小値の式を読み、和の式を変形する ---------- */
   const A7 = [5, 3, 7];
-  const T7 = A.trace({ rows: {}, hot: [], note: null, from: {}, cell: -1 });
-  // 照らす所・注・飛ばす所は、事象ごとに書いたものだけにする
-  const ev7 = (rows, o) => T7.ev(null, (s) => { Object.assign(s.rows, rows); Object.assign(s, { hot: [], note: null, from: {}, cell: -1 }, o); });
+  const T7 = A.proof({ cell: -1 });   // cell: 強調する箱
   const MIN = '[m|m] = [op|min_{[i|i ∈ I]}] [a|a_i]';
-  ev7({ def: MIN });
-  ev7({}, { hot: ['def.i'], note: { at: 'def.i', s: '添字 i を 1 つずつ I から取り' } });
-  ev7({ num: { s: '[m|3] = [op|min] {[v0|5], [v1|3], [v2|7]}', hide: ['m', 'op'] } }, { hot: ['def.a'], note: { at: 'def.a', s: 'その値 a_i を並べる' }, from: { 'num.v0': 0, 'num.v1': 1, 'num.v2': 2 } });
-  ev7({ num: '[m|3] = [op|min] {[v0|5], [v1.x|3], [v2|7]}' }, { hot: ['def.op'], note: { at: 'def.op', s: '一番小さい値が m' }, cell: 1 });
-  T7.tag('read');
-  ev7({ eq: "[a|s'] = [b|s] − [c|x] + [d|y]" });
-  ev7({ eq: "[a|s'] − [b|s] = [d|y] − [c|x]" }, { hot: ['eq.b'], note: { at: 'eq.b', s: 's を左へ移す' } });
-  ev7({ eq: "[d|y] < [c|x] ⇒ [a|s'] < [b|s]" }, { hot: ['eq'] });
-  T7.tag('end');
+  T7.add({ rows: { def: MIN } });
+  T7.add({ hot: ['def.i'], note: ['def.i', '添字 i を 1 つずつ I から取り'] });
+  T7.add({ rows: { num: { s: '[m|3] = [op|min] {[v0|5], [v1|3], [v2|7]}', hide: ['m', 'op'] } }, hot: ['def.a'], note: ['def.a', 'その値 a_i を並べる'], from: { 'num.v0': 0, 'num.v1': 1, 'num.v2': 2 } });
+  T7.add({ rows: { num: '[m|3] = [op|min] {[v0|5], [v1.x|3], [v2|7]}' }, hot: ['def.op'], note: ['def.op', '一番小さい値が m'], cell: 1 }, 'read');
+  T7.add({ rows: { eq: "[a|s'] = [b|s] − [c|x] + [d|y]" }, cell: -1 });
+  T7.add({ rows: { eq: "[a|s'] − [b|s] = [d|y] − [c|x]" }, hot: ['eq.b'], note: ['eq.b', 's を左へ移す'] });
+  T7.add({ rows: { eq: "[d|y] < [c|x] ⇒ [a|s'] < [b|s]" }, hot: ['eq'] }, 'end');
+  const add7 = (y, x, w, cut) => ({ s: '[y|p(' + y + ')] [x|− p(' + x + ')] ≤ [w|' + w + ']', cut });
+  T7.add({ keep: [], rows: { a1: add7(1, 0, '3'), a2: add7(2, 1, '−2') } });
+  T7.add({ rows: { a1: add7(1, 0, '3', ['y']), a2: add7(2, 1, '−2', ['x']) }, hot: ['a1.y', 'a2.x'] });
+  T7.add({ rows: { sum: { s: '[y|p(2)] [x|− p(0)] ≤ [w1|3] [w2|− 2]', bar: 250 }, say: '"p(1) は消える"' }, from: { 'sum.y': '=a2.y', 'sum.x': '=a1.x', 'sum.w1': '=a1.w', 'sum.w2': '=a2.w' } }, 'sum');
   const s7 = A.scene({
     trace: T7, per: 1.6,
     steps: [
       { where: 'math', title: '項を照らして読む', to: 'read', text: 'math(親, { slots, box, at }) の draw(cur, prev, q) に、行ごとの式（rows）を渡す。`[名前|式]` で組を作り、hot で照らし、note で注を付け、from で図の値を飛ばす。' },
-      { where: 'math', title: '式を変形する', to: 'end', text: '同じ行の式を書き換えると、同じ名前の組の同じ字は新しい位置へ動き、無くなった字は消える。hide に入れた組は、場所だけを取って見せない。' }
+      { where: 'math', title: '式を変形する', to: 'end', text: '同じ行の式を書き換えると、同じ名前の組の同じ字は新しい位置へ動き、無くなった字は消える。hide に入れた組は、場所だけを取って見せない。' },
+      { where: 'math', title: '足して打ち消す', to: 'sum', text: 'cut に書いた組に、打ち消しの線を引く。bar は、行の上に引く足し算の線の長さである。項の頭の − は負の符号として詰め、二重引用符で囲んだ所は、数字や英字も文の書体で書く。' }
     ],
     setup(ctx) {
       const V = ctx.state.V = {}, g = ctx.svg;
       V.cells = A.cells(g, 380, 50, 3, { w: 60, h: 44, name: 'a' }).vals(A7);
-      V.math = A.math(g, { slots: { def: [330, 190, 28], num: [330, 290, 24], eq: [330, 400, 26] }, box: [330, 900], tint: { m: 'd' }, at: (j) => [V.cells.cx(j), 72] });
+      V.math = A.math(g, { slots: { def: [330, 190, 28], num: [330, 290, 24], eq: [330, 400, 26], a1: [330, 190, 26], a2: [330, 244, 26], sum: [330, 322, 26], say: [330, 390, 24] }, box: [330, 900], tint: { m: 'd' }, at: (j) => [V.cells.cx(j), 72] });
     },
     draw(ctx, cur, prev, f) {
       const V = ctx.state.V;

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <title>ベルマン・フォード法 — アルゴリズム — 透き通る</title>
-<meta name="description" content="6 頂点・9 辺の重み付きグラフで、全部の辺を使って最短距離を下げる緩和をくり返すベルマン・フォード法を、手の操作と本のコード（code 14.1・14.2）の 1 行ずつの実行で見る。">
+<meta name="description" content="6 頂点・9 辺の重み付きグラフで、全部の辺を使って最短距離を下げる緩和をくり返すベルマン・フォード法を、手の操作と本のコード（code 14.1・14.2）の 1 行ずつの実行で見る。dist が最短距離になる理由をポテンシャルで示し、差分制約への応用を、図と式の動きで見る。">
 <meta property="og:title" content="ベルマン・フォード法 — アルゴリズム — 透き通る">
-<meta property="og:description" content="全部の辺で最短距離を下げる緩和を、下がらなくなるまでくり返すベルマン・フォード法を、手の操作とコードの 1 行ずつの実行で見る。">
+<meta property="og:description" content="全部の辺で最短距離を下げる緩和を、下がらなくなるまでくり返すベルマン・フォード法を、手の操作とコードの 1 行ずつの実行で見る。最短距離になる理由と差分制約への応用も、図と式で示す。">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="透き通る">
@@ -18,12 +18,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=IBM+Plex+Serif:ital@0;1&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="../assets/base.css">
 <link rel="stylesheet" href="../assets/algo.css">
 <script src="../assets/engine.js"></script>
 <script src="../assets/algo-list.js"></script>
 <script src="../assets/algo.js"></script>
+<script src="../assets/algo-math.js"></script>
 </head>
 <body>
 <div class="app">
@@ -34,7 +35,7 @@
   <div class="a-main">
     <p class="eyebrow" data-algo></p>
     <h1 id="h-s0">ベルマン・フォード法</h1>
-    <p class="standfirst">辺の重みが負でもよいグラフで、始点から各頂点までの最短距離を求めるには、全部の辺を順に使って距離を縮める操作を、縮まなくなるまでくり返せばよい。この解き方がベルマン・フォード法である。このページでは、6 頂点・9 辺の例で、手で縮める手順と、本のコード（code 14.1・14.2）の 1 行ずつの実行を見る。続けて、負の閉路があるときにくり返しがどう終わるかを見る。</p>
+    <p class="standfirst">辺の重みが負でもよいグラフで、始点から各頂点までの最短距離を求めるには、全部の辺を順に使って距離を縮める操作を、縮まなくなるまでくり返せばよい。この解き方がベルマン・フォード法である。このページでは、6 頂点・9 辺の例で、手で縮める手順と、本のコード（code 14.1・14.2）の 1 行ずつの実行を見る。続けて、負の閉路があるときにくり返しがどう終わるかを見る。最後に、止まったときの値が最短距離だと言える理由を頂点のポテンシャルで示し、差分制約の問題が同じ方法で解けることを、図と式の動きで見る。</p>
     <p class="legend" data-auto></p>
     <p class="keys fit-only">右上の <kbd>›</kbd>（または<kbd>→</kbd>）を押していくと、段階・場面の順に進む。<kbd>‹</kbd>（<kbd>←</kbd>）で戻り、<kbd>↓</kbd><kbd>↑</kbd>で場面を移り、<kbd>スペース</kbd>で動きを止める。止めているときは、段階の終わりの姿を見せる。</p>
   </div>
@@ -46,7 +47,10 @@
       <li><a href="#s3" data-go="3"><span class="n">3</span>緩和</a><p>code 14.1。chmin が比べ、小さければ書き換えて結果を返す。</p></li>
       <li><a href="#s4" data-go="4"><span class="n">4</span>コードにする</a><p>code 14.2 を 1 行ずつ実行する。3 周めに更新が無く、break で止まる。</p></li>
       <li><a href="#s5" data-go="5"><span class="n">5</span>負の閉路</a><p>辺 2 → 1 を負にした入力。N 回めにも更新が起き、NEGATIVE CYCLE を出す。</p></li>
-      <li><a href="#s6" data-go="6"><span class="n">6</span>まとめ</a><p>要点と用語。</p></li>
+      <li><a href="#s6" data-go="6"><span class="n">6</span>ポテンシャル</a><p>頂点に値を置くと、どの道の長さにも下限が付く。</p></li>
+      <li><a href="#s7" data-go="7"><span class="n">7</span>最適性</a><p>止まったときの dist が、最短距離だと言える理由。</p></li>
+      <li><a href="#s8" data-go="8"><span class="n">8</span>差分制約</a><p>差の上限を決めた不等式を辺に置き換え、日取りを解く。</p></li>
+      <li><a href="#s9" data-go="9"><span class="n">9</span>まとめ</a><p>要点と用語。</p></li>
     </ol>
   </nav>
   <footer class="cover-foot a-foot">
@@ -150,10 +154,67 @@
   </figure>
 </section>
 
-<!-- ================= 6 まとめ ================= -->
-<section class="scene sc-wrap" id="s6" data-tab="まとめ" aria-labelledby="h-s6">
+<!-- ================= 6 ポテンシャル ================= -->
+<section class="scene sc-anim" id="s6" data-tab="ポテンシャル" aria-labelledby="h-s6">
   <header class="sh a-sh">
-    <h2 id="h-s6"><span class="n">6</span>まとめ — 全部の辺で下げ、下がらなくなるまでくり返す</h2>
+    <h2 id="h-s6"><span class="n">6</span>ポテンシャル — 辺ごとの差の上限から、道の長さの下限が出る</h2>
+    <p class="sh-meta"><span class="chip">p(v) − p(u) ≤ w(u, v)</span><span class="chip">途中の値は消える</span><span class="chip">長さの下限</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">場面6・7 で、更新が無くなった dist が最短距離だと言える理由を、場面8 でその応用を見る。まず、頂点ごとに値を置くポテンシャルを定義し、どの道の長さにも下限が付くことを示す。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">すべての頂点の値を同じだけ増やしても、差は変わらない。だから p(s) = 0 と決めておいてよい。同じ頂点を 2 回通る道でも、途中の値は消えるので、この性質は成り立つ。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="6 頂点のグラフの頂点に値 p(v) を置き、9 本の辺で p(v) − p(u) ≤ w(u, v) を確かめる。道に沿って 3 本の不等式を足すと途中の値が打ち消し合い、両端の値の差が道の長さ以下になる。最後に、6 本の道の長さを数直線に並べ、値の差が 3、4、5 と上がって、長さ 5 の道に届く"></svg></div>
+    <figcaption>図6　頂点の脇の数が p(v)、辺の脇の数字が重み。破線は条件に合わない辺。数直線の網掛けは p(5) − p(0) までの範囲で、ここに入る長さの道は無い。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 7 最適性 ================= -->
+<section class="scene sc-anim" id="s7" data-tab="最適性" aria-labelledby="h-s7">
+  <header class="sh a-sh">
+    <h2 id="h-s7"><span class="n">7</span>最適性 — 更新が無くなった dist は、差が最大のポテンシャル</h2>
+    <p class="sh-meta"><span class="chip">d(v) = dist[v]</span><span class="chip">等号の辺</span><span class="chip">max = min</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">ベルマン・フォード法が止まったときの dist は、それ自体がポテンシャルである。しかも、差がちょうど長さになる道が見つかる。この 2 つから、dist が最短距離だと分かる。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">ポテンシャル p があれば、重みを w(u, v) + p(u) − p(v) に替えても最短の道は変わらず、どの重みも 0 以上になる。負の辺があるグラフで<a href="dijkstra.html">ダイクストラ法</a>を使えるようにする、ジョンソン法の土台である。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="止まったときの dist を頂点に書いた 6 頂点のグラフ。更新が無い条件を移項するとポテンシャルの条件になる。等号になる 5 本の辺が 0 から 5 への道をつくり、等式を足すと道の長さが d(5) − d(0) に一致する。続いて、頂点を値の位置に並べて右へ押すと、行き止まりで止まった所が d になる"></svg></div>
+    <figcaption>図7　太い線は等号の辺。段階5・6 の下の図では、頂点の横の位置がその値で、線は u の位置から重みの分だけ横へ進み、先の短い縦線が v の行き止まりになる。段は、道 P の順に並べた。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 8 差分制約 ================= -->
+<section class="scene sc-anim" id="s8" data-tab="差分制約" aria-labelledby="h-s8">
+  <header class="sh a-sh">
+    <h2 id="h-s8"><span class="n">8</span>差分制約 — 差の上限を辺にすると、最短距離が答えになる</h2>
+    <p class="sh-meta"><span class="chip">x(v) − x(u) ≤ w</span><span class="chip">「以上」は負の重み</span><span class="chip">負の閉路なら解なし</span></p>
+  </header>
+  <div class="col a-left">
+    <p class="prose a-lead">2 つの変数の差に上限を付けた不等式を差分制約、その組を差分制約系と呼ぶ。作業の日取りを決める問題を差分制約系で書き、辺に置き換えると、ベルマン・フォード法でそのまま解ける。</p>
+    <div class="narr-slot a-panel"></div>
+    <div class="prose a-after">
+      <p class="note">「差がちょうど c」は、「c 以下」と「c 以上」の 2 つの不等式で書く。「x(v) は 5 以下」のような変数 1 つの条件は、値を 0 と決めた変数を足し、それとの差で書く。</p>
+    </div>
+  </div>
+  <figure class="anim-fig a-fig">
+    <div class="fig-scroll" data-scroll-x><svg viewBox="0 0 960 560" role="img" aria-label="作業の日の差を決めた 9 個の条件を不等式で書き、1 つずつ辺に置き換えると、6 頂点 9 辺のグラフになる。日取りの図で、作業 5 を最も遅らせた日取りが最短距離と一致する。条件を 1 つ替えると負の閉路ができて、足した式が 0 ≤ −2 になる。最後に、頂点 S から始めて解を求める"></svg></div>
+    <figcaption>図8　条件の 1 行が、グラフの辺 1 本になる。下の図は、作業を始める日の位置に並べたもので、段の順は図7 と同じ。太い線は最短の道の辺で、5 日が限度になる理由の 5 つの条件。</figcaption>
+  </figure>
+</section>
+
+<!-- ================= 9 まとめ ================= -->
+<section class="scene sc-wrap" id="s9" data-tab="まとめ" aria-labelledby="h-s9">
+  <header class="sh a-sh">
+    <h2 id="h-s9"><span class="n">9</span>まとめ — 全部の辺で下げ、下がらなくなるまでくり返す</h2>
   </header>
   <div class="prose a-text">
     <ol class="keypoints">
@@ -163,6 +224,9 @@
       <li>負の重みの辺があっても、緩和の式は変わらない。重みが負の 4 → 3 が、dist[3] を 9 から 4 に下げた（<a class="xref" href="#s2" data-go="2">2</a>）。</li>
       <li>最短の道の辺は多くても N − 1 本なので、N 回めの周（iter = N − 1）にも更新があれば、始点から行ける負の閉路がある。そのときは距離でなく NEGATIVE CYCLE を出す（<a class="xref" href="#s5" data-go="5">5</a>）。</li>
       <li>dist が INF の頂点（行けない頂点）から出る辺は使わず、出力も INF にする（<a class="xref" href="#s1" data-go="1">1</a>・<a class="xref" href="#s4" data-go="4">4</a>）。</li>
+      <li>どの辺 u → v でも p(v) − p(u) ≤ w(u, v) になる頂点ごとの値 p（ポテンシャル）があれば、s から t へのどの道の長さも p(t) − p(s) 以上になる（<a class="xref" href="#s6" data-go="6">6</a>）。</li>
+      <li>更新が無くなった dist はポテンシャルで、最後に書き換えた辺だけをたどる道の長さは、dist の差に等しい。だから、dist が最短距離になる（<a class="xref" href="#s7" data-go="7">7</a>）。</li>
+      <li>条件 x(v) − x(u) ≤ w を辺 u → v（重み w）に置き換えると、差の最大値が最短距離で求まる。負の閉路があれば、条件を守る x は無い（<a class="xref" href="#s8" data-go="8">8</a>）。</li>
     </ol>
   </div>
   <div class="tbl-wrap a-tbl">
@@ -173,6 +237,8 @@
         <tr><th>dist</th><td>始点からの距離の、いまの値を頂点ごとに持つ配列。始点だけ 0、ほかは INF から始まり、緩和のたびに下がる。</td></tr>
         <tr><th>最短距離</th><td>始点からその頂点までの道のうち、辺の重みの和が最小のものの和。</td></tr>
         <tr><th>負の閉路（負閉路）</th><td>辺の重みの和が負になる、閉じた道。たどるたびに距離が下がるので、最短距離が決まらない。</td></tr>
+        <tr><th>ポテンシャル</th><td>頂点ごとに置いた値 p のうち、どの辺 u → v でも p(v) − p(u) ≤ w(u, v) を満たすもの。差 p(t) − p(s) が、s から t への道の長さの下限になる。</td></tr>
+        <tr><th>差分制約系</th><td>2 つの変数の差に上限を付けた不等式 x(v) − x(u) ≤ w（差分制約）の組。辺 u → v（重み w）のグラフに置き換えて解く。</td></tr>
         <tr><th>INF</th><td>まだ行き方が見つかっていないことを表す大きな値。code 14.2 では long long の 2^60。</td></tr>
         <tr><th>参照（T&amp;）</th><td>引数が、呼び出し元の変数そのものを指す仕組み。chmin の a を書き換えると、呼び出し元の変数も変わる。</td></tr>
         <tr><th>O(N(N + M))</th><td>1 周に頂点 N 個と辺 M 本を見て、周は多くて N 回。M が N 以上なら O(NM) と書くことが多い。</td></tr>
@@ -583,7 +649,7 @@ int main() {
       { where: '2 周め', title: 'もう 1 周すると dist[5] が下がる', to: 'p1', per: 0.5,
         text: '全部の辺をもう一度使う。3 → 5 だけが、dist[3] = 4 を使った 4 + 1 = 5 で dist[5] を 10 から {x|5} に下げる。ほかの 8 本は dist を下げられない。更新は 1 回。' },
       { where: '3 周め', title: '更新が無ければ止める', to: 'p2', per: 0.5,
-        text: '3 周めは 9 本とも dist を下げられない。更新が 1 回も無い周があれば、次の周も同じなので、ここで止める。dist の {d|0・3・4・4・6・5} が、0 からの最短距離になる。' }
+        text: '3 周めは 9 本とも dist を下げられない。更新が 1 回も無い周があれば、次の周も同じなので、ここで止める。dist の {d|0・3・4・4・6・5} が、0 からの最短距離になる（理由は場面7）。' }
     ],
     setup(ctx, tall) { ctx.state.V = setupHand(ctx, tall); },
     draw(ctx, cur, prev, f) { drawHand(ctx.state.V, cur, prev, f); }
@@ -851,7 +917,466 @@ int main() {
     draw(ctx, cur, prev, f) { drawNeg(ctx.state.V, cur, prev, f); }
   });
 
-  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5 } });
+  /* ============================================================
+     場面6〜8 ポテンシャル・最適性・差分制約
+     頂点ごとの値（p・d・x）は配列で持つ。辺の条件・道・等号の辺はここの関数がグラフから求め、図と式はその値だけを使う
+     ============================================================ */
+  const EM = P.main.E, D = FIN.main, fade = A.fade, V6 = Array.from({ length: N }, (_, v) => v);
+  const gapOf = (p, j) => p[EM[j][1]] - p[EM[j][0]];          // 辺 j に沿った値の差
+  const holds = (p) => EM.every((e, j) => gapOf(p, j) <= e[2]);
+  const edgeIdx = (u, v) => EM.findIndex((e) => e[0] === u && e[1] === v);
+  const PATHS = [];                                            // 0 から N - 1 への、同じ頂点を 2 回通らない道（短い順）
+  (function walk(vs, js, w) {
+    const x = vs[vs.length - 1];
+    if (x === N - 1) { PATHS.push({ vs, js, w }); return; }
+    EM.forEach(([u, v, c], j) => { if (u === x && vs.indexOf(v) < 0) walk(vs.concat(v), js.concat(j), w + c); });
+  })([0], [], 0);
+  PATHS.sort((a, b) => a.w - b.w);
+  const SP = PATHS[0];                                         // 最短の道
+  A.check('0 から 5 への道の長さ', PATHS.map((p) => p.w).join(' '), '5 6 10 13 14 16');
+  A.check('dist はポテンシャルで、最短の道の辺はどれも等号', [holds(D), SP.js.join() === SP.js.filter((j) => TIGHT.main.has(j)).join(), TIGHT.main.size, D[N - 1] - D[0]].join(' '), 'true true 5 ' + SP.w);
+
+  /* ---------- グラフ ---------- */
+  /* 姿 s: { cap: 頂点の脇の数が何か, val: 頂点ごとの値（null の頂点には書かない）, on: 見せる辺（省くと全部）, kind: { 辺: 印 }, w: { 辺: 替えた重み },
+     src: 真なら頂点 S と、S から全部の頂点への重み 0 の辺を足す, hot: 照らす頂点, ring: [前の頂点, 今の頂点]（道をたどる輪） }。印は cur（見ている辺）・hit（等号の辺）・bad（条件に合わない辺） */
+  const LINE = { '': ['s-mid w15', 'f-mid', 10], cur: ['s-x w3', 'f-x', 14], hit: ['s-d w4', 'f-d', 15], bad: ['s-x w2 dash', 'f-x', 12] };   // 線のクラス・矢の先のクラス・矢の先の長さ
+  const WCLS = { '': 't-mid', cur: 't-x t-b', hit: 't-d t-b', bad: 't-x t-b' };
+  const minus = (x) => (x < 0 ? '−' + -x : String(x));
+  function mkNet(parent, ox, oy, sx, sy, r) {
+    const at = ([x, y]) => [ox + x * sx, oy + y * sy], PT = BIG.map(at), SRC_AT = at([180, 62]);   // S は、ほかの辺の重みの字を避けて、真ん中より上に置く
+    const g = S.g({}, parent), [CG, EG, NG, TG] = [0, 1, 2, 3].map(() => S.g({}, g));   // 下から、題・辺と重み・頂点と値・輪
+    /* a から b への辺。bend だけ左へふくらませる。s・m・t は始点・曲げる点・矢の先、(hx, hy) は矢の向き、w は重みの字の真ん中 */
+    const arc = (a, b, bend) => {
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, m = [(a[0] + b[0]) / 2 + uy * bend, (a[1] + b[1]) / 2 - ux * bend];
+      const to = (p, d) => { const l = Math.hypot(m[0] - p[0], m[1] - p[1]); return [p[0] + (m[0] - p[0]) / l * d, p[1] + (m[1] - p[1]) / l * d]; };
+      const s = to(a, r + 1), t = to(b, r + 3), k = Math.hypot(t[0] - m[0], t[1] - m[1]);
+      return { s, m, t, hx: (t[0] - m[0]) / k, hy: (t[1] - m[1]) / k, w: [(s[0] + 2 * m[0] + t[0]) / 4 + uy * 14, (s[1] + 2 * m[1] + t[1]) / 4 - ux * 14] };
+    };
+    const geo = EM.map(([u, v]) => arc(PT[u], PT[v], edgeIdx(v, u) >= 0 ? 16 : 0)), srcGeo = PT.map((p) => arc(SRC_AT, p, 0));
+    const vpos = (v) => [PT[v][0], PT[v][1] + (SPS[v] === 'above' ? -r - 16 : r + 17)];
+    const draw = (G, k, p) => {
+      const [cls, fill, h] = LINE[k], f = (x) => x.toFixed(1), e = S.g({}, p), bx = G.t[0] - G.hx * h, by = G.t[1] - G.hy * h, n = h * 0.42;
+      S.path('M' + f(G.s[0]) + ',' + f(G.s[1]) + ' Q' + f(G.m[0]) + ',' + f(G.m[1]) + ' ' + f(G.t[0] - G.hx * h * 0.8) + ',' + f(G.t[1] - G.hy * h * 0.8), { cls: 'f-none ' + cls }, e);
+      S.polygon([G.t, [bx - G.hy * n, by + G.hx * n], [bx + G.hy * n, by - G.hx * n]].map((q) => q.map((x) => Number(x.toFixed(1)))), { cls: fill }, e);
+      return e;
+    };
+    let key = null, items = [];
+    /* 前の姿と今の姿で同じ物は動かさず、違う物は入れ替える。線は重ねて、字は消してから現す（重なって読めない間を作らない） */
+    const mix = (into) => (a, b, make) => {
+      if (a != null) { const e = make(a, true); if (a !== b) items.push((q) => fade(e, into(q))); }
+      if (b != null && a !== b) { const e = make(b, false); items.push((q) => fade(e, into(1 - q))); }
+    };
+    const both = mix((q) => q), swap = mix((q) => Math.max(0, 2 * q - 1));
+    const kind = (s, j) => (s.on && s.on.indexOf(j) < 0 ? null : (s.kind && s.kind[j]) || '');
+    const wtOf = (s, j) => (s.w && s.w[j] != null ? s.w[j] : EM[j][2]);
+    function build(cur, prev) {
+      [CG, EG, NG, TG].forEach(S.clear);
+      items = [];
+      swap(cur.cap || null, prev.cap || null, (s) => S.text(ox - r, oy - r - 38, s, { cls: 't-md t-mid' }, CG));
+      both(cur.src ? 1 : null, prev.src ? 1 : null, () => { const G = S.g({}, EG); srcGeo.forEach((a) => S.path('M' + a.s + ' L' + a.t, { cls: 'f-none s-dim w1 dash' }, G)); return G; });
+      EM.forEach((e, j) => {
+        const kc = kind(cur, j), kp = kind(prev, j), base = (k) => (k == null || k === 'bad' ? null : 1), wt = (m, k) => (k == null ? null : wtOf(m, j));
+        both(base(kc), base(kp), () => draw(geo[j], '', EG));   // 印の無い線を下に敷いておき、印の入れ替わりで辺が途切れないようにする。破線の下には敷かない
+        both(kc || null, kp || null, (k) => draw(geo[j], k, EG));
+        swap(wt(cur, kc), wt(prev, kp), (w, now) => {
+          const t = S.text(geo[j].w[0], geo[j].w[1] + 5, minus(w), {}, EG), same = wt(cur, kc) === wt(prev, kp);
+          items.push((q) => t.setAttribute('class', 't-c t-mono t-lg ' + WCLS[(same ? q >= 0.5 : now) ? kc : kp]));
+          return t;
+        });
+      });
+      const node = ([x, y], label, hot, was, p) => {
+        S.circle(x, y, r, { cls: 'f-sf s-rule w15' }, p);
+        both(hot ? 1 : null, was ? 1 : null, () => S.circle(x, y, r, { cls: 'f-x-soft s-x w2' }, p));
+        S.text(x, y + 6, label, { cls: 't-c t-mono t-lg' }, p);
+      };
+      const lit = (s, v) => (s.hot || []).indexOf(v) >= 0;
+      both(cur.src ? 1 : null, prev.src ? 1 : null, () => { const G = S.g({}, NG); node(SRC_AT, 'S', false, false, G); return G; });
+      PT.forEach((p, v) => {
+        node(p, String(v), lit(cur, v), lit(prev, v), NG);
+        const of = (s) => (s.val && s.val[v] != null ? s.val[v] : null), [x, y] = vpos(v);
+        swap(of(cur), of(prev), (k, now) => S.text(x, y + 7, minus(k), { cls: 't-c t-mono t-xl t-b ' + (now && of(prev) != null && of(cur) !== of(prev) ? 't-x' : 't-d') }, NG));
+      });
+      if (cur.ring) {
+        const [a, b] = cur.ring.map((v) => PT[v]), c = S.circle(a[0], a[1], r + 5, { cls: 'f-none s-x w3' }, TG);
+        items.push((q) => S.attrs(c, { cx: U.lerp(a[0], b[0], q), cy: U.lerp(a[1], b[1], q) }));
+      }
+    }
+    return {
+      vpos, wpos: (j) => geo[j].w,
+      draw(cur, prev, q) {
+        const k = JSON.stringify([cur, prev]);
+        if (k !== key) { key = k; build(cur, prev); }
+        items.forEach((f) => f(q));
+      }
+    };
+  }
+
+  // グラフの下の図（数直線か、横の位置の図）の濃さ。替わるときは、前の図が消えてから次の図が現れる
+  const swapIn = (cur, prev, q) => (cur && prev ? 1 : cur ? Math.max(0, 2 * q - 1) : prev ? Math.max(0, 1 - 2 * q) : 0);
+
+  /* ---------- 道の長さの数直線 ---------- */
+  /* 0 から 5 への道を、長さの位置の点で表す。姿 s: { b: 値の差 p(5) − p(0), of: 値の名前（p・d）, n: 見せる道の数（ORDER の順）, cur: 照らす道 } */
+  const ORDER = [2, 4, 5, 3, 1, 0].map((k) => PATHS[k]);   // 見せる順。場面6 で足し合わせた道から始め、最短の道を最後にする
+  function mkLens(parent, x0, y0) {
+    const g = S.g({}, parent), DX = 25.5, X = (w) => x0 + w * DX, top = y0 - 62;
+    S.text(x0 - 8, top - 40, '0 から 5 への道の長さ（点 1 つが道 1 本）', { cls: 't-md t-mid' }, g);
+    const area = S.rect(x0, top, 0, y0 - top, { cls: 'f-d-soft' }, g), wall = S.line(x0, top - 8, x0, y0, { cls: 's-d w3' }, g), lab = S.text(0, top - 14, '', { cls: 't-md t-d t-b' }, g);
+    S.line(x0 - 8, y0, X(16) + 10, y0, { cls: 's-mid w1' }, g);
+    for (let w = 0; w <= 16; w++) { S.line(X(w), y0, X(w), y0 + 5, { cls: 's-mid w1' }, g); S.text(X(w), y0 + 20, String(w), { cls: 't-c t-mono t-md t-mid' }, g); }
+    const dots = ORDER.map((p) => S.circle(X(p.w), y0 - 12, 8, {}, g));
+    return (cur, prev, q) => {
+      const a = cur || prev, b = prev || cur, s = q >= 0.5 ? a : b;
+      fade(g, swapIn(cur, prev, q));
+      if (!a) return;
+      const x = X(U.lerp(b.b, a.b, q));
+      S.attrs(area, { width: x - x0 }); S.attrs(wall, { x1: x, x2: x });
+      S.attrs(lab, { x: x0 - 8, text: s.of + '(5) − ' + s.of + '(0) = ' + s.b });
+      dots.forEach((d, k) => { const on = k < a.n, was = k < b.n; fade(d, on && was ? 1 : on ? q : was ? 1 - q : 0); d.setAttribute('class', s.cur === k ? 'f-x' : 'f-mid'); });
+    };
+  }
+
+  /* ---------- 横の位置が値になる図 ---------- */
+  /* 1 段が頂点 1 つで、丸の横の位置が値。辺 u → v は、u の段を重みの分だけ横へ進み、v の段の行き止まり（短い縦線）へ折れる線で表す。
+     段は最短の道の順に並べる（道の辺が隣の段へ折れるだけになり、交わらない）。
+     姿 s: { cap: 横の位置が何か, val, str: { 辺: 印（cur・hit） }, gap: 0 と 5 の差の名前（書けば、差を下に示す） } */
+  function mkLanes(parent, x0, y0) {
+    const g = S.g({}, parent), DX = 31, LH = 28, R = 11, MAX = 13, X = (x) => x0 + x * DX, YL = (v) => y0 + 45 + SP.vs.indexOf(v) * LH, last = YL(N - 1);
+    for (let x = 0; x <= MAX; x++) { S.line(X(x), y0 + 24, X(x), last + 14, { cls: 's-soft w1' }, g); S.text(X(x), y0 + 18, String(x), { cls: 't-c t-mono t-md t-mid' }, g); }
+    V6.forEach((v) => S.line(X(0) - 14, YL(v), X(MAX) + 16, YL(v), { cls: 's-rule w1' }, g));
+    const BG = S.g({}, g), NG = S.g({}, g);
+    let key = null, items = [];
+    function build(cur, prev) {
+      [BG, NG].forEach(S.clear);
+      items = [];
+      const val = (v, q) => U.lerp(prev.val[v], cur.val[v], q);
+      const both = [[cur, prev, true], [prev, cur, false]];   // 今の姿と、消えていく前の姿
+      both.forEach(([a, b, now]) => {
+        if (a.cap && (now || a.cap !== b.cap)) { const e = S.text(x0 - 14, y0, a.cap, { cls: 't-md t-mid' }, BG); if (a.cap !== b.cap) items.push((q) => fade(e, now ? q : 1 - q)); }
+        const str = a.str || {}, js = Object.keys(str).map(Number);
+        js.forEach((j) => {
+          const [u, v, w] = EM[j], same = b.str && b.str[j] === str[j];
+          if (!now && same) return;
+          // 同じ段を同じ向きに進む等号の辺があれば、その上を通す
+          const up = str[j] !== 'hit' && js.some((i) => i !== j && str[i] === 'hit' && EM[i][0] === u && (EM[i][2] < 0) === (w < 0)), y1 = YL(u) - (up ? 6 : 0), y2 = YL(v);
+          const c = str[j] === 'hit' ? 'd' : 'x', G = S.g({}, BG), l = S.path('', { cls: 'f-none s-' + c + (c === 'd' ? ' w3' : ' w2') }, G), stop = S.line(0, y2 - 11, 0, y2 + 11, { cls: 's-' + c + ' w4' }, G);
+          const t = S.text(0, up ? y1 - 4 : y1 + 14, (w < 0 ? '−' : '+') + Math.abs(w), { cls: 't-c t-mono t-md t-b t-' + c }, G);
+          items.push((q) => {
+            const x1 = X(val(u, q)) + (w < 0 ? -R : R), x2 = X(val(u, q) + w) + R;
+            S.attrs(l, { d: 'M' + x1.toFixed(1) + ',' + y1 + ' H' + x2.toFixed(1) + ' V' + y2 });
+            S.attrs(stop, { x1: x2, x2 });
+            S.attrs(t, { x: (x1 + x2) / 2 });
+            fade(G, same ? 1 : now ? q : 1 - q);
+          });
+        });
+      });
+      V6.forEach((v) => {
+        const moved = cur.val[v] !== prev.val[v], G = S.g({}, NG);
+        S.circle(0, YL(v), R, { cls: moved ? 'f-sf s-x w3' : 'f-sf s-fg w15' }, G);
+        S.text(0, YL(v) + 5, String(v), { cls: 't-c t-mono t-lg' }, G);
+        items.push((q) => G.setAttribute('transform', 'translate(' + X(val(v, q)).toFixed(2) + ',0)'));
+      });
+      const y = last + 26;
+      both.forEach(([a, b, now]) => {
+        if (!a.gap || (!now && b.gap)) return;
+        const G = S.g({}, NG), l = S.line(0, y, 0, y, { cls: 's-d w2' }, G), ends = [0, 1].map(() => S.line(0, y - 6, 0, y + 6, { cls: 's-d w2' }, G)), t = S.text(0, y + 5, '', { cls: 't-lg t-d t-b' }, G);
+        items.push((q) => {
+          const p = X(val(0, q)), r = X(val(N - 1, q));
+          S.attrs(l, { x1: p, x2: r }); S.attrs(ends[0], { x1: p, x2: p }); S.attrs(ends[1], { x1: r, x2: r });
+          S.attrs(t, { x: r + 14, text: a.gap + ' = ' + (q >= 0.5 ? cur : prev).val[N - 1] });
+          fade(G, b.gap ? 1 : now ? q : 1 - q);
+        });
+      });
+    }
+    return (cur, prev, q) => {
+      fade(g, swapIn(cur, prev, q));
+      const a = cur || prev, b = prev || cur;
+      if (!a) return;
+      const k = JSON.stringify([a, b]);
+      if (k !== key) { key = k; build(a, b); }
+      items.forEach((f) => f(q));
+    };
+  }
+
+  /* ---------- 場面6〜8 の追跡と式の組 ---------- */
+  // net はグラフ、lens は道の長さの数直線、lanes は横の位置が値になる図の姿。グラフの照らす頂点と輪は、書いた事象だけで見せる
+  const proof = () => A.proof({ net: {}, lens: null, lanes: null }, { hot: [], ring: null });
+  const arrow = (j) => EM[j][0] + ' → ' + EM[j][1];
+  // 辺 j の条件を値 p で書いた行。a は辺の元の値、b は辺の先の値（from で、グラフの同じ頂点・辺から飛ばす）
+  const cmpRow = (p, j, sign) => '[p|' + arrow(j) + '] ~ [b|' + p[EM[j][1]] + '] − [a|' + p[EM[j][0]] + '] [le|' + (sign || '≤') + '] [w|' + minus(EM[j][2]) + ']';
+  const flyCmp = (row, j) => ({ [row + '.a']: 'v' + EM[j][0], [row + '.b']: 'v' + EM[j][1], [row + '.w']: 'e' + j });
+  const COND = '[dv|p(v)] [m|−] [du|p(u)] [le|≤] [w|w(u, v)]', CAP_P = 'ポテンシャルの条件（すべての辺 u → v で）';
+  // 足す行。道の辺 j の不等式（等式）を「先の値 − 元の値」の形で書き、x・y を打ち消しの単位にする
+  const addRow = (f, sign, j) => '[y|' + f(EM[j][1]) + '] [x|− ' + f(EM[j][0]) + '] ' + sign + ' [w|' + minus(EM[j][2]) + ']';
+  const plusAll = (js) => js.map((j, k) => { const w = EM[j][2]; return '[w' + k + '|' + (k ? (w < 0 ? '− ' : '+ ') : w < 0 ? '−' : '') + Math.abs(w) + ']'; }).join(' ');
+  const TINT = { p: 'd', d: 'd', x: 'd' };
+  const spot = (V) => (ref) => (ref[0] === 'v' ? V.net.vpos(Number(ref.slice(1))) : V.net.wpos(Number(ref.slice(1))));
+
+  /* left・right は列ごとの式の行 { 名前: [x, y（基線）, 字の大きさ] }。横長では 2 列、縦長では left の下に right を置く */
+  const LAYP = { wide: { L: [20, 0], R: [500, 0], w: 446 }, tall: { L: [16, 0], R: [16, 572], w: 470, h: 1124 } };
+  function setupProof(ctx, tall, left, right) {
+    const g = ctx.svg, Y = tall ? LAYP.tall : LAYP.wide, V = {}, slots = {};
+    [[left, Y.L], [right, Y.R]].forEach(([rows, [x0, y0]]) => Object.keys(rows).forEach((k) => { const [x, y, size] = rows[k]; slots[k] = [x0 + x, y0 + y, size]; }));
+    if (tall) g.setAttribute('viewBox', '0 0 500 ' + Y.h);
+    else S.line(484, 20, 484, 540, { cls: 's-soft w1' }, g);
+    V.net = mkNet(g, Y.L[0] + 24, 78, 1.1, 0.95, 18);
+    V.lens = mkLens(g, Y.L[0] + 14, 500);
+    V.lanes = mkLanes(g, Y.L[0] + 18, 330);
+    V.math = A.math(g, { slots, box: (id) => { const x = (id in left ? Y.L : Y.R)[0]; return [x - 2, x + Y.w]; }, tint: TINT, at: spot(V) });
+    ctx.state.V = V;
+  }
+  function drawProof(V, cur, prev, f, info) {
+    const q = A.quick(f, info.st.per || 2.4);   // 2.4 は s6〜s8 の per
+    ['net', 'math'].forEach((k) => V[k].draw(k === 'net' ? cur.s.net : cur.s, k === 'net' ? prev.s.net : prev.s, q));
+    ['lens', 'lanes'].forEach((k) => V[k](cur.s[k], prev.s[k], q));
+  }
+
+  /* ============================================================
+     場面6 ポテンシャル
+     ============================================================ */
+  const PA = [0, 2, 3, 3, 4, 3], PB = [0, 2, 3, 2, 4, 3], PC = [0, 3, 4, 3, 5, 4];   // 1 本だけ合わない値、それを直した値、差が 4 の値
+  A.check('場面6 の値がポテンシャルか', [PA, PB, PC, D].map((p) => holds(p) + ' ' + (p[N - 1] - p[0])).join(', '), 'false 3, true 3, true 4, true 5');
+  const P6 = proof();
+  {
+    // 定義を、辺 2 → 4 の値を入れながら読む
+    const e = edgeIdx(2, 4), X = (hide) => ({ s: '[dv|' + PA[4] + '] [m|−] [du|' + PA[2] + '] [le|≤] [w|' + EM[e][2] + ']', under: 'C', hide });
+    P6.add({ net: { cap: '頂点の脇の数は p(v)', val: PA }, rows: { C: { s: COND, cap: CAP_P } }, hot: ['C.dv', 'C.du'], note: ['C.m', 'p(v) は、頂点 v に 1 つ置いた値'] });
+    P6.add({ net: { kind: { [e]: 'cur' }, hot: [4] }, rows: { X: X(['m', 'du', 'le', 'w']) }, hot: ['C.dv'], from: { 'X.dv': 'v4' }, note: ['X.dv', '辺 2 → 4 なら、先の値 p(4) から'] });
+    P6.add({ net: { hot: [2] }, rows: { X: X(['le', 'w']) }, hot: ['C.du'], from: { 'X.du': 'v2' }, note: ['X.du', '元の値 p(2) を引いた差が'] });
+    P6.add({ rows: { X: X([]) }, hot: ['C.le', 'C.w'], from: { 'X.w': 'e' + e }, note: ['X.w', '辺の重み以下'] }, 'def');
+    // 9 本を調べる。合わない辺は破線のまま残す
+    const miss = EM.map((x, j) => j).filter((j) => gapOf(PA, j) > EM[j][2]), bad = miss[0];
+    A.check('場面6 で合わない辺', miss.map(arrow).join(), '4 → 3');
+    EM.forEach(([u, v], j) => {
+      const ng = j === bad;
+      P6.add({ net: { kind: Object.assign(j > bad ? { [bad]: 'bad' } : {}, { [j]: 'cur' }), hot: [u, v] }, rows: { X: null, ['k' + j]: cmpRow(PA, j), ['m' + j]: ng ? '[.x|✗]' : '[.d|✓]' }, from: flyCmp('k' + j, j) });
+    });
+    P6.add({ net: { kind: { [bad]: 'bad' } }, rows: { F: { s: 'p(3) − p(4) = [a|' + PA[3] + '] − [b|' + PA[4] + '] = [r|' + minus(gapOf(PA, bad)) + '] [g.x|>] [w|' + minus(EM[bad][2]) + ']', cap: '辺 4 → 3 は、条件に合わない' } }, hot: ['F.r', 'k' + bad], note: ['F.r', 'p(3) は、p(4) より 2 以上小さくなければならない'] }, 'chk');
+    // p(3) を下げる
+    P6.add({
+      net: { val: PB, kind: { [bad]: 'cur' }, hot: [3] },
+      rows: Object.assign({ F: { s: 'p(3) − p(4) = [a|' + PB[3] + '] − [b|' + PB[4] + '] = [r|' + minus(gapOf(PB, bad)) + '] [g.d|≤] [w|' + minus(EM[bad][2]) + ']', cap: 'p(3) を ' + PA[3] + ' から ' + PB[3] + ' に下げる' }, ['m' + bad]: '[.d|✓]' },
+        Object.fromEntries(EM.map((x, j) => ['k' + j, cmpRow(PB, j)]))),
+      hot: ['F.a'].concat(EM.map((x, j) => j).filter((j) => EM[j][0] === 3 || EM[j][1] === 3).map((j) => 'k' + j + (EM[j][0] === 3 ? '.a' : '.b'))), note: ['F.r', 'ちょうど 2 小さくなった']
+    });
+    P6.add({ net: { kind: {} }, rows: { OK: { s: 'p "はポテンシャル"', cap: '9 本とも条件に合う', box: true } } }, 'ok');
+    // 道に沿って足す
+    const W = ORDER[0], t = N - 1;
+    W.js.forEach((j, k) => P6.add({ keep: k ? null : [], net: { kind: Object.fromEntries(W.js.slice(0, k + 1).map((i) => [i, 'cur'])), ring: [EM[j][0], EM[j][1]] }, rows: { ['T' + k]: { s: addRow((v) => 'p(' + v + ')', '≤', j), cap: k ? '' : '道 ' + W.vs.join(' → ') + ' の辺の条件' } }, from: { ['T' + k + '.w']: 'e' + j } }));
+    const cutRow = (k, cut) => ({ s: addRow((v) => 'p(' + v + ')', '≤', W.js[k]), cut, cap: k ? '' : '道 ' + W.vs.join(' → ') + ' の辺の条件' });
+    P6.add({ rows: { T0: cutRow(0, ['y']), T1: cutRow(1, ['x']) }, hot: ['T0.y', 'T1.x'] });
+    P6.add({ rows: { T1: cutRow(1, ['x', 'y']), T2: cutRow(2, ['x']) }, hot: ['T1.y', 'T2.x'] });
+    P6.add({ rows: { SUM: { s: '[y|p(' + t + ')] [x|− p(0)] ≤ ' + plusAll(W.js) + ' = [t|' + W.w + ']', bar: 330 } }, from: { 'SUM.y': '=T2.y', 'SUM.x': '=T0.x', 'SUM.w0': '=T0.w', 'SUM.w1': '=T1.w', 'SUM.w2': '=T2.w' }, hot: ['SUM.t'], note: ['SUM.t', 'この道の長さ'] }, 'sum');
+    // どの道でも
+    const G = { s: '[l|p(t) − p(s)] ≤ [r|w(P)]', cap: 's から t へのどの道 P でも' }, b = PB[t] - PB[0];
+    P6.add({ keep: [], net: { kind: {} }, lens: { b, of: 'p', n: 0, cur: null }, rows: { G }, hot: ['G.r'], note: ['G.r', 'w(P) は、P の辺の重みの和（道の長さ）'] });
+    const pathRow = (p) => p.vs.join(' → '), cmp = (x, p, hit) => '[l|' + x + '] ≤ [w' + (hit ? '.d' : '') + '|' + p.w + ']';
+    ORDER.forEach((p, k) => P6.add({ net: { kind: Object.fromEntries(p.js.map((j) => [j, 'cur'])) }, lens: { b, of: 'p', n: k + 1, cur: k }, rows: { ['q' + k]: pathRow(p), ['r' + k]: cmp(b, p) }, hot: ['r' + k + '.w'] }));
+    P6.tag('all');
+    // 値を取り替えて、下限を上げる
+    const last = ORDER.length - 1;
+    [PC, D].forEach((p) => {
+      const x = p[t] - p[0];
+      A.check('下限 ' + x, ORDER.every((q) => x <= q.w), true);
+      P6.add({ net: { val: p, kind: {} }, lens: { b: x, of: 'p', n: ORDER.length, cur: null }, rows: Object.fromEntries(ORDER.map((q, k) => ['r' + k, cmp(x, q)])), hot: ORDER.map((q, k) => 'r' + k + '.l') });
+    });
+    P6.add({ net: { kind: Object.fromEntries(SP.js.map((j) => [j, 'hit'])) }, lens: { b: SP.w, of: 'p', n: ORDER.length, cur: last }, rows: { Z: { s: '[l|p(5) − p(0)] = ' + SP.w + ' = [r|w(P)]', box: true } }, hot: ['q' + last, 'r' + last], note: ['Z', 'これより短い道も、これより大きい差も無い'] }, 'meet');
+  }
+  const LEFT6 = {}, RIGHT6 = { C: [0, 84, 31], X: [0, 160, 29], F: [0, 268, 23], OK: [12, 386, 24], SUM: [0, 292, 27], G: [0, 84, 31], Z: [12, 492, 26] };
+  for (let j = 0; j < M; j++) { const x = j < 5 ? 0 : 236, y = 348 + 43 * (j % 5); LEFT6['k' + j] = [x, y, 19]; LEFT6['m' + j] = [x + 184, y, 19]; }
+  for (let k = 0; k < 3; k++) RIGHT6['T' + k] = [0, 92 + 56 * k, 27];
+  for (let k = 0; k < PATHS.length; k++) { RIGHT6['q' + k] = [0, 170 + 47 * k, 20]; RIGHT6['r' + k] = [262, 170 + 47 * k, 22]; }
+  const s6 = A.scene({ manual: true,
+    trace: P6, per: 2.4, tall: true,
+    steps: [
+      { where: '定義', title: '頂点ごとに値を置き、辺ごとに差を比べる', to: 'def',
+        text: '頂点ごとに値を 1 つ置き、頂点 v の値を p(v) と書く。どの辺 u → v でも、値の差 p(v) − p(u) が重み w(u, v) 以下なら、この値の置き方 p を{d|ポテンシャル}と呼ぶ。差が負になる辺があってもよい。' },
+      { where: '定義', title: '9 本の辺を 1 本ずつ調べる', to: 'chk', per: 1.2,
+        text: '重みが負の 4 → 3 だけが、条件に合わない。重み −2 は、p(3) が p(4) より 2 以上小さいことを求めるが、実際には 1 しか小さくない。合わない辺が 1 本でもあれば、ポテンシャルではない。' },
+      { where: '定義', title: '値を直すと、ポテンシャルになる', to: 'ok',
+        text: 'p(3) を 3 から {x|2} に下げると、4 → 3 が条件に合う。p(3) を使うほかの 2 本、1 → 3 と 3 → 5 も、合ったままである。9 本とも合うので、この p はポテンシャルになる。ポテンシャルになる値の置き方は、これ 1 つではない。' },
+      { where: '性質', title: '道に沿って足すと、途中の値が消える', to: 'sum', per: 2,
+        text: '道 0 → 1 → 3 → 5 の 3 本の条件を足す。p(1) は、1 に入る辺で足され、1 から出る辺で引かれるので消える。p(3) も同じである。左辺には両端の値だけが残り、右辺は道の長さ {x|10} になる。' },
+      { where: '性質', title: 'どの道の長さも、p(t) − p(s) 以上', to: 'all', per: 1.7,
+        text: '途中の値が消えるのは、どの道でも同じである。だから、両端の値の差が、道の長さの下限になる。0 から 5 へ、同じ頂点を 2 回通らずに行く道は 6 本ある。長さは 5 から 16 で、どれもこの p の差 {d|3} 以上である。' },
+      { where: '下限', title: '下限を上げていくと、長さ 5 の道に届く', to: 'meet',
+        text: '別のポテンシャルに替えると、下限は 4、5 と上がる。差が {x|5} のとき、長さ 5 の道に届く。5 より短い道は無く、差が 5 より大きいポテンシャルも無いことが、同時に分かる。この p の見つけ方が、場面7 である。' }
+    ],
+    setup(ctx, tall) { setupProof(ctx, tall, LEFT6, RIGHT6); },
+    draw(ctx, cur, prev, f, info) { drawProof(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面7 最適性
+     ============================================================ */
+  const P7 = proof();
+  const OUTV = SP.js.reduce((m, j) => Object.assign(m, { [j]: 'hit' }), {});   // 最短の道の辺（等号の辺）の印
+  {
+    const t = N - 1, dv = (v) => 'd(' + v + ')';
+    // 更新が無い条件を移項して、ポテンシャルの条件と比べる
+    const CAP_N = 'chmin が、辺 u → v で dist[v] を書き換えない条件（52 行め）';
+    P7.add({ net: { cap: '頂点の脇の数は d(v)（止まったときの dist[v]）', val: D }, rows: { N1: { s: '[du|d(u)] [p|+] [w|w(u, v)] [ge|≥] [dv|d(v)]', cap: CAP_N } }, hot: ['N1.dv'], note: ['N1.dv', 'いまの値以上なら、書き換えない'] });
+    P7.add({ rows: { N1: { s: '[dv|d(v)] [ge|≤] [du|d(u)] [p|+] [w|w(u, v)]', cap: CAP_N } } });
+    P7.add({ rows: { N1: { s: '[dv|d(v)] [p|−] [du|d(u)] [ge|≤] [w|w(u, v)]', cap: CAP_N } }, hot: ['N1.du'], note: ['N1.du', 'd(u) を左辺へ移す'] });
+    P7.add({ rows: { C: { s: COND, cap: CAP_P } }, hot: ['C.dv', 'C.du'], note: ['C.m', 'p を d に替えると、同じ式になる'] });
+    P7.add({ rows: Object.assign({ OK: { s: 'd "はポテンシャル"', cap: '3 周めは、9 本とも更新が無かった', box: true } }, Object.fromEntries(EM.flatMap((e, j) => [['k' + j, cmpRow(D, j)], ['m' + j, '[.d|✓]']]))) }, 'pot');
+    A.check('3 周めの更新の数', T0.s.hcnt[T0.s.hcnt.length - 1], 0);
+    // 等号の辺と、その辺だけの道
+    const eq = EM.map((e, j) => j).filter((j) => TIGHT.main.has(j)), hits = Object.fromEntries(eq.map((j) => [j, 'hit']));
+    P7.add({
+      keep: EM.flatMap((e, j) => ['k' + j, 'm' + j]), net: { kind: hits },
+      rows: Object.assign({ W: { s: 'd(v) − d(u) [e.x|=] w(u, v)', cap: '等号の辺 u → v（' + eq.length + ' 本）' } }, Object.fromEntries(EM.map((e, j) => ['m' + j, null])), Object.fromEntries(EM.map((e, j) => ['k' + j, hits[j] ? cmpRow(D, j, '=') : { s: cmpRow(D, j), dim: true }]))),
+      hot: eq.map((j) => 'k' + j)
+    });
+    const way = (from) => ({ s: '[n|P] = ' + SP.vs.map((v, i) => (i ? '[r' + i + '|→] ' : '') + '[a' + i + '|' + v + ']').join(' '), hide: SP.vs.flatMap((v, i) => (i < from ? ['a' + i, 'r' + (i + 1)] : [])), cap: '5 から、等号の辺を逆にたどる' });
+    P7.add({ net: { hot: [t] }, rows: { way: way(SP.vs.length - 1) } });
+    for (let i = SP.vs.length - 2; i >= 0; i--) P7.add({ net: { ring: [SP.vs[i + 1], SP.vs[i]] }, rows: { way: way(i) }, hot: ['k' + SP.js[i]] });
+    P7.tag('path');
+    // 等号を足す
+    const row = (k, cut) => ({ s: addRow(dv, '=', SP.js[k]), cut, cap: k ? '' : 'P の辺の等式' });
+    SP.js.forEach((j, k) => P7.add({ keep: k ? null : [], net: { ring: [EM[j][0], EM[j][1]] }, rows: { ['S' + k]: row(k) }, from: { ['S' + k + '.w']: 'e' + j } }));
+    const mid = SP.js.length - 1;
+    P7.add({ rows: Object.fromEntries(SP.js.map((j, k) => ['S' + k, row(k, (k ? ['x'] : []).concat(k < mid ? ['y'] : []))])), hot: SP.js.flatMap((j, k) => (k ? ['S' + k + '.x'] : []).concat(k < mid ? ['S' + k + '.y'] : [])) });
+    P7.add({ rows: { SUM: { s: '[y|d(' + t + ')] [x|− d(0)] = ' + plusAll(SP.js) + ' = [t|' + SP.w + ']', bar: 420 } }, from: Object.assign({ 'SUM.y': '=S' + mid + '.y', 'SUM.x': '=S0.x' }, Object.fromEntries(SP.js.map((j, k) => ['SUM.w' + k, '=S' + k + '.w']))) });
+    P7.add({ rows: { WP: { s: '[l|d(' + t + ') − d(0)] = [r|w(P)]', box: true } }, hot: ['SUM.t'], note: ['SUM.t', '足した右辺は、P の長さ'] }, 'eqsum');
+    // はさむ
+    const lens = { b: SP.w, of: 'd', n: ORDER.length, cur: null };
+    P7.add({ keep: [], lens, rows: { U1: { s: '[l|d(t) − d(s)] ≤ [r|w(Q)]', cap: 'd はポテンシャルなので、s から t へのどの道 Q でも' } }, note: ['U1.r', '場面6 の性質'] });
+    P7.add({ lens: Object.assign({}, lens, { cur: ORDER.length - 1 }), rows: { U2: { s: '[l|d(t) − d(s)] = [r|w(P)]', cap: 'P は、等号の辺だけの道なので' } } });
+    P7.add({ rows: { U3: { s: '[p|w(P)] ≤ [q|w(Q)]', cap: '2 つをつなぐと' } }, hot: ['U3'], from: { 'U3.p': '=U2.r', 'U3.q': '=U1.r' }, note: ['U3', 'P より短い道は無い'] });
+    P7.add({ rows: { U4: { s: 'd(t) − d(s) "は最短距離"', cap: 'd(s) = 0 なので、d(t) がそのまま最短距離', box: true } } }, 'opt');
+    // 右へ押す
+    const NOTE = ['J.w', 'v は、u の位置から w(u, v) 先までしか行けない'];   // 事象が短いので、最初の 1 つを押し終えるまで出しておく
+    const val = PB.slice(), str = {}, push = [1, 2, 4, 3, 5], lanes = (o) => Object.assign({ cap: '横の位置が p(v)', val: val.slice(), str: Object.assign({}, str) }, o);
+    P7.add({ keep: [], lens: null, net: { cap: '頂点の脇の数は p(v)', val: val.slice(), kind: {} }, lanes: lanes({}), rows: { J: { s: '[v|p(v)] ≤ [u|p(u)] + [w|w(u, v)]', cap: '条件の p(u) を右辺へ移す' } }, hot: ['J.u', 'J.w'], note: NOTE });
+    push.forEach((v, i) => {
+      const js = EM.map((e, j) => j).filter((j) => EM[j][1] === v), lim = js.map((j) => val[EM[j][0]] + EM[j][2]), m = Math.min.apply(null, lim), tie = js[lim.indexOf(m)];
+      const s = '[v|p(' + v + ')] ≤ ' + (js.length > 1 ? 'min {' : '') + js.map((j, k) => '[a' + k + '|' + val[EM[j][0]] + (EM[j][2] < 0 ? ' − ' : ' + ') + Math.abs(EM[j][2]) + ']').join(', ') + (js.length > 1 ? '}' : '') + ' [r|= ' + m + ']';
+      const marks = Object.fromEntries(js.map((j) => [j, 'cur']));
+      P7.add({ net: { kind: Object.assign({}, str, marks), hot: [v] }, lanes: lanes({ str: Object.assign({}, str, marks) }), rows: { ['K' + i]: { s, hide: ['r'] } }, note: i ? null : NOTE });
+      val[v] = m; str[tie] = 'hit';
+      A.check('右へ押した後もポテンシャル（' + v + '）', holds(val), true);
+      P7.add({ net: { val: val.slice(), kind: Object.assign({}, str), hot: [v] }, lanes: lanes({}), rows: { ['K' + i]: { s } }, hot: ['K' + i + '.r'], note: i ? null : NOTE });
+    });
+    A.check('押し終えた値は dist', val.join(), D.join());
+    P7.tag('push');
+    // 最大と最小
+    P7.add({ keep: [], net: { cap: '頂点の脇の数は d(v)', kind: OUTV }, lanes: lanes({ cap: '横の位置が d(v)', gap: 'd(5) − d(0)' }), rows: { M1: { s: 'p(t) − p(s) ≤ w(P)', cap: 'どのポテンシャル p と、どの道 P でも（場面6）' } } });
+    const MM = '[mx|max_p] [l|(p(t) − p(s))] = [mn|min_P] [r|w(P)]', CAP_M = 'd と最短の道では等しいので';
+    P7.add({ rows: { M2: { s: MM, cap: CAP_M } }, hot: ['M2.mx', 'M2.l'], note: ['M2.l', 'ポテンシャル p を動かしたときの、差の最大値'] });
+    P7.add({ hot: ['M2.mn', 'M2.r'], note: ['M2.r', '道 P を動かしたときの、長さの最小値'] });
+    P7.add({ rows: { M2: { s: MM, cap: CAP_M, box: true }, M3: { s: D[t] + ' − ' + D[0] + ' = ' + plusAll(SP.js).replace(/\[w\d\|([^\]]+)\]/g, '$1'), cap: 's = 0、t = 5 なら' } } }, 'dual');
+  }
+  const LEFT7 = LEFT6, RIGHT7 = {
+    N1: [0, 84, 31], C: [0, 232, 31], OK: [12, 372, 24], W: [0, 84, 29], way: [0, 210, 25],
+    SUM: [0, 374, 25], WP: [12, 484, 26], U1: [0, 84, 29], U2: [0, 204, 29], U3: [0, 324, 31], U4: [12, 456, 24],
+    J: [0, 84, 31], M1: [0, 84, 29], M2: [12, 226, 29], M3: [0, 384, 25]
+  };
+  for (let k = 0; k < SP.js.length; k++) { RIGHT7['S' + k] = [0, 84 + 50 * k, 26]; RIGHT7['K' + k] = [0, 204 + 52 * k, 24]; }
+  const s7 = A.scene({ manual: true,
+    trace: P7, per: 2.4, tall: true,
+    steps: [
+      { where: '59 行め', title: '更新が無い周の dist は、ポテンシャルである', to: 'pot',
+        text: '52 行めの chmin が dist[v] を書き換えないのは、d(u) + w(u, v) が d(v) 以上のときである。d(u) を移項すると、ポテンシャルの条件と同じ式になる。3 周めは 9 本とも更新が無かったので、止まったときの d はポテンシャルである。' },
+      { where: '等号の辺', title: '等号の辺をたどると、0 から 5 への道になる', to: 'path', per: 1.6,
+        text: '9 本のうち 5 本では、差が重みと等しい。d(v) を最後に書き換えた辺は、必ず等号になる。後で d(u) が下がれば、d(v) もまた書き換わるからである。始点のほかのどの頂点にもこの辺があり、5 から逆にたどると 0 に着く。この道を P とする。' },
+      { where: '等号の辺', title: '等号を足すと、P の長さは d(5) − d(0)', to: 'eqsum', per: 1.6,
+        text: 'P の 5 本の等式を足すと、途中の値はまた消える。場面6 では「以下」だった関係が、等号の辺だけの道では「等しい」になる。P の長さ {x|5} は、ポテンシャル d の差 d(5) − d(0) に一致する。' },
+      { where: '証明', title: 'P より短い道は無い', to: 'opt',
+        text: 'd はポテンシャルなので、どの道 Q の長さも d(t) − d(s) 以上である。P の長さはその差に等しいので、P が最短の道になる。5 のほかの頂点でも同じことが言えるので、止まったときの dist は、どれも最短距離である。' },
+      { where: '数直線', title: '値を右へ押すと、d で止まる', to: 'push', per: 1.25,
+        text: '場面6 の段階3 で直した p の値で、頂点を横に並べる。条件は、u の位置から重みの分だけ先に、v の行き止まりがあることを表す。0 を止め、1、2、4、3、5 の順に右へ押すと、どれもいちばん手前の行き止まりで止まる。止まった所が {d|d} である。' },
+      { where: '結論', title: '差の最大値と、長さの最小値が等しい', to: 'dual',
+        text: 'どのポテンシャルの差も、どの道の長さ以下である。d の差は P の長さに等しいので、差の最大値と、長さの最小値が一致する。線形計画法の強双対性の例である。道 P とポテンシャル d を並べて見せれば、P が最短であることの証拠になる。' }
+    ],
+    setup(ctx, tall) { setupProof(ctx, tall, LEFT7, RIGHT7); },
+    draw(ctx, cur, prev, f, info) { drawProof(ctx.state.V, cur, prev, f, info); }
+  });
+
+  /* ============================================================
+     場面8 差分制約
+     ============================================================ */
+  // 辺 j に対応する日取りの条件。負の重みの辺だけは「以上」の条件から作る
+  const SAY = EM.map(([u, v, w]) => (w < 0 ? u + ' は ' + v + ' の ' + -w + ' 日以上後' : v + ' は ' + u + ' の ' + w + ' 日後まで'));
+  const xs = (a, b) => 'x(' + a + ') − x(' + b + ')', ineq = (j, w) => '[l|' + xs(EM[j][1], EM[j][0]) + '] [q|≤] [r|' + minus(w == null ? EM[j][2] : w) + ']';
+  const P8 = proof();
+  {
+    const t = N - 1, low = EM.findIndex((e) => e[2] < 0), [lu, lv, lw] = EM[low];   // low: 「以上」の条件（4 → 3）
+    const raw = (j) => (j === low ? '[l|' + xs(lu, lv) + '] [q|≥] [r|' + -lw + ']' : ineq(j));
+    const day = (val, o) => Object.assign({ cap: '横の位置が、始める日 x(v)', val, str: {} }, o);
+    P8.add({ net: { cap: '頂点が作業', val: null, on: [] }, lanes: day(PB), rows: { H: '"作業" v "を始める日を" x(v) "とする"' }, hot: ['H'] });
+    [[0, 1, 2], [3, 4, 5], [6, 7, 8]].forEach((js) => P8.add({ rows: Object.fromEntries(js.flatMap((j) => [['t' + j, '"' + SAY[j] + '"'], ['k' + j, raw(j)]])) }));
+    A.check('日取りの例が条件を守るか', [holds(PB), PB[lu] - PB[lv] >= -lw].join(' '), 'true true');
+    P8.add({ lanes: day(PB, { gap: 'x(5) − x(0)' }), rows: { Q: { s: '"条件をすべて守って、" [x|' + xs(t, 0) + '] "を最大にする"', box: true } } }, 'ask');
+    // 「以上」を「以下」にする
+    P8.add({ rows: { Q: null, TR: '[l|' + xs(lu, lv) + '] [q|≥] [r|' + -lw + ']' }, hot: ['t' + low, 'k' + low, 'TR.q'], from: { 'TR.l': '=k' + low + '.l', 'TR.q': '=k' + low + '.q', 'TR.r': '=k' + low + '.r' }, note: ['TR.q', 'これだけが、差の下限'] });
+    P8.add({ rows: { TR: '[n|−(] [l|' + xs(lu, lv) + '] [c|)] [q|≤] [r|−' + -lw + ']' }, hot: ['TR.q'], note: ['TR.q', '両辺に −1 を掛けると、向きが変わる'] });
+    P8.add({ rows: { TR: ineq(low) }, hot: ['TR.l'], note: ['TR.l', 'かっこを外すと、差の向きも変わる'] });
+    P8.add({ rows: { TR: null, ['k' + low]: ineq(low) }, hot: ['k' + low], from: { ['k' + low + '.l']: '=TR.l', ['k' + low + '.q']: '=TR.q', ['k' + low + '.r']: '=TR.r' } }, 'le');
+    // 不等式を辺にする。事象が短いので、注は 2 本めの辺まで出しておく
+    const SAME = ['GE.a', 'ポテンシャルの条件と同じ形'];
+    P8.add({ rows: { GE: '[a|x(v) − x(u) ≤ w] ~ ⇔ ~ [b|"辺" u → v, "重み" w]' }, hot: ['GE.a'], note: SAME });
+    const on = [];
+    EM.forEach(([u, v], j) => { on.push(j); P8.add({ net: { on: on.slice(), kind: { [j]: 'cur' }, hot: [u, v] }, hot: ['k' + j].concat(j ? [] : ['GE.b']), note: j < 2 ? SAME : null }); });
+    P8.tag('graph');
+    // 差の最大値
+    const dim = Object.fromEntries(EM.flatMap((e, j) => (SP.js.indexOf(j) < 0 ? [['t' + j, { s: '"' + SAY[j] + '"', dim: true }], ['k' + j, { s: ineq(j), dim: true }]] : [])));
+    P8.add({ net: { cap: '頂点の脇の数は x(v)', val: PB, kind: {} }, rows: { GE: null } });
+    P8.add({ net: { val: D, kind: OUTV }, lanes: day(D, { str: OUTV, gap: 'x(5) − x(0)' }), rows: dim, hot: SP.js.map((j) => 'k' + j) });
+    P8.add({ rows: { SUM: '[l|' + xs(t, 0) + '] ≤ ' + plusAll(SP.js) + ' = [t|' + SP.w + ']' }, from: Object.fromEntries(SP.js.map((j, k) => ['SUM.w' + k, '=k' + j + '.r'])), hot: SP.js.map((j) => 'k' + j), note: ['SUM.l', '5 つの条件を足すと、途中の x は消える'] });
+    P8.add({ rows: { SUM: null, MX: { s: 'max (' + xs(t, 0) + ') = [t|' + SP.w + ']', cap: '条件を守る x での最大値は、0 から 5 への最短距離', box: true } } }, 'max');
+    // 矛盾する条件
+    const c = EM.findIndex((e) => e[0] === 2 && e[1] === 1), d = edgeIdx(1, 2), wn = WTS.neg[c], sum = EM[d][2] + wn;
+    A.check('矛盾する条件の閉路の重み', sum + ' ' + Tn.s.out.trim(), '-2 NEGATIVE CYCLE');
+    const two = (a, b, w, cut) => ({ s: '[y|x(' + a + ')] [x|− x(' + b + ')] ≤ [w|' + minus(w) + ']', cut });
+    P8.add({ keep: [], lanes: null, net: { cap: '辺の脇の数字が重み', val: null, kind: { [d]: 'cur' } }, rows: { c0: { s: '"2 は 1 の 1 日後まで"' }, z0: two(2, 1, EM[d][2]) }, from: { 'z0.w': 'e' + d } });
+    P8.add({ net: { hot: [1, 2] }, rows: { c1: '"2 は 1 の 3 日以上後"', z1: '[y|x(2)] [x|− x(1)] ≥ [w|' + -wn + ']' }, hot: ['c1'], note: ['c1', '「1 は 2 の 4 日後まで」を、これに替える'] });
+    P8.add({ net: { w: { [c]: wn }, kind: { [d]: 'cur', [c]: 'cur' } }, rows: { z1: two(1, 2, wn) }, hot: ['z1'], note: ['z1', '「以下」の形にする'] });
+    P8.add({ rows: { z0: two(2, 1, EM[d][2], ['y', 'x']), z1: two(1, 2, wn, ['y', 'x']) }, net: { ring: [1, 2] } });
+    P8.add({ net: { ring: [2, 1] }, rows: { NG: { s: '0 ≤ [a|' + EM[d][2] + '] [b|− ' + -wn + '] = [t.x|' + minus(sum) + ']', bar: 210 } }, from: { 'NG.a': '=z0.w', 'NG.b': '=z1.w' }, hot: ['NG.t'], note: ['NG.t', '成り立たない'] });
+    P8.add({ rows: { NO: { s: '"負の閉路がある" ⇒ "解は無い"', cap: 'code 14.2 は NEGATIVE CYCLE を出す（場面5）', box: true } } }, 'none');
+    // 頂点 S から始める
+    const run = [V6.map(() => 0)], log = [];
+    for (;;) {   // code 14.2 と同じ順で、S の辺を使った後の周を続ける
+      const x = run[run.length - 1].slice(), n0 = log.length;
+      V6.forEach((u) => EM.forEach(([a, b, w], j) => { if (a === u && x[a] + w < x[b]) { log.push({ j, from: x[a], to: x[a] + w, val: x.map((y, i) => (i === b ? x[a] + w : y)) }); x[b] = x[a] + w; } }));
+      if (log.length === n0) break;
+      run.push(x);
+    }
+    const fin = run[run.length - 1], up = -Math.min.apply(null, fin), shift = fin.map((x) => x + up);
+    A.check('S からの dist', [fin.join(' '), holds(fin), holds(shift)].join(' / '), '0 0 0 -2 0 -1 / true / true');
+    P8.add({ keep: [], net: { cap: '破線は、S から出る重み 0 の辺', w: null, kind: {}, src: true }, rows: { S0: { s: 'x(v) − x(S) ≤ 0', cap: '頂点 S と、S から全部の頂点への重み 0 の辺を足す' } }, note: ['S0', 'x(S) を十分大きくすれば守れるので、条件は厳しくならない'] });
+    P8.add({ net: { val: run[0] }, rows: { S1: { s: '"S からの dist は、まず全部" 0', cap: 'S の辺を使う' } } });
+    log.forEach((l, k) => P8.add({ net: { val: l.val, kind: { [l.j]: 'cur' } }, rows: { ['L' + k]: { s: minus(l.from) + (EM[l.j][2] < 0 ? ' − ' : ' + ') + Math.abs(EM[l.j][2]) + ' = [r|' + minus(l.to) + '] < 0', cap: '辺 ' + arrow(l.j) + ' で下がる' } }, hot: ['L' + k + '.r'] }));
+    P8.add({ net: { val: shift, kind: {} }, lanes: day(shift), rows: { SH: { s: '"全部に ' + up + ' を足しても、差は変わらない"', cap: 'もう更新が無いので、これが条件を守る x' } } });
+    P8.add({ rows: { FI: { s: '"解がある" ⇔ "負の閉路が無い"', box: true } } }, 'fin');
+  }
+  const LEFT8 = {}, RIGHT8 = {
+    H: [0, 50, 24], Q: [12, 500, 23], TR: [0, 484, 28], GE: [0, 484, 24], SUM: [0, 484, 24], MX: [12, 514, 24],
+    c0: [0, 96, 22], z0: [190, 96, 28], c1: [0, 176, 22], z1: [190, 176, 28], NG: [190, 292, 28], NO: [12, 424, 24],
+    S0: [0, 84, 27], S1: [0, 204, 24], L0: [0, 284, 25], L1: [0, 356, 25], SH: [0, 432, 24], FI: [12, 512, 24]
+  };
+  for (let j = 0; j < M; j++) { RIGHT8['t' + j] = [0, 96 + 40 * j, 20]; RIGHT8['k' + j] = [208, 96 + 40 * j, 23]; }
+  const s8 = A.scene({ manual: true,
+    trace: P8, per: 2.4, tall: true,
+    steps: [
+      { where: '問題', title: '6 つの作業の日取りを決める', to: 'ask',
+        text: '6 つの作業に、2 つの作業の日の差を決めた条件が 9 個ある。守れる日取りは、図に並べたものを含めていくつもある。条件をすべて守ったまま、作業 5 を作業 0 の何日後まで遅らせられるかを求める。' },
+      { where: '変形', title: '「以上」に −1 を掛けて、「以下」にする', to: 'le',
+        text: '差の下限を決めているのは「4 は 3 の 2 日以上後」だけである。両辺に −1 を掛けると、差の上限の形 x(3) − x(4) ≤ −2 に変わる。これで 9 個とも「差 ≤ 数」にそろう。右辺が負の数になるのは、「以上」の条件から来たものだけである。' },
+      { where: '変形', title: '不等式 1 つを、辺 1 本にする', to: 'graph', per: 1.2,
+        text: '条件 x(v) − x(u) ≤ w を、u から v への重み w の辺に置き換える。9 個を置き換えると、このページのグラフになる。条件をすべて守る x は、このグラフのポテンシャルである。' },
+      { where: '答え', title: '差の最大値は、最短距離', to: 'max',
+        text: '差の最大値は、0 から 5 への最短距離 {x|5} に等しい（場面7）。code 14.2 が出す 0・3・4・4・6・5 が、そのときの日取りになる。5 日が限度なのは、最短の道の 5 つの条件があるからで、残りの 4 つを緩めても延びない。' },
+      { where: '解が無い', title: '条件が矛盾すると、負の閉路になる', to: 'none',
+        text: '条件を 1 つ、「2 は 1 の 3 日以上後」に替える。「2 は 1 の 1 日後まで」と両立しないので、守れる日取りは無い。式では、閉路 1 → 2 → 1 に沿って足すと左辺が全部消え、0 ≤ −2 が出る。' },
+      { where: '解がある', title: '負の閉路が無ければ、必ず解がある', to: 'fin',
+        text: '守れる日取りがあるかだけを調べるときは、頂点 S を足して始点にする。S からは全部の頂点へ行けるので、負の閉路が無ければ、どの頂点の dist も決まり、それが条件を守る x になる。' }
+    ],
+    setup(ctx, tall) { setupProof(ctx, tall, LEFT8, RIGHT8); },
+    draw(ctx, cur, prev, f, info) { drawProof(ctx.state.V, cur, prev, f, info); }
+  });
+
+  YT.chapter({ meta: A.meta(), scenes: { s1, s2, s3, s4, s5, s6, s7, s8 } });
   A.nav();
 })();
 </script>

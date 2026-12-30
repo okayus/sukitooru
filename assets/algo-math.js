@@ -1,14 +1,15 @@
 /* ============================================================
    数式の部品 (assets/algo-math.js)
 
-   式を図の中で動かすアルゴリズムのページだけが、algo.js の後に読む。window.YT_ALGO に math を足す。
-   見本は docs/algo-parts.html の「数式」、使い方は docs/algo.md の「数式」。
+   式を図の中で動かすアルゴリズムのページだけが、algo.js の後に読む。window.YT_ALGO に math（式の板）・proof（式の場面の追跡）・
+   quick（移り変わりの進み具合）・fade（不透明度）を足す。見本は docs/algo-parts.html の「数式」、使い方は docs/algo.md の「数式」。
 
    式は短い記法の文字列で書く。空白は区切りで、記号の両側の空きは記号の種類から決まる。
      w(e) = min_{f ∈ C} w(f)            1 文字の英字は変数（斜体）、min・max は関数の名前。_{…} は min・max では真下、変数では右下
-     T' = T − e + f                     ' はプライム。引き算は −（U+2212）で書く
+     T' = T − e + f                     ' はプライム。引き算は −（U+2212）で書く。式の頭や ≤・( の後ろの − は、負の符号として詰める
      C = {(u, v) ∈ E | u ∈ X}           { } は集合の括弧、| は条件の縦棒
      すべての全域木 S で ~ w(T) ≤ w(S)     かなと漢字は、式の字より小さい文。~ は 1 字分の空き
+     "1 は 0 の 3 日後まで"                 "…" は、数字や英字もそのまま文の書体で書く
      [we|w(e)]  [we.x|w(e)]  [.dim|…]   組。名前（照らす・飛ばす・隠すときに指す）と色（d・x・mid・dim）
 
    式の板 math(親, o) は、式の行を決めた位置に置く。o: {
@@ -18,6 +19,7 @@
        at(印) → [x, y]（from の印を図の座標に直す関数。グラフの辺の重みの位置など） }
      draw(cur, prev, q) は、前の姿 prev から今の姿 cur へ q（0→1）だけ進んだ所を描く。姿は {
        rows: { 行の名前: 式 か { s: 式, hide: [見せない組], dim: 真なら薄く, box: 真なら枠で囲む, cap: 行の上の小さい題,
+                                cut: [打ち消しの線を引く組], bar: 行の上に引く横線の長さ（足し算の線）,
                                 under: 行（同じ名前の組と、組の外の同じ順番の字を、その行の真下にそろえる。式の下に例の値を並べる）,
                                 at: 置き場の名前（行の名前と違う slots に置く。前の姿と置き場が変われば、行ごと動く） } },
        hot: ['行.組' か '行', …]（照らす所）,
@@ -82,6 +84,7 @@
         return n;
       }
       if ((m = /^\d+(?:\.\d+)?/.exec(rest))) { i += m[0].length; return { k: 'ord', s: m[0], c: 'm-n' }; }
+      if ((m = /^"([^"]+)"/.exec(rest))) { i += m[0].length; return { k: 'txt', s: m[1], c: 'm-s' }; }
       if (KIND[c]) { i++; return { k: KIND[c], s: c, c: SERIF.indexOf(c) >= 0 ? 'm-r' : 'm-s' }; }
       if (c === '~') { i++; return { k: 'sp' }; }
       if ((m = TEXT.exec(rest))) { i += m[0].length; return { k: 'txt', s: m[0], c: 'm-s' }; }
@@ -131,7 +134,8 @@
       for (const n of nodes) {
         if (n.k === 'grp') { x = go(n.body, sz, x, y, n.id ? [n.id].concat(gs) : gs, n.col || col, small); continue; }
         if (n.k === 'sp') { x += sz * 0.9; last = 'sp'; continue; }
-        if (!/[、。（「]$/.test(ch) && !/^[、。）」]/.test(n.s)) x += gap(last, n.k, small) * sz;   // 句読点と括弧は、字の中に空きを持つ
+        const kind = n.s === '−' && (!last || /^(rel|bin|open|punct|sp)$/.test(last)) ? 'ord' : n.k;   // 項の頭の − は、負の符号
+        if (!/[、。（「]$/.test(ch) && !/^[、。）」]/.test(n.s)) x += gap(last, kind, small) * sz;   // 句読点と括弧は、字の中に空きを持つ
         if (n.v === 'f' && last === 'open') x += sz * 0.07;   // 斜体の f は、下が左へ、上が右へ張り出す
         const cl = col || (n.v && tint[n.v]) || '';
         if (n.lim) {   // min・max の真下の添字。広いほうの幅を取り、真ん中をそろえる
@@ -148,7 +152,7 @@
           for (let p = 0; p < n.prime; p++) x = put('′', 'm-r', sz, x, y, gs, cl);
           if (n.sub) { last = null; x = go(n.sub, sz * 0.66, x, y + sz * 0.22, gs, cl, true); }
         }
-        last = n.k;
+        last = kind;
         ch = n.s;
       }
       return x;
@@ -198,7 +202,7 @@
       return b ? { x0: x + b.x0, x1: x + b.x1, y0: y + b.y0, y1: y + b.y1 } : null;
     }
     const mid = (b) => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
-    const show = (e, op) => { e.style.display = op > 0.02 ? '' : 'none'; e.style.opacity = op >= 1 ? '' : op.toFixed(3); };
+    const show = fade;
     const OUT = (q) => Math.max(0, 1 - 2 * q), IN = (q) => Math.max(0, 2 * q - 1);   // 消えるものは前半、現れるものは後半（重なって読めない間を作らない）
     const glyph = (r, p) => { const t = S.text(0, 0, r.s, { cls: r.c }, p); t.style.fontSize = r.size.toFixed(2) + 'px'; return t; };
     const place = (e, r, x, y, op, col) => {
@@ -253,6 +257,17 @@
       const bc = rc && rc.box, bp = rp && rp.box, stay = still && bc && bp && rp.s === rc.s;
       if (bc) { const e = frame(cur); items.push((q) => show(e, stay ? 1 : IN(q))); }
       if (bp && !stay) { const e = frame(prev); items.push((q) => show(e, OUT(q))); }
+      // 足し算の線と、打ち消しの線。新しい線は端から伸び、外れた線は消える
+      const rule = (m, r) => { const [tx, ty, size] = slot(m, id); return [tx - 4, ty - size * 0.76 - 11, tx - 4 + r.bar, ty - size * 0.76 - 11]; };
+      const slash = (m, g) => { const b = boxOf(m, id + '.' + g); if (!b) throw new Error('打ち消す所 ' + id + '.' + g + ' が式に無い'); return [b.x0 - 3, b.y1 - 5, b.x1 + 3, b.y0 + 5]; };
+      const lines = (m, r) => (!r ? [] : (r.bar ? [['bar', rule(m, r), 's-fg w15']] : []).concat((r.cut || []).map((g) => [g, slash(m, g), 's-x w2'])));
+      const lc = lines(cur, rc), lp = lines(prev, rp);
+      lc.forEach(([name, [x1, y1, x2, y2], cls]) => {
+        const e = S.line(x1, y1, x2, y2, { cls }, NG), a = lp.find((l) => l[0] === name);
+        if (a) items.push((q) => S.attrs(e, { x1: U.lerp(a[1][0], x1, q), y1: U.lerp(a[1][1], y1, q), x2: U.lerp(a[1][2], x2, q), y2: U.lerp(a[1][3], y2, q) }));
+        else items.push((q) => { show(e, q > 0 ? 1 : 0); S.attrs(e, { x2: U.lerp(x1, x2, q), y2: U.lerp(y1, y2, q) }); });
+      });
+      lp.filter((l) => !lc.some((k) => k[0] === l[0])).forEach(([, [x1, y1, x2, y2], cls]) => { const e = S.line(x1, y1, x2, y2, { cls }, NG); items.push((q) => show(e, OUT(q))); });
     }
     /* 照らす枠。続けて照らす所は動かさず、新しい所は現れ、外れた所は消える */
     function buildHot(cur, prev) {
@@ -307,5 +322,35 @@
     return api;
   }
 
-  A.math = math;
+  /* ---------- 式の場面の追跡 ---------- */
+  /* init は、式のほかに図が使う姿（グラフ・数直線など）の初め。add(o, 名前) は、前の姿に重ねて 1 つ進め、名前があれば付ける。o: {
+       rows: { 行の名前: 式の行（null で消す） }, keep: [残す行]（書くと、ほかの行を消してから rows を足す）,
+       hot, note: [照らす所, 注の式], from,
+       図の姿の名前: 前の姿に重ねる中身（init の値がオブジェクトのとき）か、置き換える値（それ以外） }
+     hot・note・from と、once に書いた図の中身（照らす頂点など）は、書いた事象だけで見せる */
+  function proof(init, once) {
+    const T = A.trace(Object.assign({ rows: {}, hot: [], note: null, from: {} }, init));
+    T.add = (o, tag) => {
+      T.ev(null, (s) => {
+        if (o.keep) Object.keys(s.rows).forEach((k) => { if (o.keep.indexOf(k) < 0) delete s.rows[k]; });
+        Object.keys(init || {}).forEach((k) => { if (init[k] && typeof init[k] === 'object') Object.assign(s[k], once, o[k]); else if (k in o) s[k] = o[k]; });
+        Object.assign(s.rows, o.rows);
+        Object.assign(s, { hot: o.hot || [], note: o.note ? { at: o.note[0], s: o.note[1] } : null, from: o.from || {} });
+      }, { op: 'step' });
+      if (tag) T.tag(tag);
+    };
+    return T;
+  }
+  /* 式を読む時間を取るため、1 つの事象を長くしても、移り変わりは 0.9 秒までに終える。scene の f から元の時刻の割合に戻して、短い時間で 0→1 にする */
+  function quick(f, per) {
+    const u = f < 0.5 ? Math.sqrt(f / 2) : 1 - Math.sqrt((1 - f) / 2);
+    return U.ease.inOut(U.clamp(u * Math.max(1, per * A.MOVE / 0.9), 0, 1));
+  }
+  /* 不透明度。ほぼ 0 なら外す */
+  function fade(e, op) {
+    e.style.display = op > 0.02 ? '' : 'none';
+    e.style.opacity = op >= 1 ? '' : op.toFixed(3);
+  }
+
+  Object.assign(A, { math, proof, quick, fade });
 })();

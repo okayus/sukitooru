@@ -10,7 +10,7 @@
 | `algo/<slug>.html` | 1 アルゴリズム 1 ページ。本のコード 1〜5 個を扱う |
 | `assets/algo-list.js` | 登録簿。本の章とコードの題（リポジトリの README のもの）、ページの並び・slug・扱うコード・公開（`ready`） |
 | `assets/algo.js` | 共通部品（`window.YT_ALGO`）。追跡、場面、コードの板、箱の列など |
-| `assets/algo-math.js` | 数式の部品（`A.math`）。式を使うページだけが、algo.js の後に読む（§6「数式」） |
+| `assets/algo-math.js` | 数式の部品（`A.math`・`A.proof`・`A.quick`・`A.fade`）。式を使うページだけが、algo.js の後に読む（§6「数式」） |
 | `assets/algo.css` | アルゴリズムのページと一覧だけのスタイル |
 | `tools/algocheck.mjs` | 載せたコードを g++ で動かして例の出力と比べ、リポジトリのファイルとも比べる |
 
@@ -29,7 +29,7 @@
 | 手で解く | sc-anim | コードを見ずに、同じ入力に人が行う操作（比べる・印を付ける・捨てる・入れ替える）。追跡から操作の事象だけを選んで見せる |
 | コードにする | sc-anim | 本のコードを 1 行ずつ。照らした行、その行の後の箱と変数、「この行でしたこと」（式を例の値で書き下したもの） |
 | 変える（任意） | sc-anim | 同じ考えのほかのコード（3.2・3.3 のように出すものや工夫が違うもの） |
-| 理由（任意） | sc-anim | その方法が正しい理由。図と式を並べ、式の項を例の値で読む（`algo/kruskal.html` の場面5〜7） |
+| 理由（任意） | sc-anim | その方法が正しい理由。図と式を並べ、式の項を例の値で読む（`algo/kruskal.html` の場面5〜7、`algo/bellman-ford.html` の場面6〜8） |
 | まとめ | sc-wrap | 要点（場面へのリンク付き）と用語表、`nav[data-algo-nav]` |
 
 - 文章の字数の目安と書き方は章と同じ（`docs/authoring.md` §6。段階 90〜160 字、リード 70〜110 字、補足 90〜140 字）。本の文章は使わず、説明は自分で書く。
@@ -128,15 +128,17 @@ A.nav();
 
 ### 数式
 
-記法と、`draw` に渡す姿（`rows`・`hot`・`note`・`from`）は `assets/algo-math.js` の先頭のコメントにある。見本は `docs/algo-parts.html` の場面7、証明の場面での使い方は `algo/kruskal.html` の場面5〜7。
+記法と、`draw` に渡す姿（`rows`・`hot`・`note`・`from`）は `assets/algo-math.js` の先頭のコメントにある。見本は `docs/algo-parts.html` の場面7、証明の場面での使い方は `algo/kruskal.html` の場面5〜7 と `algo/bellman-ford.html` の場面6〜8。
 
 - ページの head に、書体 `&family=IBM+Plex+Serif:ital@0;1` と、algo.js の後の `algo-math.js` を足す。
-- 式の値は、追跡やグラフから求めた値で組み立て、式が例で成り立つことを `A.check` で確かめる。kruskal.html は、全域木 55 通りのすべてで、場面5 の性質と条件 B を調べている。
-- 追跡の状態に `rows`・`hot`・`note`・`from` を持たせ、`rows` だけを次の事象へ引き継ぐ（kruskal.html の `proof`）。照らす所と注を、書いた事象だけで見せるためである。
-- 注を読む時間が要るので、注のある事象は 1.6 秒以上にする。事象が短い段階では、同じ注を続く事象にも書いて出したままにする（kruskal.html の場面6 段階1）。移り変わりまで間延びしないよう、`f` は 0.9 秒で終わる進み具合に直してから渡す（同 `quick`）。
+- 式の値は、追跡やグラフから求めた値で組み立て、式が例で成り立つことを `A.check` で確かめる。kruskal.html は、全域木 55 通りのすべてで、場面5 の性質と条件 B を調べている。bellman-ford.html は、使う値がポテンシャルかどうかを 9 本の辺のすべてで調べている。
+- 追跡は `A.proof(図の姿の初め, 1 つの事象だけの図の姿)` で作り、`add({ rows, keep, hot, note, from, 図の姿 }, 名前)` で進める。`rows` と図の姿は次の事象へ引き継ぎ、`hot`・`note`・`from` は引き継がない。照らす所と注を、書いた事象だけで見せるためである。
+- 足すと途中の項が消える変形は、消える組を `cut`（打ち消しの線）に書き、足した行に `bar`（足し算の線）を引く。残る項は `from: { 'SUM.y': '=T2.y' }` で元の行から飛ばす（bellman-ford.html の場面6 段階4）。
+- 図の辺の印は、印の無い線を下に敷いたまま、重ねて入れ替える。前の印を消してから次の印を現すと、辺が一瞬消える。字は重なると読めないので、消してから現す（bellman-ford.html の `mkNet`）。
+- 注を読む時間が要るので、注のある事象は 1.6 秒以上にする。事象が短い段階では、同じ注を続く事象にも書いて出したままにする（kruskal.html の場面6 段階1）。移り変わりまで間延びしないよう、`f` は `A.quick(f, per)` で、0.9 秒で終わる進み具合に直してから渡す。
 - 差集合の ∖ は本文の書体に無い。集合から辺を除く式は `T − e` と書く。
 - `verify.mjs --overlap` は、同じ行の字どうしを、枠が 4 割以上重なったときだけ拾う。斜体の字は、隣の字の枠まで張り出すためである。
-- `algo-math.js` を直したら、`docs/algo-parts.html` と `algo/kruskal.html` を verify.mjs にかける。
+- `algo-math.js` を直したら、`docs/algo-parts.html`・`algo/kruskal.html`・`algo/bellman-ford.html` を verify.mjs にかける。
 
 ## 7. 検証
 
